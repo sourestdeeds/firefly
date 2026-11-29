@@ -7,6 +7,8 @@ Automated version of retrieval.
 """
 
 from ._utils import _retrieval
+from ._jwst import _retrieval_multi
+from functools import partial
 from ._archive import _search, _load_csv
 
 from rich import print
@@ -66,7 +68,7 @@ def firefly(
         dynesty_bounding='multi',
         normalise=True,
         detrend=True,
-        detrending_limits=[[-1000,1000]],
+        detrending_limits=None,
         # Plotting
         plot=True,
         marker_color='dimgray',
@@ -74,6 +76,9 @@ def firefly(
         bin_data=True,
         binned_color='red',
         nprocs=1,
+        # Mission selection
+        mission='tess',
+        jwst_instruments=None,
 ):
     '''
     Automated version of retrieval. For a single target the procedure is:
@@ -161,6 +166,18 @@ def firefly(
         If False will allow the user to modify the generated priors file
         before proceeding.
         The default is True.
+    mission : str or list, 'tess', 'jwst' or ['tess', 'jwst']
+        Which telescope(s) to fit. 'tess' is the standard pipeline. Anything
+        including 'jwst' uses public JWST white-light curves from MAST
+        (stage 3 time-series products). Passing both fits TESS and JWST
+        simultaneously: each instrument mode is its own TransitFit filter, so
+        P, t0, a and inc are shared and Rp/R* is fitted per filter.
+        JWST fits are experimental: flux errors are estimated from the
+        scatter, only the white-light curve is used, fit_ttv is unsupported.
+        The default is 'tess'.
+    jwst_instruments : str list, optional
+        Restrict JWST data to these instruments, e.g. ['NIRISS', 'NIRSPEC'].
+        The default is None (all instruments with a known bandpass).
     hlsp : str list, ['SPOC', 'TESS-SPOC', 'TASOC']
         SPOC is the primary TESS mission, and the rest are HLSP.
         The default is ['SPOC'].
@@ -338,9 +355,22 @@ def firefly(
 
     '''
     exoplanet = _auto_input_check(targets, curve_sample)
+    missions = [mission.lower()] if isinstance(mission, str) \
+        else [m.lower() for m in mission]
+    bad = [m for m in missions if m not in ('tess', 'jwst')]
+    if bad or not missions:
+        sys.exit(f"Unknown mission {bad or missions}; use 'tess' and/or 'jwst'.")
+    if detrending_limits is None:
+        # TESS flux is in e-/s so large coefficients are needed. Multi-mission
+        # fits median-normalise every curve to ~1, which needs tight limits;
+        # loose ones let the detrending polynomial run away.
+        detrending_limits = [[-1000, 1000]] if missions == ['tess'] \
+            else [[-1, 1]]
+    _run = _retrieval if missions == ['tess'] else partial(
+        _retrieval_multi, missions=missions, jwst_instruments=jwst_instruments)
     try:
         archive_name = \
-        _retrieval(
+        _run(
             # Firefly Interface
             exoplanet,
             archive=archive,
@@ -384,7 +414,8 @@ def firefly(
         success = f'{os.getcwd()}/firefly/{archive_name}.zip'
         print(f'\nData location: {success}\n'
                 'A new target has been fully retrieved across ' +
-                'all available TESS Sectors.')
+                'all available ' + ('TESS Sectors.' if missions == ['tess']
+                                    else f"{'/'.join(m.upper() for m in missions)} data."))
     except KeyboardInterrupt:
         exo_folder = f'firefly/{exoplanet}'
         now = datetime.now().strftime("%d-%b-%Y %H:%M:%S")

@@ -517,22 +517,28 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
     return chi2_red, nsig, loss, fap, best_P
     
   
-def read_fitted_lc(exoplanet, transits):
+def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
     '''
     Reads in lc's and cleans the data.
+
+    By default reads epochs 0..transits-1 of filter 0 (the TESS pipeline).
+    For multi-filter fits pass filter_idx and the list of epoch numbers
+    that belong to that filter.
 
     '''
     from transitfit.lightcurve import LightCurve
     epoch_no = transits
+    epoch_list = list(range(0, epoch_no)) if epochs is None else list(epochs)
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # Read in lc's
-    df = pd.DataFrame(columns=(['Phase', 'Normalised flux',
-                                'Flux uncertainty','Best fit curve']))
-    for i in range(0,epoch_no):
-        file = f'firefly/{exoplanet}/fitted_lightcurves/t0_f0_e{i}_detrended.csv'
-        lc = pd.read_csv(file)[['Phase', 'Normalised flux',
-                                'Flux uncertainty','Best fit curve']]
-        df = pd.concat([df, lc], ignore_index=True)
+    # Concatenate once: starting from an empty DataFrame(columns=...) leaves
+    # every column as object dtype in newer pandas, which breaks sigma_clip.
+    frames = []
+    for i in epoch_list:
+        file = f'firefly/{exoplanet}/fitted_lightcurves/t0_f{filter_idx}_e{i}_detrended.csv'
+        frames.append(pd.read_csv(file)[['Phase', 'Normalised flux',
+                                         'Flux uncertainty','Best fit curve']])
+    df = pd.concat(frames, ignore_index=True)
     
     df = df.sort_values('Phase').reset_index(drop=True)
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
@@ -590,7 +596,8 @@ def read_fitted_lc(exoplanet, transits):
     fit_yall = df_clipped_mask['Best fit curve'].values
     return time_all, flux_all, flux_err_all, fit_xall, fit_yall
 
-def density_scatter(exoplanet, transits, P, cadence):
+def density_scatter(exoplanet, transits, P, cadence, filter_idx=0,
+                    epochs=None, suffix=''):
     """
     Scatter plot colored by 2d histogram
     """
@@ -600,7 +607,8 @@ def density_scatter(exoplanet, transits, P, cadence):
     from astropy.stats.sigma_clipping import sigma_clip
     from scipy.interpolate import interpn
     from scipy import stats
-    time_all, flux_all, flux_err_all, fit_xall, fit_yall = read_fitted_lc(exoplanet, transits)
+    time_all, flux_all, flux_err_all, fit_xall, fit_yall = read_fitted_lc(
+        exoplanet, transits, filter_idx, epochs)
     x, y, yerr = time_all, flux_all, flux_err_all
     diff = flux_all - fit_yall
     mad = np.std(diff)
@@ -704,7 +712,7 @@ def density_scatter(exoplanet, transits, P, cadence):
     cbar.set_label('Normalised Flux Density')
     plt.subplots_adjust(hspace=.0)
     plt.subplots_adjust(wspace=.0)
-    fig.savefig(f'firefly/{exoplanet}/{exoplanet} density.png',
+    fig.savefig(f'firefly/{exoplanet}/{exoplanet} density{suffix}.png',
                 bbox_inches='tight')
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # No errorbar
@@ -766,7 +774,7 @@ def density_scatter(exoplanet, transits, P, cadence):
     cbar.set_label('Normalised Flux Density')
     plt.subplots_adjust(hspace=.0)
     plt.subplots_adjust(wspace=.0)
-    fig.savefig(f'firefly/{exoplanet}/{exoplanet} density noerr.png',
+    fig.savefig(f'firefly/{exoplanet}/{exoplanet} density noerr{suffix}.png',
                 bbox_inches='tight')
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # No resid or err
@@ -789,7 +797,7 @@ def density_scatter(exoplanet, transits, P, cadence):
     ax.add_artist(txt)
     plt.xlabel('Phase')
     ax.set_ylabel('Normalised Flux')
-    fig.savefig(f'firefly/{exoplanet}/{exoplanet} density noresiderr.png',
+    fig.savefig(f'firefly/{exoplanet}/{exoplanet} density noresiderr{suffix}.png',
                 bbox_inches='tight')
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # No resid
@@ -816,7 +824,7 @@ def density_scatter(exoplanet, transits, P, cadence):
     ax.add_artist(txt)
     plt.xlabel('Phase')
     ax.set_ylabel('Normalised Flux')
-    fig.savefig(f'firefly/{exoplanet}/{exoplanet} density noresid.png',
+    fig.savefig(f'firefly/{exoplanet}/{exoplanet} density noresid{suffix}.png',
                 bbox_inches='tight')
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     return mad, madbin, obs_depth, cadences
