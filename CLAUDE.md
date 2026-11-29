@@ -107,6 +107,14 @@ refresh waits for it, so test drivers set `firefly._archive.ARCHIVE_FIRST_TIMEOU
   `filter_idx`, `epochs`, `suffix`; defaults reproduce the TESS behaviour). Missions are
   never pooled because their scatter and cadence differ by about 10x.
 
+## Tests
+
+`tests/test_archive.py` covers the archive helpers (name/link pairing, every archive
+fetched once, `_tic()` working standalone) with no network. Run
+`python -I -m pytest tests` from anywhere. pytest is not a project dependency; install
+it into the venv. There are no tests for the fitting itself: those are checked by
+running fits and reading the plots (see "Running and checking a fit").
+
 ## Gotchas found the hard way
 
 - **pandas 3:** `float(<one-element Series>)` raises `TypeError`; concatenating onto an
@@ -143,10 +151,9 @@ refresh waits for it, so test drivers set `firefly._archive.ARCHIVE_FIRST_TIMEOU
 
 ## Known problems, not fixed
 
-- `_download_archive` pairs names (nasa, eu, kep) with links in a different order
-  (nasa, kep, eu). It is unclear whether anything calls it.
-- `download_archive_threaded_execute` loops `range(5)` and never fetches TEP.
-- `_tic()` raises `NameError` when called outside the pipeline.
+- The `kep` (K2 names) archive is downloaded but nothing reads it. TEP was dropped
+  from the download lists for the same reason (nothing reads it and its server failed
+  the TLS handshake from here).
 - The TESS path still uses the loose P prior and no `error_scaling`.
 - Packaging: add `transitfit>=3.4.1`, declare `requests`, fix the README dependency
   names (`thefuzz`, `natsort`), and revisit `requires-python = ">=3.6"`.

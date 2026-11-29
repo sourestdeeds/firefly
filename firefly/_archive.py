@@ -269,6 +269,10 @@ def _tic(exoplanet):
     TIC ID of an exoplanet target.
 
     '''
+    if 'exo_nasa' not in globals():
+        # exo_nasa is created by _load_csv(); inside firefly() that has always run
+        # already, but calling _tic() on its own used to raise NameError.
+        _load_csv()
     df = exo_nasa[['pl_name','tic_id']] \
         .sort_values('pl_name') \
         .drop_duplicates('pl_name', keep='last')
@@ -385,11 +389,10 @@ def _download_archive():
         #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
         # ORG
         'http://exoplanets.org/csv-files/exoplanets.csv',
-        #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
-        # TEP
-        'https://www.astro.keele.ac.uk/jkt/tepcat/allplanets-csv.csv'
     ]
-    archive = ['nasa', 'eu', 'kep', 'oec', 'org', 'tep']
+    # Same order as download_links: nasa, kep (K2 names), eu, oec, org.
+    archive = ['nasa', 'kep', 'eu', 'oec', 'org']
+    assert len(archive) == len(download_links), 'archive names and links differ'
     for name, download_link in zip(archive, download_links):
         _refresh_archive(download_link, name)
 
@@ -433,22 +436,20 @@ def download_archive_threaded_execute():
         #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
         # ORG
         'http://exoplanets.org/csv-files/exoplanets.csv',
-        #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
-        # TEP
-        'https://www.astro.keele.ac.uk/jkt/tepcat/allplanets-csv.csv'
     ]
-    archive = ['nasa', 'kep', 'eu', 'oec', 'org', 'tep']
+    # Same order as download_links: nasa, kep (K2 names), eu, oec, org.
+    archive = ['nasa', 'kep', 'eu', 'oec', 'org']
+    assert len(archive) == len(download_links), 'archive names and links differ'
     threads = []
-    for i in range(5):
-        j = archive[i]
-        download_link = download_links[i]
-        t = threading.Thread(target=_download_archive_threaded, args=(download_link, j))
+    for name, download_link in zip(archive, download_links):
+        t = threading.Thread(target=_download_archive_threaded,
+                             args=(download_link, name))
         t.daemon = True
         threads.append(t)
-    for i in range(5):
-        threads[i].start()
-    for i in range(5):    
-        threads[i].join()
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
 
 
 def _nasa_full():

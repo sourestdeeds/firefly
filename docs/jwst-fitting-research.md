@@ -189,13 +189,11 @@ Fixed in this work:
 Found and not fixed:
 - NIRSpec fits are unsupported when one detector is bad. Using only the good detector
   needs a per-detector bandpass (for example NRS2 alone covers only part of G395H).
-- `_download_archive` pairs the names list (nasa, eu, kep) with links in a different
-  order (nasa, kep, eu), so the Kepler file would be saved as `eu`. It is not clear
-  that anything calls it.
-- `download_archive_threaded_execute` loops `range(5)` and never fetches the sixth
-  archive (TEP).
-- `_tic()` raises a `NameError` on a module-level variable when called outside the
-  pipeline.
+- (Three archive-helper bugs were listed here: a name and link mismatch in
+  `_download_archive`, `download_archive_threaded_execute` looping over five of six
+  archives, and `_tic()` raising `NameError` outside the pipeline. They were fixed
+  afterwards on the `fix/archive-bugs` branch, with tests in
+  `tests/test_archive.py`.)
 - TransitFit 3.4.1's `median_normalisation` crashes on `None.flux` whenever there is
   more than one filter, because its (telescope, filter, epoch) array is sparse.
   Firefly normalises the split curves itself to avoid it.
@@ -247,5 +245,5 @@ Found and not fixed:
     tests for the bandpass lookup, normalisation and priors. Pin `transitfit>=3.4.1`,
     declare `requests`, correct the dependency names in the README, and revisit
     `requires-python`.
-11. **Fix the unfixed items above:** the `_download_archive` name and link mismatch,
-    the `range(5)` loop, and `_tic()`.
+11. **Archive-helper bugs: done** (fixed with tests). The `kep` archive is still
+    downloaded although nothing reads it, so it could be removed too.
