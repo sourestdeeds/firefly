@@ -1,0 +1,235 @@
+# Firefly: project context
+
+Firefly is a pipeline that fits transit light curves with
+[TransitFit](https://github.com/SPEARNET/TransitFit). It started as TESS only and
+now also fits public JWST white-light curves, alone or jointly with TESS. This file
+records what was learned while building and checking that, so new work does not
+repeat it. User-facing docs are in `README.md` and `docs/`.
+
+## Layout
+
+| Path | Role |
+|---|---|
+| `firefly/auto_retrieval.py` | `firefly()`, the public entry point. Resolves `mission`, then calls `_retrieval` (TESS only) or `_retrieval_multi` (anything including JWST). |
+| `firefly/_utils.py` | TESS path: `_fits` (MAST download), `_retrieval` (split curves, run TransitFit, post-process). |
+| `firefly/_jwst.py` | JWST and joint path: `jwst_search`, `jwst_whitelight`, `_read_whtlt`, `_retrieval_multi`, `_clean_ldtk_cache`, `_print_jwst_products`, `_JWST_BANDPASS`. |
+| `firefly/_archive.py` | Exoplanet archive downloads and `priors()`. |
+| `firefly/_plot.py` | `read_fitted_lc`, `density_scatter` and the other plots. |
+| `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations, next steps. |
+| `docs/hst-support-notes.md` | Notes on adding HST (not implemented). |
+| `docs/images/` | Example density plots used in the README. |
+
+`mission='tess'` (the default) takes the original code path unchanged. Keep it that
+way unless a change is explicitly about TESS.
+
+## Environment
+
+Check what applies where you are running before copying any of this. The commands
+below were worked out on one machine and several are workarounds for it.
+
+**General**
+- Python 3.11 in a gitignored `.venv`, created with `uv venv .venv --python 3.11` and
+  `uv pip install --python .venv/bin/python -e .`. Python 3.15 was avoided because
+  the scientific stack is unlikely to have wheels for it.
+- Versions that mattered when this was written: transitfit 3.4.1 (latest on PyPI at
+  the time), pandas 3.x, plus numpy, astropy, astroquery, dynesty and ldtk. This is a
+  recent stack, so old pandas idioms break (see gotchas). Re-check these before
+  assuming they still hold.
+- Fits write to `firefly/` relative to the current directory. See "Running and
+  checking a fit".
+
+**Seen on the machine used so far** (WSL2 behind a corporate TLS-intercepting proxy;
+32 cores, 62 GB). These may not apply elsewhere:
+- Every uv command that downloads needed `--native-tls`.
+- MAST and astroquery use `requests`, which verifies against certifi and failed here.
+  Setting `REQUESTS_CA_BUNDLE` and `SSL_CERT_FILE` to
+  `/etc/ssl/certs/ca-certificates.crt` fixed it. Never disable certificate
+  verification or use `curl -k`. astropy ignores those variables, which is why
+  `_fits` falls back to `requests`. Without such a proxy none of this is needed.
+- The GitHub CLI (`gh`) was not installed, so PRs could not be opened from a session.
+  Push the branch and give the user the compare link. Check whether `gh` exists
+  before assuming this.
+- `unzip` was not installed; use Python's `zipfile`.
+- Core count matters for `nprocs`. Extra processes only help fits with several
+  TransitFit batches, which in practice means many TESS curves. A multiprocess run
+  appeared to hang here, see the gotcha below.
+
+## Running and checking a fit
+
+The pipeline writes to `firefly/` relative to the current directory. A directory named
+`firefly` in the current directory shadows the package, so:
+
+- run fits from a scratch directory (copy the cached archives into
+  `scratch/firefly/data` to avoid re-downloading), keep driver scripts elsewhere, and
+  call python with `-I`;
+- never run fits from the repo root.
+
+`firefly()` catches exceptions and archives them, so an exit code of 0 proves nothing.
+Always grep the log for `Traceback` and look at the folded plots. Pass criteria used
+for WASP-39 b: no traceback, `a/r*` about 11.4, inclination about 87.8, Rp/R* about
+0.145, every folded panel centred at phase 0, and fitted jitter not pinned at its
+limits. Compare the three modes (`tess`, `jwst`, `['tess', 'jwst']`) with each other
+and with sourced literature values (`docs/jwst-fitting-research.md`).
+
+exoplanet.eu streams at about 7 KB/s. Without a cached `eu.csv.gz` the first archive
+refresh waits for it, so test drivers set `firefly._archive.ARCHIVE_FIRST_TIMEOUT = 5`.
+
+## Decisions that matter, and why
+
+- **Each instrument mode is one TransitFit filter** (boxcar bandpass in nm for JWST,
+  the transmission file for TESS). In folded mode P, t0, a, inc are shared and Rp/R*
+  and limb darkening are per filter. This matches the TransitFit paper.
+- **Joint TESS+JWST in one run is Firefly's own extension.** No published precedent
+  was found. The SPEARNET WASP-43 b paper fitted each mission separately and combined
+  the results. State this wherever the joint mode is described.
+- **Detrending limits.** `firefly(detrending_limits=None)` resolves to
+  `[[-1000, 1000]]` for TESS and `[[-1, 1]]` when JWST is included. The wide TESS
+  limits let the polynomial run away on flux normalised to 1, giving a steep line.
+- **Period prior.** In `_retrieval_multi` the P prior is narrowed to the archive
+  uncertainty (fixed if there is none) and t0 is moved to the epoch nearest the data.
+  The TESS-style prior (sigma = P x 1e-3) allows hours of phase drift over a
+  multi-year baseline, which put the JWST transit at the wrong phase.
+- **Normalisation.** Split curves are median-normalised in Firefly, not with
+  TransitFit's `median_normalisation`, which crashes on `None.flux` when there is more
+  than one filter (sparse telescope/filter/epoch array).
+- **`error_scaling` and `ldtk_uncertainty_multiplier`.** For JWST-containing fits they
+  default to `True` and `10`. `error_scaling` is a per-curve jitter added in quadrature
+  as a fraction of the flux, with a uniform prior, so the limits are set to
+  `[1e-7, 1e-2]` (TransitFit's default 1e-7 to 10 is far too wide). The TESS-only path
+  ignores both and prints a note.
+- **`nlive`.** The dynesty FAQ suggests about 10 live points per dimension for slice
+  sampling. `nlive=50` with 19 to 34 parameters gave wrong-phase TESS and joint fits,
+  two identical runs even disagreeing. 400 to 800 converged. JWST-only has few
+  parameters and is insensitive.
+- **Curve sampling.** In `_retrieval_multi`, `curve_sample` samples within each filter
+  (at least one curve per filter) so a filter can never be dropped.
+- **Density plots** are per filter (`read_fitted_lc` and `density_scatter` take
+  `filter_idx`, `epochs`, `suffix`; defaults reproduce the TESS behaviour). Missions are
+  never pooled because their scatter and cadence differ by about 10x.
+
+## Gotchas found the hard way
+
+- **pandas 3:** `float(<one-element Series>)` raises `TypeError`; concatenating onto an
+  empty `DataFrame(columns=...)` leaves object dtype and breaks `sigma_clip`. Both were
+  fixed; avoid reintroducing them.
+- **`_fits`** used to retry forever in a bare `except`. It is now five bounded attempts
+  with a `requests` fallback and a clear error.
+- **LDTk cache:** a transient network failure leaves a zero-byte `.fits`, and LDTk then
+  fails with "Empty or corrupt FITS file" on every run. `_clean_ldtk_cache` deletes
+  files under 2 KB before fitting.
+- **`_whtlt.ecsv` layouts differ:** single `whitelight_flux` (NIRCam, MIRI), one column
+  per order (`..._order_N`, NIRISS), or one set per detector (`..._NRS1`, `..._NRS2`,
+  NIRSpec). `_read_whtlt` handles these. For WASP-43 b programme 1224 the NRS1 flux is
+  unusable (negative, +-100% scatter), so a detector failing a sanity check raises and
+  the observation is skipped. Using only the good detector would need a per-detector
+  bandpass, which is not implemented.
+- **Units:** TransitFit `t14` is in minutes; the `a` prior is in AU; `density_scatter`
+  takes cadence in seconds.
+- **MAST** target names are inconsistent (`WASP-39` vs `WASP-39b`), so JWST search uses
+  a wildcard on the host name.
+- **Archive values:** the NASA Archive period and inclination for WASP-39 b come from a
+  single source that is the outlier among published values. Do not treat Archive values
+  as ground truth when comparing.
+- **`pkill -f` can kill your own shell** if the pattern appears in the command line.
+  Use a bracket pattern (`[t]_new.py`) or kill by PID.
+- **Multiprocess hang:** with `nprocs > 1`, the forked TransitFit workers sat at 0% CPU
+  for 20 to 35 minutes right after "TransitFit is spawning n_procs", with no further
+  log output. Starting Python with `OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+  OMP_NUM_THREADS=1` fixed it: the workers ran at about 100% CPU 90 seconds later. The
+  cause (BLAS threads plus fork) is assumed, not isolated. They must be set before
+  numpy is imported, so Firefly can only warn (`_retrieval_multi` does). `main.py` sets
+  the first two for this reason. A run that logs nothing after "spawning" for several
+  minutes with idle workers is this, not a slow fit.
+
+## Known problems, not fixed
+
+- `_download_archive` pairs names (nasa, eu, kep) with links in a different order
+  (nasa, kep, eu). It is unclear whether anything calls it.
+- `download_archive_threaded_execute` loops `range(5)` and never fetches TEP.
+- `_tic()` raises `NameError` when called outside the pipeline.
+- The TESS path still uses the loose P prior and no `error_scaling`.
+- Packaging: add `transitfit>=3.4.1`, declare `requests`, fix the README dependency
+  names (`thefuzz`, `natsort`), and revisit `requires-python = ">=3.6"`.
+
+## Scope and limits of the JWST mode
+
+Suitable for geometry, ephemeris and broadband depth checks. Not suitable for precision
+depths or transmission spectra: the flux error is a constant estimated from the
+point-to-point scatter (plus the fitted jitter), red noise and ramps are not modelled,
+the bandpasses are approximate boxcars, the `_whtlt` product is an unvetted sum over all
+wavelengths, and a single ephemeris is assumed across missions. Fit uncertainties are
+too small to quote. Checked on WASP-39 b (NIRISS) and WASP-43 b (MIRI), all three modes each, at
+nlive=800. WASP-39 b results are in `README.md` and `docs/jwst-fitting-research.md`;
+WASP-43 b results and the comparison with the SPEARNET paper are in
+`docs/wasp43b-report.md`. MIRI worked for limb darkening; NIRSpec is unsupported for
+programme 1224 (above). Next steps are listed in
+`docs/jwst-fitting-research.md`.
+
+## Where the research is, and how to get more
+
+Read these before re-researching. Local first:
+- `docs/jwst-fitting-research.md`: the literature check, a verdict per methodological
+  choice, WASP-39 b reference values tagged by provenance, limitations and next steps.
+- `docs/hst-support-notes.md`: what was learned about HST data on MAST.
+- The installed TransitFit source in `.venv/lib/python3.11/site-packages/transitfit/`
+  answers most "what does this argument do" questions faster than the web. Useful
+  files: `io.py` (data-path and filter parsing, how telescope/filter/epoch index the
+  data), `priorinfo.py` (priors, `a` in AU, per-filter `rp`), `retriever.py` (folded
+  mode, batching, `median_normalisation`), `lightcurve.py` (detrending, `escale`
+  jitter), `_pipeline.py` (`run_retrieval` arguments and docstring).
+
+External sources (arXiv ids and titles were checked against the arXiv API; the numbers
+inside the papers were read by research agents, not independently re-read):
+- TransitFit paper: Hayes et al., arXiv:2103.12139 (MNRAS 527, 4936). Read all of it.
+  Sec 2.1 limb darkening, 2.3 TTV mode, 2.4 batching, 2.5 folded mode, 3 case studies.
+- TransitFit docs: https://transitfit.readthedocs.io/ and code at
+  https://github.com/SPEARNET/TransitFit. The docs were only read through a summarising
+  fetch, so confirm API details against the source.
+- SPEARNET papers using TransitFit (A-thano et al.): arXiv:2604.05907 (WASP-43 b,
+  TESS and JWST fitted in separate runs, then combined), arXiv:2604.05570 (WASP-11 b),
+  arXiv:2303.03610 (HAT-P-26 b, 1000 live points for 85 curves). Their parameter tables
+  are the best like-for-like comparison for new fits.
+- Firefly itself has no paper: https://github.com/sourestdeeds/firefly.
+- JWST WASP-39 b: Feinstein et al. arXiv:2211.10493 (NIRISS), Rustamkulov et al.
+  2211.10487 (PRISM), Ahrer et al. 2211.10489 (NIRCam), Alderson et al. 2211.10488
+  (G395H), Carter et al. 2407.13893 (benchmark spectrum). Methods for systematics,
+  errors and limb darkening.
+- WASP-39 b values: Faedi 1102.1375, Maciejewski 1603.03268, Kirk 1908.02358.
+  WASP-43 b values: Hellier 1104.2823, Gillon 1201.2789, Esposito 1702.03136.
+- JWST pipeline white-light step:
+  https://jwst-pipeline.readthedocs.io/en/latest/jwst/white_light/description.html
+- dynesty FAQ (choosing nlive): https://dynesty.readthedocs.io/en/stable/faq.html
+- NASA Exoplanet Archive overview pages
+  (`exoplanetarchive.ipac.caltech.edu/overview/<planet>`) list which paper each
+  parameter set comes from.
+
+Practicalities when searching for more:
+- Fetch tools return PDFs as binary or truncate long pages (about 100k characters).
+  Try `arxiv.org/abs`, ar5iv, PMC full text (open for the Nature papers), or fetch long
+  pages in parts, and say what could not be read.
+- Many fetch results are summaries by an intermediary model, not raw text. Treat quotes
+  as reported.
+- The arXiv API (`export.arxiv.org/api/query?id_list=<id>`) is a cheap way to confirm an
+  id, title, first author and year before citing.
+- A list of papers citing TransitFit was not reachable through search (ADS and Google
+  Scholar are not accessible this way), so ask the user for it or search arXiv for
+  "TransitFit" directly.
+
+## Literature handling
+
+Research was done with parallel read-only agents plus an advisor review. Their output
+was treated as secondhand: some papers were truncated or summarised by an intermediary,
+so numbers are tagged read from a paper, from the Archive page, or not obtained. Cite
+only numbers read from paper text. Check arXiv ids against the arXiv API before citing
+them. Do not quote literature values from memory.
+
+## Working conventions (from the user)
+
+- Do not commit or push unless asked. Use a branch, not `main`. Split TESS-pipeline
+  repairs from feature work where possible.
+- README style: `#` headings, a prose paragraph, a Python example, then real console
+  output. Example output in the README must be real pipeline output.
+- Be explicit about what was and was not verified; do not report a fit as good from the
+  exit code alone.
+- Keep scripts and scratch runs outside the repo (`/tmp`); never leave generated
+  `firefly/` output in the working tree.
