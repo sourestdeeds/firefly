@@ -39,11 +39,12 @@ class suppress_print():
         sys.stdout = self.original_stdout
 
 
-ARCHIVE_TIMEOUT = 60   # total seconds allowed per archive download
+ARCHIVE_TIMEOUT = 60         # total seconds per refresh when a cached copy exists
+ARCHIVE_FIRST_TIMEOUT = 1800 # total seconds when there is no cache to fall back on
 ARCHIVE_MAX_AGE = 7    # days before a cached archive is refreshed
 
 
-def _fetch_csv(url, timeout=ARCHIVE_TIMEOUT):
+def _fetch_csv(url, timeout=ARCHIVE_TIMEOUT, sock_timeout=15):
     '''
     Download a csv with a hard overall deadline. A socket timeout only
     covers gaps between bytes, so a slow trickle (exoplanet.eu) is
@@ -53,7 +54,7 @@ def _fetch_csv(url, timeout=ARCHIVE_TIMEOUT):
     chunks = []
     # urlopen's timeout is per socket operation, so also enforce a deadline.
     # urllib (like pandas) uses the system certificate store.
-    with urlopen(url, timeout=15) as r:
+    with urlopen(url, timeout=sock_timeout) as r:
         while True:
             chunk = r.read(65536)
             if not chunk:
@@ -81,7 +82,12 @@ def _refresh_archive(download_link, name):
     else:
         print(f'Caching the {name.upper()} Exoplanet Archive.')
     try:
-        df = _fetch_csv(download_link)
+        if cached:
+            # A stale copy is a cheap fallback, so give up quickly.
+            df = _fetch_csv(download_link, ARCHIVE_TIMEOUT, 15)
+        else:
+            # Nothing to fall back on: be patient (exoplanet.eu is very slow).
+            df = _fetch_csv(download_link, ARCHIVE_FIRST_TIMEOUT, 120)
         tmp = f'{csv}.tmp'
         df.to_csv(tmp, index=False, compression='gzip')
         os.replace(tmp, csv)
@@ -167,6 +173,13 @@ def _load_csv():
                                         'pl_orbeccen', 'pl_orbincl', 'pl_orblper', 'pl_tranmid', 'st_met',
                                         'st_meterr1', 'st_mass','st_rad',
                                         'st_raderr1', 'st_teff', 'st_tefferr1'])
+    except FileNotFoundError:
+        print('EU archive unavailable (not cached and download failed). '
+              'Continuing without it.')
+        exo_eu = DataFrame(columns=['pl_name', 'pl_radj', 'pl_orbper', 'pl_orbsmax',
+                                    'pl_orbeccen', 'pl_orbincl', 'pl_orblper', 'pl_tranmid', 'st_met',
+                                    'st_meterr1', 'st_mass','st_rad',
+                                    'st_raderr1', 'st_teff', 'st_tefferr1'])
     exo_eu = concat([exo_eu, blank], ignore_index=True)
     exo_eu['archive'] = 'EU'
     exo_nasa['archive'] = 'NASA'
