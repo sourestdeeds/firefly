@@ -206,6 +206,99 @@ Priors generated from the SPEARNET Archive for WASP-190 b (TIC 116156517).
 +-------------+----------------+---------------+---------------------+----------+
 ```
 
+# JWST
+
+The James Webb Space Telescope (JWST) observes transits as time series with
+NIRISS, NIRCam, NIRSpec and MIRI, and its stage 3 products are hosted on MAST
+alongside TESS. Firefly can fit the white-light curve of every public JWST time
+series observation of a target, either on its own or simultaneously with TESS.
+Each instrument mode is passed to TransitFit as its own filter, with a boxcar
+bandpass used for the limb-darkening coefficients, so that P, t0, a and inc are
+shared across all of the data while rp and the limb-darkening coefficients are
+fitted per filter. The telescope is chosen with the mission argument.
+
+```python
+from firefly import firefly
+
+firefly('wasp39b', mission='jwst')            # JWST only
+firefly('wasp39b', mission=['tess', 'jwst'])  # TESS and JWST in a single fit
+firefly('wasp39b', mission='jwst', jwst_instruments=['NIRISS'])
+```
+```python
+Target search chose WASP-39 b.
+
+Priors generated from the NASA Archive for WASP-39 b (TIC 181949561).
+
+Searching MAST for WASP-39 b (TIC 181949561).
+
+Query from MAST returned 2 data products for WASP-39 b (TIC 181949561).
+
++-------------------------------------------------+-----------+-----------+--------+-----------+
+| Product                                         |    TIC ID |   Cadence | HLSP   | Mission   |
+|-------------------------------------------------+-----------+-----------+--------+-----------|
+| tess2022112184951-s0051-0000000181949561-0223-s | 181949561 |       120 | SPOC   | TESS      |
+| tess2025099153000-s0091-0000000181949561-0288-s | 181949561 |       120 | SPOC   | TESS      |
++-------------------------------------------------+-----------+-----------+--------+-----------+
+
+A total of 9 lightcurves across 2 filter(s): ['TESS', 'JWST NIRISS/SOSS CLEAR;GR700XD']
+Constrained the P prior to sigma = 3.40e-06 d (archive uncertainty).
+Moved the t0 prior from 2455342.9691 to 2460314.7597 (1226 epochs) to sit on the data.
+```
+
+Fitting the same target in each mode with a reasonable nlive gives consistent
+parameters, which agree with the literature values for WASP-39 b (a/r* of about
+11.4, an inclination of about 87.8 degrees and an rp/r* of about 0.145).
+
+| Mission       | nlive | a/r*  | inc (deg) | rp/r*                    |
+|---------------|-------|-------|-----------|--------------------------|
+| TESS          | 400   | 11.51 | 87.89     | 0.1425                   |
+| JWST (NIRISS) | 50    | 11.50 | 87.83     | 0.1448                   |
+| TESS + JWST   | 400   | 11.44 | 87.78     | 0.1428 (TESS), 0.1448 (JWST) |
+
+Folded and density plots are written for every filter, for example
+`firefly/plots/density/WASP-39 b filter_1.png`, with filter_0 being TESS in a joint
+fit. The scatter and cadence differ a lot between missions, so each filter is
+plotted and measured on its own and they are never pooled. Example density plots
+for WASP-39 b are shown below for each mode.
+
+TESS only, `firefly('wasp39b')`:
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/density_tess.webp#center">
+</p>
+
+JWST only, `firefly('wasp39b', mission='jwst')`:
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/density_jwst.webp#center">
+</p>
+
+TESS and JWST together, `firefly('wasp39b', mission=['tess', 'jwst'])`, which
+gives one plot per filter. Filter 0 is TESS:
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/density_tess_jwst_filter_0_tess.webp#center">
+</p>
+
+and filter 1 is JWST:
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/density_tess_jwst_filter_1_jwst.webp#center">
+</p>
+
+JWST support is experimental, so please note the following.
+- Only the stage 3 white-light curve is used, not the spectroscopic channels.
+- MAST does not provide flux uncertainties for these curves, so a single
+constant error is estimated from the point-to-point scatter.
+- The bandpasses used for limb darkening are approximate boxcars (see
+`_JWST_BANDPASS` in `firefly/_jwst.py`), and observations of a mode with no
+known bandpass are skipped, as are those still within their proprietary period.
+- The detrending limits default to [[-1000, 1000]] for TESS, and to [[-1, 1]]
+whenever JWST is included, as the curves are normalised to unity first.
+- In a joint fit the period prior is narrowed to the archive uncertainty (or
+fixed if there is none) and t0 is moved to the epoch nearest the data. A single
+ephemeris is assumed across all missions, so transit timing variations between
+TESS and JWST are not modelled, and fit_ttv is not supported.
+- Fits with many light curves have many free parameters. A lone JWST curve fits
+well with a small nlive, but TESS and joint fits need a larger one, otherwise
+the folded curve can land at the wrong phase.
+
 # Citing Firefly
 
 ```

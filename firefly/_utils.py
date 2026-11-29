@@ -24,9 +24,12 @@ from shutil import rmtree, make_archive, copy
 from natsort import natsorted
 from math import ceil
 import numpy as np
+import io
 import sys
 import os
+import time
 import random
+import requests
 import warnings
 
 
@@ -218,14 +221,28 @@ def _fits(exoplanet,
     os.makedirs('firefly/data/cache', exist_ok=True)
     for j, fitsfile in enumerate(lc_links):
         TESS_fits = None
-        while TESS_fits is None:
+        last_error = None
+        for attempt in range(5):
             try:
                 with set_temp_cache('firefly/data/cache'):
                     TESS_fits = Table.read(fitsfile, cache=cache)
-            except:
-                pass
-            if TESS_fits is not None:
-                pass
+                break
+            except Exception as e:
+                last_error = e
+            try:
+                # astropy verifies TLS against certifi only; requests also
+                # honours REQUESTS_CA_BUNDLE / the system store (proxies).
+                r = requests.get(fitsfile, timeout=(10, 300))
+                r.raise_for_status()
+                TESS_fits = Table.read(io.BytesIO(r.content), format='fits')
+                break
+            except Exception as e:
+                last_error = e
+            print(f'Download attempt {attempt + 1}/5 failed for {fitsfile}: '
+                  f'{last_error}')
+            time.sleep(5 * (attempt + 1))
+        if TESS_fits is None:
+            raise RuntimeError(f'Could not download {fitsfile}: {last_error}')
         source = f'{exo_folder}/mastDownload'
         mast_name = data['obs_id'][j]
         os.makedirs(f'{source}/{mast_name}', exist_ok=True)
@@ -497,8 +514,9 @@ def _retrieval(
     u1 = master['Best']['u1']
     u1err = master['Error']['u1']
     try:
-        Perr = float(master['Error'].filter(like = 'P', axis=0))
-    except ValueError:
+        # .iloc[0]: newer pandas refuses float() on a one-element Series
+        Perr = float(master['Error'].filter(like = 'P', axis=0).iloc[0])
+    except (ValueError, IndexError, TypeError):
         Perr = float()
     if fit_ttv==True:
         t0 = master['Best']['t0'][0]
