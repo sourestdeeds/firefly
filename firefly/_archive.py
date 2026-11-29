@@ -20,6 +20,8 @@ import time
 import sys
 import os
 import threading
+import io
+from urllib.request import urlopen
 
 tqdm.pandas(desc="Progress")
 
@@ -35,6 +37,61 @@ class suppress_print():
     def __exit__(self, exc_type, exc_val, exc_tb):
         sys.stdout.close()
         sys.stdout = self.original_stdout
+
+
+ARCHIVE_TIMEOUT = 60   # total seconds allowed per archive download
+ARCHIVE_MAX_AGE = 7    # days before a cached archive is refreshed
+
+
+def _fetch_csv(url, timeout=ARCHIVE_TIMEOUT):
+    '''
+    Download a csv with a hard overall deadline. A socket timeout only
+    covers gaps between bytes, so a slow trickle (exoplanet.eu) is
+    cut off by checking the elapsed time while streaming.
+    '''
+    start = time.monotonic()
+    chunks = []
+    # urlopen's timeout is per socket operation, so also enforce a deadline.
+    # urllib (like pandas) uses the system certificate store.
+    with urlopen(url, timeout=15) as r:
+        while True:
+            chunk = r.read(65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            if time.monotonic() - start > timeout:
+                raise TimeoutError(f'Download exceeded {timeout}s')
+    return read_csv(io.BytesIO(b''.join(chunks)))
+
+
+def _refresh_archive(download_link, name):
+    '''
+    Cache an archive to firefly/data/{name}.csv.gz, refreshing it when it is
+    missing or older than ARCHIVE_MAX_AGE days. If a download fails or times
+    out, an existing (stale) cached copy is kept and used.
+    '''
+    os.makedirs('firefly/data', exist_ok=True)
+    csv = f'firefly/data/{name}.csv.gz'
+    cached = os.path.exists(csv)
+    if cached:
+        age = datetime.now() - datetime.fromtimestamp(os.path.getctime(csv))
+        if age <= timedelta(days=ARCHIVE_MAX_AGE):
+            return
+        print(f'{name.upper()} Archive is {ARCHIVE_MAX_AGE} days old. Updating.')
+    else:
+        print(f'Caching the {name.upper()} Exoplanet Archive.')
+    try:
+        df = _fetch_csv(download_link)
+        tmp = f'{csv}.tmp'
+        df.to_csv(tmp, index=False, compression='gzip')
+        os.replace(tmp, csv)
+    except Exception as e:
+        if cached:
+            print(f'Could not update the {name.upper()} archive ({type(e).__name__}). '
+                  'Using the stale cached copy.')
+        else:
+            print(f'Could not download the {name.upper()} archive ({type(e).__name__}) '
+                  'and no cached copy exists.')
 
 
 def _load_csv():
@@ -320,46 +377,12 @@ def _download_archive():
         'https://www.astro.keele.ac.uk/jkt/tepcat/allplanets-csv.csv'
     ]
     archive = ['nasa', 'eu', 'kep', 'oec', 'org', 'tep']
-    for i, download_link in enumerate(download_links):
-        try:
-            i = archive[i]
-            csv = f'firefly/data/{i}.csv.gz'
-            if not os.path.exists(csv):
-                print(f'Caching the {i.upper()} Exoplanet Archive.')
-                df = read_csv(download_link)
-                df.to_csv(csv, index=False)
-            seven_days_ago = datetime.now() - timedelta(days=7)
-            filetime = datetime.fromtimestamp(os.path.getctime(csv))
-            if filetime < seven_days_ago:
-                print(f'{i.upper()} Archive is 7 days old. Updating.')
-                df = read_csv(download_link)
-                df.to_csv(csv, index=False)
-            else:
-                pass
-        except Exception:
-            print(f'Could not contact the server for the {i.upper()} archive.')
-            pass
+    for name, download_link in zip(archive, download_links):
+        _refresh_archive(download_link, name)
 
 
 def _download_archive_threaded(download_link, i):
-    os.makedirs('firefly/data', exist_ok=True)
-    try:
-        csv = f'firefly/data/{i}.csv.gz'
-        if not os.path.exists(csv):
-            print(f'Caching the {i.upper()} Exoplanet Archive.')
-            df = read_csv(download_link)
-            df.to_csv(csv, index=False)
-        seven_days_ago = datetime.now() - timedelta(days=7)
-        filetime = datetime.fromtimestamp(os.path.getctime(csv))
-        if filetime < seven_days_ago:
-            print(f'{i.upper()} Archive is 7 days old. Updating.')
-            df = read_csv(download_link)
-            df.to_csv(csv, index=False)
-        else:
-            pass
-    except Exception:
-        print(f'Could not contact the server for the {i.upper()} archive.')
-        pass
+    _refresh_archive(download_link, i)
 
 def download_archive_threaded_execute():
     download_links = [ \
