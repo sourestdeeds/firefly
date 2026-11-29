@@ -51,6 +51,87 @@ def jwst_search(exoplanet):
     return res[cols].sort_values('obs_id').reset_index(drop=True)
 
 
+def _print_jwst_products(exoplanet, found):
+    '''Print the JWST observations that will be fitted, like the TESS table.'''
+    from tabulate import tabulate
+    print(f'\nSearching MAST for JWST observations of {exoplanet}.')
+    print(f'\nQuery from MAST returned {len(found)} JWST data products '
+          f'for {exoplanet}.\n')
+    if found.empty:
+        return
+    show = found[['obs_id', 'target_name', 'instrument_name', 'filters',
+                  'proposal_id']].rename(columns={
+        'obs_id': 'Product', 'target_name': 'Target',
+        'instrument_name': 'Instrument', 'filters': 'Filters',
+        'proposal_id': 'Proposal'})
+    show['Mission'] = 'JWST'
+    print(tabulate(show, tablefmt='psql', showindex=False, headers='keys'))
+
+
+def _read_whtlt(t, order=1):
+    '''
+    Return (BJD_TDB - 2400000.5, flux) from a white-light table.
+
+    Three layouts have been seen on MAST: a single `whitelight_flux` column
+    (NIRCam, MIRI), one column per spectral order
+    (`whitelight_flux_order_N`, NIRISS/SOSS), and one set of columns per
+    detector (`BJD_TDB_NRS1`, `whitelight_flux_NRS1`, ... for NIRSpec). For
+    the last, the detectors are summed over the integrations where they are
+    all finite, since together they cover the whole grating bandpass.
+    '''
+    names = t.colnames
+    if 'BJD_TDB' in names:
+        fcol = f'whitelight_flux_order_{order}'
+        fcol = fcol if fcol in names else 'whitelight_flux'
+        return (np.asarray(t['BJD_TDB'], dtype=float),
+                np.asarray(t[fcol], dtype=float))
+    dets = sorted(n[len('BJD_TDB_'):] for n in names if n.startswith('BJD_TDB_'))
+    if not dets:
+        raise KeyError(f'No BJD_TDB column in white-light table: {names}')
+    bad = []
+    for d in dets:
+        x = np.asarray(t[f'whitelight_flux_{d}'], dtype=float)
+        x = x[np.isfinite(x)]
+        med = np.median(x) if len(x) else 0.
+        # Real flux is positive with a small scatter. One NIRSpec NRS1
+        # product (WASP-43 b, programme 1224) is negative with +-100% scatter.
+        scatter = (1.4826 * np.median(np.abs(np.diff(x) - np.median(np.diff(x))))
+                   / np.sqrt(2) / abs(med)) if med else np.inf
+        if not len(x) or med <= 0 or scatter > 0.05:
+            bad.append(d)
+    if bad:
+        raise ValueError(
+            f'Detector(s) {bad} of {dets} have unusable white-light flux '
+            '(non-positive median or scatter above 5%). Using only the good '
+            'detector(s) would need a per-detector bandpass, which is not '
+            'supported yet, so this observation is skipped.')
+    times = np.vstack([np.asarray(t[f'BJD_TDB_{d}'], dtype=float) for d in dets])
+    fluxes = np.vstack([np.asarray(t[f'whitelight_flux_{d}'], dtype=float)
+                        for d in dets])
+    ok = np.isfinite(times).all(axis=0) & np.isfinite(fluxes).all(axis=0)
+    return (np.where(ok, times.mean(axis=0), np.nan),
+            np.where(ok, fluxes.sum(axis=0), np.nan))
+
+
+def _clean_ldtk_cache(path='firefly/data/ldtk'):
+    '''
+    Remove empty or truncated spectra from the LDTk cache. A transient network
+    failure leaves a zero-byte file there, which LDTk then fails to open
+    ("Empty or corrupt FITS file") on every later run instead of downloading
+    it again.
+    '''
+    removed = 0
+    for root, _, files in os.walk(path):
+        for f in files:
+            fp = os.path.join(root, f)
+            if f.endswith('.fits') and os.path.getsize(fp) < 2048:
+                os.remove(fp)
+                removed += 1
+    if removed:
+        print(f'Removed {removed} empty/truncated LDTk cache file(s); '
+              'they will be downloaded again.')
+
+
 def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     '''
     Download one observation's white-light curve and write
@@ -68,10 +149,8 @@ def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     dl = obs.download_products(products[keep], download_dir=out_dir)
     path = dl['Local Path'][0]
     t = Table.read(path)
-    fcol = f'whitelight_flux_order_{order}'
-    fcol = fcol if fcol in t.colnames else 'whitelight_flux'
-    time = np.asarray(t['BJD_TDB'], dtype=float) + 2400000.5
-    flux = np.asarray(t[fcol], dtype=float)
+    time, flux = _read_whtlt(t, order)
+    time = time + 2400000.5
     good = np.isfinite(time) & np.isfinite(flux)
     time, flux = time[good], flux[good]
     # Normalise by the median so the flux is ~1 like the TESS curves.
@@ -120,12 +199,22 @@ def _retrieval_multi(
         dlogz=None, maxiter=None, maxcall=None, dynesty_bounding='multi',
         normalise=True, detrend=True, detrending_limits=[[-1, 1]],
         plot=True, marker_color='dimgray', line_color='black',
-        bin_data=True, binned_color='red', nprocs=1, fit_ttv=False):
+        bin_data=True, binned_color='red', nprocs=1, fit_ttv=False,
+        ldtk_uncertainty_multiplier=10., error_scaling=True):
     '''
     Fit TESS and/or JWST light curves of one planet in a single TransitFit
     run. Every distinct instrument mode is its own TransitFit filter, so the
     orbital parameters (P, t0, a, inc) are shared and Rp/R* is fitted per
     filter. Used by firefly() whenever mission is not just 'tess'.
+
+    ldtk_uncertainty_multiplier inflates the LDTk limb-darkening
+    uncertainties (the TransitFit paper uses 10 for JWST/HST, as the
+    theoretical profiles are not instrument specific). error_scaling fits an
+    extra error per light curve, added in quadrature as a fraction of the
+    flux (a jitter term), which matters here because the JWST flux errors
+    are estimated rather than provided. It adds one parameter per curve, so
+    use a larger nlive. Its prior is uniform, so the limits are kept tight
+    (TransitFit's default range of 1e-7 to 10 is far too wide).
     Returns the name of the zip archive written to firefly/.
     '''
     # Imported here: _utils / _archive import heavy deps and this keeps
@@ -193,6 +282,7 @@ def _retrieval_multi(
                 wanted = [w.upper() for w in jwst_instruments]
                 found = found[found['instrument_name'].str.upper().apply(
                     lambda n: any(w in n for w in wanted))]
+            _print_jwst_products(exoplanet, found)
             modes = {}
             for _, row in found.iterrows():
                 band = _bandpass(row['instrument_name'], row['filters'])
@@ -218,8 +308,14 @@ def _retrieval_multi(
                            f'(missions={missions}).')
     print(f'\nA total of {len(curves)} lightcurves across '
           f'{len(filters)} filter(s): {labels}')
-    n = ceil(curve_sample * len(curves))
-    curves = natsorted(random.sample(curves, k=n), key=lambda c: c[0])
+    # Sample within each filter, so a curve_sample below 1 can never drop a
+    # whole filter (e.g. the lone JWST curve) from the fit.
+    sampled = []
+    for f in sorted({f for _, f in curves}):
+        group = [c for c in curves if c[1] == f]
+        k = max(1, ceil(curve_sample * len(group)))
+        sampled += random.sample(group, k=k)
+    curves = natsorted(sampled, key=lambda c: c[0])
     # TransitFit needs every filter index 0..max to have data
     used = sorted({f for _, f in curves})
     remap = {old: new for new, old in enumerate(used)}
@@ -276,11 +372,24 @@ def _retrieval_multi(
     pr.to_csv(priors_csv, index=False)
 
     os.makedirs('firefly/data/ldtk', exist_ok=True)
+    _clean_ldtk_cache('firefly/data/ldtk')
+    if nprocs > 1 and not (os.environ.get('OPENBLAS_NUM_THREADS')
+                           or os.environ.get('OMP_NUM_THREADS')):
+        # Forked TransitFit workers sat at 0% CPU for 20+ minutes when BLAS
+        # threads were left on. They have to be limited before numpy is
+        # imported, so this can only be a warning (main.py does the same).
+        print('Warning: nprocs > 1 but OPENBLAS_NUM_THREADS / OMP_NUM_THREADS '
+              'are not set. The worker processes may hang. Set '
+              'OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 '
+              'before starting Python.')
     run_retrieval(
         data_path, priors_csv, filter_csv,
         host_T=host_T, host_logg=host_logg, host_z=host_z, host_r=host_r,
         cadence=cadence / 60, walks=walks, slices=slices, nlive=nlive,
         allow_ttv=False, detrending_list=detrending_list,
+        ldtk_uncertainty_multiplier=ldtk_uncertainty_multiplier,
+        error_scaling=error_scaling,
+        error_scaling_limits=[1e-7, 1e-2] if error_scaling else None,
         dynesty_sample=dynesty_sample, fitting_mode=fitting_mode,
         limb_darkening_model=limb_darkening_model,
         ld_fit_method=ld_fit_method, ldtk_cache='firefly/data/ldtk',

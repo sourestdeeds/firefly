@@ -79,6 +79,8 @@ def firefly(
         # Mission selection
         mission='tess',
         jwst_instruments=None,
+        ldtk_uncertainty_multiplier=None,
+        error_scaling=None,
 ):
     '''
     Automated version of retrieval. For a single target the procedure is:
@@ -178,6 +180,16 @@ def firefly(
     jwst_instruments : str list, optional
         Restrict JWST data to these instruments, e.g. ['NIRISS', 'NIRSPEC'].
         The default is None (all instruments with a known bandpass).
+    ldtk_uncertainty_multiplier : float, optional
+        Multiplies the LDTk limb-darkening uncertainties. Only used when the
+        mission includes 'jwst'. The default is None, which means 10, the
+        value used for JWST in the TransitFit paper.
+    error_scaling : bool, optional
+        Fit an extra error (a jitter term added in quadrature, as a fraction
+        of the flux) for every light curve. Only used when the mission
+        includes 'jwst', where the flux errors are estimated. It adds a
+        parameter per curve, so use a larger nlive. The default is None, which
+        means True.
     hlsp : str list, ['SPOC', 'TESS-SPOC', 'TASOC']
         SPOC is the primary TESS mission, and the rest are HLSP.
         The default is ['SPOC'].
@@ -366,8 +378,18 @@ def firefly(
         # loose ones let the detrending polynomial run away.
         detrending_limits = [[-1000, 1000]] if missions == ['tess'] \
             else [[-1, 1]]
-    _run = _retrieval if missions == ['tess'] else partial(
-        _retrieval_multi, missions=missions, jwst_instruments=jwst_instruments)
+    if missions == ['tess']:
+        if ldtk_uncertainty_multiplier is not None or error_scaling is not None:
+            print('ldtk_uncertainty_multiplier and error_scaling only apply '
+                  "when the mission includes 'jwst'; ignoring them.")
+        _run = _retrieval
+    else:
+        _run = partial(
+            _retrieval_multi, missions=missions,
+            jwst_instruments=jwst_instruments,
+            ldtk_uncertainty_multiplier=(10. if ldtk_uncertainty_multiplier
+                                         is None else ldtk_uncertainty_multiplier),
+            error_scaling=True if error_scaling is None else error_scaling)
     try:
         archive_name = \
         _run(
