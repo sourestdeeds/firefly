@@ -1,0 +1,138 @@
+"""
+Checks the contract between Firefly and TransitFit. Run this after changing the
+pinned TransitFit commit in pyproject.toml. No network is needed.
+
+The keyword arguments are read from Firefly's own source, so the test follows
+Firefly's calls without a second list to keep in step. The last test runs a small
+real retrieval on a synthetic transit and checks the files and columns that
+Firefly reads back. It takes a minute or two.
+"""
+import ast
+import inspect
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import firefly
+import transitfit
+from transitfit import calculate_logg, run_retrieval, split_lightcurve_file
+from transitfit.lightcurve import LightCurve
+from transitfit.plotting import quick_plot
+
+CALLABLES = {
+    'run_retrieval': run_retrieval,
+    'split_lightcurve_file': split_lightcurve_file,
+    'calculate_logg': calculate_logg,
+    'LightCurve': LightCurve,
+    'quick_plot': quick_plot,
+}
+
+
+def _firefly_calls():
+    """(file, line, name, number of positional args, keyword names) per call."""
+    for path in sorted(Path(firefly.__file__).parent.glob('*.py')):
+        tree = ast.parse(path.read_text())
+        # Firefly imports lightkurve's LightCurve in some functions
+        other = {id(n) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)
+                 and any(isinstance(i, ast.ImportFrom) and i.module == 'lightkurve'
+                         for i in ast.walk(f))
+                 for n in ast.walk(f)
+                 if isinstance(n, ast.Call) and getattr(n.func, 'id', '') == 'LightCurve'}
+        for node in ast.walk(tree):
+            if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+                    and node.func.id in CALLABLES and id(node) not in other):
+                yield (path.name, node.lineno, node.func.id, len(node.args),
+                       [k.arg for k in node.keywords if k.arg])
+
+
+def test_every_firefly_call_fits_the_transitfit_signature():
+    calls = list(_firefly_calls())
+    assert {c[2] for c in calls} == set(CALLABLES), 'call scan missed something'
+    for filename, line, name, n_args, keywords in calls:
+        try:
+            inspect.signature(CALLABLES[name]).bind(
+                *[None] * n_args, **dict.fromkeys(keywords))
+        except TypeError as e:
+            pytest.fail(f'{filename}:{line} {name}: {e}')
+
+
+def test_installed_transitfit_is_not_the_unmaintained_pypi_release():
+    assert int(transitfit.__version__.split('.')[0]) >= 4
+
+
+TRUE = dict(P=3.0, t0=2459000.0, a_au=0.05, rp=0.1, inc=88.0)
+R_SUN_PER_AU = 215.032
+
+
+def _write_inputs(root):
+    batman = pytest.importorskip('batman')
+    rng = np.random.default_rng(1)
+    paths = []
+    for i, filt in enumerate([0, 1]):
+        t0 = TRUE['t0'] + i * TRUE['P']
+        time = np.linspace(t0 - 0.2, t0 + 0.2, 300)
+        m = batman.TransitParams()
+        m.t0, m.per, m.rp = t0, TRUE['P'], TRUE['rp']
+        m.a, m.inc = TRUE['a_au'] * R_SUN_PER_AU, TRUE['inc']
+        m.ecc, m.w, m.u, m.limb_dark = 0, 90, [0.3, 0.2], 'quadratic'
+        flux = batman.TransitModel(m, time).light_curve(m)
+        flux = flux + rng.normal(0, 5e-4, time.size)
+        path = root / f'curve{i}.csv'
+        pd.DataFrame({'Time': time, 'Flux': flux, 'Flux_err': 5e-4}
+                     ).to_csv(path, index=False)
+        paths.append([str(path), 0, filt, i, 0])
+    pd.DataFrame(paths, columns=['Path', 'Telescope', 'Filter', 'Epochs',
+                                 'Detrending']
+                 ).to_csv(root / 'data.csv', index=False)
+    # Same layout as firefly._archive.priors and _retrieval_multi
+    pd.DataFrame([
+        ['P', 'fixed', TRUE['P'], '', ''],
+        ['t0', 'gaussian', TRUE['t0'], 7e-3, ''],
+        ['a', 'gaussian', TRUE['a_au'], TRUE['a_au'] * 0.2, ''],
+        ['inc', 'gaussian', TRUE['inc'], 2.0, ''],
+        ['w', 'fixed', 90, '', ''],
+        ['ecc', 'fixed', 0, '', ''],
+        ['rp', 'uniform', 0.05, 0.15, 0],
+        ['rp', 'uniform', 0.05, 0.15, 1],
+    ], columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']
+    ).to_csv(root / 'priors.csv', index=False)
+    pd.DataFrame([[0, 600, 1000], [1, 1000, 2800]],
+                 columns=['filter_idx', 'low_wl', 'high_wl']
+                 ).to_csv(root / 'filters.csv', index=False)
+
+
+def test_retrieval_writes_the_outputs_firefly_reads(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    _write_inputs(tmp_path)
+    np.random.seed(1)
+    run_retrieval(
+        'data.csv', 'priors.csv', 'filters.csv', host_r=(1.0, 0.01),
+        fitting_mode='folded', ld_fit_method='independent',
+        detrending_list=[['nth order', 1]], detrending_limits=[[-1, 1]],
+        normalise=True, detrend=True, error_scaling=True,
+        error_scaling_limits=[1e-7, 1e-2], nlive=100, walks=25, slices=5,
+        dynesty_sample='rslice', results_output_folder='out',
+        final_lightcurve_folder='curves', plot_folder='plots', plot=True)
+
+    results = pd.read_csv('out/Complete_results.csv', index_col='Parameter')
+    for key in ['P', 't0', 'a/AU', 'a/r*', 'inc', 'ecc', 'w', 'rp/r*',
+                'q0', 'q1', 'u0', 'u1']:
+        assert key in results.index, key
+    assert {'Best', 'Error', 'Filter'} <= set(results.columns)
+
+    # Loose limits: this catches unit and conversion mistakes, not precision
+    assert float(results.loc['a/AU', 'Best']) == pytest.approx(TRUE['a_au'], rel=0.1)
+    assert float(results.loc['a/r*', 'Best']) == pytest.approx(
+        TRUE['a_au'] * R_SUN_PER_AU, rel=0.1)
+    depths = results.loc[['rp/r*'], 'Best'].astype(float)
+    assert len(depths) == 2
+    assert np.allclose(depths, TRUE['rp'], rtol=0.05)
+
+    for filt in [0, 1]:
+        files = list(Path('curves').glob(f't0_f{filt}_e*_detrended.csv'))
+        assert files, f'no detrended curve for filter {filt}'
+        assert {'Time', 'Phase', 'Normalised flux', 'Flux uncertainty',
+                'Best fit curve'} <= set(pd.read_csv(files[0]).columns)
+        assert Path(f'plots/folded_curves/with_errorbars/filter_{filt}.png').exists()

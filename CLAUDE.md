@@ -30,9 +30,9 @@ below were worked out on one machine and several are workarounds for it.
 **General**
 - Python 3.11 in a gitignored `.venv`, created with `uv venv .venv --python 3.11` and
   `uv pip install --python .venv/bin/python -e .`. Python 3.15 was avoided because
-  the scientific stack is unlikely to have wheels for it.
-- Versions that mattered when this was written: transitfit 3.4.1 (latest on PyPI at
-  the time), pandas 3.x, plus numpy, astropy, astroquery, dynesty and ldtk. This is a
+  the scientific stack is unlikely to have wheels for it. Only 3.11 has been tested.
+- TransitFit comes from GitHub, not PyPI (see "Updating TransitFit"). Other versions
+  that matter: pandas 3.x, plus numpy, astropy, astroquery, dynesty and ldtk. This is a
   recent stack, so old pandas idioms break (see gotchas). Re-check these before
   assuming they still hold.
 - Fits write to `firefly/` relative to the current directory. See "Running and
@@ -53,6 +53,27 @@ below were worked out on one machine and several are workarounds for it.
 - Core count matters for `nprocs`. Extra processes only help fits with several
   TransitFit batches, which in practice means many TESS curves. A multiprocess run
   appeared to hang here, see the gotcha below.
+
+## Updating TransitFit
+
+The PyPI release (3.4.1) is no longer maintained (user, 2026-12-05). Firefly depends
+on https://github.com/SPEARNET/TransitFit, pinned to a commit in `pyproject.toml`,
+which is the only place dependencies are declared (`setup.py` is an empty shim).
+Upstream has no tags or releases, and its `setup.cfg` version is stale; the real one
+is `transitfit.__version__` (4.3.0 at commit `6bb8ce9`). To move the pin:
+
+1. Read the upstream diff from the old commit, especially `retriever.py`,
+   `_likelihood.py`, `io.py` and `output_handler.py`.
+2. Change the commit hash, reinstall, and run `tests/test_transitfit_compat.py`.
+3. Run the WASP-39 b fits ("Running and checking a fit") and compare.
+
+Differences from 3.4.1 that matter here:
+- The log likelihood is now `-chi2/2`; 3.4.1 returned `-chi2`, so its posteriors were
+  too narrow. Do not compare uncertainties across the two.
+- `ld_fit_method='exoctk'` and `'exotik'` fail to import (`pkg_resources`). Firefly
+  does not use them by default.
+- A direct git dependency cannot be uploaded to PyPI, so `firefly-tess` cannot be
+  republished as it stands.
 
 ## Running and checking a fit
 
@@ -90,8 +111,8 @@ refresh waits for it, so test drivers set `firefly._archive.ARCHIVE_FIRST_TIMEOU
   The TESS-style prior (sigma = P x 1e-3) allows hours of phase drift over a
   multi-year baseline, which put the JWST transit at the wrong phase.
 - **Normalisation.** Split curves are median-normalised in Firefly, not with
-  TransitFit's `median_normalisation`, which crashes on `None.flux` when there is more
-  than one filter (sparse telescope/filter/epoch array).
+  TransitFit's `median_normalisation`, which crashed on `None.flux` in 3.4.1 when there
+  was more than one filter. 4.3.0 skips the empty slots; Firefly's own step is kept.
 - **`error_scaling` and `ldtk_uncertainty_multiplier`.** For JWST-containing fits they
   default to `True` and `10`. `error_scaling` is a per-curve jitter added in quadrature
   as a fraction of the flux, with a uniform prior, so the limits are set to
@@ -110,10 +131,12 @@ refresh waits for it, so test drivers set `firefly._archive.ARCHIVE_FIRST_TIMEOU
 ## Tests
 
 `tests/test_archive.py` covers the archive helpers (name/link pairing, every archive
-fetched once, `_tic()` working standalone) with no network. Run
-`python -I -m pytest tests` from anywhere. pytest is not a project dependency; install
-it into the venv. There are no tests for the fitting itself: those are checked by
-running fits and reading the plots (see "Running and checking a fit").
+fetched once, `_tic()` working standalone) with no network.
+`tests/test_transitfit_compat.py` checks Firefly's calls against the installed
+TransitFit signatures and runs a small synthetic retrieval to check the output files
+and columns Firefly reads. Run `python -I -m pytest <repo>/tests` from anywhere. pytest
+is not a project dependency; install it into the venv. Neither validates a real fit:
+that is done by running fits and reading the plots (see "Running and checking a fit").
 
 ## Gotchas found the hard way
 
@@ -155,8 +178,9 @@ running fits and reading the plots (see "Running and checking a fit").
   from the download lists for the same reason (nothing reads it and its server failed
   the TLS handshake from here).
 - The TESS path still uses the loose P prior and no `error_scaling`.
-- Packaging: add `transitfit>=3.4.1`, declare `requests`, fix the README dependency
-  names (`thefuzz`, `natsort`), and revisit `requires-python = ">=3.6"`.
+- `mw_plot` is imported by one plotting function and is not declared.
+- `batman` imports `distutils`, so Python 3.12+ may need `setuptools` installed
+  (not tested).
 
 ## Scope and limits of the JWST mode
 
@@ -179,6 +203,7 @@ Read these before re-researching. Local first:
   choice, WASP-39 b reference values tagged by provenance, limitations and next steps.
 - `docs/hst-support-notes.md`: what was learned about HST data on MAST.
 - The installed TransitFit source in `.venv/lib/python3.11/site-packages/transitfit/`
+  (the pinned GitHub commit)
   answers most "what does this argument do" questions faster than the web. Useful
   files: `io.py` (data-path and filter parsing, how telescope/filter/epoch index the
   data), `priorinfo.py` (priors, `a` in AU, per-filter `rp`), `retriever.py` (folded
