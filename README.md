@@ -40,25 +40,19 @@ simultaneously fit transit parameters using nested sampling retrieval.
 </p>
 
 #### Installation
+Firefly uses [TransitFit](https://github.com/SPEARNET/TransitFit) from SPEARNET's
+repository, pinned to a commit, because the TransitFit release on PyPI is no longer
+maintained. Install Firefly from a clone; this needs `git` and Python 3.10 or newer.
 ```bash
-pip install firefly-tess
+git clone https://github.com/sourestdeeds/firefly.git
+cd firefly
+pip install .
 ```
-or
-```bash
-python setup.py install
-```
+The `firefly-tess` package on PyPI is not built from this configuration and still
+depends on the PyPI TransitFit.
 
-#### Dependancies
-```
-transitfit
-tabulate
-python-Levenshtein
-fuzzywuzzy
-numpy
-pandas
-astroquery
-natsorted
-```
+#### Dependencies
+Declared in `pyproject.toml`.
 
 - Targets passed are corrected for basic user input. 'wasp43b' is
 interpreted as 'WASP-43 b'. List must be of the form given in the example below.
