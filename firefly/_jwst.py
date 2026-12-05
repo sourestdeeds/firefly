@@ -247,9 +247,9 @@ def _retrieval_multi(
                                     cutoff=cutoff, window=window)
         out = [s + '.csv' for s in out]
         # Median-normalise every curve to ~1 so TESS (e-/s) and JWST share a
-        # scale and one set of detrending limits. Done here because
-        # TransitFit 3.4.1's median_normalisation crashes on the sparse
-        # (telescope, filter, epoch) array that several filters produce.
+        # scale and one set of detrending limits. Done here rather than with
+        # TransitFit's median_normalisation, which crashed in 3.4.1 on the
+        # sparse (telescope, filter, epoch) array that several filters produce.
         for f in out:
             d = read_csv(f)
             med = d['Flux'].median()

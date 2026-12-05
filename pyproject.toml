@@ -1,21 +1,49 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "firefly-tess"
-version = "0.9.3"
-description = "A pipeline to use with TransitFit to fit TESS lightcurves."
+dynamic = ["version"]
+description = "A pipeline to use with TransitFit to fit TESS and JWST lightcurves."
 readme = "README.md"
-requires-python = ">=3.6"
-dependencies = ['numpy',
-                'pandas', 
-                'tabulate',
-                'thefuzz',
-                'python-Levenshtein',
-                'natsort',
-                'seaborn',
-                'astroquery',
-                'pyastronomy',
-                'astropy',
-                'lightkurve',
-                'transitfit',
-                'rich',
-                'tqdm',
-                ]
+license = { text = "MIT" }
+authors = [{ name = "Stephen Charles" }]
+requires-python = ">=3.10"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "License :: OSI Approved :: MIT License",
+]
+# This file is the only place dependencies are declared.
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "matplotlib",
+    "seaborn",
+    "scikit-learn",
+    "astropy",
+    "astroquery",
+    "lightkurve",
+    "pyastronomy",
+    "requests",
+    "tabulate",
+    "thefuzz",
+    "python-Levenshtein",
+    "natsort",
+    "rich",
+    "tqdm",
+    # TransitFit from SPEARNET's repository (4.3.0). The PyPI release (3.4.1) is
+    # no longer maintained. Pinned to a commit: see "Updating TransitFit" in
+    # CLAUDE.md before changing it.
+    "transitfit @ git+https://github.com/SPEARNET/TransitFit.git@6bb8ce97720d4d2baa6eb9e83efb394af2af4db5",
+]
+
+[tool.setuptools]
+include-package-data = true
+
+[tool.setuptools.dynamic]
+version = { attr = "firefly.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["firefly*"]
