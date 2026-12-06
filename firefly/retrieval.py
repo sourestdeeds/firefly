@@ -116,6 +116,52 @@ class Retrieval(ABC):
          self.t0, self.P, self.t14, repack) = result[:8]
         return repack
 
+    def centre_ephemeris(self, pr, curves):
+        '''
+        Move the t0 prior to the transit epoch nearest the data and narrow P.
+
+        `pr` is the priors DataFrame and `curves` the CurveSet; `pr` is
+        changed in place and returned. The archive t0 can be years before the
+        data, and with a loose P prior the two are degenerate, so the model can
+        land at the wrong phase (ADR 0004; Hayes et al., arXiv:2103.12139,
+        also shift t0 to the span of the data). The period prior is narrowed to
+        the archive uncertainty, or fixed if there is none.
+        '''
+        tmean = np.mean([read_csv(path).Time.mean() for path in curves.paths])
+        orbits = round((tmean - self.t0) / self.P)
+        t0_ref = self.t0 + orbits * self.P
+        pr.loc[pr['Parameter'] == 't0', 'Input_A'] = t0_ref
+        self._constrain_period(pr)
+        print(f'Moved the t0 prior from {self.t0:.4f} to {t0_ref:.4f} '
+              f'({orbits} epochs) to sit on the data.')
+        return pr
+
+    def _constrain_period(self, pr):
+        '''
+        Narrow the period prior in `pr`, or fix it without an uncertainty.
+        '''
+        # The TESS-style P prior (sigma = P * 1e-3) allows ~0.5 d of phase drift
+        # over a multi-year baseline, so a joint fit lands each dataset at a
+        # different phase. Constrain P with the archive's own uncertainty, or fix
+        # it when there is none (the TransitFit TTV recipe also fixes P).
+        perr = np.nan
+        try:
+            nasa = archives.catalog.nasa
+            perr = abs(float(nasa.loc[nasa['pl_name'] == self.exoplanet,
+                                      'pl_orbpererr1'].iloc[0]))
+        except Exception:
+            pass
+        row = pr['Parameter'] == 'P'
+        pr['Input_B'] = pr['Input_B'].astype(object)    # '' marks a fixed prior
+        if np.isfinite(perr) and perr > 0:
+            sigma_P = max(perr, 1e-7)
+            pr.loc[row, ['Distribution', 'Input_B']] = ['gaussian', sigma_P]
+            print(f'Constrained the P prior to sigma = {sigma_P:.2e} d '
+                  '(archive uncertainty).')
+        else:
+            pr.loc[row, ['Distribution', 'Input_B']] = ['fixed', '']
+            print('No archive period uncertainty; fixing P at the archive value.')
+
     def curve_set(self):
         '''Returns an empty CurveSet using this run's ephemeris and window.'''
         return CurveSet(self.t0, self.P, self.t14,
@@ -199,12 +245,27 @@ class TessRetrieval(Retrieval):
         write_filter_path()
         self.check_priors(self.load_priors(self.archive))
         curves = self.prepare_curves()
+        self.adapt_priors(curves)
         self.quick_plots(curves)
         print('\nPassing all the data to TransitFit.\n')
         curves.write_data_paths(self.data_paths)
         os.makedirs(LDTK_CACHE, exist_ok=True)
         self.fit(FILTER_PATH)
         return self.post_process(len(curves))
+
+    def adapt_priors(self, curves):
+        '''
+        Centre the t0 and P priors on the data (ADR 0004) and rewrite the
+        priors csv. `curves` is the CurveSet. Returns nothing.
+
+        Skipped for TTV fits, which fix P at the SPEARNET value and measure
+        the O-C against the archive t0, and when auto=False, because the user
+        has then edited the priors and they must not be overwritten.
+        '''
+        if self.config.fit_ttv or not self.config.auto:
+            return
+        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
+        pr.to_csv(self.priors_csv, index=False)
 
     def check_priors(self, repack):
         '''
@@ -473,21 +534,11 @@ class MultiRetrieval(Retrieval):
 
     def adapt_priors(self, curves, n_filters):
         '''
-        Move t0 to the data, tighten P and give every filter its own Rp/R*.
-        `curves` is the CurveSet, used to find the mean time of the data, and
-        `n_filters` the number of filters. Rewrites the priors csv.
+        Centre the ephemeris priors on the data (see centre_ephemeris) and give
+        every filter its own Rp/R*. `curves` is the CurveSet and `n_filters` the
+        number of filters. Rewrites the priors csv.
         '''
-        pr = read_csv(self.priors_csv)
-        # The archive t0 can be years before the data. With few transits P and t0
-        # are then degenerate and the model lands at the wrong phase, so move the
-        # t0 prior to the transit epoch nearest the data.
-        tmean = np.mean([read_csv(path).Time.mean() for path in curves.paths])
-        orbits = round((tmean - self.t0) / self.P)
-        t0_ref = self.t0 + orbits * self.P
-        pr.loc[pr['Parameter'] == 't0', 'Input_A'] = t0_ref
-        self._constrain_period(pr)
-        print(f'Moved the t0 prior from {self.t0:.4f} to {t0_ref:.4f} '
-              f'({orbits} epochs) to sit on the data.')
+        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
         rp_row = pr[pr['Parameter'] == 'rp'].iloc[0]
         pr = pr[pr['Parameter'] != 'rp']
         extra = []
@@ -497,32 +548,6 @@ class MultiRetrieval(Retrieval):
             extra.append(r)
         concat([pr, DataFrame(extra)], ignore_index=True
                ).to_csv(self.priors_csv, index=False)
-
-    def _constrain_period(self, pr):
-        '''
-        Narrow the period prior in `pr`, or fix it without an uncertainty.
-        '''
-        # The TESS-style P prior (sigma = P * 1e-3) allows ~0.5 d of phase drift
-        # over a multi-year baseline, so a joint fit lands each dataset at a
-        # different phase. Constrain P with the archive's own uncertainty, or fix
-        # it when there is none (the TransitFit TTV recipe also fixes P).
-        perr = np.nan
-        try:
-            nasa = archives.catalog.nasa
-            perr = abs(float(nasa.loc[nasa['pl_name'] == self.exoplanet,
-                                      'pl_orbpererr1'].iloc[0]))
-        except Exception:
-            pass
-        row = pr['Parameter'] == 'P'
-        pr['Input_B'] = pr['Input_B'].astype(object)    # '' marks a fixed prior
-        if np.isfinite(perr) and perr > 0:
-            sigma_P = max(perr, 1e-7)
-            pr.loc[row, ['Distribution', 'Input_B']] = ['gaussian', sigma_P]
-            print(f'Constrained the P prior to sigma = {sigma_P:.2e} d '
-                  '(archive uncertainty).')
-        else:
-            pr.loc[row, ['Distribution', 'Input_B']] = ['fixed', '']
-            print('No archive period uncertainty; fixing P at the archive value.')
 
     def check_threads(self):
         '''
