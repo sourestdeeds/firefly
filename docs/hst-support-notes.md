@@ -59,7 +59,54 @@ text extracted from the PDF) and the upstream repository
 - **Not found:** how the HST visits were combined with an ephemeris across years, and any
   published number we could compare a Firefly HST fit against without our own reduction.
 
-## Step 3: Iraclis
+## Spike results (2026-12-07)
+
+Iraclis 1.5.4 was installed in its own environment and one WASP-43 b transit visit
+(programme 13467, visit `iccz30`, 75 G141 exposures, 3 of the programme's 3 primary
+transits are `iccz30`, `iccz31`, `iccz32`) was reduced. Extraction only, no fitting.
+
+**It works on the current stack.** Python 3.11, numpy 2.4: a 200 MB download (75 raw
+spectroscopic frames and 4 direct-image FLT files), 3.6 minutes to reduce. The output
+(`results/extracted_light_curves.pickle`, a dict) holds, per exposure:
+- `bjd_tdb_array`: times already in **BJD_TDB**;
+- `spectrum_direction_array`: the **scan direction** (+1 or -1; 39 and 36 here), which
+  Eq. 29's S term needs, so the alternation assumption in upstream's `hst.py` is not
+  needed;
+- the white light curve (`white`: flux, error, 11000 to 16500 angstrom) and 25
+  spectral bins.
+The white light curve shows the systematics the paper describes: a ramp in each of
+four orbits, a 0.2% offset between scan directions and a transit about 2.5% deep.
+The extraction was not compared with a published light curve.
+
+**But it cannot be an ordinary dependency.** Its dependency `pylightcurve` (4.0.4):
+- downloads databases (`hstwfc3.pickle`, `__databases__.pickle` and others) from
+  Dropbox links at import and loads them with `pickle.load`;
+- when a download fails, retries with `ssl.CERT_NONE`, which turns certificate
+  verification off (`pylightcurve/processes/files.py`). That breaks the rule in
+  `CLAUDE.md` never to disable certificate verification;
+- wrote 479 MB to `~/.iraclis` and 164 MB to `~/.pylightcurve4` in the home folder.
+The pickles that were loaded were inspected without executing them and contain no
+code-executing opcodes (no GLOBAL, REDUCE, INST, OBJ, NEWOBJ or BUILD), so they are
+plain data. That is a check of those files on that day, not a guarantee.
+
+**Licence:** the `LICENSE` file is Creative Commons Attribution 4.0 (copyright
+Angelos Tsiaras, 2018 to 2021); the package metadata also carries a GPL v3 classifier.
+Those do not agree, and CC BY is not a software licence in the usual sense, so ask the
+authors before depending on or redistributing it.
+
+**A contained way to run it worked here:** with `HTTP_PROXY` and `HTTPS_PROXY` pointed
+at a dead port, so no connection of any kind could be made, the reduction still ran,
+because the calibration data was already on disk. Only one download was attempted and
+it failed harmlessly. So a route would be: Firefly fetches the calibration files itself
+over verified TLS, checks them (a pickle opcode allow-list, hashes), and runs Iraclis in
+a subprocess with the network blocked. That is for the ADR of the automatic-HST step
+to decide; it needs a pinned list of those files, and the question of who maintains
+the Dropbox copies.
+
+**Not done:** the white-light fit, the spectral bins, the other two transit visits, and
+any comparison with Kreidberg et al. or the TransitFit paper's WASP-43 b values.
+
+## Step 3: Iraclis (checked before the spike)
 The reduction used in the paper. Checked 2026-12-06 (GitHub and PyPI metadata only,
 nothing installed or run):
 - `pip install iraclis`, version 1.5.4; last commit Nov 2024; the licence is listed as

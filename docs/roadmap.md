@@ -23,13 +23,29 @@ option". SPEARNET curves differ from TESS and JWST in ways the design has to tak
 | Time systems | TESS and JWST curves are BJD_TDB | Convert JD or HJD in UTC to BJD_TDB from the archive's RA and Dec. Read TransitFit's `time_conversions.py` first. UTC against TDB is about 69 s, larger than the per-epoch timing scatter measured on WASP-43 b. The system must come from metadata or be declared, never guessed from the numbers |
 | Detrending | One list for every curve | A per-mission detrending index and limits (shared with HST, below) |
 
-**Where the data is: not settled.** The TransitFit paper says its raw curves are at
-the CDS and gives a link under `vizier.submit`, which returned "page unavailable" on
-2026-12-06; VizieR itself also returned errors that day, so this does not show that the
-data is absent. The catalogue name `J/MNRAS/527/4936` was tried and returned 404, also
-during that outage. To do: retry later, and ask the SPEARNET authors (the project owner
-is one) where the reduced curves are and in what format. If a catalogue exists, a
-`SpearnetMission` that fetches it makes ground-based data automatic.
+**Where the data is (checked 2026-12-07).** The SPEARNET papers say their light curves
+are in machine-readable tables with the article, not in a repository:
+- *HAT-P-26 b* (A-thano et al., AJ 166, 223, doi 10.3847/1538-3881/acfeea): Table 4,
+  "the detrended and normalised photometry for HAT-P-26 b using the telescopes within
+  SPEARNET", is a file on the journal site,
+  `content.cld.iop.org/journals/1538-3881/166/6/223/revision1/ajacfeeat4_mrt.txt`. It was
+  downloaded and read: a fixed-width CDS table, 30,771 rows, columns epoch, filter,
+  BJD (TDB), normalised flux and its error. **Already detrended** (second-order
+  polynomial in TransitFit) and in **BJD_TDB**, so no time conversion and, if fitted
+  again, the detrending should be switched off.
+- *WASP-43 b* (arXiv:2604.05907) and *WASP-11 b* (arXiv:2604.05570): the full tables
+  (SPEARNET light curves, mid-times) are "available in a machine-readable format in the
+  online journal". The article pages were not fetched, so the file names are not known.
+- *TransitFit paper* (arXiv:2103.12139): raw WASP-127 b curves "at the CDS"; the
+  `vizier.submit` link returned errors on 2026-12-06 and no catalogue was found.
+- HST, TESS and JWST data in all these papers are from MAST (DOIs
+  10.17909/T97P46, 10.17909/t9-nmc8-f686 and 10.17909/pmhe-db52 are cited as the
+  observation catalogues); Iraclis spectra "from Exo.MAST".
+- Not public as far as the papers say: some HAT-P-26 b transit times whose "raw light
+  curves have yet to be published", and MuSCAT2 data supplied by a collaborator.
+The journal file URLs contain a revision number, so a fetcher by planet name is fragile.
+The cheaper route for PR 2 is the reader for that fixed-width format plus a manifest,
+with the user pointing at the file.
 
 ## The order
 
@@ -39,14 +55,15 @@ is one) where the reduced curves are and in what format. If a catalogue exists, 
 - Runs only, no code: the two JWST-only fits, all instruments and all but PRISM (item 5),
   to learn whether PRISM caused the a/R* of 10.49.
 
-### Spike: find the real formats (about a day, nothing merged)
-The design of PR 2 depends on what the data looks like, so look first.
-- Locate the SPEARNET curves, as above.
-- In a separate environment, install Iraclis, read its licence, and reduce one WFC3 visit
-  (WASP-43 b, programme 13467). Record the run time, disk use, the time definition of its
-  output, and whether it records scan direction.
-- Output: a short note in `docs/hst-support-notes.md`. If Iraclis cannot be used, say why
-  and PR 4 does not happen.
+### Spike: find the real formats (done 2026-12-07; nothing merged)
+Results are in `docs/hst-support-notes.md` ("Spike results") and above. In short:
+- SPEARNET curves exist as journal tables in a fixed-width CDS format (BJD_TDB,
+  detrended). Their size and format are known for one paper.
+- Iraclis reduces a WFC3 visit in 3.6 minutes on the current stack, gives BJD_TDB and
+  the scan direction, and so PR 3 can take the direction from the data. But
+  `pylightcurve` loads pickles from Dropbox and falls back to unverified TLS, and the
+  licence is unclear, so PR 4 needs the contained route described there, and an answer
+  from the Iraclis authors on the licence. PRs 2 and 3 are not affected.
 
 ### PR 2: external curves, including SPEARNET (estimate: 1 to 2 days, longer with ground data)
 - A mission that reads a folder of curves plus a small manifest (path, telescope, filter,
