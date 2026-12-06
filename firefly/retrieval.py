@@ -24,6 +24,7 @@ from transitfit.plotting import quick_plot
 
 from . import archive as archives
 from .plotting import oc_fold, density_scatter
+from .alignment import fold_alignment, misaligned
 from .curves import CurveSet
 from .missions import MISSIONS, FilterSet, TessMission
 from .missions.tess import FILTER_PATH, write_filter_path
@@ -186,6 +187,13 @@ class Retrieval(ABC):
         print('No archive period uncertainty; fixing P at the archive value.')
         return None
 
+    def fitting_mode(self):
+        '''
+        Returns the TransitFit fitting mode to use: the run's setting here.
+        MultiRetrieval can change a 'folded' request that cannot work.
+        '''
+        return self.config.fitting_mode
+
     def detrending_models(self):
         '''
         Returns (models, limits) for TransitFit: the run's detrending list and
@@ -233,7 +241,7 @@ class Retrieval(ABC):
             nlive=c.nlive,
             detrending_list=self.detrending_models()[0],
             dynesty_sample=c.dynesty_sample,
-            fitting_mode=c.fitting_mode,
+            fitting_mode=self.fitting_mode(),
             limb_darkening_model=c.limb_darkening_model,
             ld_fit_method=c.ld_fit_method,
             ldtk_cache=LDTK_CACHE,
@@ -530,6 +538,8 @@ class MultiRetrieval(Retrieval):
         self.load_priors(self.config.archive)
         curves, filters, labels, owners = self.prepare_curves()
         self.check_placement(curves)
+        self.choose_fitting_mode(curves)
+        self.write_fitting_mode()
         curves.write_data_paths(self.data_paths)
         DataFrame(filters, columns=['filter_idx', 'low_wl', 'high_wl']
                   ).to_csv(self.filter_csv, index=False)
@@ -538,6 +548,7 @@ class MultiRetrieval(Retrieval):
         _clean_ldtk_cache(LDTK_CACHE)
         self.check_threads()
         self.fit(self.filter_csv)
+        self.check_fold(labels, len(curves))
         return self.post_process(labels, owners)
 
     def chosen_missions(self):
@@ -577,6 +588,80 @@ class MultiRetrieval(Retrieval):
         curves.sample_each_filter(self.config.curve_sample)
         return (curves, *curves.compact_filters(
             filter_set.rows, filter_set.labels, filter_set.owners))
+
+    def choose_fitting_mode(self, curves):
+        '''
+        Decide the fitting mode from the curves, and say so if it is changed.
+        `curves` is the CurveSet. Returns nothing; fitting_mode() then answers.
+
+        TransitFit's 'folded' mode fits every filter alone first and folds the
+        curves with the weighted average of those periods and times. If no
+        filter has at least 3 curves, none of those fits can measure the period,
+        it stays at its prior, and the curves are folded with it. With one
+        filter there is nothing to disagree: its curves are folded with its own
+        fit. Two JWST
+        visits about 1,400 days (350 orbits) apart were left about 200 s out of
+        line in opposite directions, which bent a/R* from 11.4 to 11.0 (ADR
+        0010). TransitFit's own 'auto' also falls back from 'folded' when no
+        filter has 3 curves, to 'all' or 'batched' by size. Firefly uses 'all',
+        every curve in one fit, because 'batched' has not been shown to avoid
+        the bias. A mode other than 'folded' is left as the user set it.
+        '''
+        self._fitting_mode = self.config.fitting_mode
+        counts = curves.curves_per_filter()
+        if (self._fitting_mode == 'folded' and len(counts) >= 2
+                and max(counts.values()) < 3):
+            self._fitting_mode = 'all'
+            print(f"No filter has 3 curves, so fitting_mode='folded' could not measure "
+                  f'the period ({len(curves)} curves in {len(counts)} filters). '
+                  "Fitting every curve together (fitting_mode='all').")
+
+    def check_fold(self, labels, n_curves):
+        '''
+        After a folded fit, say which filters disagree with the ephemeris they
+        were folded with, and write the comparison to fold_alignment.csv in the
+        run folder (so that it reaches the zip). `labels` is the name of each
+        filter and `n_curves` the number of curves fitted. Does nothing for
+        another mode or a single filter, and never stops the run. Returns nothing.
+        '''
+        if self.fitting_mode() != 'folded' or len(labels) < 2:
+            return
+        try:        # a check must never turn a finished fit into a failed run
+            table = fold_alignment(self.results_folder)
+            if table is None:
+                print("Could not compare the filters' own fits with the folded "
+                      'ephemeris: TransitFit wrote no per-filter results to read.')
+                return
+            table['label'] = [labels[i] if i < len(labels) else '' for i in table['filter']]
+            os.makedirs(self.exo_folder, exist_ok=True)
+            table.to_csv(f'{self.exo_folder}/fold_alignment.csv', index=False)
+            warnings = misaligned(table, labels)
+            for line in warnings:
+                print(f'Warning: {line}')
+            if warnings:
+                print("The curves of those filters were folded out of line. Fitting "
+                      f"them all together (fitting_mode='all', {n_curves} curves here) "
+                      'avoids the folding step.')
+        except Exception as e:
+            print(f'Could not compare the filters with the folded ephemeris: {e!r}')
+
+    def write_fitting_mode(self):
+        '''
+        Record the fitting mode that was asked for and the one used in
+        fitting_mode.json in the run folder, so that the zip shows a switch that
+        otherwise appears only in the log. Returns nothing.
+        '''
+        os.makedirs(self.exo_folder, exist_ok=True)
+        with open(f'{self.exo_folder}/fitting_mode.json', 'w') as f:
+            json.dump({'requested': self.config.fitting_mode,
+                       'used': self.fitting_mode()}, f)
+
+    def fitting_mode(self):
+        '''
+        Returns the mode choose_fitting_mode picked, or the run's setting if it
+        has not been called.
+        '''
+        return getattr(self, '_fitting_mode', self.config.fitting_mode)
 
     def curve_info(self, mission, csv):
         '''

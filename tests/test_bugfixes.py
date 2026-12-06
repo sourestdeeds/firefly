@@ -395,3 +395,10 @@ def test_fit_results_carry_the_asymmetric_errors_of_the_same_folder(tmp_path):
     with_ = FitResults(str(complete)).asymmetric
     assert with_['a_rs_lower'] == -0.25 and with_['a_rs_upper'] == 0.35
     assert np.isnan(with_['pl_orbper_lower'])           # not in that file
+
+
+def test_curves_are_counted_per_filter():
+    curves = CurveSet(2455000, 4, 100, 0.25, 12)
+    assert curves.curves_per_filter() == {}
+    curves.curves = [('a', 0), ('b', 2), ('c', 2), ('d', 2)]
+    assert curves.curves_per_filter() == {0: 1, 2: 3}

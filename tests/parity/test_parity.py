@@ -84,8 +84,19 @@ def _without_mode_folder(files):
     the asymmetric-error columns of the summary tables (ADR 0008) and 'external'
     in the list of known missions (ADR 0009).
     """
+    # a run that could not fold says so, and then passes 'all' to TransitFit (ADR 0010)
+    overridden = any(isinstance(v, str) and 'No filter has 3 curves' in v
+                     for v in files.values())
+
     def clean(name, text):
         text = _MODES.sub('', _WHERE.sub(r'\1', text))
+        if overridden:
+            text = re.sub(r'No filter has 3 curves.*?\(fitting_mode=\'all\'\)\.\n', '',
+                          text, flags=re.S)
+            if name.endswith('kwargs.json'):
+                text = text.replace('"fitting_mode": "all"', '"fitting_mode": "folded"')
+        # the fake TransitFit writes no per-filter results to compare (ADR 0010)
+        text = re.sub(r"Could not compare the filters' own fits.*?to read\.\n", '', text, flags=re.S)
         if name.endswith('result.txt'):       # the list of known missions (ADR 0009)
             text = text.replace("and/or 'jwst' and/or 'external'.", "and/or 'jwst'.")
         if name.endswith('variables.txt'):
@@ -93,7 +104,9 @@ def _without_mode_folder(files):
         if name.endswith('.csv'):
             text = _without_new_columns(text)
         return text
-    return {k: clean(k, v) if isinstance(v, str) else v for k, v in files.items()}
+    # a multi-mission run records the mode it used (ADR 0010); the old code did not
+    return {k: clean(k, v) if isinstance(v, str) else v for k, v in files.items()
+            if not k.endswith('fitting_mode.json')}
 
 
 @pytest.mark.parametrize('case', CASES)
@@ -126,3 +139,24 @@ def test_the_unknown_mission_message_now_lists_external():
     out = run_case(CURRENT, 'bad_mission', 'e')
     result = next(v for k, v in out.items() if k.endswith('result.txt'))
     assert "and/or 'external'" in result
+
+
+def test_a_jwst_run_without_enough_curves_per_filter_really_uses_all():
+    """So that the parity normaliser cannot hide the override disappearing."""
+    out = run_case(CURRENT, 'jwst', 'f')
+    kwargs = next(v for k, v in out.items() if k.endswith('call0/kwargs.json'))
+    assert '"fitting_mode": "all"' in kwargs
+    assert "No filter has 3 curves" in out['stdout']
+
+
+def test_a_folded_joint_run_checks_its_filters():
+    """So that the parity normaliser cannot hide the check disappearing."""
+    out = run_case(CURRENT, 'joint', 'g')
+    assert "Could not compare the filters' own fits" in ' '.join(out['stdout'].split())
+
+
+def test_a_multi_mission_run_records_its_fitting_mode():
+    """So that the parity normaliser cannot hide the file disappearing."""
+    out = run_case(CURRENT, 'jwst', 'h')
+    record = next(v for k, v in out.items() if k.endswith('fitting_mode.json'))
+    assert '"used": "all"' in record and '"requested": "folded"' in record

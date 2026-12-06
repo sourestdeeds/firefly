@@ -282,7 +282,9 @@ class JwstMission(Mission):
             print(f'  {obs_id}: {sigma:.1e}')
         if len(used) > 1:
             print('Warning: several JWST observations are fitted together with one set '
-                  'of orbital parameters. The white-light products differ a lot in '
-                  'quality (for WASP-39 b the PRISM scatter is about 50x the NIRISS one) '
-                  'and one poor curve can bias a/R* and the inclination. Check each '
-                  'mode alone, or restrict them with jwst_instruments.')
+                  'of orbital parameters. Their white-light products differ in quality '
+                  '(the scatter above); a poor one can give a depth that disagrees with '
+                  "the others (for WASP-39 b the PRISM curve's scatter is about 50x "
+                  "NIRISS's and its Rp/R* about 10% lower). Check each filter's Rp/R* in "
+                  'the results, and restrict the modes with jwst_instruments if one is '
+                  'doubtful.')
