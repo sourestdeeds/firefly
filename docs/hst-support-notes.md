@@ -62,8 +62,8 @@ text extracted from the PDF) and the upstream repository
 ## Spike results (2026-12-07)
 
 Iraclis 1.5.4 was installed in its own environment and one WASP-43 b transit visit
-(programme 13467, visit `iccz30`, 75 G141 exposures, 3 of the programme's 3 primary
-transits are `iccz30`, `iccz31`, `iccz32`) was reduced. Extraction only, no fitting.
+(programme 13467, visit `iccz30`, 75 G141 exposures; the programme's three primary
+transits are `iccz30`, `iccz31` and `iccz32`) was reduced. Extraction only, no fitting.
 
 **It works on the current stack.** Python 3.11, numpy 2.4: a 200 MB download (75 raw
 spectroscopic frames and 4 direct-image FLT files), 3.6 minutes to reduce. The output
