@@ -1,0 +1,78 @@
+"""
+What a telescope has to provide.
+
+A mission downloads one planet's light curves and says which TransitFit filter
+each belongs to. To add a telescope, subclass Mission and register it in
+firefly.missions.MISSIONS.
+"""
+from abc import ABC, abstractmethod
+
+import numpy as np
+from pandas import read_csv
+
+
+class FilterSet:
+    '''
+    The TransitFit filters of one run, shared between missions. Each distinct
+    instrument mode gets the next index.
+    '''
+
+    def __init__(self):
+        '''Start with no filters.'''
+        self.rows = []      # [index, low wavelength (or filter file), high]
+        self.labels = []    # human readable name per index
+        self.owners = []    # the Mission that registered each index
+        self._index = {}
+
+    def add(self, key, low, high, label, owner):
+        '''Index of the filter for `key`, registering it the first time.'''
+        if key not in self._index:
+            self._index[key] = len(self.rows)
+            self.rows.append([len(self.rows), low, high])
+            self.labels.append(label)
+            self.owners.append(owner)
+        return self._index[key]
+
+
+class Mission(ABC):
+    '''
+    One telescope's data for one planet. To add a telescope, subclass this:
+
+    1. set `name`, the value users pass as firefly(mission=...);
+    2. write `fetch`, yielding (filter index, csv path) for each light curve. The
+       csv has columns Time (BJD), Flux and Flux err, and each filter is
+       registered with FilterSet.add;
+    3. override `from_config` if it needs run settings, and `density_cadence` if
+       the median time step of the data is not the right cadence;
+    4. add the class to firefly.missions.MISSIONS.
+
+    Anything other than TESS alone runs through MultiRetrieval.
+    '''
+
+    name = None     # as given in firefly(mission=...)
+
+    def __init__(self, exoplanet, exo_folder):
+        '''exo_folder is where downloads for this run belong.'''
+        self.exoplanet = exoplanet
+        self.exo_folder = exo_folder
+
+    @classmethod
+    def from_config(cls, exoplanet, exo_folder, config):
+        '''Build the mission from a FitConfig. Override to take its settings.'''
+        return cls(exoplanet, exo_folder)
+
+    def density_cadence(self, files):
+        '''
+        Cadence in seconds for the density plot, from the fitted curves of one
+        of this mission's filters: by default their median time step.
+        '''
+        t = np.concatenate([read_csv(f)['Time'].values for f in files])
+        return float(np.median(np.diff(np.sort(t)))) * 86400
+
+    @abstractmethod
+    def fetch(self, filters):
+        '''
+        Download the light curves, registering filters in the FilterSet, and
+        yield (filter index, csv path) for each. A generator, so that each curve
+        can be split as soon as it has arrived.
+        '''

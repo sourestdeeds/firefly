@@ -1,0 +1,96 @@
+"""
+The single-epoch light curves of one run, each tagged with its filter.
+"""
+import random
+from math import ceil
+
+from natsort import natsorted
+from pandas import DataFrame, read_csv
+from transitfit import split_lightcurve_file
+
+
+def normalise(path):
+    '''
+    Divide a split curve by its median flux, in place, so that TESS (e-/s) and
+    JWST share a scale and one set of detrending limits. Done here rather than
+    with TransitFit's median_normalisation, which crashed in 3.4.1 on the sparse
+    (telescope, filter, epoch) array that several filters produce.
+    '''
+    d = read_csv(path)
+    med = d['Flux'].median()
+    d['Flux'] = d['Flux'] / med
+    d['Flux_err'] = d['Flux_err'] / med
+    d.to_csv(path, index=False)
+
+
+class CurveSet:
+
+    '''
+    The split light curves of a run as (path, filter index) pairs, with the
+    ephemeris and window used to split them.
+    '''
+    def __init__(self, t0, P, t14, cutoff, window):
+        '''
+        t0 and P in days, t14 in minutes; cutoff and window are passed to
+        TransitFit's split_lightcurve_file.
+        '''
+        self.t0, self.P, self.t14 = t0, P, t14
+        self.cutoff, self.window = cutoff, window
+        self.curves = []    # (split csv path, filter index)
+
+    def __len__(self):
+        '''Number of curves.'''
+        return len(self.curves)
+
+    @property
+    def paths(self):
+        '''The csv path of every curve.'''
+        return [path for path, _ in self.curves]
+
+    def split(self, csv, filter_idx=0, normalised=False):
+        '''Cut a light curve into single epochs and add them.'''
+        out = split_lightcurve_file(csv, t0=self.t0, P=self.P, t14=self.t14,
+                                    cutoff=self.cutoff, window=self.window)
+        out = [s + '.csv' for s in out]
+        if normalised:
+            for path in out:
+                normalise(path)
+        self.curves += [(path, filter_idx) for path in out]
+
+    def sample(self, curve_sample):
+        '''Keep a random fraction of all curves.'''
+        k = int(ceil(curve_sample * len(self.curves)))
+        self.curves = natsorted(random.sample(self.curves, k=k),
+                                key=lambda c: c[0])
+
+    def sample_each_filter(self, curve_sample):
+        '''
+        Keep a random fraction of each filter's curves, and at least one, so a
+        curve_sample below 1 can never drop a whole filter (e.g. the lone JWST
+        curve) from the fit.
+        '''
+        sampled = []
+        for f in sorted({f for _, f in self.curves}):
+            group = [c for c in self.curves if c[1] == f]
+            k = max(1, ceil(curve_sample * len(group)))
+            sampled += random.sample(group, k=k)
+        self.curves = natsorted(sampled, key=lambda c: c[0])
+
+    def compact_filters(self, rows, *per_filter):
+        '''
+        Renumber the filters that have curves from 0, as TransitFit needs every
+        index up to the largest to have data. Returns the rows kept, followed by
+        each of the other per-filter lists cut down to match.
+        '''
+        used = sorted({f for _, f in self.curves})
+        remap = {old: new for new, old in enumerate(used)}
+        self.curves = [(path, remap[f]) for path, f in self.curves]
+        rows = [[remap[r[0]], r[1], r[2]] for r in rows if r[0] in remap]
+        return (rows, *([values[old] for old in used] for values in per_filter))
+
+    def write_data_paths(self, path):
+        '''TransitFit's data file: one epoch per curve, one telescope.'''
+        DataFrame({'Path': self.paths, 'Telescope': 0,
+                   'Filter': [f for _, f in self.curves],
+                   'Epochs': range(len(self.curves)), 'Detrending': 0}
+                  ).to_csv(path, index=False)

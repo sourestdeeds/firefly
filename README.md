@@ -344,7 +344,7 @@ initial ramp and model tilt events or decorrelate against the detector position.
 `_whtlt` product sums the spectrum over all wavelengths, and its units and fitness
 for science use are not documented.
 - The bandpasses used for limb darkening are approximate boxcars (see
-`_JWST_BANDPASS` in `firefly/_jwst.py`), and published analyses warn that fixed
+`_JWST_BANDPASS` in `firefly/missions/jwst.py`), and published analyses warn that fixed
 theoretical coefficients can bias depths. Observations of a mode with no known
 bandpass are skipped, as are those still within their proprietary period. MIRI has
 not been tested.
@@ -362,7 +362,7 @@ dimensionality makes nested sampling unstable. With nlive=50 the TESS and joint 
 landed at the wrong phase. The JWST-only fit has 5 parameters and gave the same
 answer at nlive=50 and nlive=400.
 - With `nprocs` above 1, start Python with `OPENBLAS_NUM_THREADS=1`,
-`MKL_NUM_THREADS=1` and `OMP_NUM_THREADS=1` (as `main.py` does for its first two).
+`MKL_NUM_THREADS=1` and `OMP_NUM_THREADS=1`.
 Otherwise the TransitFit worker processes can sit idle indefinitely.
 - Only WASP-39 b has been checked in detail, with NIRISS for JWST.
 
@@ -381,7 +381,7 @@ Otherwise the TransitFit worker processes can sit idle indefinitely.
 In instances, when the correct target is not found by Firefly, you can download and extract lightcurves from ExoMast by using the following code snippet:
 
 ```python
-from firefly._utils import _fits
+from firefly.missions import TessMission
 import os
 
 exoplanet_name = "WASP-91 b"
@@ -390,15 +390,15 @@ tic_id="238176110"
 exo_folder = f"{exoplanet_name}"
 os.makedirs(exo_folder, exist_ok=True)
 
-csv_in_dir, sector_list = _fits(
-            exoplanet_name,
-            exo_folder=exo_folder,
-            cache=False,
-            hlsp=["SPOC"],
-            cadence=120,
-            bitmask="default",
-            tic_id=tic_id,
-)
+csv_in_dir, sector_list = TessMission(
+    exoplanet_name,
+    exo_folder,
+    cache=False,
+    hlsp=["SPOC"],
+    cadence=120,
+    bitmask="default",
+    tic_id=tic_id,
+).download()
 
 print(f"CSV files saved in {csv_in_dir}")
 ```

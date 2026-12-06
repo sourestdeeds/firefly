@@ -1,0 +1,22 @@
+# Architecture decision records
+
+One record per feature, written when work on it starts and updated as it goes. The
+rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
+`template.md` to `NNNN-short-name.md` and add a row below.
+
+| ADR | Title | Status | Date | Touches |
+|---|---|---|---|---|
+| [0001](0001-object-oriented-rewrite.md) | Object-oriented rewrite | Accepted | 2026-12-05 | every module in `firefly/` |
+| [0002](0002-fix-bugs-found-in-rewrite.md) | Fix the bugs found during the rewrite | Accepted | 2026-12-06 | priors, archive, retrieval, results, timing, runner |
+
+## References used across ADRs
+
+IDs, first authors, years and titles were checked against the arXiv API on the date
+shown. That check does not mean the paper was read.
+
+| arXiv | Reference | SPEARNET | Checked | Cited by |
+|---|---|---|---|---|
+| [2103.12139](https://arxiv.org/abs/2103.12139) | Hayes et al., "TransitFit: combined multi-instrument exoplanet transit fitting for JWST, HST and ground-based transmission spectroscopy studies" | yes | 2026-12-05 | 0001 |
+| [2604.05907](https://arxiv.org/abs/2604.05907) | A-thano et al., transit timing and transmission spectrum of WASP-43 b | yes | 2026-12-05 | 0001 |
+| [2303.03610](https://arxiv.org/abs/2303.03610) | A-thano et al., transit timing and atmosphere of HAT-P-26 b | yes | 2026-12-05 | |
+| [2604.05570](https://arxiv.org/abs/2604.05570) | A-thano et al., transit timing and optical transmission spectrum of WASP-11 b | yes | 2026-12-05 | |

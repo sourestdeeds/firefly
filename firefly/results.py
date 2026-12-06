@@ -1,0 +1,163 @@
+"""
+Reading TransitFit's results and keeping the summary tables.
+"""
+import os
+
+import numpy as np
+import pandas as pd
+from astropy.stats.funcs import mad_std
+from astropy.stats.sigma_clipping import sigma_clip
+from natsort import natsorted
+from pandas import DataFrame, read_csv, Categorical, concat
+
+
+def append_summary(path, row):
+    '''Add one planet's row (a dict) to a summary csv, kept sorted by name.'''
+    df = DataFrame(row, index=[0])
+    if not os.path.exists(path):
+        df.to_csv(path, index=False)
+        return
+    add = concat([read_csv(path), df], ignore_index=True)
+    add['pl_name'] = \
+        Categorical(add['pl_name'],
+                    ordered=True,
+                    categories=natsorted(add['pl_name'].unique()))
+    add.sort_values('pl_name').to_csv(path, index=False)
+
+
+class FitResults:
+    '''
+    The best values and errors of a single-filter (TESS) fit, read from
+    TransitFit's Complete_results.csv.
+    '''
+
+    def __init__(self, path, fit_ttv=False):
+        '''
+        Read the results file. With fit_ttv there is one t0 per epoch and
+        the first is used.
+        '''
+        master = read_csv(path, index_col='Parameter')[['Best', 'Error']]
+        best, error = master['Best'], master['Error']
+        self.P = best['P']
+        self.q0, self.q0err = best['q0'], error['q0']
+        self.q1, self.q1err = best['q1'], error['q1']
+        self.u0, self.u0err = best['u0'], error['u0']
+        self.u1, self.u1err = best['u1'], error['u1']
+        try:
+            # .iloc[0]: newer pandas refuses float() on a one-element Series
+            self.Perr = float(error.filter(like='P', axis=0).iloc[0])
+        except (ValueError, IndexError, TypeError):
+            self.Perr = float()
+        if fit_ttv == True:
+            # one row per epoch (a single value if there is only one)
+            self.t0 = np.atleast_1d(best['t0'])[0]
+            self.t0err = float(np.atleast_1d(error['t0'])[0])
+        else:
+            self.t0 = best['t0']
+            self.t0err = float(error['t0'])
+        self.a, self.aerr = best['a/AU'], float(error['a/AU'])
+        self.ar, self.arerr = best['a/r*'], float(error['a/r*'])
+        self.rp, self.rperr = best['rp/r*'], float(error['rp/r*'])
+        self.inc, self.incerr = best['inc'], float(error['inc'])
+        self.ecc = best['ecc']
+        self.eccerr = self._float_or_zero(error, 'ecc')
+        self.w = best['w']
+        self.werr = self._float_or_zero(error, 'w')
+
+    @staticmethod
+    def _float_or_zero(error, name):
+        '''Fixed parameters have '-' as their error.'''
+        try:
+            return float(error[name])
+        except ValueError:
+            return float()
+
+    def parameters(self):
+        '''The fitted values under the archive's column names, in table order.'''
+        return {
+            'pl_orbper': self.P, 'pl_orbpererr1': self.Perr,
+            'pl_tranmid': self.t0, 'pl_tranmiderr1': self.t0err,
+            'pl_orbsmax': self.a, 'pl_orbsmaxerr1': self.aerr, 'pl_radj': self.rp,
+            'pl_radjerr1': self.rperr, 'pl_orbincl': self.inc,
+            'pl_orbinclerr1': self.incerr, 'pl_orbeccen': self.ecc,
+            'pl_orbeccenerr1': self.eccerr,
+            'pl_orblper': self.w, 'pl_orblpererr1': self.werr,
+            'q0': self.q0, 'q0err': self.q0err,
+            'q1': self.q1, 'q1err': self.q1err, 'u0': self.u0, 'u0err': self.u0err,
+            'u1': self.u1, 'u1err': self.u1err}
+
+
+def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
+    '''
+    Reads in lc's and cleans the data.
+
+    By default reads epochs 0..transits-1 of filter 0 (the TESS pipeline).
+    For multi-filter fits pass filter_idx and the list of epoch numbers
+    that belong to that filter.
+
+    '''
+    epoch_no = transits
+    epoch_list = list(range(0, epoch_no)) if epochs is None else list(epochs)
+    #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
+    # Read in lc's
+    # Concatenate once: starting from an empty DataFrame(columns=...) leaves
+    # every column as object dtype in newer pandas, which breaks sigma_clip.
+    frames = []
+    for i in epoch_list:
+        file = f'firefly/{exoplanet}/fitted_lightcurves/t0_f{filter_idx}_e{i}_detrended.csv'
+        frames.append(pd.read_csv(file)[['Phase', 'Normalised flux',
+                                         'Flux uncertainty','Best fit curve']])
+    df = pd.concat(frames, ignore_index=True)
+    
+    df = df.sort_values('Phase').reset_index(drop=True)
+    #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
+    # Zoom in on transits
+    fit_combined = df['Best fit curve']
+    transit_mask = np.ma.masked_values(fit_combined, 1.).mask
+    transit_loc = np.where(transit_mask==False)
+    window = int(len(transit_loc[0]) * 2.5)
+    # Check if the transit is still in baseline of data, and there is a transit
+    if window==0:
+        start, stop = 0, len(fit_combined)
+    try:
+        if ( (transit_loc[0][0] + window > len(fit_combined)) 
+            or (transit_loc[0][0] - window < 0) 
+            or (transit_mask).all() ):
+            start, stop = 0, len(fit_combined)
+    except:
+        pass
+    else:
+        start, stop = transit_loc[0][0] - window, transit_loc[0][-1] + window
+        if start < 0:
+            start, stop = 0, len(fit_combined)
+    transit_mask[start:stop] = False
+    #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
+    # Apply Mask
+    df_transit_mask = df[~transit_mask]
+    # Check if the data masked leaves a significant transit
+    if len(df_transit_mask) < int(0.05*len(fit_combined)):
+        df_transit_mask = df
+    #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
+    # Sigma clipping
+    fluxdiff = np.max(df['Best fit curve']) - np.min(df['Best fit curve'])
+    if fluxdiff < 0.001:
+        sigma = 4
+    elif 0.001 < fluxdiff < 0.005:
+        sigma = 5
+    else:
+        sigma = 6
+    df_transit_mask['Residual'] = df_transit_mask['Normalised flux'] \
+                                  - df_transit_mask['Best fit curve']
+    clip = sigma_clip(df_transit_mask['Residual'], sigma=sigma, 
+                      stdfunc=mad_std).mask
+    #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
+    # Apply Mask
+    df_clipped_mask = df_transit_mask[~clip]
+    #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
+    # Assign numpy arrays
+    time_all = df_clipped_mask['Phase'].values
+    flux_all = df_clipped_mask['Normalised flux'].values
+    flux_err_all = df_clipped_mask['Flux uncertainty'].values
+    fit_xall = df_clipped_mask['Phase'].values
+    fit_yall = df_clipped_mask['Best fit curve'].values
+    return time_all, flux_all, flux_err_all, fit_xall, fit_yall

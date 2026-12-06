@@ -1,0 +1,305 @@
+"""
+Build TransitFit priors for a planet from the exoplanet archives.
+
+@author: Stephen Charles
+"""
+import os
+import sys
+
+import numpy as np
+from natsort import natsorted
+from pandas import DataFrame, Categorical, concat, to_numeric
+from rich import print
+from tabulate import tabulate
+from transitfit import calculate_logg
+
+from . import archive as archives
+
+
+def estimate_t14(Rp, Rs, a, P):
+    '''
+    Estimates t14 in minutes, if P is in days
+    '''
+    AU = 1.495978707e11
+    R_sun = 6.957e8
+    R_jup = 71492000
+    return (Rp * R_jup + Rs * R_sun)/(np.pi * a * AU) * P * 24 * 60
+
+
+def _IQR(df, sigma=1):
+    '''
+    Mask outliers around a central quantile range; sigma 1 to 3 widens it.
+    '''
+    # Only keep IQR of data
+    if sigma == 1:
+        Q1 = df.quantile(0.45)
+        Q3 = df.quantile(0.55)
+    if sigma == 2:
+        Q1 = df.quantile(0.35)
+        Q3 = df.quantile(0.65)
+    if sigma == 3:
+        Q1 = df.quantile(0.25)
+        Q3 = df.quantile(0.75)
+    IQR = Q3 - Q1
+    trueList = ~((df < (Q1 - 1.5 * IQR)) | (df > (Q3 + 1.5 * IQR)))
+    return df[trueList]
+
+
+class PriorBuilder:
+    '''
+    One planet's priors. build() runs the steps in order: select the archive
+    rows, read the values, fill the gaps, then make, save and print the table.
+    '''
+
+    def __init__(self, exoplanet, archive='eu', fit_ttv=False, catalog=None):
+        '''
+        fit_ttv forces the SPEARNET archive. catalog defaults to the shared
+        one.
+        '''
+        self.catalog = archives.catalog if catalog is None else catalog
+        self.exoplanet = exoplanet
+        # TTV fits always use the SPEARNET results
+        self.archive = 'spearnet' if fit_ttv == True else archive
+
+    def match_name(self):
+        '''Refresh the archives and replace the name with the closest match.'''
+        self.catalog.refresh()
+        self.catalog.load()
+        highest, _ = self.catalog.search_all(self.exoplanet)
+        self.exoplanet = highest[0]
+
+    def _archive_list(self):
+        '''
+        The loaded frames in the order nasa, eu, org, oec, spearnet,
+        uncoupled spearnet.
+        '''
+        c = self.catalog
+        if c.nasa is None:
+            c.load()
+        return [c.nasa, c.eu, c.org, c.oec, c.spearnet, c.spearnet_uncoupled]
+
+    def _table(self):
+        '''The chosen archive, indexed by planet name.'''
+        archive_list = self._archive_list()
+        if self.archive == 'nasa':
+            exo_archive = archive_list[0].set_index('pl_name')
+        elif self.archive == 'eu':
+            exo_archive = archive_list[1].set_index('pl_name')
+        elif self.archive == 'org':
+            exo_archive = archive_list[2].set_index('pl_name')
+        elif self.archive == 'spearnet':
+            exo_archive = archive_list[4].set_index('pl_name')
+        elif self.archive != 'all':
+            raise ValueError(f"Unknown archive {self.archive!r}; use 'nasa', 'eu', "
+                             "'org', 'spearnet' or 'all'.")
+        if self.archive == 'all':
+            exo_archive = concat(archive_list)
+            exo_archive = exo_archive[exo_archive['pl_name'].notna()]
+            exo_archive['pl_name'] = \
+                Categorical(exo_archive['pl_name'],
+                            ordered=True,
+                            categories=natsorted(exo_archive['pl_name'].unique()))
+            exo_archive = exo_archive.sort_values('pl_name').set_index('pl_name') \
+                          .drop(columns=['Archive', 'archive'], errors='ignore')
+            exo_archive.to_csv('firefly/data/all.csv.gz')
+        return exo_archive
+
+    def select(self):
+        '''Pick out the planet's rows and TIC ID.'''
+        exo_archive = self._table()
+        try:
+            self.choice = exo_archive.loc[[self.exoplanet]]
+        except KeyError:
+            sys.exit('The chosen target is either spelt incorrectly, or does not '
+                     f'exist in the {self.archive.upper()} archive.')
+        try:
+            self.tic = self.catalog.tic(self.exoplanet)
+        except IndexError:
+            self.tic = 'N/A'
+        if self.archive == 'spearnet':
+            # Host star values for limb darkening come from the NASA archive
+            exo_limb = self._archive_list()[0].set_index('pl_name')
+            self.limb = exo_limb.loc[[self.exoplanet]].mean(numeric_only=True)
+
+    def read_values(self):
+        '''Take planet and star values from the selected rows.'''
+        s = self.choice.iloc[0]
+        self.t0 = s.loc['pl_tranmid']
+        if self.archive == 'all':
+            self.t0 = self.choice['pl_tranmid'].max()
+            # the combined table holds numbers as objects, next to text
+            numbers = self.choice.apply(to_numeric, errors='coerce').astype(float)
+            self.t0 = numbers['pl_tranmid'].max()
+            s = _IQR(numbers, sigma=3).mean()
+        self.P = s.loc['pl_orbper']
+        self.a = s.loc['pl_orbsmax']
+        self.inc = s.loc['pl_orbincl']
+        self.w = s.loc['pl_orblper']
+        self.ecc = s.loc['pl_orbeccen']
+        self.rp = s.loc['pl_radj']
+        self.rs = s.loc['st_rad']
+        self.z = s.loc['st_met']
+        self.zerr = s.loc['st_meterr1']
+        self.ms = s.loc['st_mass']
+        self.T = s.loc['st_teff']
+        self.t14 = s.loc['pl_trandur'] * 60
+        self.logg = s.loc['st_logg']
+        if self.archive == 'nasa':
+            self.sky = (s.loc['ra'], s.loc['dec'], s.loc['sy_dist'], s.loc['sy_tmag'])
+        self._set_host()
+        if self.archive == 'spearnet':
+            self._read_spearnet(s)
+
+    def _set_host(self):
+        '''
+        Host star values as (value, uncertainty) pairs for limb darkening.
+        '''
+        self.host_T = (self.T, self.T * 5e-2)
+        self.host_z = (self.z, self.zerr)
+        self.host_r = (self.rs, self.rs * 5e-2)
+        self.host_logg = (self.logg, self.logg * 5e-2)
+
+    def _read_spearnet(self, s):
+        '''Replace the star values with NASA ones and estimate the duration.'''
+        self.werr = s.loc['pl_orblpererr1']
+        self.rs = self.limb.loc['st_rad']
+        self.z = self.limb.loc['st_met']
+        self.zerr = self.limb.loc['st_meterr1']
+        self.ms = self.limb.loc['st_mass']
+        self.T = self.limb.loc['st_teff']
+        self.logg = self.limb.loc['st_logg']
+        self._set_host()
+        self.t14 = estimate_t14(self.rp, self.rs, self.a, self.P)
+
+    def fill_missing(self):
+        '''Defaults and estimates for values the archive does not give.'''
+        if (np.isnan(self.w) or self.w == 0):
+            self.w = 90
+        if np.isnan(self.ecc):
+            self.ecc = 0
+        if np.isnan(self.t14):
+            self.t14 = estimate_t14(self.rp, self.rs, self.a, self.P)
+        if np.isnan(self.logg):
+            self.logg, err_logg = calculate_logg((self.ms, self.ms * 1e-2),
+                                                 (self.rs, self.rs * 1e-2))
+            self.host_logg = (self.logg, err_logg)
+        if (np.isnan(self.zerr) and self.z != 0):
+            self.host_z = (self.z, 0.05)
+        if (np.isnan(self.z) or self.z == 0):
+            self.host_z = (0, 0.05)
+
+    def _w_width(self):
+        '''
+        Prior width on the argument of periastron; empty when it is fixed.
+        '''
+        w = self.w
+        if w == 90 or self.ecc == 0:
+            return ''
+        if 180 < w < 270:
+            return (360 - np.abs(w)) / 2
+        if 270 <= w < 360:
+            return 360 - np.abs(w)
+        return self.werr if self.archive == 'spearnet' else w * 0.5
+
+    def _fit_rows(self):
+        '''[parameter, distribution, input A, input B, filter] for TransitFit.'''
+        spearnet = self.archive == 'spearnet'
+        P, a, i, w, ecc, rp = self.P, self.a, self.inc, self.w, self.ecc, self.rp
+        radius_const = 0.1027626851
+        circular = ecc == 0 or w == 90
+        return [
+            ['P', 'fixed' if spearnet else 'gaussian', P,
+             '' if spearnet else P * 1e-3, ''],
+            ['t0', 'gaussian', self.t0, 7e-3, ''],
+            ['a', 'gaussian', a, a * 2e-1, ''],
+            ['inc', 'gaussian', i, i * 2e-1, ''],
+            ['w', 'fixed' if circular else 'gaussian',
+             90 if ecc == 0 else w, self._w_width(), ''],
+            ['ecc', 'fixed' if circular else 'gaussian',
+             0 if w == 90 else ecc, '' if circular else ecc * 0.5, ''],
+            ['rp', 'uniform',
+             0.5 * rp if spearnet else (0.5 * radius_const * rp / self.rs),
+             1.5 * rp if spearnet else (1.5 * radius_const * rp / self.rs), 0]]
+
+    def save(self):
+        '''Write the TransitFit priors file, keeping one that already exists.'''
+        table = DataFrame(self.rows, columns=['Parameter', 'Distribution',
+                                              'Input_A', 'Input_B', 'Filter'])
+        path = f'firefly/{self.exoplanet}/{self.exoplanet} Priors.csv'
+        if not os.path.exists(path):
+            table.to_csv(path, index=False, header=True)
+
+    def summary(self):
+        '''The priors plus t14 and the host star, for printing.'''
+        rows = self._fit_rows() + [
+            ['t14', '', self.t14, '', ''],
+            ['host_T', '', self.host_T[0], self.host_T[1], ''],
+            ['host_z', '', self.host_z[0], self.host_z[1], ''],
+            ['host_r', '', self.host_r[0], self.host_r[1], ''],
+            ['host_logg', '', self.host_logg[0], self.host_logg[1], '']]
+        return DataFrame(rows, columns=['Parameter', 'Distribution',
+                                        'Input A', 'Input B', 'Filter'])
+
+    def report(self, repack):
+        '''Print where the priors came from, and the table.'''
+        if self.archive == 'all':
+            print(f'\nPriors generated from the NASA, EU, OEC and ORG Archives for'
+                  f' {self.exoplanet} ({self.tic}).\n')
+        else:
+            print(f'\nPriors generated from the {self.archive.upper()} Archive for'
+                  f' {self.exoplanet} ({self.tic}).\n')
+        print(tabulate(repack, tablefmt='psql', showindex=False, headers='keys'))
+
+    def build(self, save=False):
+        '''Returns the summary table.'''
+        self.select()
+        self.read_values()
+        self.fill_missing()
+        self.rows = self._fit_rows()
+        if save == True:
+            self.save()
+        repack = self.summary()
+        self.report(repack)
+        return repack
+
+
+def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=False):
+    '''
+    Print the priors Firefly would use for a planet, from the exoplanet archives.
+
+        >>> from firefly import priors
+        >>> priors('wasp43b', archive='nasa')
+
+    Parameters
+    ----------
+    exoplanet : str
+        Planet name; with user=True it is matched to the closest archive name.
+    archive : {'eu', 'nasa', 'org', 'all', 'spearnet'}
+        'all' is the mean of all archives with outliers removed.
+    save : bool
+        Write firefly/<planet>/<planet> Priors.csv, unless it already exists. The
+        folder must exist.
+    user : bool
+        True for interactive use: refresh and load the archives, print, and return
+        None. False is used by the pipeline.
+    auto : bool
+        Not used here.
+    fit_ttv : bool
+        Use the 'spearnet' archive whatever `archive` says.
+
+    Returns
+    -------
+    None if user is True. Otherwise (host_T, host_z, host_r, host_logg, t0, P,
+    t14, summary table), the host values as (value, uncertainty) pairs and t14 in
+    minutes; for the 'nasa' archive also (ra, dec, distance, TESS magnitude).
+    '''
+    builder = PriorBuilder(exoplanet, archive=archive, fit_ttv=fit_ttv)
+    if user == True:
+        builder.match_name()
+    repack = builder.build(save=save)
+    if user == False:
+        result = (builder.host_T, builder.host_z, builder.host_r, builder.host_logg,
+                  builder.t0, builder.P, builder.t14, repack)
+        if builder.archive == 'nasa':
+            result += builder.sky
+        return result

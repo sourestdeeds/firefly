@@ -24,8 +24,6 @@ dependencies = [
     "scikit-learn",
     "astropy",
     "astroquery",
-    "lightkurve",
-    "pyastronomy",
     "requests",
     "tabulate",
     "thefuzz",

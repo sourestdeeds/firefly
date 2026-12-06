@@ -1,0 +1,204 @@
+"""
+TESS light curves from MAST.
+"""
+import io
+import os
+import sys
+import time
+from shutil import rmtree
+
+import requests
+from astropy.config import set_temp_cache
+from astropy.table import Table
+from astroquery.mast import Observations as obs
+from natsort import natsorted
+from pandas import DataFrame, read_csv, Categorical, concat
+from rich import print
+from tabulate import tabulate
+
+from .. import archive
+from ..paths import DATA_DIR
+from .base import Mission
+
+FILTER_PATH = 'firefly/data/TESS_filter_path.csv'
+
+# QUALITY values that are dropped
+ATTITUDE_TWEAK = 1
+SAFE_MODE = 2
+COARSE_POINT = 4
+EARTH_POINT = 8
+ARGABRIGHTENING = 16
+DESAT = 32
+MANUAL_EXCLUDE = 128
+IMPULSIVE_OUTLIER = 512
+# The second stray light flag is set automatically by Ames/SPOC based on
+# background level thresholds.
+STRAYLIGHT2 = 4096
+BAD_CALIBRATION_EXCLUDE = 16384
+
+DEFAULT_BITMASK = [ATTITUDE_TWEAK, SAFE_MODE, COARSE_POINT, EARTH_POINT, DESAT,
+                   MANUAL_EXCLUDE, IMPULSIVE_OUTLIER, ARGABRIGHTENING,
+                   BAD_CALIBRATION_EXCLUDE]
+BITMASKS = {'default': DEFAULT_BITMASK, 'hard': DEFAULT_BITMASK + [STRAYLIGHT2]}
+
+
+def write_filter_path():
+    '''Write the filter file that points TransitFit at the TESS transmission curve.'''
+    os.makedirs('firefly/data', exist_ok=True)
+    try:
+        os.remove(FILTER_PATH)
+    except:
+        pass
+    df = DataFrame(columns=['filter_idx', 'low_wl', 'high_wl'])
+    row = DataFrame([{'filter_idx': 0, 'low_wl': f'{DATA_DIR}/Filters/TESS_filter.csv'}])
+    df = concat([df, row], ignore_index=True)
+    df.to_csv(FILTER_PATH, index=False, header=True)
+
+
+class TessMission(Mission):
+
+    '''TESS light curves from MAST, quality-masked, all under one filter.'''
+    name = 'tess'
+    label = 'TESS'
+    attempts = 5
+
+    def __init__(self, exoplanet, exo_folder, cache=False, hlsp=['SPOC'],
+                 cadence=120, bitmask='default', tic_id=None):
+        '''
+        hlsp, cadence (seconds) and cache select the MAST products; bitmask is
+        "default", "hard" or anything else for none. tic_id overrides the lookup
+        by planet name.
+        '''
+        super().__init__(exoplanet, exo_folder)
+        self.cache = cache
+        self.hlsp = hlsp
+        self.cadence = cadence
+        self.bitmask = bitmask
+        self.tic_id = tic_id
+
+    @classmethod
+    def from_config(cls, exoplanet, exo_folder, config):
+        '''Take the search settings from the run settings.'''
+        return cls(exoplanet, exo_folder, cache=config.cache, hlsp=config.hlsp,
+                   cadence=config.cadence, bitmask=config.bitmask)
+
+    def density_cadence(self, files):
+        '''
+        The requested cadence in seconds, not one measured from the files.
+        '''
+        return self.cadence
+
+    def fetch(self, filters):
+        '''
+        Register the TESS filter and yield (filter index, csv) per sector.
+        '''
+        write_filter_path()
+        filter_file = read_csv(FILTER_PATH)['low_wl'][0]
+        idx = filters.add(self.label, filter_file, '', self.label, self)
+        csvs, _ = self.download()
+        for csv in csvs:
+            yield idx, csv
+
+    def download(self):
+        '''
+        Download every matching light curve and write it as a csv with columns
+        Time, Flux, Flux err. Returns (csv paths, sector numbers).
+        '''
+        data = self._search()
+        links = data['dataURL'].tolist()
+        print(f'\nQuery from MAST returned {len(links)} '
+              f'data products for {self.exoplanet} (TIC {self.tic_id}).\n')
+        sectors = natsorted(data['sequence_number'].values.tolist())
+        self._print_products(data)
+        csvs = []
+        os.makedirs('firefly/data/cache', exist_ok=True)
+        for j, link in enumerate(links):
+            csvs.append(self._save(self._read(link), data['obs_id'][j]))
+        csvs = natsorted(csvs)
+        print('\nSplitting up the lightcurves into seperate epochs:\n')
+        return csvs, sectors
+
+    def _search(self):
+        '''
+        Query MAST and return the light curve products at the chosen cadence.
+        Exits, removing the run folder, if there are none at all.
+        '''
+        if self.tic_id is None:
+            self.tic_id = archive.catalog.tic(self.exoplanet).replace('TIC ', '')
+        print(f'\nSearching MAST for {self.exoplanet} (TIC {self.tic_id}).')
+        search = obs.query_criteria(dataproduct_type=['timeseries'],
+                                    project='TESS',
+                                    provenance_name=self.hlsp,
+                                    t_exptime=self.cadence,
+                                    target_name=self.tic_id
+                                    ).to_pandas()
+        if len(search) == 0:
+            rmtree(self.exo_folder)
+            print(f'Search result contains no data products for {self.exoplanet}.')
+            sys.exit(f'Search result contains no data products for {self.exoplanet}.')
+        data = search[['obs_id', 'target_name', 'dataURL', 't_exptime',
+                       'provenance_name', 'project', 'sequence_number']]
+        data['dataURL'] = ['https://mast.stsci.edu/api/v0.1/Download/file/?uri=' +
+                           data['dataURL'][i] for i in range(len(search))]
+        data = data[data['t_exptime'] == self.cadence]
+        return data[~data.dataURL.str.endswith('_dvt.fits')].reset_index(drop=True)
+
+    @staticmethod
+    def _print_products(data):
+        '''Print the table of products found.'''
+        show = data[['obs_id', 'target_name', 't_exptime',
+                     'provenance_name', 'project']]
+        show = show.rename(columns={"obs_id": "Product",
+                                    "target_name": "TIC ID",
+                                    "t_exptime": "Cadence",
+                                    "provenance_name": "HLSP",
+                                    "project": "Mission"})
+        show['Product'] = \
+            Categorical(show['Product'],
+                        ordered=True,
+                        categories=natsorted(show['Product'].unique()))
+        show = show.sort_values('Product')
+        print(tabulate(show, tablefmt='psql', showindex=False, headers='keys'))
+        print()
+
+    def _read(self, link):
+        '''The FITS table behind a link, with bounded retries.'''
+        last_error = None
+        for attempt in range(self.attempts):
+            try:
+                with set_temp_cache('firefly/data/cache'):
+                    return Table.read(link, cache=self.cache)
+            except Exception as e:
+                last_error = e
+            try:
+                # astropy verifies TLS against certifi only; requests also
+                # honours REQUESTS_CA_BUNDLE / the system store (proxies).
+                r = requests.get(link, timeout=(10, 300))
+                r.raise_for_status()
+                return Table.read(io.BytesIO(r.content), format='fits')
+            except Exception as e:
+                last_error = e
+            print(f'Download attempt {attempt + 1}/{self.attempts} failed for {link}: '
+                  f'{last_error}')
+            time.sleep(5 * (attempt + 1))
+        raise RuntimeError(f'Could not download {link}: {last_error}')
+
+    def _save(self, table, mast_name):
+        '''Keep the FITS file and write the quality-masked csv.'''
+        folder = f'{self.exo_folder}/mastDownload/{mast_name}'
+        os.makedirs(folder, exist_ok=True)
+        table.write(f'{folder}/{mast_name}.fits', overwrite=True)
+        df = table.to_pandas()
+        df['TIME'] = df['TIME'] + 2457000
+        df = df[['TIME', 'PDCSAP_FLUX', 'PDCSAP_FLUX_ERR', 'QUALITY']]
+        if self.bitmask in ('default', 'hard'):
+            kept = df[~df['QUALITY'].isin(BITMASKS[self.bitmask])].drop('QUALITY', axis=1)
+            print(f'Removed {len(df)-len(kept)} bad cadences.')
+        else:
+            kept = df.drop('QUALITY', axis=1)
+        kept = kept.rename(columns={'TIME': 'Time',
+                                    'PDCSAP_FLUX': 'Flux',
+                                    'PDCSAP_FLUX_ERR': 'Flux err'})
+        csv = f'{folder}/{mast_name}.csv'
+        kept.to_csv(csv, index=False, na_rep='nan')
+        return f'{os.getcwd()}/{csv}'

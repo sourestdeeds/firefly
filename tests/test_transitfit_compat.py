@@ -32,19 +32,29 @@ CALLABLES = {
 
 def _firefly_calls():
     """(file, line, name, number of positional args, keyword names) per call."""
-    for path in sorted(Path(firefly.__file__).parent.glob('*.py')):
+    for path in sorted(Path(firefly.__file__).parent.rglob('*.py')):
         tree = ast.parse(path.read_text())
-        # Firefly imports lightkurve's LightCurve in some functions
-        other = {id(n) for f in ast.walk(tree) if isinstance(f, ast.FunctionDef)
-                 and any(isinstance(i, ast.ImportFrom) and i.module == 'lightkurve'
-                         for i in ast.walk(f))
-                 for n in ast.walk(f)
-                 if isinstance(n, ast.Call) and getattr(n.func, 'id', '') == 'LightCurve'}
         for node in ast.walk(tree):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-                    and node.func.id in CALLABLES and id(node) not in other):
+                    and node.func.id in CALLABLES):
                 yield (path.name, node.lineno, node.func.id, len(node.args),
                        [k.arg for k in node.keywords if k.arg])
+
+
+def _pipeline_options():
+    """Keyword names each pipeline adds to run_retrieval via transitfit_options()."""
+    tree = ast.parse((Path(firefly.__file__).parent / 'retrieval.py').read_text())
+    return [[k.arg for call in ast.walk(f) if isinstance(call, ast.Call)
+             and getattr(call.func, 'id', '') == 'dict' for k in call.keywords]
+            for f in ast.walk(tree)
+            if isinstance(f, ast.FunctionDef) and f.name == 'transitfit_options']
+
+
+def test_pipeline_specific_options_exist_in_run_retrieval():
+    options = _pipeline_options()
+    assert sum(map(bool, options)) == 2, 'expected options from two pipelines'
+    for names in options:
+        inspect.signature(run_retrieval).bind_partial(**dict.fromkeys(names))
 
 
 def test_every_firefly_call_fits_the_transitfit_signature():
@@ -86,7 +96,7 @@ def _write_inputs(root):
     pd.DataFrame(paths, columns=['Path', 'Telescope', 'Filter', 'Epochs',
                                  'Detrending']
                  ).to_csv(root / 'data.csv', index=False)
-    # Same layout as firefly._archive.priors and _retrieval_multi
+    # Same layout as PriorBuilder and MultiRetrieval.adapt_priors write
     pd.DataFrame([
         ['P', 'fixed', TRUE['P'], '', ''],
         ['t0', 'gaussian', TRUE['t0'], 7e-3, ''],

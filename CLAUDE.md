@@ -6,21 +6,48 @@ now also fits public JWST white-light curves, alone or jointly with TESS. This f
 records what was learned while building and checking that, so new work does not
 repeat it. User-facing docs are in `README.md` and `docs/`.
 
+## Starting a new feature (required)
+
+Every time work begins on a new feature, before writing code:
+
+1. **Write an ADR** in `docs/adr/NNNN-short-name.md` from `docs/adr/template.md`:
+   what the feature is, which decisions were made and why, and the expected
+   behaviour. Keep it current as the work changes.
+2. **Update the index** in `docs/adr/README.md` (a row for the ADR, and the
+   references table). Read the index first, to find earlier decisions.
+3. **Base the feature on real papers.** SPEARNET group work is of particular
+   relevance: look there first (see "Where the research is"). Check each arXiv ID
+   against the arXiv API, say whether the relevant part was actually read, never
+   quote values from memory, and state plainly when a choice has no published
+   support.
+
 ## Layout
 
 | Path | Role |
 |---|---|
-| `firefly/auto_retrieval.py` | `firefly()`, the public entry point. Resolves `mission`, then calls `_retrieval` (TESS only) or `_retrieval_multi` (anything including JWST). |
-| `firefly/_utils.py` | TESS path: `_fits` (MAST download), `_retrieval` (split curves, run TransitFit, post-process). |
-| `firefly/_jwst.py` | JWST and joint path: `jwst_search`, `jwst_whitelight`, `_read_whtlt`, `_retrieval_multi`, `_clean_ldtk_cache`, `_print_jwst_products`, `_JWST_BANDPASS`. |
-| `firefly/_archive.py` | Exoplanet archive downloads and `priors()`. |
-| `firefly/_plot.py` | `read_fitted_lc`, `density_scatter` and the other plots. |
+| `firefly/auto_retrieval.py` | `firefly()`, the public entry point. Builds a `FitConfig` and a `FireflyRun`. |
+| `firefly/config.py` | `FitConfig`: every `firefly()` argument except the target, and the mission-dependent defaults. A unit test keeps it in step with the signature. |
+| `firefly/runner.py` | `FireflyRun`: picks the pipeline and zips the output however the run ends. |
+| `firefly/retrieval.py` | `Retrieval` base, `TessRetrieval` (TESS only) and `MultiRetrieval` (anything including JWST). `run_retrieval` is called here. |
+| `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters. |
+| `firefly/results.py` | `FitResults`, `read_fitted_lc`, summary csv tables. |
+| `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `FilterSet`, and the `MISSIONS` registry. |
+| `firefly/archive.py` | `ArchiveCatalog` (shared instance `catalog`), download settings, target lists. |
+| `firefly/prior_builder.py` | `PriorBuilder` and `priors()`. |
+| `firefly/plotting/` | `density.py`, `timing.py` (O-C), `style.py`. |
+| `firefly/discovery.py` | `mast`. |
+| `legacy/firefly_legacy.tar.gz` | The pre-rewrite code (commit `0a05075`, without `data/`), for the parity tests only. Not supported. |
+| `docs/adr/` | Architecture decision records and their index. |
+| `docs/oop-rewrite-plan.md` | The rewrite plan. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations, next steps. |
 | `docs/hst-support-notes.md` | Notes on adding HST (not implemented). |
 | `docs/images/` | Example density plots used in the README. |
 
-`mission='tess'` (the default) takes the original code path unchanged. Keep it that
-way unless a change is explicitly about TESS.
+To add a telescope: subclass `Mission` (`fetch`, and `from_config` /
+`density_cadence` if the defaults do not fit) and add it to `MISSIONS`.
+
+`mission='tess'` (the default) takes `TessRetrieval`, which behaves as the original
+code did. Keep it that way unless a change is explicitly about TESS.
 
 ## Environment
 
@@ -45,7 +72,7 @@ below were worked out on one machine and several are workarounds for it.
   Setting `REQUESTS_CA_BUNDLE` and `SSL_CERT_FILE` to
   `/etc/ssl/certs/ca-certificates.crt` fixed it. Never disable certificate
   verification or use `curl -k`. astropy ignores those variables, which is why
-  `_fits` falls back to `requests`. Without such a proxy none of this is needed.
+  `TessMission` falls back to `requests`. Without such a proxy none of this is needed.
 - The GitHub CLI (`gh`) was not installed, so PRs could not be opened from a session.
   Push the branch and give the user the compare link. Check whether `gh` exists
   before assuming this.
@@ -93,7 +120,7 @@ limits. Compare the three modes (`tess`, `jwst`, `['tess', 'jwst']`) with each o
 and with sourced literature values (`docs/jwst-fitting-research.md`).
 
 exoplanet.eu streams at about 7 KB/s. Without a cached `eu.csv.gz` the first archive
-refresh waits for it, so test drivers set `firefly._archive.ARCHIVE_FIRST_TIMEOUT = 5`.
+refresh waits for it, so test drivers set `firefly.archive.ARCHIVE_FIRST_TIMEOUT = 5`.
 
 ## Decisions that matter, and why
 
@@ -106,7 +133,7 @@ refresh waits for it, so test drivers set `firefly._archive.ARCHIVE_FIRST_TIMEOU
 - **Detrending limits.** `firefly(detrending_limits=None)` resolves to
   `[[-1000, 1000]]` for TESS and `[[-1, 1]]` when JWST is included. The wide TESS
   limits let the polynomial run away on flux normalised to 1, giving a steep line.
-- **Period prior.** In `_retrieval_multi` the P prior is narrowed to the archive
+- **Period prior.** In `MultiRetrieval` the P prior is narrowed to the archive
   uncertainty (fixed if there is none) and t0 is moved to the epoch nearest the data.
   The TESS-style prior (sigma = P x 1e-3) allows hours of phase drift over a
   multi-year baseline, which put the JWST transit at the wrong phase.
@@ -115,20 +142,26 @@ refresh waits for it, so test drivers set `firefly._archive.ARCHIVE_FIRST_TIMEOU
   was more than one filter. 4.3.0 skips the empty slots; Firefly's own step is kept.
 - **`error_scaling` and `ldtk_uncertainty_multiplier`.** For JWST-containing fits they
   default to `True` and `10`. `error_scaling` is a per-curve jitter added in quadrature
-  as a fraction of the flux, with a uniform prior, so the limits are set to
+  as a fraction of the flux, with a log-uniform prior in TransitFit 4.3.0, and the limits are set to
   `[1e-7, 1e-2]` (TransitFit's default 1e-7 to 10 is far too wide). The TESS-only path
   ignores both and prints a note.
 - **`nlive`.** The dynesty FAQ suggests about 10 live points per dimension for slice
   sampling. `nlive=50` with 19 to 34 parameters gave wrong-phase TESS and joint fits,
   two identical runs even disagreeing. 400 to 800 converged. JWST-only has few
   parameters and is insensitive.
-- **Curve sampling.** In `_retrieval_multi`, `curve_sample` samples within each filter
+- **Curve sampling.** In `MultiRetrieval`, `curve_sample` samples within each filter
   (at least one curve per filter) so a filter can never be dropped.
 - **Density plots** are per filter (`read_fitted_lc` and `density_scatter` take
   `filter_idx`, `epochs`, `suffix`; defaults reproduce the TESS behaviour). Missions are
   never pooled because their scatter and cadence differ by about 10x.
 
 ## Tests
+
+`tests/parity/` runs the archived legacy code and the current code on the same cases,
+with TransitFit and every server faked, and compares everything produced. Read its
+README for what it cannot verify, the deliberate differences and the bugs found.
+Only cases that go through the public interface are compared. `tests/test_units.py` covers
+the internals, and `tests/test_interface.py` keeps `FitConfig` and the driver scripts in step.
 
 `tests/test_archive.py` covers the archive helpers (name/link pairing, every archive
 fetched once, `_tic()` working standalone) with no network.
@@ -143,14 +176,14 @@ that is done by running fits and reading the plots (see "Running and checking a 
 - **pandas 3:** `float(<one-element Series>)` raises `TypeError`; concatenating onto an
   empty `DataFrame(columns=...)` leaves object dtype and breaks `sigma_clip`. Both were
   fixed; avoid reintroducing them.
-- **`_fits`** used to retry forever in a bare `except`. It is now five bounded attempts
+- **TESS downloads** (`TessMission._read`) used to retry forever in a bare `except`. It is now five bounded attempts
   with a `requests` fallback and a clear error.
 - **LDTk cache:** a transient network failure leaves a zero-byte `.fits`, and LDTk then
   fails with "Empty or corrupt FITS file" on every run. `_clean_ldtk_cache` deletes
   files under 2 KB before fitting.
 - **`_whtlt.ecsv` layouts differ:** single `whitelight_flux` (NIRCam, MIRI), one column
   per order (`..._order_N`, NIRISS), or one set per detector (`..._NRS1`, `..._NRS2`,
-  NIRSpec). `_read_whtlt` handles these. For WASP-43 b programme 1224 the NRS1 flux is
+  NIRSpec). `_read_whtlt` in `missions/jwst.py` handles these. For WASP-43 b programme 1224 the NRS1 flux is
   unusable (negative, +-100% scatter), so a detector failing a sanity check raises and
   the observation is skipped. Using only the good detector would need a per-detector
   bandpass, which is not implemented.
@@ -168,9 +201,8 @@ that is done by running fits and reading the plots (see "Running and checking a 
   log output. Starting Python with `OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
   OMP_NUM_THREADS=1` fixed it: the workers ran at about 100% CPU 90 seconds later. The
   cause (BLAS threads plus fork) is assumed, not isolated. They must be set before
-  numpy is imported, so Firefly can only warn (`_retrieval_multi` does). `main.py` sets
-  the first two for this reason. A run that logs nothing after "spawning" for several
-  minutes with idle workers is this, not a slow fit.
+  numpy is imported, so Firefly can only warn (`MultiRetrieval` does).
+  The old driver `legacy/main.py` set the first two for this reason.
 
 ## Known problems, not fixed
 
@@ -178,7 +210,9 @@ that is done by running fits and reading the plots (see "Running and checking a 
   from the download lists for the same reason (nothing reads it and its server failed
   the TLS handshake from here).
 - The TESS path still uses the loose P prior and no `error_scaling`.
-- `mw_plot` is imported by one plotting function and is not declared.
+- `mission='jwst'` with every instrument can give a wrong answer without an error
+  (2026-12-05: WASP-39 b a/r* 10.49; NIRISS alone gives 11.44).
+- The joint fit leaves about 45 s of timing offset on NIRISS.
 - `batman` imports `distutils`, so Python 3.12+ may need `setuptools` installed
   (not tested).
 

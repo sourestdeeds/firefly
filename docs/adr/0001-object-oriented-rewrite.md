@@ -1,0 +1,56 @@
+# 0001: Object-oriented rewrite
+
+- Status: Accepted
+- Date: 2026-12-05
+
+This record was written after the port, because the ADR rule started during it.
+
+## Feature
+Reorganise Firefly from long functions into classes, so that missions, outputs and
+options are easier to add. No change to what is fitted or how.
+
+## Scientific basis
+The rewrite introduces no new method. It preserves the existing ones:
+
+- Hayes et al., [arXiv:2103.12139](https://arxiv.org/abs/2103.12139) (SPEARNET):
+  TransitFit, including folded fitting with one filter per instrument mode and
+  inflated limb-darkening uncertainties for JWST.
+- A-thano et al., [arXiv:2604.05907](https://arxiv.org/abs/2604.05907) (SPEARNET):
+  WASP-43 b with TESS and JWST, the like-for-like comparison. It fits the missions
+  separately; **fitting them jointly in one run is Firefly's own extension, with no
+  published precedent found.**
+
+Neither paper was re-read for this ADR. The method-by-method literature check is in
+`docs/jwst-fitting-research.md`.
+
+## Decisions
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Port behaviour exactly, bugs included; fix afterwards | A difference then always means a porting error | Fixing while porting |
+| Compare old and new with TransitFit and all servers faked | Fits are unseeded, so two runs never match; only Firefly's side changed | Comparing real fits |
+| `Mission` base class and a `MISSIONS` registry | A telescope (e.g. HST) is one subclass | Branches on mission names |
+| `TessRetrieval` and `MultiRetrieval` stay separate | They differ in period prior, error scaling, sampling and plots | One merged pipeline, which would change behaviour |
+| Plots stay functions | They hold no state | Plot classes |
+| No support for the old module names or function wrappers | User's decision | Alias modules |
+| Remove dead and unrunnable code | Nothing calls it, or it fails today. The originals are in the legacy archive | Keeping it |
+| Archive the old code as a tarball and keep public-interface parity runnable | Regression check without a second live copy | Saved plot fixtures, tied to library versions |
+
+## Expected behaviour
+Public interface: `firefly`, `priors`, `tess`, `tess_candidate`, `gen_tess`, `mast`,
+`oc`, `oc_fold`. Their arguments and outputs are as before.
+
+Removed from the interface: `discover` (always raised `NameError`) and `plot_epoch`
+(raises `KeyError` under pandas 3).
+
+The faults reproduced during the port were fixed afterwards: see
+[0002](0002-fix-bugs-found-in-rewrite.md).
+
+## Verification
+- Before the old names were removed, 58 old-versus-new cases and the unit tests
+  passed (76 tests), including pixel comparison of the plots; 7 deliberate changes to
+  the old code were all detected.
+- After removal, only cases that use the public interface can still be compared;
+  they pass, and internals have direct tests (63 tests in total).
+- Not verified: real TransitFit, MAST and archive servers on the new code, and the
+  items listed in `tests/parity/README.md`.
