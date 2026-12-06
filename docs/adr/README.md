@@ -15,6 +15,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0007](0007-seed-the-curve-sampling.md) | Seed the curve sampling | Accepted | 2026-12-07 | curves, runner, retrieval |
 | [0008](0008-asymmetric-errors-in-the-summary-tables.md) | Asymmetric errors in the summary tables | Accepted | 2026-12-07 | results, retrieval |
 | [0009](0009-external-light-curves.md) | Fit light curves the user supplies | Accepted | 2026-12-07 | missions, curves, retrieval, runner |
+| [0010](0010-fold-only-when-the-period-can-be-measured.md) | Fold only when a filter can measure the period, and check the fold afterwards | Accepted | 2026-12-07 | retrieval, curves, alignment |
 
 ## References used across ADRs
 
@@ -29,3 +30,4 @@ shown. That check does not mean the paper was read.
 | [2604.05570](https://arxiv.org/abs/2604.05570) | A-thano et al., transit timing and optical transmission spectrum of WASP-11 b | yes | 2026-12-05 | |
 | [1001.2010](https://arxiv.org/abs/1001.2010) | Winn, "Transits and Occultations" | no | 2026-12-06 | 0003 |
 | [astro-ph/0206228](https://arxiv.org/abs/astro-ph/0206228) | Seager and Mallen-Ornelas, "On the Unique Solution of Planet and Star Parameters from an Extrasolar Planet Transit Light Curve" | no | 2026-12-06 | 0003 |
+| [2409.07865](https://arxiv.org/abs/2409.07865) | Yang et al., transit timing variation of K2-237 b: hints toward planet disc migration (MNRAS Letters 535, doi 10.1093/mnrasl/slae083; title and authors checked against the arXiv API and Crossref) | yes | 2026-12-07 | |

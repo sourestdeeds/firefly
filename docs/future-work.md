@@ -9,7 +9,7 @@ checked against the arXiv API. TransitFit's own new options are described in
 Order is by value for the effort. Nothing here has been started. The sequence of pull
 requests, including HST and SPEARNET data, is in `docs/roadmap.md`.
 
-## 1. Seed the curve sampling
+## 1. Seed the curve sampling (done: #20, ADR 0007)
 - **Why:** `CurveSet.sample` and `sample_each_filter` use Python's `random` with no seed,
   so two runs fit different curves. The WASP-43 b comparisons in
   `docs/wasp43b-report.md` cannot be repeated, and the old report's "seed 43" is not in
@@ -35,7 +35,9 @@ requests, including HST and SPEARNET data, is in `docs/roadmap.md`.
   doi 10.3847/1538-3881/acfeea = arXiv:2303.03610; arXiv:2604.05907). Re-read their
   method sections first: only the abstract and some tables of the second were read.
 - **Papers still to find:** a Lomb-Scargle reference for the periodogram (check the id
-  before citing).
+  before citing). A worked example of comparing a constant period, a period decay and a
+  sinusoid with the BIC is Yang et al., arXiv:2409.07865 (K2-237 b; method read
+  2026-12-07, not TransitFit).
 - **Check:** reproduce the linear-fit statistics of a planet from those papers from its
   published mid-times, then run the pipeline on the same planet.
 
@@ -51,23 +53,28 @@ requests, including HST and SPEARNET data, is in `docs/roadmap.md`.
   that is a long run, so budget for it.
 - **Depends on:** items 1 and 2.
 
-## 4. Asymmetric errors in the summary tables
+## 4. Asymmetric errors in the summary tables (done: #20, ADR 0008)
 - **Why:** TransitFit 4.3.0 writes `results_with_asymmetric_errors.csv` in folded mode;
   Firefly reads only the symmetric error. a/R* and i are skewed.
 - **What:** add the lower and upper errors to the summary row, keeping the symmetric
   ones. Small.
 - **Check:** a test against a synthetic results file; one real run.
 
-## 5. The JWST all-instrument question
-- **Why:** ADR 0005. A fit of every WASP-39 b instrument gave a/R* 10.49 against 11.44
-  for NIRISS alone, and it is still unknown why. PRISM is the suspect (scatter 1e-2
-  against 2e-4).
-- **What first:** two cheap JWST-only fits, all modes and all minus PRISM. Then read how
-  the ERS papers vet white-light curves (arXiv:2211.10493, 2211.10487, 2211.10489,
-  2211.10488, whose text was truncated when read) before any quality gate.
+## 5. The JWST all-instrument question (answered; a quality gate is still open)
+- **Answer (ADR 0010):** the wrong a/R* (10.49 for every WASP-39 b mode) was TransitFit's folded
+  mode folding one-visit filters with an unmeasured period. PRISM is not the cause: each
+  mode alone gives a/R* 11.2 to 11.5 and five modes in `all` mode give 11.42. Firefly now
+  uses `all` there and checks every folded run.
+- **Answered:** with PRISM (scatter 1e-2 against 2e-4) in the fit and `all` mode, the geometry
+  is unaffected (a/R* 11.416 ± 0.016, i 87.76). **Still open:** PRISM's own Rp/R\* is 0.130
+  against 0.144 to 0.146 for the other modes, which questions its white-light product, and
+  whether any quality gate is justified. A gate needs literature first (arXiv:2211.10493, 2211.10487, 2211.10489, 2211.10488, whose text was
+  truncated when read).
 - **Also:** a per-detector bandpass would let NIRSpec G395H use NRS2 (NRS1 is unusable
   for the programmes tried).
-- **Check:** the all-modes and minus-PRISM fits against NIRISS alone.
+- **Also:** a data-driven initial ephemeris (per-curve mid-times, then a linear fit) would
+  replace archive periods such as NASA's for WASP-39 b, which is 4 sigma off its own error.
+  Needs an ADR.
 
 ## 6. `error_scaling` for the TESS path
 - **Why:** the remaining known TESS problem. The TESS path adds no jitter term and its

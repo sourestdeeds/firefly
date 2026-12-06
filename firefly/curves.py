@@ -111,6 +111,18 @@ class CurveSet:
             sampled += self.rng.sample(group, k=k)
         self.curves = natsorted(sampled, key=lambda c: c[0])
 
+    def curves_per_filter(self):
+        '''
+        How many curves each filter has, as a dict of filter index to count,
+        for the filters that have any. Returns a dict. Every curve has an epoch
+        index of its own, so this is also the number of epochs TransitFit counts
+        in each filter when it chooses a fitting mode.
+        '''
+        counts = {}
+        for _, f in self.curves:
+            counts[f] = counts.get(f, 0) + 1
+        return counts
+
     def compact_filters(self, rows, *per_filter):
         '''
         Renumber the filters that have curves from 0, as TransitFit needs every
