@@ -52,5 +52,17 @@ The faults reproduced during the port were fixed afterwards: see
   the old code were all detected.
 - After removal, only cases that use the public interface can still be compared;
   they pass, and internals have direct tests (63 tests in total).
-- Not verified: real TransitFit, MAST and archive servers on the new code, and the
-  items listed in `tests/parity/README.md`.
+- Real fits on the final code (WASP-39 b, TransitFit 4.3.0 at `6bb8ce9`, nlive=800, one
+  run each, so a consistency check): TESS gives a/R* 11.49 ± 0.28, i 87.86 ± 0.31,
+  Rp/R* 0.1418; NIRISS gives 11.44, 87.78, 0.1450 (the pre-rewrite code gave 11.50,
+  87.89, 0.1418 and 11.44, 87.78, 0.1449); the joint fit gives 11.44 ± 0.03,
+  87.78 ± 0.04, Rp/R* 0.1429 (TESS) and 0.1450 (NIRISS) (pre-rewrite 11.44, 87.78,
+  0.1427 and 0.1448). Folded panels are centred at phase 0. The joint NIRISS
+  residuals still show the known timing offset, and the fitted jitter is near its
+  lower limit with a large error. WASP-43 b TTV runs end to end; see
+  `docs/wasp43b-report.md`.
+- WASP-43 b in normal TESS mode fails with TransitFit 4.3.0 in both the old and the
+  rewritten code (loose P prior, t0 prior at the 2010 epoch), so it does not count
+  against the rewrite. It needs its own ADR.
+- Not verified: the SPEARNET-archive fits other than that one TTV run, Python other
+  than 3.11, and the items listed in `tests/parity/README.md`.
