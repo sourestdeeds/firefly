@@ -8,31 +8,45 @@ question can be picked up later. Effort figures are estimates, not measurements.
 How much work is it to fit HST transit data with Firefly, in the way `mission='jwst'`
 and `mission=['tess', 'jwst']` work now?
 
-## Short answer (revised 2026-12-06, after the object-oriented rewrite)
+## Status and plan (revised 2026-12-07)
 
-Estimates are not measurements. Two steps, very different in size:
+Estimates are not measurements. What is done, and what is left for a working HST fit:
 
-| Step | What it gives | Estimate |
-|---|---|---|
-| 1. Fit HST light curves the user supplies | Any reduced curve (HST, ground, other) as one more TransitFit filter | **1 to 2 days** |
-| 2. HST systematics model from the TransitFit paper | A custom detrending per HST filter: ramp in each orbit, visit-long trend, scan-direction offset | **2 to 3 days** more, plus validation |
-| 3. Automatic: MAST to light curve | Download the raw frames and reduce them (Iraclis) | **1 to 2 weeks** more, and a heavy dependency |
+| Piece | State |
+|---|---|
+| Fit reduced curves from any source (`mission='external'`, ADR 0009) | **Done**, merged in #21 (0.12.0). `time_system` is required, filter profiles need a unit, pre-detrended curves use TransitFit's `['off']` model |
+| A per-mission detrending model and limits | **Done** as plumbing (`Mission.extra_detrending`, `curve_info`); only `'off'` uses it so far |
+| Reducing a WFC3 visit | **Spiked**: Iraclis 1.5.4 reduces `iccz30` in 3.6 minutes with the network blocked, giving BJD_TDB times and each exposure's scan direction. Needs a contained route and a licence answer before it can be a dependency |
+| Real-data fixture and prototype of the systematics model | **Done**: `tests/fixtures/wfc3_visit/` and `test_eq_29_removes_the_ramps_from_the_out_of_transit_data` (factor 9.7 on the out-of-transit scatter, reverse scans 0.22% higher) |
+| **1. The HST systematics model (Eq. 29) as a TransitFit detrending model** | Next. About 2 to 4 days with validation |
+| **2. How HST visits share an ephemeris with other data** | Next, with step 1: one ADR, before any joint fit |
+| 3. Automatic MAST to light curve | Optional, 1 to 2 weeks, depends on the contained route and the Iraclis licence |
 
-Steps 1 and 2 together are about a week and give a working HST fit for anyone who has
-reduced curves. Step 3 is only worth doing if users want to start from MAST.
+A working HST fit from curves the user supplies is steps 1 and 2: roughly one to two weeks,
+most of it validation. Step 3 is only worth doing if users want to start from MAST.
 
-## What the rewrite changed
-- A telescope is now one `Mission` subclass registered in `MISSIONS`
-  (`firefly/missions/base.py`), and `FilterSet.add` registers its filter, so step 1 is
-  a new class, not edits to the pipeline.
-- `CurveSet.write_data_paths` writes a `Detrending` column that is always 0. Giving
-  each mission its own detrending index is the main change step 2 needs.
-- `FitConfig.detrending_list` and `detrending_limits` apply to every curve. HST needs
-  its own entries (limits of [-10, 10] in the TransitFit example, against Firefly's
-  [-1, 1] for multi-mission fits).
-- `fit_ttv` is rejected for multi-mission fits. TransitFit's own HST example uses
-  `allow_ttv=True` (one t0 per visit), so a joint fit with a shared ephemeris across
-  2010s HST visits and later data needs an ADR on that (open question below).
+### Step 1: the systematics model
+- Eq. 29 of Hayes et al. (arXiv:2103.12139, Sec. 3.4): F_sys = (S + v1 t_visit + v2 t_visit^2)(1 - exp(-a t_orb - b)),
+  S 1 for forward scans and s for reverse. A picklable callable (not a closure over module
+  globals, as upstream's `hst.py` is), tested with `nprocs>1` under macOS spawn.
+- Visit starts and orbit breaks from time gaps; the first orbit of each visit and the first
+  exposure of each orbit are dropped; the scan direction comes from the data. That needs a
+  scan-direction column option in the external-curves reader, and the model reading it.
+- A custom detrending model with its own limits entry ([-10, 10] in upstream's example) and
+  its own index per curve, using the plumbing above. Fixed-P and `allow_ttv` interactions
+  are step 2.
+- Tests: synthetic ramps injected into a known transit, parameters recovered; then the real
+  `iccz30` fixture. Validation: reduce all three WASP-43 b transit visits of programme
+  13467 (`iccz30`, `iccz31`, `iccz32`, about 4 minutes and 200 MB each) and compare the
+  white-light fit with the paper's WASP-43 b WFC3 fit (its Table 6, numbers still to be read;
+  the paper's own curves came from the Kreidberg group and are not public).
+
+### Step 2: the ephemeris
+HST visits are years from TESS and JWST. Upstream's HST example fits a separate t0 per visit
+(`allow_ttv=True`), and Firefly rejects `fit_ttv` for multi-mission fits. The WASP-43 b
+paper (arXiv:2604.05907) fitted its datasets separately. The ADR has to choose between a
+shared ephemeris, per-visit times, or separate fits, with the fold-alignment lesson of
+ADR 0010 in mind (a shared period that nothing measures bends the geometry).
 
 ## What the TransitFit authors did with HST
 Read 2026-12-06 from the paper (Hayes et al., arXiv:2103.12139, MNRAS 527, 4936;
@@ -135,72 +149,22 @@ A MAST query (`astroquery.mast`, `obs_collection='HST'`, target name wildcard) g
 - Each `obs_id` is a single exposure (for example `icczb8wqq`), not a visit.
 - An HLSP query for WASP-43 returned one product, a MUSCLES spectrum. No HLSP light
   curves were found.
-- **Not checked:** the contents of the individual files. This table says what MAST
-  lists, not what is inside each product.
+- Programme 13467 for WASP-43 b has 2,497 observations; its 15 G141 visits group by the
+  first six characters of the `obs_id` (for example `iccz30`, 75 exposures). The three
+  primary transits are `iccz30`, `iccz31`, `iccz32`; the others are phase-curve visits.
 
 So Firefly would have to create the light curves from per-exposure WFC3 spatial-scan
-frames. That is a data reduction in its own right: extracting a spectrum or white-light
-flux from each frame, joining the exposures into visits, and dealing with the HST
-systematics described below.
-
-## What would be easy
-
-Roughly a day or two for a first version (estimate):
-
-- A bandpass entry per HST mode (the table in `firefly/missions/jwst.py`, which would
-  become instrument-generic, or a user-supplied band). For example WFC3/IR
-  G141 is about 1075 to 1700 nm. These need to be checked against the instrument
-  handbook before use.
-- A search function and the plumbing to pass the filter through. TransitFit already
-  handles several filters, and `MultiRetrieval` already
-  treats each instrument mode as its own filter.
-- Limb darkening: the LDTk stellar models should cover 0.3 to 1.7 micron, but this
-  has not been tested.
-
-## What is hard
-
-Days to weeks (estimate):
-
-1. **Building the light curves.** Either integrate a published reduction, such as
-   Iraclis for WFC3 spatial scans (a heavy new dependency whose licence and
-   maintenance would need checking), or write a simpler extraction. Both need
-   validating.
-2. **HST systematics.** HST visits typically show a ramp in each orbit and a slope
-   across the visit, and the first orbit is often discarded. Firefly's `nth order`
-   polynomial detrend does not provide these terms. How the TransitFit paper
-   detrended its HST data has **not been checked**, and should be read before
-   deciding.
-3. **Validation.** Compare against published HST results before trusting any fit.
-   Candidates: WASP-43 b (the published values collected in
-   `docs/wasp43b-report.md`) and WASP-39 b (the literature table in
-   `docs/jwst-fitting-research.md`). Published HST analyses of both
-   planets exist but were not read for this note.
-
-## Suggested route
-
-1. **Bring-your-own light curves (small, about a day, estimate).** Add an option along
-   the lines of:
-
-   ```python
-   firefly('wasp39b', mission=['tess', 'jwst'],
-           extra_curves={'HST WFC3 G141': {'paths': [...], 'band_nm': (1075, 1700)}})
-   ```
-
-   Each entry becomes one more TransitFit filter, reusing the existing per-filter
-   machinery (bandpass, limb darkening, one `rp` per filter, per-filter density plots).
-   It also covers ground-based data, which the TransitFit paper targets. The user is
-   responsible for the reduction, so the README should say so.
-2. **Systematics options.** Let the user choose the detrending model per extra
-   filter, as TransitFit supports a detrending index per curve.
-3. **Automatic MAST to light curve (large).** Only if there is demand, and after
-   reading how Iraclis or similar tools are used with TransitFit.
+frames: extracting the flux from each frame, joining the exposures into visits, and dealing
+with the HST systematics modelled in step 1.
 
 ## Open questions
 
-- Which HST modes matter most (WFC3/IR G141 for water, STIS for optical)?
-- Should extra curves be allowed from any instrument, or only a fixed list?
-- Does the joint-fit assumption (one ephemeris across missions) still hold across
-  HST's 2010s baselines? The WASP-43 b paper fitted each dataset separately and
-  combined the results, see `docs/jwst-fitting-research.md`.
-- Time system: JWST curves use BJD_TDB, TESS curves use BJD_TDB, and HST products
-  are usually in MJD (UTC) and would need converting.
+- Which HST modes matter most (WFC3/IR G141 for water, STIS for optical)? Only G141 is
+  planned.
+- Whether to fit binned spectra as well as the white-light curve. The spike extracted 25
+  spectral bins; nothing uses them yet.
+- The shared-ephemeris question (step 2).
+- Whether the Iraclis authors will clarify its licence, and whether a contained subprocess
+  is acceptable (step 3).
+- Time system: Iraclis gives BJD_TDB; other HST products are usually MJD (UTC) and would be
+  refused by `ExternalMission` until converted (it accepts only BJD_TDB).

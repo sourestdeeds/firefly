@@ -353,10 +353,10 @@ them. Do not quote literature values from memory.
   publish a release unless asked.
 - README style: `#` headings, a prose paragraph, a Python example, then real console
   output. Example output in the README must be real pipeline output.
-- **Check each finished class or function with the advisor before writing the next
-  piece, and again on all the code before committing** (user, 2026-12-06 and 2026-12-07).
-  Commit and push a pull request only after the verification runs it depends on have
-  finished and been read.
+- **Plan with the advisor, check each finished class or function with it before writing
+  the next piece, and review all the code with it before committing** (user, 2026-12-06
+  and 2026-12-07). Commit and push a pull request only after the verification runs it
+  depends on have finished and been read.
 - Be explicit about what was and was not verified; do not report a fit as good from the
   exit code alone.
 - Keep scripts and scratch runs outside the repo (`/tmp`); never leave generated
