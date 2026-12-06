@@ -213,6 +213,14 @@ that is done by running fits and reading the plots (see "Running and checking a 
 
 ## Known problems, not fixed
 
+- **TESS-only fits can land at the wrong phase.** WASP-43 b with `mission='tess'`
+  (14 curves, nlive=800) failed on TransitFit 4.3.0 in both the pre-rewrite and the
+  rewritten code: P 0.81426 and 0.81411 against 0.81347, transits scattered over all
+  phases. The priors were identical (P Gaussian, sigma P x 1e-3; t0 sigma 0.007 d at
+  the 2010 epoch, about 3,000 orbits before the data). `MultiRetrieval` already moves
+  t0 to the data and narrows P; the TESS path does not. Needs an ADR before changing.
+  WASP-39 b (P = 4 d) is not affected.
+
 - The `kep` (K2 names) archive is downloaded but nothing reads it. TEP was dropped
   from the download lists for the same reason (nothing reads it and its server failed
   the TLS handshake from here).

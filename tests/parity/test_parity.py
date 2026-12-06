@@ -75,3 +75,10 @@ def test_parity(case):
         assert found, f'listed as differing ({FIXED[case]}) but identical'
     else:
         assert not found, f'{len(found)} difference(s):\n' + '\n'.join(found[:12])
+
+
+def test_tess_success_message_names_the_real_zip_folder():
+    """The old message left the fitting-mode folder out; the new one must not."""
+    out = run_case(CURRENT, 'tess', 'c')['stdout']
+    line = next(l for l in out.splitlines() if l.startswith('Data location:'))
+    assert '/firefly/folded/' in line

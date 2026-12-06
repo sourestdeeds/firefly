@@ -202,21 +202,33 @@ unseeded samples do not show that 4.3.0 is worse. This is the known weakness of 
 It needs its own ADR before the TESS path changes. Do not use the normal-mode numbers
 above.
 
-**The TTV fit worked.** P is fixed at the SPEARNET value, so a/R* and i are from a
+**The TTV fit ran end to end.** P is fixed at the SPEARNET value, so a/R* and i are from a
 fit with a fixed period, and the comparison with the paper's TESS values (about 0.5
 sigma on a/R* and 0.9 sigma on i, from our errors) is an agreement
-check, not a measurement. The 14 per-epoch mid-times scatter by 21 s about their mean,
-with a mean error of 16 s, and a weighted mean 23 s from the archive t0. A chi-squared
-about a constant mean is 1.8 per degree of freedom (13), so there is mild
-excess scatter and no sign of a trend. This is not comparable with the paper's reduced
+check, not a measurement. The 14 per-epoch mid-times scatter by 21 s about their mean, with a mean error of
+16 s, and the weighted mean is 23 s from the archive t0. A chi-squared about a constant
+is 1.8 per degree of freedom (13), so there is mild excess scatter. A weighted linear
+fit against epoch (epochs 3712 to 6829) gives a slope of -0.0056 ± 0.0039 s per
+orbit, which is -17 ± 12 s over the baseline and not significant, and it lowers
+chi-squared per degree of freedom only from 1.78 to 1.76. So the excess scatter is not
+a linear drift. P was fixed at 0.8134742 d, 1.7e-7 d longer than the paper's
+0.81347406 d; if the paper's period is right, the times should drift by -0.014 s per
+orbit (-45 s over the baseline). The data are 2.3 sigma from that, and 1.4 sigma from
+no drift, so they cannot tell the two apart. This is not comparable with the paper's reduced
 chi-squared of 18.8 (186 degrees of freedom) for a linear fit to 188 times, which
 came from different data and a different likelihood. The paper reports no significant orbital
 decay (dP/dE = -3 +1/-1 x 10^-11 d per orbit; both statements read from the arXiv
 HTML text through a summarising fetch tool, not from the PDF). The short-term O-C
 could not be computed (the curves span years, which leaves the periodogram no
-frequencies); the summary records it as empty, and the long-term O-C plot was written.
+frequencies); the long-term O-C plot was written. This run was made before the change that records
+a failed short-term O-C as NaN, so its `spear_ttv.csv` row holds 0.0 for those
+columns; read them as missing.
 
 What this checks: the TTV path (SPEARNET archive, per-epoch t0, O-C summary and zip)
 runs end to end on the rewritten code under pandas 3. What it does not: a per-epoch
 timing precision comparison with the paper, which would need all the transits and the
 paper's own table.
+
+Both WASP-43 b runs here, and the WASP-39 b runs in ADR 0001, ran on commit `9b1acf5`.
+The later commits change only the MAST retry, the no-TIC case, the zip path in the
+success message and docstrings, none of which changes a fit.
