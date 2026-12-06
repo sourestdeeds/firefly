@@ -66,3 +66,8 @@ point count and scatter. TESS-only and JWST runs are unchanged (parity).
   need none). This is a consistency check: the paper's fit combines these 13 curves
   with 16 literature ground, 50 HST and 3 TESS curves and fits per-epoch mid-times with
   P fixed, and has no SPEARNET-only result to compare with.
+  **Addendum (2026-12-07, ADR 0010):** the same 13 curves fitted with `fitting_mode='all'`
+  give P 4.2345012 ± 1.0e-6 (the paper: 4.234503 ± 1e-6) and per-band differences of g'
+  -2.1, r' -1.6, i' +0.2, z' +1.6, R -1.2 and I -0.4 sigma, so all six bands are within about
+  2 sigma. The folded fit above was not misaligned beyond its errors, but its period was
+  less well constrained.

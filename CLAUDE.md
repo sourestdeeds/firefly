@@ -31,7 +31,8 @@ Every time work begins on a new feature, before writing code:
 | `firefly/retrieval.py` | `Retrieval` base, `TessRetrieval` (TESS only) and `MultiRetrieval` (anything including JWST). `run_retrieval` is called here. |
 | `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters. |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, summary csv tables. |
-| `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `FilterSet`, and the `MISSIONS` registry. |
+| `firefly/alignment.py` | After a folded fit: `fold_alignment` compares each filter's own fit with the ephemeris it was folded with, `misaligned` words the warnings (ADR 0010). |
+| `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `ExternalMission`, `FilterSet`, and the `MISSIONS` registry. |
 | `firefly/archive.py` | `ArchiveCatalog` (shared instance `catalog`), download settings, target lists. |
 | `firefly/prior_builder.py` | `PriorBuilder` and `priors()`. |
 | `firefly/plotting/` | `density.py`, `timing.py` (O-C), `style.py`. |
@@ -177,6 +178,15 @@ and columns Firefly reads. Run `python -I -m pytest <repo>/tests` from anywhere.
 is not a project dependency; install it into the venv. Neither validates a real fit:
 that is done by running fits and reading the plots (see "Running and checking a fit").
 
+`tests/test_real_data.py` runs Firefly's code on real files and checks the fixtures
+against the papers they come from; `tests/fixtures/README.md` says where each fixture
+came from, which are independent data (a journal table, MAST white-light products) and which
+are earlier Firefly or TransitFit output (regression checks only). `tests/test_external.py`
+covers external curves, `tests/test_fitting_mode.py` the mode choice and the fold-alignment
+check. **When adding a feature, add a real-data test with a small fixture and a README
+entry** (source, licence, what was done to it, the paper it is tied to), and run a
+mutation check: break the code in a few places and confirm the tests fail.
+
 ## Gotchas found the hard way
 
 - **pandas 3:** `float(<one-element Series>)` raises `TypeError`; concatenating onto an
@@ -223,14 +233,13 @@ that is done by running fits and reading the plots (see "Running and checking a 
   from the download lists for the same reason (nothing reads it and its server failed
   the TLS handshake from here).
 - The TESS path uses no `error_scaling` (`docs/future-work.md`, item 6).
-- `mission='jwst'` with every instrument gave a/r* 10.49 on WASP-39 b where NIRISS
-  alone gives 11.44, and the cause is not known (PRISM is the suspect). Runs now list
-  each observation with its scatter and warn when modes are mixed (ADR 0005); a quality
-  gate needs literature first (`docs/future-work.md`, item 5).
-- The joint fit places NIRISS about 19 s from its own best t0 (ADR 0005). Both time
-  columns are BJD_TDB and the TESS ephemeris projected to the NIRISS epoch agrees with
-  it within 0.2 sigma, so this is the shared ephemeris being pulled by TESS, not a
-  bug. Do not add an offset parameter without literature.
+- **JWST multi-mode fits need `fitting_mode='all'` (ADR 0010).** TransitFit's folded mode
+  folds filters that each saw one visit with a period nothing measured: NIRISS + G235H gave
+  a/r* 11.02 folded and 11.41 in `all` mode (11.44 and 11.40 alone). `MultiRetrieval` now
+  switches to `all` when there are two or more filters and none has 3 curves, and checks
+  every folded multi-filter run (`firefly/alignment.py`, `fold_alignment.csv`). Joint TESS +
+  JWST fits stay folded and can still leave the JWST curve about 130 s out; the check
+  warns. PRISM is not the cause of the old 10.49.
 - `batman` imports `distutils`, so Python 3.12+ may need `setuptools` installed
   (not tested).
 
@@ -271,8 +280,26 @@ inside the papers were read by research agents, not independently re-read):
   fetch, so confirm API details against the source.
 - SPEARNET papers using TransitFit (A-thano et al.): arXiv:2604.05907 (WASP-43 b,
   TESS and JWST fitted in separate runs, then combined), arXiv:2604.05570 (WASP-11 b),
-  arXiv:2303.03610 (HAT-P-26 b, 1000 live points for 85 curves; published as AJ 166, doi 10.3847/1538-3881/acfeea). Their parameter tables
-  are the best like-for-like comparison for new fits.
+  arXiv:2303.03610 (HAT-P-26 b, 1000 live points for 85 curves; published as AJ 166,
+  doi 10.3847/1538-3881/acfeea). Their parameter tables are the best like-for-like
+  comparison for new fits. What has been read of each (the arXiv HTML text through a
+  summarising fetch tool, so numbers are as reported by it):
+  - 2604.05907: the data statements, the linear ephemeris (P 0.81347406, T0
+    2457423.44976) and the orbital-decay fit (dP/dE -3 +1/-1 x 10^-11 d per orbit;
+    chi-squared 18.8 and 18.3, BIC 3511 and 3408, so no strong evidence of decay).
+    Not read closely: the TransitFit set-up, the transmission spectrum.
+  - 2604.05570: only its data statements (full tables "in machine-readable form" with the
+    journal). Everything else is from an earlier agent read.
+  - 2303.03610: the fitted-parameter tables and the data statements (Table 4 is the
+    SPEARNET photometry, downloaded and parsed).
+- Timing analysis outside TransitFit: Yang et al., arXiv:2409.07865 (MNRAS Letters 535,
+  doi 10.1093/mnrasl/slae083; Kerins, Awiphan, A-thano, Priyadarshi among the authors).
+  Period decay of K2-237 b from K2 and TESS timings: constant period, quadratic period
+  decay and a sinusoid compared by BIC (decay 11.1, constant 25.2, delta BIC 14.1;
+  P-dot -1.14 +/- 0.28 x 10^-8 d per day). It uses MCMC with a Mandel and Agol model, not
+  TransitFit. Read for method only (2026-12-07); relevant to `docs/future-work.md`
+  items 2 and 3 (timing statistics and orbital decay). Its caveats: the authors favour
+  disc migration without excluding tides, and a multi-planet sinusoid remains possible.
 - Firefly itself has no paper: https://github.com/sourestdeeds/firefly.
 - JWST WASP-39 b: Feinstein et al. arXiv:2211.10493 (NIRISS), Rustamkulov et al.
   2211.10487 (PRISM), Ahrer et al. 2211.10489 (NIRCam), Alderson et al. 2211.10488
@@ -326,6 +353,10 @@ them. Do not quote literature values from memory.
   publish a release unless asked.
 - README style: `#` headings, a prose paragraph, a Python example, then real console
   output. Example output in the README must be real pipeline output.
+- **Check each finished class or function with the advisor before writing the next
+  piece, and again on all the code before committing** (user, 2026-12-06 and 2026-12-07).
+  Commit and push a pull request only after the verification runs it depends on have
+  finished and been read.
 - Be explicit about what was and was not verified; do not report a fit as good from the
   exit code alone.
 - Keep scripts and scratch runs outside the repo (`/tmp`); never leave generated

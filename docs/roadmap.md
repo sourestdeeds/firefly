@@ -29,7 +29,7 @@ are in machine-readable tables with the article, not in a repository:
   "the detrended and normalised photometry for HAT-P-26 b using the telescopes within
   SPEARNET", is a file on the journal site,
   `content.cld.iop.org/journals/1538-3881/166/6/223/revision1/ajacfeeat4_mrt.txt`. It was
-  downloaded and read: a fixed-width CDS table, 30,771 rows, columns epoch, filter,
+  downloaded and read: a fixed-width CDS table, 30,751 rows, columns epoch, filter,
   BJD (TDB), normalised flux and its error. **Already detrended** (second-order
   polynomial in TransitFit) and in **BJD_TDB**, so no time conversion and, if fitted
   again, the detrending should be switched off.
@@ -49,11 +49,12 @@ with the user pointing at the file.
 
 ## The order
 
-### PR 1: small items (about a day)
+### PR 1: small items (done: #20, version 0.11.0)
 - Seed the curve sampling (`future-work.md` item 1).
 - Asymmetric errors in the summary tables (item 4).
 - Runs only, no code: the two JWST-only fits, all instruments and all but PRISM (item 5),
-  to learn whether PRISM caused the a/R* of 10.49.
+  to learn whether PRISM caused the a/R* of 10.49. **Result:** it did not; the cause was
+  TransitFit's folded mode (ADR 0010, below).
 
 ### Spike: find the real formats (done 2026-12-07; nothing merged)
 Results are in `docs/hst-support-notes.md` ("Spike results") and above. In short:
@@ -65,13 +66,21 @@ Results are in `docs/hst-support-notes.md` ("Spike results") and above. In short
   licence is unclear, so PR 4 needs the contained route described there, and an answer
   from the Iraclis authors on the licence. PRs 2 and 3 are not affected.
 
-### PR 2: external curves, including SPEARNET (estimate: 1 to 2 days, longer with ground data)
+### PR 2: external curves, including SPEARNET (done: #21, version 0.12.0)
 - A mission that reads a folder of curves plus a small manifest (path, telescope, filter,
   time system), and converts, normalises and registers everything itself.
 - Shared infrastructure that PR 3 needs: a detrending index and limits per mission, and a
   telescope index per curve, written to the TransitFit data file.
-- **Validate:** reproduce the TransitFit paper's WASP-127 b fit from SPEARNET data
-  (values are in the paper, arXiv:2103.12139). Needs the data from the spike.
+- **Validated** on the HAT-P-26 b SPEARNET table (13 curves, 6 filters; not WASP-127 b, whose
+  data could not be found): P agrees with the paper's ephemeris, four of six bands within
+  2 sigma of its Table 8 (g' and z' at -2.4 and +2.7), a/R\* and i consistent but broad
+  because the archive priors leave eccentricity free. See ADR 0009.
+
+### The fold-mode fix (found while validating PR 2; ADR 0010)
+Fitting several JWST modes together gave a wrong a/R* because TransitFit's folded mode
+folds one-visit filters with an unmeasured period. Firefly now fits those in `all` mode
+and checks every folded run (`fold_alignment.csv`). The first real-data tests and
+fixtures (`tests/test_real_data.py`) came with it. Open: a data-driven initial ephemeris.
 
 ### PR 3: HST systematics (estimate: 2 to 3 days plus validation)
 - The model of the TransitFit paper, Sec. 3.4, Eq. 29: a ramp in each orbit, a visit-long

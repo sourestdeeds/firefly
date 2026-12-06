@@ -361,6 +361,12 @@ the 25 to 34 parameters here, and the TransitFit paper warns that high
 dimensionality makes nested sampling unstable. With nlive=50 the TESS and joint fits
 landed at the wrong phase. The JWST-only fit has 5 parameters and gave the same
 answer at nlive=50 and nlive=400.
+- Fitting several JWST modes together: if no filter has 3 curves (for example one visit per
+instrument mode), TransitFit's `folded` mode cannot measure the period and folded the
+curves out of line (a/R\* 11.02 against 11.41 for NIRISS with G235H). Firefly then fits every
+curve together (`fitting_mode='all'`) and says so. A folded run with several filters writes
+`fold_alignment.csv` into the run folder and warns about any filter more than 3 sigma off
+the ephemeris it was folded with. See `docs/adr/0010-fold-only-when-the-period-can-be-measured.md`.
 - With `nprocs` above 1, start Python with `OPENBLAS_NUM_THREADS=1`,
 `MKL_NUM_THREADS=1` and `OMP_NUM_THREADS=1`.
 Otherwise the TransitFit worker processes can sit idle indefinitely.

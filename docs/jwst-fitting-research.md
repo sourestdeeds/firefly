@@ -152,7 +152,11 @@ degrees. The JWST Rp/R* uncertainty roughly doubled (about 8e-5 to 1.6e-4).
    missions would show up as a phase offset. Measured on WASP-39 b (ADR 0005): the
    joint fit puts NIRISS 19 s from its own best t0, and the TESS-only ephemeris
    projected to the NIRISS epoch agrees with it within 0.2 sigma (37 s of +-202 s), so
-   no mission-to-mission drift is detected. The joint fit is a Firefly extension.
+   no mission-to-mission drift is detected. The per-filter fits show the folded fit
+   leaves NIRISS 134 s (3.6 sigma of its own fit) from the ephemeris it was folded with
+   (ADR 0010), so part of that offset is TransitFit's folded mode, which Firefly now
+   avoids for one-visit filters and checks after every folded run. The joint fit is a
+   Firefly extension.
 6. **Priors from the Archive.** The period prior is centred on the Archive value, and
    for WASP-39 b that value is questionable (above). The fit still recovered
    about 4.05528. Until ADR 0004 the TESS-only
