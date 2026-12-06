@@ -14,7 +14,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0006](0006-centre-density-plot-window.md) | Centre the density plot window on the transit | Accepted | 2026-12-06 | results, plotting |
 | [0007](0007-seed-the-curve-sampling.md) | Seed the curve sampling | Accepted | 2026-12-07 | curves, runner, retrieval |
 | [0008](0008-asymmetric-errors-in-the-summary-tables.md) | Asymmetric errors in the summary tables | Accepted | 2026-12-07 | results, retrieval |
-| [0009](0009-external-light-curves.md) | Fit light curves the user supplies | Proposed | 2026-12-07 | missions, curves, retrieval, runner |
+| [0009](0009-external-light-curves.md) | Fit light curves the user supplies | Accepted | 2026-12-07 | missions, curves, retrieval, runner |
 
 ## References used across ADRs
 

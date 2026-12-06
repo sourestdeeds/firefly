@@ -1,6 +1,6 @@
 # 0009: Fit light curves the user supplies
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-07
 
 ## Feature
@@ -51,4 +51,18 @@ point count and scatter. TESS-only and JWST runs are unchanged (parity).
   `['off']` model. Parity is unchanged apart from the list of known missions in the
   unknown-mission message, which it ignores with a positive check.
 - Real data: the full HAT-P-26 b table (13 curves in 6 filters) was read. The
-  HAT-P-26 b fit with `mission='external'`: pending.
+  HAT-P-26 b fit with `mission='external'`
+  (2026-12-07, TransitFit 4.3.0, `seed=1`, `nlive=800`, primed Sloan and Cousins R and I
+  profiles from upstream TransitFit at the pinned commit): no traceback; all six
+  folded panels centred at phase 0; the 13 placement checks silent. Fitted P =
+  4.234498 ± 3e-6 against the paper's linear ephemeris 4.234503 ± 1e-6. a/R\* 12.27 ±
+  0.78 and i 89.3 ± 0.8 against the paper's 12.51 ± 0.07 and 87.82 ± 0.05 (0.3 and 1.8
+  sigma of ours); ours are broad because the archive priors leave eccentricity free
+  (0.12 ± 0.06) where the paper fixes it to 0. Per-band Rp/R\* against the paper's
+  Table 8 (differences in our errors and the paper's combined): I -0.2, i' +0.2, r' -1.8,
+  R -2.0, g' -2.4 and z' +2.7 sigma. **Four of six within 2 sigma; g' and z' are not,
+  in opposite directions.** Jitter is not pinned at its 1e-2 limit (the largest, the
+  z' curve of epoch 689, is 7.8e-3; several curves sit at the 1e-7 lower end, as they
+  need none). This is a consistency check: the paper's fit combines these 13 curves
+  with 16 literature ground, 50 HST and 3 TESS curves and fits per-epoch mid-times with
+  P fixed, and has no SPEARNET-only result to compare with.
