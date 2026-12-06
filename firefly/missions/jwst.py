@@ -18,10 +18,10 @@ import numpy as np
 from astropy.table import Table
 from astropy.time import Time
 from astroquery.mast import Observations as obs
-from pandas import DataFrame, read_csv
+from pandas import DataFrame
 from tabulate import tabulate
 
-from .base import Mission
+from .base import Mission, scatter
 
 # Approximate bandpasses (nm) per JWST time-series mode, used as boxcar
 # filters for TransitFit's limb darkening. (instrument substring,
@@ -155,16 +155,6 @@ def _read_whtlt(t, order=1):
     ok = np.isfinite(times).all(axis=0) & np.isfinite(fluxes).all(axis=0)
     return (np.where(ok, times.mean(axis=0), np.nan),
             np.where(ok, fluxes.sum(axis=0), np.nan))
-
-
-def scatter(csv):
-    '''
-    Point-to-point scatter of a Time, Flux, Flux err csv as a fraction of its
-    median flux: the standard deviation of successive differences divided by
-    sqrt(2). `csv` is the path; returns a float.
-    '''
-    flux = read_csv(csv)['Flux'].values
-    return float(np.std(np.diff(flux)) / np.sqrt(2) / np.median(flux))
 
 
 def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):

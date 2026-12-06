@@ -8,7 +8,7 @@ from traceback import format_exc
 
 from rich import print
 
-from .missions import MISSIONS
+from .missions import MISSIONS, ExternalMission
 from .retrieval import (MultiRetrieval, TessRetrieval, timestamp,
                         write_variables, zip_target)
 
@@ -38,13 +38,27 @@ class FireflyRun:
         Raises
         ------
         SystemExit
-            If no mission is requested or one is not in MISSIONS.
+            If no mission is requested or one is not in MISSIONS, or 'external'
+            is not matched by `external_curves` (given without it, or the other
+            way round).
+        ValueError
+            If an entry of `external_curves` is not valid (see ExternalMission).
         '''
         missions = self.config.missions
         bad = [m for m in missions if m not in MISSIONS]
         if bad or not missions:
             known = ' and/or '.join(f"'{m}'" for m in MISSIONS)
             raise SystemExit(f"Unknown mission {bad or missions}; use {known}.")
+        wants = 'external' in missions
+        has = bool(self.config.external_curves)
+        if wants != has:
+            raise SystemExit(
+                "external_curves were given but mission does not include 'external'; "
+                "use for example mission=['tess', 'external']." if has else
+                "mission includes 'external' but no external_curves were given.")
+        if wants:
+            # check the entries now, so that a mistake is raised before any download
+            ExternalMission('', '', self.config.external_curves)
         self.config.resolve()
         kind = TessRetrieval if self.config.tess_only else MultiRetrieval
         return kind(self.exoplanet, self.config)

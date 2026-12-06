@@ -56,6 +56,7 @@ class FitConfig:
     jwst_instruments: list = None
     ldtk_uncertainty_multiplier: float = None
     error_scaling: bool = None
+    external_curves: object = None
 
     @property
     def missions(self):
@@ -83,6 +84,7 @@ class FitConfig:
                       "when the mission includes 'jwst'; ignoring them.")
         else:
             if self.ldtk_uncertainty_multiplier is None:
-                self.ldtk_uncertainty_multiplier = 10.
+                # the TransitFit paper inflates it for JWST and HST only
+                self.ldtk_uncertainty_multiplier = 10. if 'jwst' in self.missions else 1.
             if self.error_scaling is None:
                 self.error_scaling = True

@@ -11,6 +11,16 @@ import numpy as np
 from pandas import read_csv
 
 
+def scatter(csv):
+    '''
+    Point-to-point scatter of a Time, Flux, Flux err csv as a fraction of its
+    median flux: the standard deviation of successive differences divided by
+    sqrt(2). `csv` is the path; returns a float.
+    '''
+    flux = read_csv(csv)['Flux'].values
+    return float(np.std(np.diff(flux)) / np.sqrt(2) / np.median(flux))
+
+
 class FilterSet:
     '''
     The TransitFit filters of one run, shared between missions. Each distinct
@@ -84,6 +94,36 @@ class Mission(ABC):
         '''
         t = np.concatenate([read_csv(f)['Time'].values for f in files])
         return float(np.median(np.diff(np.sort(t)))) * 86400
+
+    # Detrending models this mission needs beyond the run's list: a dict of
+    # name -> (TransitFit model, limits of its coefficients). curve_info() names
+    # the one a curve uses. Empty for TESS and JWST.
+    extra_detrending = {}
+
+    def curve_info(self, csv):
+        '''
+        Extra facts about one of this mission's curves, as keyword arguments for
+        CurveSet.add and split: detrending (a key of `extra_detrending`, or
+        absent for the run's own model) and source_epoch.
+        `csv` is the path fetch() or presplit() gave. Returns a dict, empty here.
+        '''
+        return {}
+
+    def settings(self):
+        '''
+        What this mission was told to do, as a JSON-able dict, for the run folder
+        so that the zip records it, or None if there is nothing to record (TESS
+        and JWST take their settings from the run's own). Returns None here.
+        '''
+        return None
+
+    def presplit(self, filters):
+        '''
+        Yield (filter index, csv path) for curves that are already single epochs
+        and must not be cut again. The files may be written, and filters
+        registered, as in fetch(). Returns an iterator, empty here.
+        '''
+        return iter(())
 
     @abstractmethod
     def fetch(self, filters):

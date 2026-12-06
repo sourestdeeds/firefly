@@ -76,7 +76,7 @@ TRUE = dict(P=3.0, t0=2459000.0, a_au=0.05, rp=0.1, inc=88.0)
 R_SUN_PER_AU = 215.032
 
 
-def _write_inputs(root):
+def _write_inputs(root, detrending=(0, 0)):
     batman = pytest.importorskip('batman')
     rng = np.random.default_rng(1)
     paths = []
@@ -92,7 +92,7 @@ def _write_inputs(root):
         path = root / f'curve{i}.csv'
         pd.DataFrame({'Time': time, 'Flux': flux, 'Flux_err': 5e-4}
                      ).to_csv(path, index=False)
-        paths.append([str(path), 0, filt, i, 0])
+        paths.append([str(path), 0, filt, i, detrending[i]])
     pd.DataFrame(paths, columns=['Path', 'Telescope', 'Filter', 'Epochs',
                                  'Detrending']
                  ).to_csv(root / 'data.csv', index=False)
@@ -146,3 +146,24 @@ def test_retrieval_writes_the_outputs_firefly_reads(tmp_path, monkeypatch):
         assert {'Time', 'Phase', 'Normalised flux', 'Flux uncertainty',
                 'Best fit curve'} <= set(pd.read_csv(files[0]).columns)
         assert Path(f'plots/folded_curves/with_errorbars/filter_{filt}.png').exists()
+
+
+def test_a_curve_can_be_left_undetrended_next_to_a_detrended_one(tmp_path, monkeypatch):
+    """The 'off' model that external curves use: one limits entry per model."""
+    monkeypatch.chdir(tmp_path)
+    _write_inputs(tmp_path, detrending=(0, 1))          # the second curve: 'off'
+    np.random.seed(1)
+    run_retrieval(
+        'data.csv', 'priors.csv', 'filters.csv', host_r=(1.0, 0.01),
+        fitting_mode='folded', ld_fit_method='independent',
+        detrending_list=[['nth order', 1], ['off']],
+        detrending_limits=[[-1, 1], [-1, 1]],
+        normalise=True, detrend=True, error_scaling=True,
+        error_scaling_limits=[1e-7, 1e-2], nlive=100, walks=25, slices=5,
+        dynesty_sample='rslice', results_output_folder='out',
+        final_lightcurve_folder='curves', plot_folder='plots', plot=True)
+    results = pd.read_csv('out/Complete_results.csv')
+    detrending = results[results['Parameter'].str.match(r'^d\d')]
+    # coefficients exist for epoch 0 (detrended) and none for epoch 1 ('off')
+    assert set(detrending['Epoch'].astype(int)) == {0}
+    assert (results['Parameter'] == 'norm').sum() == 2        # both are still normalised

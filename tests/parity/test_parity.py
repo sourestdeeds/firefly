@@ -80,11 +80,14 @@ def _without_mode_folder(files):
     """
     Remove what the old code did not write, so the rest is still compared: the
     fitting-mode folder in the success message's zip path, the list of JWST
-    observations (with its warning), the `seed=` line of variables.txt (ADR 0007)
-    and the asymmetric-error columns of the summary tables (ADR 0008).
+    observations (with its warning), the `seed=` line of variables.txt (ADR 0007),
+    the asymmetric-error columns of the summary tables (ADR 0008) and 'external'
+    in the list of known missions (ADR 0009).
     """
     def clean(name, text):
         text = _MODES.sub('', _WHERE.sub(r'\1', text))
+        if name.endswith('result.txt'):       # the list of known missions (ADR 0009)
+            text = text.replace("and/or 'jwst' and/or 'external'.", "and/or 'jwst'.")
         if name.endswith('variables.txt'):
             text = '\n'.join(l for l in text.split('\n') if l != 'seed=None')
         if name.endswith('.csv'):
@@ -117,3 +120,9 @@ def test_the_new_output_that_parity_ignores_is_really_there():
     assert 'seed=None' in variables.split('\n')
     summary = next(v for k, v in out.items() if k.endswith('data/spear.csv'))
     assert 'a_rs_lower' in summary.split('\n')[0].split(',')
+
+
+def test_the_unknown_mission_message_now_lists_external():
+    out = run_case(CURRENT, 'bad_mission', 'e')
+    result = next(v for k, v in out.items() if k.endswith('result.txt'))
+    assert "and/or 'external'" in result

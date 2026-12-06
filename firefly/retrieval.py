@@ -5,6 +5,7 @@ TessRetrieval is the original TESS pipeline. MultiRetrieval fits anything that
 includes another mission. run() returns the name of the zip written to firefly/.
 """
 import glob
+import json
 import os
 import random
 import re
@@ -185,6 +186,14 @@ class Retrieval(ABC):
         print('No archive period uncertainty; fixing P at the archive value.')
         return None
 
+    def detrending_models(self):
+        '''
+        Returns (models, limits) for TransitFit: the run's detrending list and
+        the limits of each model's coefficients, matched by position. A mission
+        can add models (see MultiRetrieval); here they are the config's.
+        '''
+        return self.config.detrending_list, self.config.detrending_limits
+
     def curve_set(self):
         '''Returns an empty CurveSet using this run's ephemeris and window.'''
         return CurveSet(self.t0, self.P, self.t14,
@@ -222,7 +231,7 @@ class Retrieval(ABC):
             walks=c.walks,
             slices=c.slices,
             nlive=c.nlive,
-            detrending_list=c.detrending_list,
+            detrending_list=self.detrending_models()[0],
             dynesty_sample=c.dynesty_sample,
             fitting_mode=c.fitting_mode,
             limb_darkening_model=c.limb_darkening_model,
@@ -236,7 +245,7 @@ class Retrieval(ABC):
             dynesty_bounding=c.dynesty_bounding,
             normalise=c.normalise,
             detrend=c.detrend,
-            detrending_limits=c.detrending_limits,
+            detrending_limits=self.detrending_models()[1],
             results_output_folder=self.results_folder,
             final_lightcurve_folder=self.lightcurve_folder,
             plot_folder=self.plot_folder,
@@ -489,6 +498,7 @@ class MultiRetrieval(Retrieval):
         super().__init__(exoplanet, config)
         self.missions = config.missions
         self.filter_csv = f'{self.exo_folder}/filters.csv'
+        self.extra_models = {}      # key -> (index, TransitFit model, limits)
 
     def transitfit_options(self):
         '''
@@ -519,6 +529,7 @@ class MultiRetrieval(Retrieval):
         os.makedirs(self.exo_folder, exist_ok=True)
         self.load_priors(self.config.archive)
         curves, filters, labels, owners = self.prepare_curves()
+        self.check_placement(curves)
         curves.write_data_paths(self.data_paths)
         DataFrame(filters, columns=['filter_idx', 'low_wl', 'high_wl']
                   ).to_csv(self.filter_csv, index=False)
@@ -550,8 +561,14 @@ class MultiRetrieval(Retrieval):
         curves = self.curve_set()
         filter_set = FilterSet()
         for mission in self.chosen_missions():
+            if mission.settings() is not None:
+                os.makedirs(self.exo_folder, exist_ok=True)
+                with open(f'{self.exo_folder}/{mission.name}_settings.json', 'w') as f:
+                    json.dump(mission.settings(), f, indent=1, default=str)
             for idx, csv in mission.fetch(filter_set):
-                curves.split(csv, idx, normalised=True)
+                curves.split(csv, idx, normalised=True, **self.curve_info(mission, csv))
+            for idx, csv in mission.presplit(filter_set):
+                curves.add(csv, idx, normalised=True, **self.curve_info(mission, csv))
         if not len(curves):
             raise RuntimeError(f'No usable light curves found for {self.exoplanet} '
                                f'(missions={self.missions}).')
@@ -560,6 +577,55 @@ class MultiRetrieval(Retrieval):
         curves.sample_each_filter(self.config.curve_sample)
         return (curves, *curves.compact_filters(
             filter_set.rows, filter_set.labels, filter_set.owners))
+
+    def curve_info(self, mission, csv):
+        '''
+        The facts a mission records about one curve, for CurveSet, with its
+        detrending key turned into an index in TransitFit's list. `mission` is
+        the Mission and `csv` the path it yielded. Returns a dict.
+        '''
+        info = dict(mission.curve_info(csv))
+        key = info.pop('detrending', None)
+        if key is not None:
+            if key not in self.extra_models:
+                model, limits = mission.extra_detrending[key]
+                index = len(self.config.detrending_list) + len(self.extra_models)
+                self.extra_models[key] = (index, model, limits)
+            info['detrending'] = self.extra_models[key][0]
+        return info
+
+    def detrending_models(self):
+        '''
+        Returns (models, limits) for TransitFit: the config's list followed by
+        the models the missions asked for, each with its own limits entry, in the
+        order that curve_info numbered them.
+        '''
+        models = list(self.config.detrending_list)
+        limits = [list(l) for l in self.config.detrending_limits]
+        for _, model, lim in sorted(self.extra_models.values(), key=lambda m: m[0]):
+            models.append(model)
+            limits.append(list(lim))
+        return models, limits
+
+    def check_placement(self, curves):
+        '''
+        Warn about each supplied curve whose time span does not contain the
+        archive's predicted transit, which means a wrong epoch, a time offset or
+        an out-of-date ephemeris. `curves` is the CurveSet; only the curves that are
+        kept and came with an epoch of their own are checked. Returns nothing.
+        '''
+        for path in curves.paths:
+            meta = curves.meta.get(path, {})
+            if meta.get('source_epoch') is None:
+                continue
+            t = read_csv(path).Time
+            centre = self.t0 + round((t.median() - self.t0) / self.P) * self.P
+            half = self.t14 / 2 / 1440
+            if not t.min() - half <= centre <= t.max() + half:
+                print(f'Warning: {os.path.basename(path)} (epoch {meta["source_epoch"]}) '
+                      f'spans {t.min():.4f} to {t.max():.4f}, but the nearest predicted '
+                      f'transit is at {centre:.4f}. Check its epoch, its time system '
+                      'and the planet.')
 
     def adapt_priors(self, curves, n_filters):
         '''

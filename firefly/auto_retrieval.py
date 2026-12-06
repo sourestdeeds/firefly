@@ -83,6 +83,7 @@ def firefly(
         jwst_instruments=None,
         ldtk_uncertainty_multiplier=None,
         error_scaling=None,
+        external_curves=None,
 ):
     '''
     Fit one planet's transit light curves with TransitFit.
@@ -150,16 +151,26 @@ def firefly(
         Processes for TransitFit. Limit BLAS threads (OPENBLAS_NUM_THREADS=1 and
         OMP_NUM_THREADS=1) before starting Python if above 1.
     mission : str or list
-        'tess', 'jwst' or ['tess', 'jwst']. With JWST, public white-light curves
-        are used, each instrument mode is its own filter, and P, t0, a and inc are
-        shared. JWST fitting is experimental: flux errors are estimated and
-        fit_ttv is not supported.
+        'tess', 'jwst', 'external' or a list such as ['tess', 'jwst']. With JWST,
+        public white-light curves are used, each instrument mode is its own
+        filter, and P, t0, a and inc are shared. JWST fitting is experimental:
+        flux errors are estimated and fit_ttv is not supported. 'external' fits
+        the curves in `external_curves` and needs them; they need 'external'
+        here too.
     jwst_instruments : list of str, optional
         Restrict JWST data, e.g. ['NIRISS'].
     ldtk_uncertainty_multiplier : float, optional
-        JWST runs only; None means 10.
+        Inflates the LDTk limb-darkening uncertainty, as the TransitFit paper does
+        for JWST and HST. None means 10 when JWST is in the fit and 1 otherwise;
+        pass 10 for HST curves.
     error_scaling : bool, optional
-        JWST runs only: fit a jitter term per curve. None means True.
+        Runs other than TESS alone: fit a jitter term per curve. None means True.
+    external_curves : list of dict or str, optional
+        Light curves you supply (ground telescopes, HST, anything reduced), as
+        a list of dicts or the path of a JSON file holding one. Needs 'external'
+        in `mission`, e.g. mission=['tess', 'external']. Each entry names a file,
+        its format ('csv' or 'mrt'), `time_system` (only 'BJD_TDB') and the band
+        of each filter; see firefly.missions.ExternalMission for all the fields.
     '''
     arguments = dict(locals())
     exoplanet = _auto_input_check(arguments.pop('targets'), curve_sample)
