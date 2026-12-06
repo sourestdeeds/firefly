@@ -410,6 +410,19 @@ print(config.missions, config.detrending_limits, config.error_scaling)
 ['tess', 'jwst'] [[-1, 1]] True
 ```
 
+To fit a random fraction of the curves and pick the same ones again on a later run,
+pass a `seed` (version 0.11):
+
+```python
+firefly('wasp43b', curve_sample=0.1, seed=43)
+```
+
+The seed fixes which curves are chosen. TransitFit's nested sampling has no seed
+argument, so two runs with one seed give slightly different fits. TESS-only runs
+also write the lower and upper errors of the period, mid-time, a/R\*, Rp/R\* and
+inclination to `firefly/data/spear.csv` (columns ending `_lower` and `_upper`, empty
+when TransitFit did not write them).
+
 A new mission is a subclass of `Mission` added to `MISSIONS`; see
 `firefly/missions/jwst.py` for a full example. Run output still goes to
 `./firefly/` in the current directory, and the success message at the end of a TESS

@@ -12,6 +12,8 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0004](0004-centre-tess-ephemeris-priors.md) | Centre the TESS ephemeris priors on the data | Accepted | 2026-12-06 | retrieval |
 | [0005](0005-jwst-mode-listing-and-timing-diagnosis.md) | List the JWST modes in a fit, and what the 45 s offset is | Accepted | 2026-12-06 | missions/jwst |
 | [0006](0006-centre-density-plot-window.md) | Centre the density plot window on the transit | Accepted | 2026-12-06 | results, plotting |
+| [0007](0007-seed-the-curve-sampling.md) | Seed the curve sampling | Accepted | 2026-12-07 | curves, runner, retrieval |
+| [0008](0008-asymmetric-errors-in-the-summary-tables.md) | Asymmetric errors in the summary tables | Accepted | 2026-12-07 | results, retrieval |
 
 ## References used across ADRs
 

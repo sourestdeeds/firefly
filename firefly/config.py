@@ -15,6 +15,7 @@ class FitConfig:
     # Firefly interface
     archive: str = 'nasa'
     curve_sample: float = 1
+    seed: int = None
     clean: bool = True
     cache: bool = True
     auto: bool = True
