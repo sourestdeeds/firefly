@@ -1,0 +1,369 @@
+"""
+The WFC3 systematics model of ADR 0011, on synthetic data and on the real visit
+(tests/fixtures/wfc3_visit, WASP-43 b, programme 13467 visit iccz30, reduced with Iraclis).
+"""
+import pickle
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from firefly.hst import (Wfc3Systematics, WFC3_SHARING, coefficients, orbit_index, usable,
+                         visit_structure)
+
+FIX = Path(__file__).parent / 'fixtures' / 'wfc3_visit'
+
+
+def visit(n_orbits=4, per_orbit=18, step=0.0016, gap=0.035, start=2456605.76):
+    """Exposures every 2.3 minutes in orbits of 18, separated by 50 minutes of occultation."""
+    t = []
+    for k in range(n_orbits):
+        t += list(start + k * (per_orbit * step + gap) + step * np.arange(per_orbit))
+    return np.array(t)
+
+
+def test_orbits_are_split_at_the_gaps():
+    assert list(np.bincount(orbit_index(visit()))) == [18] * 4
+    assert list(orbit_index([5.0])) == [0] and len(orbit_index([])) == 0
+
+
+def test_the_first_orbit_and_the_first_exposure_of_each_orbit_are_dropped():
+    keep = usable(visit())
+    assert keep.sum() == 3 * 17 and not keep[:18].any()
+    assert not keep[18] and keep[19]
+
+
+def test_a_one_orbit_visit_keeps_nothing():
+    assert usable(visit(n_orbits=1)).sum() == 0
+
+
+TRUTH = dict(s=1.002, v1=0.003, v2=-0.01, a=270., b=6.3)
+
+
+def systematics(t, scan, **kw):
+    sys_ = Wfc3Systematics()
+    p = {**TRUTH, **kw}
+    t_visit, t_orb, _ = visit_structure(t)
+    return sys_.systematics(t_visit, t_orb, scan, **p)
+
+
+def test_the_mapping_covers_the_fitted_values_and_stays_positive():
+    assert coefficients((0, 0.003, -0.01, 270 / 500 - 1, 6.3 / 10 - 1)) == \
+        pytest.approx((1.0, 0.003, -0.01, 270., 6.3))
+    lo, hi = coefficients((-1, -1, -1, -1, -1)), coefficients((1, 1, 1, 1, 1))
+    assert lo[3] == 0 and lo[4] == 0 and hi[3] == 1000 and hi[4] == 20
+    assert lo[0] == pytest.approx(0.9) and hi[0] == pytest.approx(1.1)
+
+
+def test_the_model_is_eq_29():
+    t = visit()
+    scan = np.where(np.arange(len(t)) % 2 == 0, 1, -1)
+    orbit = orbit_index(t)
+    for k, S in ((40, 1.0), (41, 1.002)):         # forward, then reverse
+        t_orb = t[k] - t[orbit == orbit[k]].min()
+        t_visit = t[k] - t[0]
+        expected = (S + 0.003 * t_visit - 0.01 * t_visit ** 2) * (1 - np.exp(-270 * t_orb - 6.3))
+        assert scan[k] == (1 if S == 1.0 else -1)
+        assert systematics(t, scan)[k] == pytest.approx(expected)
+
+
+def lightcurve(t, flux):
+    return SimpleNamespace(times=t, flux=flux)
+
+
+def to_q(s, v1, v2, a, b):
+    return ((s - 1) / 0.1, v1, v2, a / 500 - 1, b / 10 - 1)
+
+
+def test_calling_it_divides_the_systematics_out_of_the_trimmed_curve():
+    t = visit()
+    scan = np.where(np.arange(len(t)) % 2 == 0, 1, -1)
+    sys_ = Wfc3Systematics()
+    keep = sys_.add(t, scan)
+    flux = 0.98 * systematics(t, scan)       # a constant "transit" depth
+    out = sys_(lightcurve(t[keep], flux[keep]), *to_q(*TRUTH.values()), 2456600.0, 0.8)
+    assert np.allclose(out, 0.98)
+    assert len(out) == 3 * 17
+
+
+def test_the_orbit_structure_comes_from_the_whole_visit_not_the_surviving_points():
+    """Dropping the exposure that starts an orbit must not move that orbit's t_orb."""
+    t = visit()
+    sys_ = Wfc3Systematics()
+    keep = sys_.add(t, np.ones(len(t)))
+    kept = np.flatnonzero(keep)
+    thin = kept[kept != 20]            # a later orbit loses another exposure
+    flux = 0.98 * systematics(t, np.ones(len(t)))
+    out = sys_(lightcurve(t[thin], flux[thin]), *to_q(*TRUTH.values()), 0., 1.)
+    assert np.allclose(out, 0.98)
+
+
+def test_an_unknown_time_raises_instead_of_guessing():
+    t = visit()
+    sys_ = Wfc3Systematics()
+    sys_.add(t, np.ones(len(t)))
+    with pytest.raises(ValueError, match='were not recorded'):
+        sys_.lookup(t[:5] + 0.0004)
+    with pytest.raises(ValueError, match='no visits'):
+        Wfc3Systematics().lookup(t)
+
+
+def test_scan_values_lengths_and_order_are_checked():
+    with pytest.raises(ValueError, match='1 \\(forward\\) or -1'):
+        Wfc3Systematics().add([1.0, 2.0], [1, 0])
+    with pytest.raises(ValueError, match='same length'):
+        Wfc3Systematics().add([1.0, 2.0], [1])
+    with pytest.raises(ValueError, match='increasing'):
+        Wfc3Systematics().add([2.0, 1.0], [1, 1])
+
+
+def test_two_visits_are_looked_up_each_by_its_own_times():
+    a, b = visit(start=2456605.76), visit(start=2456700.1)
+    sys_ = Wfc3Systematics()
+    sys_.add(b, -np.ones(len(b)))      # added out of order on purpose
+    sys_.add(a, np.ones(len(a)))
+    assert (sys_.lookup(a)[0] == 1).all() and (sys_.lookup(b)[0] == -1).all()
+    one = Wfc3Systematics()
+    one.add(a[:1], [1])
+    assert one.lookup(a[:1])[0][0] == 1
+
+
+def test_it_pickles_with_its_table():
+    t = visit()
+    sys_ = Wfc3Systematics()
+    sys_.add(t, np.ones(len(t)))
+    again = pickle.loads(pickle.dumps(sys_))
+    assert (again.lookup(t)[0] == 1).all()
+
+
+def test_the_signature_is_what_transitfit_counts_coefficients_from():
+    """TransitFit takes the arguments without defaults, less lightcurve, t0 and P."""
+    from transitfit.detrender import DetrendingFunction
+    f = DetrendingFunction(Wfc3Systematics(), 'custom')
+    assert f.n_required_args - 1 == 5 == len(WFC3_SHARING[0])
+
+
+def test_the_real_visits_coefficients_fit_inside_the_limits_and_the_ramps_go():
+    from scipy.optimize import least_squares
+    w = pd.read_csv(FIX / 'wasp43b_iccz30_white.csv')
+    t, f = w.Time.values, (w.Flux / w.Flux.median()).values
+    scan = w.ScanDirection.values
+    sys_ = Wfc3Systematics()
+    keep = sys_.add(t, scan)
+    t_visit, t_orb, _ = visit_structure(t)
+    # transit points are excluded by the same 69 minute window the fixture test uses
+    predicted = 2457423.44976 + round((t.mean() - 2457423.44976) / 0.81347406) * 0.81347406
+    out = keep & (np.abs(t - predicted) > 0.5 * 69 / 1440 + 0.01)
+
+    def model(q):
+        return q[5] * sys_.systematics(t_visit, t_orb, scan, *coefficients(q[:5]))
+    fit = least_squares(lambda q: (model(q) - f)[out], [0, 0, 0, -0.9, -0.9, 1.0],
+                        bounds=([-1] * 5 + [0.5], [1] * 5 + [1.5]))
+    assert fit.success and (np.abs(fit.x[:5]) < 0.999).all()      # none pinned at a limit
+    assert np.std((f / model(fit.x))[out]) < np.std(f[out]) / 4   # measured: about 9 times less
+
+
+@pytest.mark.parametrize('mode, n_visits', [('all', 2), ('folded', 3)])
+def test_transitfit_fits_injected_visits_each_with_its_own_coefficients(
+        tmp_path, monkeypatch, mode, n_visits):
+    """A real run_retrieval with the (models, limits) pair that MultiRetrieval builds from
+    the 'wfc3' model, on synthetic visits with different ramps, with two processes (so the
+    callable is pickled for the workers). Checks the plumbing: the shared pair of limits
+    is accepted, each visit gets its own five coefficients, and the transit depth is recovered. Plotting is on, as Firefly runs it: TransitFit's
+    plots evaluate the model, so a time the table lacks would crash there. 'folded' with three visits is what ADR 0010
+    leaves a filter with three curves to do, and takes TransitFit's per-filter route."""
+    batman = pytest.importorskip('batman')
+    from transitfit import run_retrieval
+    monkeypatch.chdir(tmp_path)
+    P, rp, a_rstar, inc = 0.81347406, 0.158, 4.87, 82.3
+    t0 = 2456606.0
+    truths = [dict(s=1.002, v1=0.003, v2=-0.01, a=270., b=6.3),
+              dict(s=0.998, v1=-0.004, v2=0.01, a=150., b=5.0),
+              dict(s=1.001, v1=0.002, v2=-0.005, a=400., b=7.0)][:n_visits]
+    rng = np.random.default_rng(3)
+    sys_ = Wfc3Systematics()
+    rows = []
+    for i, truth in enumerate(truths):
+        t = visit(start=t0 + i * P - 0.141)     # the transit sits on the third orbit, as in iccz30
+        scan = np.where(np.arange(len(t)) % 2 == 0, 1, -1)
+        m = batman.TransitParams()
+        m.t0, m.per, m.rp, m.a, m.inc = t0 + i * P, P, rp, a_rstar, inc
+        m.ecc, m.w, m.u, m.limb_dark = 0, 90, [0.3, 0.2], 'quadratic'
+        flux = batman.TransitModel(m, t).light_curve(m) * systematics(t, scan, **truth)
+        flux = flux + rng.normal(0, 3e-4, len(t))
+        keep = sys_.add(t, scan)
+        path = tmp_path / f'visit{i}.csv'
+        pd.DataFrame({'Time': t[keep], 'Flux': flux[keep], 'Flux_err': 3e-4}
+                     ).to_csv(path, index=False)
+        rows.append([str(path), 0, 0, i, 1])
+    pd.DataFrame(rows, columns=['Path', 'Telescope', 'Filter', 'Epochs', 'Detrending']
+                 ).to_csv('data.csv', index=False)
+    pd.DataFrame([
+        ['P', 'fixed', P, '', ''],
+        ['t0', 'gaussian', t0, 3e-3, ''],
+        ['a', 'gaussian', a_rstar / 215.032, 0.1 * a_rstar / 215.032, ''],
+        ['inc', 'gaussian', inc, 2.0, ''],
+        ['w', 'fixed', 90, '', ''], ['ecc', 'fixed', 0, '', ''],
+        ['rp', 'uniform', 0.05, 0.25, 0]],
+        columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']
+    ).to_csv('priors.csv', index=False)
+    pd.DataFrame([[0, 1135, 1158]], columns=['filter_idx', 'low_wl', 'high_wl']
+                 ).to_csv('filters.csv', index=False)
+    run_retrieval(
+        'data.csv', 'priors.csv', 'filters.csv', host_r=(1.0, 0.01),
+        fitting_mode=mode, ld_fit_method='independent',
+        detrending_list=[['nth order', 1], ['custom', sys_, *WFC3_SHARING]],
+        detrending_limits=[[-1, 1], [-1, 1]], normalise=True, detrend=True,
+        error_scaling=True, error_scaling_limits=[1e-7, 1e-2],
+        nlive=300, walks=25, slices=5, dynesty_sample='rslice', n_procs=2,
+        results_output_folder='out', final_lightcurve_folder='curves',
+        plot_folder='plots', plot=True)
+    # folded: the detrending is fitted in the per-filter run, not in the folded one
+    r = pd.read_csv('out/filter_0_parameters/filter_0_summary.csv' if mode == 'folded'
+                    else 'out/Complete_results.csv')
+    d = r[r.Parameter.str.match(r'^d\d')]
+    assert sorted(set(d.Epoch.astype(int))) == list(range(n_visits))   # a set for each visit
+    assert len(d) == 5 * n_visits                                      # five each, none shared
+    final = pd.read_csv('out/Complete_results.csv')
+    depth = float(final[final.Parameter == 'rp/r*'].Best.iloc[0])
+    assert abs(depth - rp) < 0.01
+    q = {int(e): [float(g[g.Parameter == f'd{k}_1'].Best.iloc[0]) for k in range(5)]
+         for e, g in d.assign(Epoch=d.Epoch.astype(int)).groupby('Epoch')}
+    # the visits' ramps differ: the rates a are 270, 150 and 400 per day
+    assert coefficients(q[0])[3] > coefficients(q[1])[3]
+
+
+# --- the external reader ----------------------------------------------------------------
+
+def wfc3_entry(tmp_path, visits=(0,), scan=None, **kw):
+    """The real iccz30 visit written as an external file, once per visit id (a later visit is
+    the same data one period on, which keeps each visit whole and the times increasing)."""
+    w = pd.read_csv(FIX / 'wasp43b_iccz30_white.csv')
+    parts = []
+    for v in visits:
+        part = w.assign(Time=w.Time + v * 0.81347406, Visit=v)
+        parts.append(part)
+    table = pd.concat(parts)
+    if scan is not None:
+        table['ScanDirection'] = scan
+    path = tmp_path / 'wfc3.csv'
+    table.to_csv(path, index=False)
+    return dict(path=str(path), format='csv', time_system='BJD_TDB', systematics='wfc3',
+                columns=dict(time='Time', flux='Flux', error='Flux_err', epoch='Visit',
+                             scan='ScanDirection'),
+                filter=[1135, 1158], **kw)
+
+
+def reader(tmp_path, **kw):
+    from firefly.missions import ExternalMission, FilterSet
+    m = ExternalMission('WASP-43 b', str(tmp_path / 'run'), [wfc3_entry(tmp_path, **kw)])
+    return m, list(m.presplit(FilterSet()))
+
+
+def test_each_visit_is_trimmed_and_its_scan_recorded(tmp_path, capsys):
+    m, curves = reader(tmp_path, visits=(0, 1, 2))
+    assert len(curves) == 3
+    w = pd.read_csv(FIX / 'wasp43b_iccz30_white.csv')
+    keep = usable(w.Time.values)
+    for _, path in curves:
+        d = pd.read_csv(path)
+        assert len(d) == keep.sum() and keep.sum() < 75 - 18          # the first orbit is gone
+        assert list(d.columns) == ['Time', 'Flux', 'Flux_err']
+        assert m.curve_info(path)['detrending'] == 'wfc3'
+        scan, _, t_orb = m.wfc3.lookup(d.Time.values)                  # looked up from the table
+        assert set(scan) <= {1, -1} and (t_orb > 0).all()
+    assert f'{(~keep).sum()} dropped' in capsys.readouterr().out
+
+
+def test_the_trimmed_curve_is_corrected_by_the_model_the_reader_built(tmp_path):
+    m, curves = reader(tmp_path)
+    d = pd.read_csv(curves[0][1])
+    model, limits = m.extra_detrending['wfc3']
+    assert model[0] == 'custom' and model[1] is m.wfc3 and limits == [-1, 1]
+    out = model[1](lightcurve(d.Time.values, d.Flux.values), 0, 0, 0, -0.46, -0.37, 0, 1)
+    assert np.isfinite(out).all() and not np.allclose(out, d.Flux.values)
+
+
+@pytest.mark.parametrize('change, message', [
+    (dict(detrended=True), 'contradict'),
+    (dict(columns=dict(time='Time', flux='Flux', error='Flux_err', epoch='Visit')), "needs \\['scan'\\]"),
+    (dict(columns=dict(time='Time', flux='Flux', error='Flux_err', scan='ScanDirection')),
+     "needs \\['epoch'\\]"),
+    (dict(systematics='wfc4'), "systematics 'wfc4'"),
+])
+def test_a_wfc3_entry_that_cannot_work_is_refused(tmp_path, change, message):
+    from firefly.missions import ExternalMission
+    with pytest.raises(ValueError, match=message):
+        ExternalMission('WASP-43 b', 'run', [{**wfc3_entry(tmp_path), **change}])
+
+
+def test_a_bad_scan_value_or_a_visit_of_one_orbit_is_refused(tmp_path):
+    with pytest.raises(ValueError, match=r'visit 0: scan directions must be 1'):
+        reader(tmp_path, scan=0)
+    from firefly.missions import ExternalMission, FilterSet
+    w = pd.read_csv(FIX / 'wasp43b_iccz30_white.csv')
+    orbit = orbit_index(w.Time.values)
+    short = w[orbit == 0].assign(Visit=0)
+    path = tmp_path / 'short.csv'
+    short.to_csv(path, index=False)
+    e = {**wfc3_entry(tmp_path), 'path': str(path)}
+    with pytest.raises(ValueError, match='at least two orbits'):
+        list(ExternalMission('WASP-43 b', 'run', [e]).presplit(FilterSet()))
+
+
+def test_wfc3_curves_cannot_be_fitted_with_anything_else(tmp_path):
+    from firefly.config import FitConfig
+    e = wfc3_entry(tmp_path)
+    plain = {**e, 'systematics': None}
+    plain.pop('systematics')
+    for kw in (dict(mission=['jwst', 'external'], external_curves=[e]),
+               dict(mission='external', external_curves=[e, plain])):
+        with pytest.raises(ValueError, match='fitted on their own'):
+            FitConfig(**kw).resolve()
+    ok = FitConfig(mission='external', external_curves=[e])
+    ok.resolve()
+    assert ok.ldtk_uncertainty_multiplier == 10.        # the paper inflates it for HST too
+
+
+def test_the_run_gives_transitfit_the_custom_model_with_its_shared_limits(tmp_path, monkeypatch):
+    from firefly.config import FitConfig
+    from firefly.missions import ExternalMission
+    from firefly.retrieval import MultiRetrieval
+    monkeypatch.chdir(tmp_path)
+    cfg = FitConfig(mission='external', external_curves=[wfc3_entry(tmp_path, visits=(0, 1, 2))])
+    run = MultiRetrieval('WASP-43 b', cfg)
+    run.config.resolve()
+    m = ExternalMission.from_config('WASP-43 b', str(tmp_path / 'run'), cfg)
+    from firefly.missions import FilterSet
+    for _, path in m.presplit(FilterSet()):
+        assert run.curve_info(m, path)['detrending'] == 1
+    models, limits = run.detrending_models()
+    assert models[1][:1] == ['custom'] and models[1][2:] == WFC3_SHARING
+    assert limits == [[-1, 1], [-1, 1]]
+    pickle.dumps(models[1][1])                              # what the worker processes need
+
+
+def test_the_pipeline_keeps_every_time_findable_and_marks_each_visit(tmp_path, monkeypatch):
+    """prepare_curves median-normalises and rewrites each csv, and the data-paths file is
+    what TransitFit reads. The model it is given must be the one the reader filled."""
+    from firefly.config import FitConfig
+    from firefly.retrieval import MultiRetrieval
+    monkeypatch.chdir(tmp_path)
+    cfg = FitConfig(mission='external', external_curves=[wfc3_entry(tmp_path, visits=(0, 1, 2))])
+    run = MultiRetrieval('WASP-43 b', cfg)
+    run.config.resolve()
+    run.t0, run.P, run.t14 = 2457423.44976, 0.81347406, 69.0
+    curves, rows, labels, owners = run.prepare_curves()
+    assert len(curves) == 3 and len(labels) == 1
+    paths = tmp_path / 'data_paths.csv'
+    curves.write_data_paths(str(paths))
+    table = pd.read_csv(paths)
+    assert list(table.Detrending) == [1, 1, 1] and sorted(table.Epochs) == [0, 1, 2]
+    models, _ = run.detrending_models()
+    model = models[1][1]
+    for path in table.Path:
+        d = pd.read_csv(path)
+        assert abs(d.Flux.median() - 1) < 1e-9                   # normalised, so rewritten
+        model.lookup(d.Time.values)                              # and every time is still known
