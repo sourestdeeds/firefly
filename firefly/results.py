@@ -100,6 +100,32 @@ class FitResults:
             'u1': self.u1, 'u1err': self.u1err}
 
 
+def near_transit(df, margin=2.5):
+    '''
+    Keep the points within a symmetric phase window around the transit.
+
+    `df` is a DataFrame with 'Phase' and 'Best fit curve' columns. The window
+    is centred on the middle of the fitted transit (the first to last phase at
+    which the model is below 1) and extends `margin` transit durations beyond
+    each end, or as far as the data reach on both sides if that is less, so
+    the transit is always in the middle of the frame. A frame of the old kind,
+    cut by number of points, was off-centre whenever the points were unevenly
+    spread in phase. All the points are returned if the model never leaves 1,
+    is never 1, or the data do not reach one transit width either side of
+    the middle. Returns a DataFrame.
+    '''
+    in_transit = ~np.isclose(df['Best fit curve'], 1., rtol=1e-5, atol=1e-8)
+    if not in_transit.any() or in_transit.all():
+        return df
+    first, last = df['Phase'][in_transit].min(), df['Phase'][in_transit].max()
+    width, middle = last - first, (first + last) / 2
+    reach = min(middle - df['Phase'].min(), df['Phase'].max() - middle)
+    if reach < width:
+        return df
+    half = min(width / 2 + margin * width, reach)
+    return df[(df['Phase'] - middle).abs() <= half]
+
+
 def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
     '''
     Reads in the fitted, detrended light curves of one filter and cleans them.
@@ -151,29 +177,9 @@ def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
     
     df = df.sort_values('Phase').reset_index(drop=True)
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
-    # Zoom in on transits
+    # Zoom in on transits, symmetrically in phase (ADR 0006)
     fit_combined = df['Best fit curve']
-    transit_mask = np.ma.masked_values(fit_combined, 1.).mask
-    transit_loc = np.where(transit_mask==False)
-    window = int(len(transit_loc[0]) * 2.5)
-    # Check if the transit is still in baseline of data, and there is a transit
-    if window==0:
-        start, stop = 0, len(fit_combined)
-    try:
-        if ( (transit_loc[0][0] + window > len(fit_combined)) 
-            or (transit_loc[0][0] - window < 0) 
-            or (transit_mask).all() ):
-            start, stop = 0, len(fit_combined)
-    except:
-        pass
-    else:
-        start, stop = transit_loc[0][0] - window, transit_loc[0][-1] + window
-        if start < 0:
-            start, stop = 0, len(fit_combined)
-    transit_mask[start:stop] = False
-    #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
-    # Apply Mask
-    df_transit_mask = df[~transit_mask]
+    df_transit_mask = near_transit(df)
     # Check if the data masked leaves a significant transit
     if len(df_transit_mask) < int(0.05*len(fit_combined)):
         df_transit_mask = df
