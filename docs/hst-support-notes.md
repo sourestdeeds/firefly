@@ -45,7 +45,7 @@ systematics described below.
 
 Roughly a day or two for a first version (estimate):
 
-- A bandpass entry per HST mode in the table in `firefly/_jwst.py` (the
+- A bandpass entry per HST mode in the table in `firefly/missions/jwst.py` (the
   `_JWST_BANDPASS` list, which would become instrument-generic). For example WFC3/IR
   G141 is about 1075 to 1700 nm. These need to be checked against the instrument
   handbook before use.

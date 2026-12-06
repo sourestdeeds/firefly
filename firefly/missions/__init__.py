@@ -1,0 +1,9 @@
+"""
+The telescopes Firefly can fit. Register new ones here.
+"""
+from .base import FilterSet, Mission
+from .jwst import JwstMission
+from .tess import TessMission
+
+# Missions are fetched in this order, whatever order the user names them in
+MISSIONS = {m.name: m for m in (TessMission, JwstMission)}

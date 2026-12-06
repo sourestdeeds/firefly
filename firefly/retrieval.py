@@ -1,0 +1,660 @@
+"""
+One planet's retrieval: priors, light curves, TransitFit, then post-processing.
+
+TessRetrieval is the original TESS pipeline. MultiRetrieval fits anything that
+includes another mission. run() returns the name of the zip written to firefly/.
+"""
+import glob
+import os
+import re
+import sys
+from abc import ABC, abstractmethod
+from datetime import datetime
+from shutil import rmtree, make_archive, copy
+
+import numpy as np
+from pandas import read_csv, concat, DataFrame
+from rich import print
+from tqdm import tqdm
+from transitfit import run_retrieval
+from transitfit.lightcurve import LightCurve
+from transitfit.plotting import quick_plot
+
+from . import archive as archives
+from .plotting import oc_fold, density_scatter
+from .curves import CurveSet
+from .missions import MISSIONS, FilterSet, TessMission
+from .missions.tess import FILTER_PATH, write_filter_path
+from .paths import DATA_DIR
+from .prior_builder import priors
+from .results import FitResults, append_summary
+
+LDTK_CACHE = 'firefly/data/ldtk'
+
+
+def _clean_ldtk_cache(path=LDTK_CACHE):
+    '''
+    Remove empty or truncated spectra from the LDTk cache. A transient network
+    failure leaves a zero-byte file there, which LDTk then fails to open
+    ("Empty or corrupt FITS file") on every later run instead of downloading
+    it again.
+
+    `path` is the cache folder; every .fits file under it smaller than 2048
+    bytes is deleted. Returns nothing.
+    '''
+    removed = 0
+    for root, _, files in os.walk(path):
+        for f in files:
+            fp = os.path.join(root, f)
+            if f.endswith('.fits') and os.path.getsize(fp) < 2048:
+                os.remove(fp)
+                removed += 1
+    if removed:
+        print(f'Removed {removed} empty/truncated LDTk cache file(s); '
+              'they will be downloaded again.')
+
+
+def write_variables(path, variables):
+    '''
+    Record the settings of a run in the text file `path`. `variables` is a
+    list of (name, value).
+    '''
+    lines = '\n'.join(f'{name}={value}' for name, value in variables)
+    print('Variables used:\n\n' + lines, file=open(path, 'w'))
+
+
+def zip_target(archive_name, exoplanet):
+    '''
+    Zip the folder firefly/<exoplanet> to <archive_name>.zip, where
+    `archive_name` is a path without the extension.
+    '''
+    make_archive(archive_name, format='zip',
+                 root_dir=f'{os.getcwd()}/firefly/',
+                 base_dir=exoplanet)
+
+
+def timestamp():
+    '''
+    Returns the current date and time as a str in the format used in archive
+    names, e.g. '06-Dec-2026 14:30:00'.
+    '''
+    return datetime.now().strftime('%d-%b-%Y %H:%M:%S')
+
+
+class Retrieval(ABC):
+
+    '''
+    What both pipelines share: the run folder layout, priors and the
+    TransitFit call.
+    '''
+    def __init__(self, exoplanet, config):
+        '''config is a resolved FitConfig.'''
+        self.exoplanet = exoplanet
+        self.config = config
+        self.exo_folder = f'firefly/{exoplanet}'
+        self.results_folder = f'{self.exo_folder}/output_parameters'
+        self.lightcurve_folder = f'{self.exo_folder}/fitted_lightcurves'
+        self.plot_folder = f'{self.exo_folder}/plots'
+        self.priors_csv = f'{self.exo_folder}/{exoplanet} Priors.csv'
+        self.data_paths = f'{self.exo_folder}/data_paths.csv'
+
+    @abstractmethod
+    def run(self):
+        '''Fit the planet and return the zip's path under firefly/ without the extension (str).'''
+
+    def load_priors(self, archive):
+        '''
+        Build and save the priors. Sets the host star and ephemeris.
+
+        `archive` is the archive name passed to priors(). Sets host_T, host_z,
+        host_r, host_logg, t0, P and t14 on self and returns the summary table
+        of the priors, a DataFrame.
+        '''
+        result = priors(self.exoplanet, archive=archive, save=True, user=False,
+                        auto=self.config.auto, fit_ttv=self.config.fit_ttv)
+        (self.host_T, self.host_z, self.host_r, self.host_logg,
+         self.t0, self.P, self.t14, repack) = result[:8]
+        return repack
+
+    def centre_ephemeris(self, pr, curves):
+        '''
+        Move the t0 prior to the transit epoch nearest the data and narrow P.
+
+        `pr` is the priors DataFrame and `curves` the CurveSet; `pr` is
+        changed in place and returned. The archive t0 can be years before the
+        data, and with a loose P prior the two are degenerate, so the model can
+        land at the wrong phase (ADR 0004; Hayes et al., arXiv:2103.12139,
+        also shift t0 to the span of the data). The period prior is narrowed to
+        the archive uncertainty, or fixed if there is none.
+        '''
+        tmean = np.mean([read_csv(path).Time.mean() for path in curves.paths])
+        orbits = round((tmean - self.t0) / self.P)
+        t0_ref = self.t0 + orbits * self.P
+        pr.loc[pr['Parameter'] == 't0', 'Input_A'] = t0_ref
+        sigma_P = self._constrain_period(pr)
+        print(f'Moved the t0 prior from {self.t0:.4f} to {t0_ref:.4f} '
+              f'({orbits} epochs) to sit on the data.')
+        if sigma_P is not None:
+            # the period error accumulates over the epochs the prior was moved
+            row = pr['Parameter'] == 't0'
+            try:
+                current = float(pr.loc[row, 'Input_B'].iloc[0])
+            except (TypeError, ValueError):
+                current = np.nan                    # a fixed t0 has no width
+            width = max(current, abs(orbits) * sigma_P)
+            if np.isfinite(current) and width > current:
+                print(f'Widened the t0 prior to sigma = {width:.2e} d to cover the '
+                      f'period uncertainty over {abs(orbits)} epochs.')
+                pr.loc[row, 'Input_B'] = width
+        return pr
+
+    def _constrain_period(self, pr):
+        '''
+        Narrow the period prior in `pr`, or fix it without an uncertainty.
+
+        The width is the NASA archive's period uncertainty, widened to the
+        difference between the chosen archive's period and NASA's, so that a
+        prior centred on another archive's value is not pinned away from the
+        NASA value it was sized for. Returns the width in days, or None if the
+        period was fixed.
+        '''
+        # The TESS-style P prior (sigma = P * 1e-3) allows ~0.5 d of phase drift
+        # over a multi-year baseline, so a joint fit lands each dataset at a
+        # different phase. Constrain P with the archive's own uncertainty, or fix
+        # it when there is none (the TransitFit TTV recipe also fixes P).
+        perr = np.nan
+        try:
+            nasa = archives.catalog.nasa
+            planet = nasa.loc[nasa['pl_name'] == self.exoplanet]
+            perr = abs(float(planet['pl_orbpererr1'].iloc[0]))
+            disagreement = abs(float(planet['pl_orbper'].iloc[0]) - self.P)
+            if np.isfinite(disagreement):
+                perr = max(perr, disagreement)
+        except Exception:
+            pass
+        row = pr['Parameter'] == 'P'
+        pr['Input_B'] = pr['Input_B'].astype(object)    # '' marks a fixed prior
+        if np.isfinite(perr) and perr > 0:
+            sigma_P = max(perr, 1e-7)
+            pr.loc[row, ['Distribution', 'Input_B']] = ['gaussian', sigma_P]
+            print(f'Constrained the P prior to sigma = {sigma_P:.2e} d '
+                  '(archive uncertainty).')
+            return sigma_P
+        pr.loc[row, ['Distribution', 'Input_B']] = ['fixed', '']
+        print('No archive period uncertainty; fixing P at the archive value.')
+        return None
+
+    def curve_set(self):
+        '''Returns an empty CurveSet using this run's ephemeris and window.'''
+        return CurveSet(self.t0, self.P, self.t14,
+                        self.config.cutoff, self.config.window)
+
+    def transitfit_options(self):
+        '''
+        Returns the run_retrieval arguments that differ between pipelines, as a
+        dict of keyword arguments. Empty here.
+        '''
+        return {}
+
+    def fit(self, filter_file):
+        '''
+        Run TransitFit on the written data, priors and filter files.
+
+        `filter_file` is the path of the filter csv (the TESS transmission file
+        or the per-run filters.csv). The other arguments come from the run
+        settings. TransitFit writes its output under the run folder; nothing is
+        returned.
+        '''
+        c = self.config
+        run_retrieval(
+            self.data_paths,
+            self.priors_csv,
+            filter_file,
+            host_T=self.host_T,
+            host_logg=self.host_logg,
+            host_z=self.host_z,
+            host_r=self.host_r,
+            cadence=c.cadence/60,
+            walks=c.walks,
+            slices=c.slices,
+            nlive=c.nlive,
+            detrending_list=c.detrending_list,
+            dynesty_sample=c.dynesty_sample,
+            fitting_mode=c.fitting_mode,
+            limb_darkening_model=c.limb_darkening_model,
+            ld_fit_method=c.ld_fit_method,
+            ldtk_cache=LDTK_CACHE,
+            max_batch_parameters=c.max_batch_parameters,
+            batch_overlap=c.batch_overlap,
+            dlogz=c.dlogz,
+            maxiter=c.maxiter,
+            maxcall=c.maxcall,
+            dynesty_bounding=c.dynesty_bounding,
+            normalise=c.normalise,
+            detrend=c.detrend,
+            detrending_limits=c.detrending_limits,
+            results_output_folder=self.results_folder,
+            final_lightcurve_folder=self.lightcurve_folder,
+            plot_folder=self.plot_folder,
+            plot=c.plot,
+            marker_color=c.marker_color,
+            line_color=c.line_color,
+            bin_data=c.bin_data,
+            binned_color=c.binned_color,
+            n_procs=c.nprocs,
+            **self.transitfit_options())
+
+
+class TessRetrieval(Retrieval):
+
+    '''
+    The TESS-only pipeline: split, sample, quick plots, fit, statistics,
+    summary tables and a zip.
+    '''
+    def __init__(self, exoplanet, config):
+        '''fit_ttv forces the SPEARNET archive.'''
+        super().__init__(exoplanet, config)
+        # TTV fits always use the SPEARNET priors
+        self.archive = 'spearnet' if config.fit_ttv == True else config.archive
+        self.priors_edited = False      # set when the user is asked to edit them
+
+    def transitfit_options(self):
+        '''Returns the run_retrieval keyword arguments, a dict: only allow_ttv.'''
+        return dict(allow_ttv=self.config.fit_ttv)
+
+    def run(self):
+        '''Do the whole fit and return the zip's path under firefly/ without the extension (str).'''
+        os.makedirs(self.exo_folder, exist_ok=True)
+        write_filter_path()
+        self.check_priors(self.load_priors(self.archive))
+        curves = self.prepare_curves()
+        self.adapt_priors(curves)
+        self.quick_plots(curves)
+        print('\nPassing all the data to TransitFit.\n')
+        curves.write_data_paths(self.data_paths)
+        os.makedirs(LDTK_CACHE, exist_ok=True)
+        self.fit(FILTER_PATH)
+        return self.post_process(len(curves))
+
+    def adapt_priors(self, curves):
+        '''
+        Centre the t0 and P priors on the data (ADR 0004) and rewrite the
+        priors csv. `curves` is the CurveSet. Returns nothing.
+
+        Skipped for TTV fits, which fix P at the SPEARNET value and measure
+        the O-C against the archive t0, and whenever the user was asked to edit
+        the priors (auto=False, or missing values), so their edits are kept.
+        '''
+        if self.config.fit_ttv or not self.config.auto or self.priors_edited:
+            return
+        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
+        pr.to_csv(self.priors_csv, index=False)
+
+    def check_priors(self, repack):
+        '''
+        Let the user edit the priors file if asked to, or if values are missing.
+
+        `repack` is the priors summary DataFrame; any missing value in it (or
+        auto=False) makes this wait for input, until 'y' is entered ('q' exits).
+        Returns nothing.
+        '''
+        is_nan = repack.isnull().values.any()
+        if self.config.auto == False or is_nan == True:
+            self.priors_edited = True
+            answer = ''
+            while answer != 'y':
+                print('\nMissing values detected in priors located at:')
+                print(f'{os.getcwd()}/{self.exo_folder}')
+                answer = input('\nModify your priors file, then enter y to proceed. ')
+                if answer == 'q':
+                    sys.exit('Exiting..')
+
+    def prepare_curves(self):
+        '''
+        Download, split into epochs and sample. Returns the CurveSet.
+
+        Raises
+        ------
+        RuntimeError
+            If no transits are found in the light curves.
+        '''
+        c = self.config
+        mission = TessMission(self.exoplanet, self.exo_folder, cache=c.cache,
+                              hlsp=c.hlsp, cadence=c.cadence, bitmask=c.bitmask)
+        csvs, _ = mission.download()
+        curves = self.curve_set()
+        for csv in csvs:
+            curves.split(csv)
+        n = len(curves)
+        print(f'\nA total of {n}',
+              'lightcurves' if n > 1 else 'lightcurve',
+              'were' if n > 1 else 'was', 'generated.')
+        if not n:
+            raise RuntimeError(f'No transits of {self.exoplanet} found in the '
+                               'light curves; check the ephemeris, cutoff and window.')
+        curves.sample(c.curve_sample)
+        print(f'\nA total of {len(curves)}',
+              'lightcurves' if len(curves) > 1 else 'lightcurve',
+              'will be used.')
+        return curves
+
+    def quick_plots(self, curves):
+        '''
+        Plot every split curve so the transit window can be checked. `curves`
+        is the CurveSet; the plots go to <run folder>/quick_plots. Returns
+        nothing.
+        '''
+        folder = f'{self.exo_folder}/quick_plots'
+        print(f'\nGenerating quick plots for {len(curves)}',
+              'lightcurves.' if len(curves) > 1 else 'lightcurve.')
+        os.makedirs(folder, exist_ok=True)
+        for i, path in enumerate(tqdm(curves.paths)):
+            split = read_csv(path)
+            light_curve = LightCurve(split.Time, split.Flux, split.Flux_err)
+            quick_plot(light_curve, fname=f'split_curve_{i}', folder_path=folder)
+        print('\nSplit curve quick plots to check the transit window are located at:')
+        print(f'{os.getcwd()}/{folder}')
+
+    def post_process(self, transits):
+        '''
+        Statistics, plots, summary table and zip for a finished fit.
+        `transits` is the number of curves fitted. Returns the archive name
+        (a str, the zip's file name without folder or extension).
+        '''
+        c = self.config
+        exoplanet, exo_folder = self.exoplanet, self.exo_folder
+        for kind in ['', '/folded', '/density', '/densitynoerr', '/oc']:
+            os.makedirs(f'firefly/plots{kind}', exist_ok=True)
+        try:
+            copy(f'{self.plot_folder}/folded_curves/with_errorbars/filter_0.png',
+                 f'firefly/plots/folded/{exoplanet}.png')
+        except:
+            print(f'Unable to overwrite {exoplanet}.jpg')
+        results = FitResults(f'{self.results_folder}/Complete_results.csv', c.fit_ttv)
+        mad, madbin, obs_depth, cadences = density_scatter(
+            exoplanet=exoplanet, transits=int(transits), P=results.P,
+            cadence=c.cadence)
+        copy(f'{exo_folder}/{exoplanet} density.png',
+             f'firefly/plots/density/{exoplanet}.png')
+        copy(f'{exo_folder}/{exoplanet} density noerr.png',
+             f'firefly/plots/densitynoerr/{exoplanet}.png')
+        t_depth = results.rp**2
+        sensitivity = {
+            'Unbinned Sigma': mad,
+            'Binned Sigma': madbin,
+            'Transit Depth': t_depth, 'Sensitivity': t_depth/mad,
+            'Binned Sensitivity': t_depth/madbin,
+            'Observation Depth': obs_depth, 'Observation Sensitivity': obs_depth/mad,
+            'Binned Observation Sensitivity': obs_depth/madbin,
+            'Total Cadences': cadences}
+        self.write_variables()
+        now = timestamp()
+        sci_prod = ' '.join(c.hlsp)
+        archive_name = f"{exoplanet} {self.archive.upper()} {sci_prod} {now}"
+        if c.clean == True:
+            try:
+                rmtree(f'{self.results_folder}/quicksaves')
+                rmtree(f'{self.results_folder}/filter_0_parameters/quicksaves')
+            except Exception:
+                pass
+        row = {**results.parameters(), 'Transits': int(transits),
+               'Date': now, 'Archive': self.archive.upper(), **sensitivity}
+        if c.fit_ttv == True:
+            self.summarise_ttv(results, row)
+            group = f'ttv/{c.fitting_mode}'
+            os.makedirs('firefly/ttv', exist_ok=True)
+        else:
+            append_summary('firefly/data/spear.csv', {'pl_name': exoplanet, **row})
+            group = c.fitting_mode
+        os.makedirs(f'firefly/{group}', exist_ok=True)
+        zip_target(f'firefly/{group}/{archive_name}', exoplanet)
+        rmtree(exo_folder)
+        return f'{group}/{archive_name}'
+
+    def write_variables(self):
+        '''Record the settings in variables.txt.'''
+        c = self.config
+        write_variables(f'{self.exo_folder}/variables.txt', [
+            ('target', self.exoplanet), ('archive', self.archive),
+            *[(name, getattr(c, name)) for name in [
+                'hlsp', 'curve_sample', 'clean', 'cache', 'cutoff', 'window',
+                'nlive', 'fit_ttv', 'detrending_list', 'dynesty_sample',
+                'fitting_mode', 'limb_darkening_model', 'ld_fit_method',
+                'max_batch_parameters', 'batch_overlap', 'dlogz', 'maxiter',
+                'maxcall', 'dynesty_bounding', 'normalise', 'detrend']]])
+
+    def summarise_ttv(self, results, row):
+        '''
+        O-C plots and the TTV summary. `results` is the FitResults, whose P is
+        used, and `row` the summary dict that is extended. Failures are written
+        to a file, not raised.
+        '''
+        exoplanet, exo_folder = self.exoplanet, self.exo_folder
+        try:
+            spearnet = read_csv(f'{DATA_DIR}/spear.csv').set_index('pl_name')
+            s = spearnet.loc[[exoplanet]]
+            t0ttv = s['pl_tranmid'].iloc[0]
+            t0errttv = s['pl_tranmiderr1'].iloc[0]
+            file = f'{self.results_folder}/Complete_results.csv'
+            _, _, _, faplong, periodlong = oc_fold(
+                t0ttv, t0errttv, file=file, P=results.P, exoplanet=exoplanet)
+            try:
+                chi2_red, nsig, loss, fap, period = oc_fold(
+                    t0ttv, t0errttv, file=file, P=results.P,
+                    exoplanet=exoplanet, longterm=False)
+            except Exception as e:
+                # e.g. curves spread over years leave the periodogram no
+                # frequencies; record "no result" rather than a value of 0
+                print(f'Short-term O-C not computed: {type(e).__name__}: {e}')
+                chi2_red, nsig, loss, fap, period = (float('nan'),) * 5
+            copy(f'{exo_folder}/{exoplanet} o-c longterm.jpg',
+                 f'firefly/plots/oc/{exoplanet} long.jpg')
+            # absent if the short-term O-C failed
+            if os.path.exists(f'{exo_folder}/{exoplanet} o-c.jpg'):
+                copy(f'{exo_folder}/{exoplanet} o-c.jpg',
+                     f'firefly/plots/oc/{exoplanet}.jpg')
+            append_summary('firefly/data/spear_ttv.csv', {
+                'pl_name': exoplanet, 'red_chi2': chi2_red, 'sigma': nsig,
+                'mean_avg_err': loss,
+                'fap': fap, 'o-c_period': period,
+                'faplong': faplong, 'o-c_periodlong': periodlong, **row})
+        except Exception as e:
+            print(e, file=open(exo_folder+'/ttv_traceback.txt', 'w'))
+
+
+class MultiRetrieval(Retrieval):
+    '''
+    Fit TESS and/or JWST light curves of one planet in a single TransitFit
+    run. Every distinct instrument mode is its own TransitFit filter, so the
+    orbital parameters (P, t0, a, inc) are shared and Rp/R* is fitted per
+    filter.
+
+    ldtk_uncertainty_multiplier inflates the LDTk limb-darkening
+    uncertainties (the TransitFit paper uses 10 for JWST/HST, as the
+    theoretical profiles are not instrument specific). error_scaling fits an
+    extra error per light curve, added in quadrature as a fraction of the
+    flux (a jitter term), which matters here because the JWST flux errors
+    are estimated rather than provided. It adds one parameter per curve, so
+    use a larger nlive. Its prior is log-uniform, and the limits are kept tight
+    (TransitFit's default range of 1e-7 to 10 is far too wide).
+    '''
+
+    def __init__(self, exoplanet, config):
+        '''Also names the per-run filter file.'''
+        super().__init__(exoplanet, config)
+        self.missions = config.missions
+        self.filter_csv = f'{self.exo_folder}/filters.csv'
+
+    def transitfit_options(self):
+        '''
+        Returns the run_retrieval keyword arguments as a dict: no TTVs, the
+        limb darkening uncertainty multiplier, and error scaling with limits
+        [1e-7, 1e-2] when it is on (None otherwise).
+        '''
+        scale = self.config.error_scaling
+        return dict(
+            allow_ttv=False,
+            ldtk_uncertainty_multiplier=self.config.ldtk_uncertainty_multiplier,
+            error_scaling=scale,
+            error_scaling_limits=[1e-7, 1e-2] if scale else None)
+
+    def run(self):
+        '''
+        Do the whole fit and return the zip's path under firefly/ without the extension (str).
+
+        Raises
+        ------
+        ValueError
+            If fit_ttv is set, which is not supported here.
+        RuntimeError
+            From prepare_curves, if no usable curves are found.
+        '''
+        if self.config.fit_ttv:
+            raise ValueError('fit_ttv is not supported for JWST / multi-mission fits.')
+        os.makedirs(self.exo_folder, exist_ok=True)
+        self.load_priors(self.config.archive)
+        curves, filters, labels, owners = self.prepare_curves()
+        curves.write_data_paths(self.data_paths)
+        DataFrame(filters, columns=['filter_idx', 'low_wl', 'high_wl']
+                  ).to_csv(self.filter_csv, index=False)
+        self.adapt_priors(curves, len(filters))
+        os.makedirs(LDTK_CACHE, exist_ok=True)
+        _clean_ldtk_cache(LDTK_CACHE)
+        self.check_threads()
+        self.fit(self.filter_csv)
+        return self.post_process(labels, owners)
+
+    def chosen_missions(self):
+        '''
+        Returns the requested missions, in registry order, as a list of Mission
+        instances built from the run settings.
+        '''
+        return [mission.from_config(self.exoplanet, self.exo_folder, self.config)
+                for name, mission in MISSIONS.items() if name in self.missions]
+
+    def prepare_curves(self):
+        '''
+        Download, split, normalise and sample every mission's curves. Returns
+        (CurveSet, filter rows, labels, owners) after compacting the filters.
+
+        Raises
+        ------
+        RuntimeError
+            If no usable light curves are found.
+        '''
+        curves = self.curve_set()
+        filter_set = FilterSet()
+        for mission in self.chosen_missions():
+            for idx, csv in mission.fetch(filter_set):
+                curves.split(csv, idx, normalised=True)
+        if not len(curves):
+            raise RuntimeError(f'No usable light curves found for {self.exoplanet} '
+                               f'(missions={self.missions}).')
+        print(f'\nA total of {len(curves)} lightcurves across '
+              f'{len(filter_set.rows)} filter(s): {filter_set.labels}')
+        curves.sample_each_filter(self.config.curve_sample)
+        return (curves, *curves.compact_filters(
+            filter_set.rows, filter_set.labels, filter_set.owners))
+
+    def adapt_priors(self, curves, n_filters):
+        '''
+        Centre the ephemeris priors on the data (see centre_ephemeris) and give
+        every filter its own Rp/R*. `curves` is the CurveSet and `n_filters` the
+        number of filters. Rewrites the priors csv.
+        '''
+        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
+        rp_row = pr[pr['Parameter'] == 'rp'].iloc[0]
+        pr = pr[pr['Parameter'] != 'rp']
+        extra = []
+        for i in range(n_filters):
+            r = rp_row.copy()
+            r['Filter'] = i
+            extra.append(r)
+        concat([pr, DataFrame(extra)], ignore_index=True
+               ).to_csv(self.priors_csv, index=False)
+
+    def check_threads(self):
+        '''
+        Warn if several processes are asked for with BLAS threads unlimited.
+        '''
+        if self.config.nprocs > 1 and not (os.environ.get('OPENBLAS_NUM_THREADS')
+                                           or os.environ.get('OMP_NUM_THREADS')):
+            # Forked TransitFit workers sat at 0% CPU for 20+ minutes when BLAS
+            # threads were left on. They have to be limited before numpy is
+            # imported, so this can only be a warning.
+            print('Warning: nprocs > 1 but OPENBLAS_NUM_THREADS / OMP_NUM_THREADS '
+                  'are not set. The worker processes may hang. Set '
+                  'OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 '
+                  'before starting Python.')
+
+    def post_process(self, labels, owners):
+        '''
+        Filter labels, per-filter plots and the zip for a finished fit.
+        `labels` is the name of each filter and `owners` the Mission of each.
+        Returns the archive name.
+        '''
+        DataFrame({'filter_idx': range(len(labels)), 'label': labels}
+                  ).to_csv(f'{self.exo_folder}/filter_labels.csv', index=False)
+        self.density_plots(owners)
+        self.collect_folded_plots(len(labels))
+        if self.config.clean:
+            rmtree(f'{self.results_folder}/quicksaves', ignore_errors=True)
+        names = '+'.join(m.upper() for m in self.missions)
+        archive_name = f"{self.exoplanet} {names} {timestamp()}"
+        zip_target(f'firefly/{archive_name}', self.exoplanet)
+        if self.config.clean:
+            rmtree(self.exo_folder)
+        return archive_name
+
+    def fitted_period(self):
+        '''
+        Returns the fitted period in days as a float, or the prior one if it
+        cannot be read from the results file.
+        '''
+        try:
+            return float(read_csv(f'{self.results_folder}/Complete_results.csv',
+                                  index_col='Parameter')['Best']['P'])
+        except Exception:
+            return self.P
+
+    def density_plots(self, owners):
+        '''
+        One density plot per filter. Scatter and cadence differ a lot between
+        missions, so they are never pooled. `owners` is the list of Missions,
+        one per filter index, used to get each filter's cadence. A failure in
+        one filter is printed, not raised. Returns nothing.
+        '''
+        exoplanet, exo_folder = self.exoplanet, self.exo_folder
+        os.makedirs('firefly/plots/density', exist_ok=True)
+        os.makedirs('firefly/plots/densitynoerr', exist_ok=True)
+        P = self.fitted_period()
+        for i, mission in enumerate(owners):
+            files = glob.glob(f'{self.lightcurve_folder}/t0_f{i}_e*_detrended.csv')
+            epochs = sorted(int(re.search(r'_e(\d+)_detrended', f).group(1))
+                            for f in files)
+            if not epochs:
+                continue
+            cadence = mission.density_cadence(files)
+            try:
+                density_scatter(exoplanet=exoplanet, transits=len(epochs), P=P,
+                                cadence=cadence, filter_idx=i, epochs=epochs,
+                                suffix=f' filter_{i}')
+                copy(f'{exo_folder}/{exoplanet} density filter_{i}.png',
+                     f'firefly/plots/density/{exoplanet} filter_{i}.png')
+                copy(f'{exo_folder}/{exoplanet} density noerr filter_{i}.png',
+                     f'firefly/plots/densitynoerr/{exoplanet} filter_{i}.png')
+            except Exception as e:
+                print(f'Unable to make the density plot for filter {i}: {e}')
+
+    def collect_folded_plots(self, n_filters):
+        '''
+        Copy each filter's folded plot to firefly/plots/folded. `n_filters` is
+        the number of filters, indexed from 0. Returns nothing.
+        '''
+        os.makedirs('firefly/plots/folded', exist_ok=True)
+        for i in range(n_filters):
+            try:
+                copy(f'{self.plot_folder}/folded_curves/with_errorbars/filter_{i}.png',
+                     f'firefly/plots/folded/{self.exoplanet} filter_{i}.png')
+            except Exception:
+                print(f'Unable to copy folded plot for filter {i}.')

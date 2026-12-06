@@ -344,7 +344,7 @@ initial ramp and model tilt events or decorrelate against the detector position.
 `_whtlt` product sums the spectrum over all wavelengths, and its units and fitness
 for science use are not documented.
 - The bandpasses used for limb darkening are approximate boxcars (see
-`_JWST_BANDPASS` in `firefly/_jwst.py`), and published analyses warn that fixed
+`_JWST_BANDPASS` in `firefly/missions/jwst.py`), and published analyses warn that fixed
 theoretical coefficients can bias depths. Observations of a mode with no known
 bandpass are skipped, as are those still within their proprietary period. MIRI has
 not been tested.
@@ -362,9 +362,81 @@ dimensionality makes nested sampling unstable. With nlive=50 the TESS and joint 
 landed at the wrong phase. The JWST-only fit has 5 parameters and gave the same
 answer at nlive=50 and nlive=400.
 - With `nprocs` above 1, start Python with `OPENBLAS_NUM_THREADS=1`,
-`MKL_NUM_THREADS=1` and `OMP_NUM_THREADS=1` (as `main.py` does for its first two).
+`MKL_NUM_THREADS=1` and `OMP_NUM_THREADS=1`.
 Otherwise the TransitFit worker processes can sit idle indefinitely.
+- With `nprocs` above 1, call `firefly()` from a script under
+`if __name__ == '__main__':`. On macOS and Windows the worker processes start by
+importing the script again, so without the guard each worker runs the whole
+pipeline too. The guard is not needed with `nprocs=1`.
 - Only WASP-39 b has been checked in detail, with NIRISS for JWST.
+
+# Using Firefly from Python
+
+Firefly is organised as classes, so a new telescope, archive or output is one new
+class and not another branch in a long function. You do not need them to run a fit:
+the eight public functions below are all that most users call, with the same
+arguments as before.
+
+| Call | What it does |
+|---|---|
+| `firefly(target, ...)` | Fit one planet (see the examples above) |
+| `priors(target, archive=...)` | Print or save the priors Firefly would use |
+| `mast(target)` | List the TESS products on MAST |
+| `tess(...)`, `tess_candidate(...)`, `gen_tess(...)` | Build the lists of TESS targets |
+| `oc(...)`, `oc_fold(...)` | O-C plots and periodograms for TTV fits |
+
+The lower level pieces, for building new features on, are:
+
+| Class | Module | Role |
+|---|---|---|
+| `FitConfig` | `firefly.config` | The settings of one run, with the same defaults as `firefly()` |
+| `Mission`, `TessMission`, `JwstMission`, `MISSIONS` | `firefly.missions` | One telescope: finds, downloads and writes its light curves. `MISSIONS` maps the name used in `mission=` to its class |
+| `PriorBuilder` | `firefly.prior_builder` | One planet's priors from an archive (`priors()` is a wrapper) |
+| `ArchiveCatalog` | `firefly.archive` (shared as `firefly.archive.catalog`) | Downloads and loads the exoplanet archives |
+| `TessRetrieval`, `MultiRetrieval` | `firefly.retrieval` | The TESS-only and the multi-mission pipelines |
+| `FireflyRun` | `firefly.runner` | Chooses the pipeline and archives the run, also when it fails |
+
+```python
+from firefly.config import FitConfig
+from firefly.missions import MISSIONS
+
+print(sorted(MISSIONS))
+config = FitConfig(mission=['tess', 'jwst'], jwst_instruments=['NIRISS'])
+config.resolve()      # fills in the defaults that depend on the missions
+print(config.missions, config.detrending_limits, config.error_scaling)
+```
+```
+['jwst', 'tess']
+['tess', 'jwst'] [[-1, 1]] True
+```
+
+A new mission is a subclass of `Mission` added to `MISSIONS`; see
+`firefly/missions/jwst.py` for a full example. Run output still goes to
+`./firefly/` in the current directory, and the success message at the end of a TESS
+run now prints the folder the zip is really in.
+
+When `nprocs` is above 1, call `firefly()` from under `if __name__ == '__main__':`
+(see the notes in the JWST section).
+
+#### Upgrading from 0.9
+
+The version is now 0.10. The old private modules are gone, and a few functions that
+nothing used or that did not run were removed. The old code is kept in
+`legacy/firefly_legacy.tar.gz`.
+
+| Before | Now |
+|---|---|
+| `from firefly._archive import priors, tess, tess_candidate, gen_tess` | `from firefly import priors, tess, tess_candidate, gen_tess` |
+| `from firefly._utils import mast` | `from firefly import mast` |
+| `from firefly._plot import oc, oc_fold` | `from firefly import oc, oc_fold` |
+| `from firefly._utils import _fits` (manual MAST download) | `from firefly.missions import TessMission`, then `TessMission(...).download()` (example below) |
+| `discover`, `plot_epoch`, `mw`, `lc_plot`, `clip`, `spearnet_archive_ld_params` | Removed. `discover` always raised `NameError` and `plot_epoch` failed under pandas 3 |
+| `main.py`, `run.py`, `runray.py`, `firefly.ipynb` in the top folder | Moved to `legacy/` |
+| `lightkurve`, `pyastronomy` dependencies | No longer needed |
+
+Why the code is organised this way, and what was changed on the way, is in
+`docs/adr/`. Planned work is in `docs/future-work.md`, and what the pinned TransitFit
+offers is in `docs/transitfit-4-review.md`.
 
 # Citing Firefly
 
@@ -381,7 +453,7 @@ Otherwise the TransitFit worker processes can sit idle indefinitely.
 In instances, when the correct target is not found by Firefly, you can download and extract lightcurves from ExoMast by using the following code snippet:
 
 ```python
-from firefly._utils import _fits
+from firefly.missions import TessMission
 import os
 
 exoplanet_name = "WASP-91 b"
@@ -390,15 +462,15 @@ tic_id="238176110"
 exo_folder = f"{exoplanet_name}"
 os.makedirs(exo_folder, exist_ok=True)
 
-csv_in_dir, sector_list = _fits(
-            exoplanet_name,
-            exo_folder=exo_folder,
-            cache=False,
-            hlsp=["SPOC"],
-            cadence=120,
-            bitmask="default",
-            tic_id=tic_id,
-)
+csv_in_dir, sector_list = TessMission(
+    exoplanet_name,
+    exo_folder,
+    cache=False,
+    hlsp=["SPOC"],
+    cadence=120,
+    bitmask="default",
+    tic_id=tic_id,
+).download()
 
 print(f"CSV files saved in {csv_in_dir}")
 ```

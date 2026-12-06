@@ -1,0 +1,523 @@
+"""
+Exoplanet archives: downloading, loading, target lookup and TESS target lists.
+
+`catalog` is the shared ArchiveCatalog. The module settings below are read each
+time they are used, so they can be changed at run time.
+
+@author: Stephen Charles
+"""
+import io
+import os
+import threading
+import time
+from datetime import datetime, timedelta
+from urllib.request import urlopen
+
+import numpy as np
+from astroquery.mast import Observations as obs
+from natsort import natsorted
+from pandas import DataFrame, read_csv, Categorical, concat
+from rich import print
+from thefuzz import process
+from tqdm import tqdm
+
+from .paths import DATA_DIR
+
+tqdm.pandas(desc="Progress")
+
+ARCHIVE_TIMEOUT = 60         # total seconds per refresh when a cached copy exists
+ARCHIVE_FIRST_TIMEOUT = 1800 # total seconds when there is no cache to fall back on
+ARCHIVE_MAX_AGE = 7    # days before a cached archive is refreshed
+
+_NASA_TAP = 'https://exoplanetarchive.ipac.caltech.edu/TAP/sync?query=select+'
+
+NASA_URL = (
+    _NASA_TAP +
+    'pl_name,tic_id,pl_orbper,pl_orbsmax,pl_radj,pl_bmasse,pl_bmassj,pl_orbeccen,ttv_flag,'
+    'st_teff,st_rad,st_mass,st_met,st_logg,pl_tranmid,pl_trandur,'
+    'st_tefferr1,st_raderr1,st_meterr1,st_loggerr1,'
+    'pl_orbincl,pl_orblper,ra,dec,glat,glon,sy_dist,sy_plx,sy_tmag,'
+    'pl_orbpererr1,pl_tranmiderr1,pl_orbsmaxerr1,pl_radjerr1,pl_orbinclerr1,'
+    'pl_orblpererr1,pl_orbeccenerr1'
+    '+from+pscomppars&format=csv')
+NASA_FULL_URL = _NASA_TAP + '*+from+ps&format=csv'
+EU_URL = 'http://exoplanet.eu/catalog/csv'
+OEC_URL = ('https://raw.githubusercontent.com/OpenExoplanetCatalogue/'
+           'oec_tables/master/comma_separated/open_exoplanet_catalogue.txt')
+ORG_URL = 'http://exoplanets.org/csv-files/exoplanets.csv'
+K2_URL = _NASA_TAP + '*+from+k2pandc&format=csv'
+
+# Column names every loaded archive is mapped to
+EU_COLUMNS = ['pl_name', 'pl_radj', 'pl_orbper', 'pl_orbsmax',
+              'pl_orbeccen', 'pl_orbincl', 'pl_orblper', 'pl_tranmid', 'st_met',
+              'st_meterr1', 'st_mass', 'st_rad',
+              'st_raderr1', 'st_teff', 'st_tefferr1']
+OEC_COLUMNS = ['pl_name', 'pl_radj', 'pl_orbper', 'pl_orbsmax',
+               'pl_orbeccen', 'pl_orblper', 'pl_orbincl', 'st_mass',
+               'st_rad', 'st_met', 'st_teff']
+ORG_COLUMNS = ['pl_orbeccen', 'st_met', 'st_meterr1', 'pl_orbincl',
+               'st_logg', 'st_loggerr1', 'st_mass', 'pl_name',
+               'pl_orbper', 'pl_radj', 'st_rad', 'st_raderr1', 'pl_orbsmax',
+               'st_teff', 'st_tefferr1', 'pl_tranmid']
+
+
+def _fetch_csv(url, timeout=ARCHIVE_TIMEOUT, sock_timeout=15):
+    '''
+    Download a csv with a hard overall deadline. A socket timeout only
+    covers gaps between bytes, so a slow trickle (exoplanet.eu) is
+    cut off by checking the elapsed time while streaming.
+
+    Parameters
+    ----------
+    url : str
+        Address of the csv.
+    timeout : float, optional
+        Total seconds allowed for the whole download. The default is
+        ARCHIVE_TIMEOUT.
+    sock_timeout : float, optional
+        Seconds allowed for each socket operation. The default is 15.
+
+    Returns
+    -------
+    DataFrame
+        The parsed csv.
+
+    Raises
+    ------
+    TimeoutError
+        If the download takes longer than `timeout` seconds in total.
+    Network errors from urlopen (URLError, socket.timeout) are not caught.
+    '''
+    start = time.monotonic()
+    chunks = []
+    # urlopen's timeout is per socket operation, so also enforce a deadline.
+    # urllib (like pandas) uses the system certificate store.
+    with urlopen(url, timeout=sock_timeout) as r:
+        while True:
+            chunk = r.read(65536)
+            if not chunk:
+                break
+            chunks.append(chunk)
+            if time.monotonic() - start > timeout:
+                raise TimeoutError(f'Download exceeded {timeout}s')
+    return read_csv(io.BytesIO(b''.join(chunks)))
+
+
+class ArchiveCatalog:
+    '''
+    The exoplanet archives, cached under ./firefly/data and held as data frames
+    with a common column structure once load() has run.
+    '''
+
+    def __init__(self):
+        '''Start with nothing loaded; load() fills the frames.'''
+        self.nasa = None
+        self.eu = None
+        self.oec = None
+        self.org = None
+        self.spearnet = None
+        self.spearnet_uncoupled = None
+
+    # ---- downloading ------------------------------------------------------
+    def refresh_one(self, download_link, name):
+        '''
+        Cache an archive to firefly/data/{name}.csv.gz, refreshing it when it is
+        missing or older than ARCHIVE_MAX_AGE days. If a download fails or times
+        out, an existing (stale) cached copy is kept and used. Download errors
+        are caught and printed, not raised.
+
+        `download_link` is the url of the csv and `name` the archive name used
+        for the cache file.
+        '''
+        os.makedirs('firefly/data', exist_ok=True)
+        csv = f'firefly/data/{name}.csv.gz'
+        cached = os.path.exists(csv)
+        if cached:
+            age = datetime.now() - datetime.fromtimestamp(os.path.getctime(csv))
+            if age <= timedelta(days=ARCHIVE_MAX_AGE):
+                return
+            print(f'{name.upper()} Archive is {ARCHIVE_MAX_AGE} days old. Updating.')
+        else:
+            print(f'Caching the {name.upper()} Exoplanet Archive.')
+        try:
+            if cached:
+                # A stale copy is a cheap fallback, so give up quickly.
+                df = _fetch_csv(download_link, ARCHIVE_TIMEOUT, 15)
+            else:
+                # Nothing to fall back on: be patient (exoplanet.eu is very slow).
+                df = _fetch_csv(download_link, ARCHIVE_FIRST_TIMEOUT, 120)
+            tmp = f'{csv}.tmp'
+            df.to_csv(tmp, index=False, compression='gzip')
+            os.replace(tmp, csv)
+        except Exception as e:
+            if cached:
+                print(f'Could not update the {name.upper()} archive ({type(e).__name__}). '
+                      'Using the stale cached copy.')
+            else:
+                print(f'Could not download the {name.upper()} archive ({type(e).__name__}) '
+                      'and no cached copy exists.')
+
+    @staticmethod
+    def sources():
+        '''(name, url) of every archive that is cached.'''
+        return [('nasa', NASA_URL), ('kep', K2_URL), ('eu', EU_URL),
+                ('oec', OEC_URL), ('org', ORG_URL)]
+
+    def refresh(self):
+        '''Refresh every archive, one thread each.'''
+        threads = [threading.Thread(target=self.refresh_one, args=(link, name),
+                                    daemon=True)
+                   for name, link in self.sources()]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+
+    # ---- loading ----------------------------------------------------------
+    def load(self):
+        '''
+        Refresh the caches and convert all archives to have the same column
+        structure.
+        '''
+        self.refresh()
+        self.nasa = read_csv('firefly/data/nasa.csv.gz')
+        cols = self.nasa.columns.tolist()
+        blank = DataFrame(columns=cols)
+        self.spearnet = self._load_spearnet('spear.csv', 'coupled', cols, blank)
+        self.spearnet_uncoupled = self._load_spearnet(
+            'spear_uncoupled.csv', 'uncoupled', cols, blank)
+        self.eu = self._tag(self._read_eu('firefly/data/eu.csv.gz'), blank, 'EU')
+        self.nasa['archive'] = 'NASA'
+        self.oec = self._tag(self._read_oec('firefly/data/oec.csv.gz'), blank, 'OEC')
+        self.org = self._tag(self._read_org('firefly/data/org.csv.gz'), blank, 'ORG')
+
+    @staticmethod
+    def _tag(df, blank, archive):
+        '''
+        Give frame `df` the common columns (from `blank`) and an `archive`
+        label, the string `archive`.
+        '''
+        df = concat([df, blank], ignore_index=True)
+        df['archive'] = archive
+        return df
+
+    @staticmethod
+    def _load_spearnet(filename, kind, cols, blank):
+        '''
+        A bundled SPEARNET results table, empty if the file is missing.
+        `filename` is the file under DATA_DIR, `kind` is "coupled" or
+        "uncoupled" limb darkening, `cols` the column names used for the empty
+        table and `blank` an empty frame with the common columns.
+        '''
+        path = f'{DATA_DIR}/{filename}'
+        label = f'SPEARNET {kind.upper()}'
+        try:
+            df = concat([read_csv(path), blank], ignore_index=True)
+        except FileNotFoundError:
+            print(f"SPEARNET {kind} file not found: {path}")
+            df = DataFrame(columns=cols + ['archive'])
+        df['archive'] = label
+        return df
+
+    @staticmethod
+    def _read_eu(path):
+        '''
+        The cached exoplanet.eu table under the common column names. Empty if
+        it is unavailable or its columns are not recognised.
+
+        `path` is the cached csv.gz. Returns a DataFrame with the columns
+        EU_COLUMNS (empty if nothing could be read).
+        '''
+        columns = ['orbital_period', 'semi_major_axis', 'radius',
+                   'eccentricity', 'inclination', 'tzero_tr', 'star_teff',
+                   'star_teff_error_max', 'star_radius',
+                   'star_radius_error_max', 'star_mass',
+                   'star_metallicity', 'star_metallicity_error_max', 'omega']
+        try:
+            try:
+                df = read_csv(path, usecols=['# name'] + columns)
+                df.columns = EU_COLUMNS
+            except ValueError:
+                # Handle case where column names have changed
+                try:
+                    df = read_csv(path, usecols=['name'] + columns)
+                    df.columns = EU_COLUMNS
+                except ValueError:
+                    # Create a minimal dataframe with the required structure
+                    full = read_csv(path)
+                    print(f"EU CSV columns: {list(full.columns)}")
+                    df = DataFrame(columns=EU_COLUMNS)
+        except FileNotFoundError:
+            # Only the first attempt is covered: later ones read the same file
+            print('EU archive unavailable (not cached and download failed). '
+                  'Continuing without it.')
+            df = DataFrame(columns=EU_COLUMNS)
+        return df
+
+    @staticmethod
+    def _read_oec(path):
+        '''
+        The cached Open Exoplanet Catalogue under the common column names.
+
+        `path` is the cached csv.gz. Returns a DataFrame with the columns
+        OEC_COLUMNS (empty if nothing could be read).
+        '''
+        try:
+            df = read_csv(path, usecols=[
+                'name', 'radius', 'period', 'semimajoraxis', 'eccentricity',
+                'periastron', 'inclination', 'hoststar_mass', 'hoststar_radius',
+                'hoststar_metallicity', 'hoststar_temperature'])
+            df.columns = OEC_COLUMNS
+        except FileNotFoundError:
+            print('OEC archive unavailable (not cached and download failed). '
+                  'Continuing without it.')
+            df = DataFrame(columns=OEC_COLUMNS)
+        except ValueError:
+            full = read_csv(path)
+            print(f"OEC CSV columns: {list(full.columns)}")
+            df = DataFrame(columns=OEC_COLUMNS)
+        return df
+
+    @staticmethod
+    def _read_org(path):
+        '''
+        The cached exoplanets.org table under the common column names.
+
+        `path` is the cached csv.gz. Returns a DataFrame with the columns
+        ORG_COLUMNS (empty if nothing could be read).
+        '''
+        try:
+            df = read_csv(path, usecols=[
+                'NAME', 'R', 'PER', 'SEP', 'ECC', 'I', 'TT', 'MSTAR', 'RSTAR',
+                'RSTARUPPER', 'FE', 'FEUPPER', 'LOGG', 'LOGGUPPER', 'TEFF',
+                'TEFFUPPER'])
+            df.columns = ORG_COLUMNS
+        except FileNotFoundError:
+            print('ORG archive unavailable (not cached and download failed). '
+                  'Continuing without it.')
+            df = DataFrame(columns=ORG_COLUMNS)
+        except ValueError:
+            full = read_csv(path)
+            print(f"ORG CSV columns: {list(full.columns)}")
+            df = DataFrame(columns=ORG_COLUMNS)
+        return df
+
+    # ---- lookups ----------------------------------------------------------
+    @staticmethod
+    def _closest(name, names):
+        '''
+        Fuzzy match `name` against the list `names`: returns (best (name,
+        score), ranked matches).
+        '''
+        names = natsorted(names)
+        ratios = process.extract(name, names)
+        highest = process.extractOne(name, names)
+        return highest, ratios
+
+    def search(self, exoplanet):
+        '''
+        Fuzzy match `exoplanet` (a planet name) against NASA planets that have
+        a TIC ID. The NASA archive must be loaded. Returns (best match, ranked
+        matches), where the best match is a (name, score) pair and the ranked
+        matches are the top (name, score) pairs, scores 0 to 100.
+        '''
+        rows = self.nasa[['pl_name', 'tic_id']] \
+               .dropna() \
+               .drop(['tic_id'], axis=1) .values .tolist()
+        return self._closest(exoplanet, [j for i in rows for j in i])
+
+    def search_all(self, exoplanet):
+        '''
+        Fuzzy match `exoplanet` (a planet name) against the planets of the NASA,
+        EU, OEC and ORG archives, which must be loaded. Returns (best match,
+        ranked matches) as for search.
+        '''
+        rows = concat([self.nasa, self.eu, self.oec, self.org])[['pl_name']] \
+               .dropna() .drop_duplicates('pl_name') \
+               .values .tolist()
+        return self._closest(exoplanet, [j for i in rows for j in i])
+
+    def tic(self, exoplanet):
+        '''
+        TIC ID of a planet, loading the archives first if needed.
+
+        `exoplanet` is the exact NASA planet name. Returns the TIC ID as a
+        string as the archive gives it (e.g. 'TIC 12345'). Raises KeyError if
+        the name is not among the NASA planets that have a TIC ID.
+        '''
+        if self.nasa is None:
+            self.load()
+        df = self.nasa[['pl_name', 'tic_id']] \
+            .sort_values('pl_name') \
+            .drop_duplicates('pl_name', keep='last')
+        tic_df = df .dropna() .set_index('pl_name')
+        target = tic_df.loc[[exoplanet]]
+        return target['tic_id'] .values .tolist()[0]
+
+    def planet_name(self, tic_id):
+        '''
+        Planet name for an integer TIC ID, or '' if there is none.
+
+        `tic_id` is the number without the 'TIC ' prefix. The NASA archive
+        must be loaded. Returns the planet name as a str.
+        '''
+        df = self.nasa[['pl_name', 'tic_id']].dropna() \
+            .sort_values('pl_name')
+        df['tic_id'] = df['tic_id'].str[3:]
+        df['tic_id'] = df['tic_id'].astype(int)
+        df = df.set_index('tic_id')
+        try:
+            target = df.loc[[tic_id]]
+        except KeyError:
+            target = ''
+        try:
+            return target['pl_name'] .values .tolist()[0]
+        except Exception:
+            return ''
+
+    # ---- TESS target lists ------------------------------------------------
+    def tess_candidate(self):
+        '''
+        Finds all candidate tic_ids and groups by amount of sector observations.
+        '''
+        self.load()
+        mast = read_csv(f'{DATA_DIR}/Search/TESS_lc.csv.xz')
+        for count in range(13, 21):
+            df = mast.sort_values('links').reset_index()
+            df = df.groupby(df.links.str[-30:-15].astype(int)).size().reset_index(name='Products')
+            df = df.loc[df['Products'] == count]
+            df = df.rename(columns={'links': 'TIC ID'})
+            df['Exoplanet'] = df.apply(lambda row: self.planet_name(row['TIC ID']), axis=1)
+            os.makedirs(f'{DATA_DIR}/Candidates', exist_ok=True)
+            df.to_csv(f'{DATA_DIR}/Candidates/{count}_sector_candidates.csv', index=False)
+
+    def generate_tess(self, archive='nasa', cadence=120):
+        '''
+        Counts the SPOC TESS products on MAST for every planet in the archive
+        and writes the table, with an estimated number of transits, to
+        ML_nasa_tess_viable.csv.xz under DATA_DIR/Targets and firefly/data.
+
+        Parameters
+        ----------
+        archive : str, optional
+            'nasa' or 'nasa_full'. The default is 'nasa'.
+        cadence : int, optional
+            Exposure time in seconds of the SPOC products to count. The
+            default is 120.
+
+        Returns
+        -------
+        None
+
+        Raises
+        ------
+        ValueError
+            If `archive` is not 'nasa' or 'nasa_full'.
+        '''
+
+        def count_products(tic_id):
+            '''Counts the amount of TESS fitsfiles on MAST.'''
+            time.sleep(0.01)
+            search = obs.query_criteria(dataproduct_type=['timeseries'],
+                                        project='TESS',
+                                        provenance_name=['SPOC'],
+                                        t_exptime=cadence,
+                                        target_name=tic_id).to_pandas()
+            search = search[search['t_exptime'] == cadence]
+            search = search[~search.dataURL.str.endswith('_dvt.fits')]
+            return len(search)
+
+        if archive not in ('nasa', 'nasa_full'):
+            raise ValueError("Only the 'nasa' and 'nasa_full' archives have the TIC "
+                             f"IDs this needs, not {archive!r}.")
+        self.load()
+        if archive == 'nasa':
+            df = self.nasa
+        else:
+            print('Downloading the full NASA archive.')
+            df = read_csv(NASA_FULL_URL)
+            print('Download complete.')
+        print('Generating product list and transit counts.')
+        print('The process should take no longer than 15 minutes.')
+        df['tic_id'] = df['tic_id'].str.replace('TIC ', '')
+        df[f'Products ({cadence} Cadence)'] = df['tic_id'].progress_apply(count_products)
+        df['Transits'] = np.ceil((0.8 * 27.4 / df['pl_orbper']) * df[f'Products ({cadence} Cadence)'])
+        df['Transits'] = df['Transits'].fillna(-1).astype(int)
+        df['pl_name'] = \
+            Categorical(df['pl_name'],
+                        ordered=True,
+                        categories=natsorted(df['pl_name'].unique()))
+        df = df.sort_values('pl_name')
+        df.to_csv(f'{DATA_DIR}/Targets/ML_nasa_tess_viable.csv.xz', index=False)
+        df.to_csv('firefly/data/ML_nasa_tess_viable.csv.xz', index=False)
+        print('Operation completed.')
+
+
+catalog = ArchiveCatalog()
+
+# ---- target lists -------------------------------------------------------------
+
+
+def tess_candidate():
+    '''
+    Finds all candidate tic_ids and groups by amount of sector observations.
+    '''
+    catalog.tess_candidate()
+
+
+def gen_tess(archive='nasa', cadence=120):
+    '''
+    Counts the SPOC TESS products on MAST for every planet in the archive and
+    writes the table, with an estimated number of transits, to
+    ML_nasa_tess_viable.csv.xz under the package data and ./firefly/data.
+
+    Parameters
+    ----------
+    archive : str, optional
+        'nasa' or 'nasa_full'. The default is 'nasa'.
+    cadence : int, optional
+        Exposure time in seconds of the SPOC products to count. The default
+        is 120.
+
+    Returns
+    -------
+    None
+
+    Raises
+    ------
+    ValueError
+        If `archive` is not 'nasa' or 'nasa_full'.
+    '''
+    catalog.generate_tess(archive, cadence)
+
+
+def tess(archive='eu', survey=None):
+    '''
+    Lists the viable TESS targets shipped with the package.
+
+    Parameters
+    ----------
+    archive : str, optional
+        Which archive the target list was built from, i.e. the
+        {archive}_tess_viable.csv file read. The default is 'eu'.
+    survey : str, optional
+        If given, keep only names containing this text (e.g. 'WASP'). The
+        default is None.
+
+    Returns
+    -------
+    tuple
+        (targets, all_targets, ttv_targets). `targets` is the planet names of
+        the chosen archive in file order (a pandas Series, or a list when
+        `survey` is given); `all_targets` is the same names naturally sorted
+        (a list); `ttv_targets` is the naturally sorted names from
+        tess_ttv_viable.csv (a list).
+    '''
+    targets = read_csv(f'{DATA_DIR}/Targets/{archive}_tess_viable.csv')['Exoplanet']
+    ttv_targets = read_csv(f'{DATA_DIR}/Targets/tess_ttv_viable.csv')['Exoplanet']
+    if survey != None:
+        targets = [s for s in targets if survey in s]
+        ttv_targets = [s for s in ttv_targets if survey in s]
+    all_targets = natsorted(targets)
+    ttv_targets = natsorted(ttv_targets)
+    return targets, all_targets, ttv_targets

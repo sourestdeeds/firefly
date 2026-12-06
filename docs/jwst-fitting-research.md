@@ -149,12 +149,15 @@ degrees. The JWST Rp/R* uncertainty roughly doubled (about 8e-5 to 1.6e-4).
    This is untested.
 5. **Joint fit.** A single ephemeris is assumed across missions that are years apart
    (about three years for the WASP-39 b data used here). Drift or TTVs between
-   missions would show up as a phase offset. This was not tested for
-   WASP-39 b and the joint fit is a Firefly extension.
+   missions would show up as a phase offset. Measured on WASP-39 b (ADR 0005): the
+   joint fit puts NIRISS 19 s from its own best t0, and the TESS-only ephemeris
+   projected to the NIRISS epoch agrees with it within 0.2 sigma (37 s of +-202 s), so
+   no mission-to-mission drift is detected. The joint fit is a Firefly extension.
 6. **Priors from the Archive.** The period prior is centred on the Archive value, and
    for WASP-39 b that value is questionable (above). The fit still recovered
-   about 4.05528. The TESS-only path uses a looser period prior (sigma = P × 10⁻³)
-   that allows hours of phase drift over a multi-year baseline.
+   about 4.05528. Until ADR 0004 the TESS-only
+   path used a looser period prior (sigma = P × 10⁻³), which allowed hours of phase
+   drift over a multi-year baseline; it now narrows P and moves t0 as the joint path does.
 7. **One planet, one instrument.** Everything above was checked on WASP-39 b only,
    with NIRISS for JWST.
 

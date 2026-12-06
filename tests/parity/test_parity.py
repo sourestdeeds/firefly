@@ -1,0 +1,91 @@
+"""
+Old and new Firefly must behave identically. No network and no TransitFit fits.
+
+    python -I -m pytest <repo>/tests/parity
+
+Run folders are left in ~/DEV/firefly-runs/parity/<case>/{a,b} (a = legacy,
+b = current) so the output can be inspected.
+"""
+import ast
+import hashlib
+import re
+from pathlib import Path
+
+import pytest
+
+import sys
+sys.path.insert(0, str(Path(__file__).parent))
+from harness import CURRENT, LEGACY, differences, run_case  # noqa: E402
+
+DRIVER = ast.parse((Path(__file__).parent / 'driver.py').read_text())
+CASES = next(
+    [k.value for k in node.value.keys] for node in DRIVER.body
+    if isinstance(node, ast.Assign) and getattr(node.targets[0], 'id', '') == 'CASES')
+
+
+def test_legacy_archive_is_untouched():
+    digest = hashlib.sha256(LEGACY.read_bytes()).hexdigest()
+    assert digest == (Path(__file__).parent / 'legacy.sha256').read_text().strip()
+
+
+# Bugs fixed after the rewrite (docs/adr/0002): these cases are meant to differ.
+FIXED = {
+    'tess_ttv': 'fit_ttv runs under pandas 3',
+    'priors_all': "archive='all' runs under pandas 3",
+    'priors_spearnet': "archive='spearnet' runs under pandas 3",
+    'priors_unloaded': 'priors(user=False) loads the archives itself',
+    'oc_fold': 'oc_fold runs under pandas 3',
+    'jwst_ttv': 'an early failure records the real error',
+    'tess_no_products': 'an early failure records the real error',
+    'joint_no_perr': 'a period without uncertainty can be fixed',
+    'tess_no_transits': 'no transits stops before TransitFit',
+    'tess_no_density': 'the density plot error is reported as itself',
+    'tess_ttv_pandas2': 'a failed short-term O-C no longer loses the TTV summary',
+    'tess_ttv_twice_pandas2': 'SPEARNET duration estimate (ADR 0003)',
+    'priors_gaps_pandas2': 'SPEARNET duration estimate (ADR 0003)',
+}
+
+
+_WHERE = re.compile(r'(Data location: \S*/firefly/)(?:ttv/)?(?:folded|all|individual)/')
+
+
+def _as_fixed(old):
+    """
+    Two fixes that touch every TESS fit. The user's `plot` setting is no longer
+    replaced by None on its way to TransitFit. The success message names the
+    folder the zip is really in: the old one printed a path without the
+    fitting-mode subfolder, which does not exist. The folder is removed from the
+    current output so that is the only difference ignored.
+    """
+    return {k: v.replace('"plot": null', '"plot": true') if k.endswith('kwargs.json') else v
+            for k, v in old.items()}
+
+
+_MODES = re.compile(r'\nJWST observations used in the fit[^\n]*\n(?:  [^\n]*\n)*'
+                    r'(?:Warning: several JWST observations[^\n]*\n)?')
+
+
+def _without_mode_folder(files):
+    """
+    Drop the fitting-mode folder from the success message's zip path, and the
+    list of JWST observations (with its warning) that the old code did not print.
+    """
+    return {k: _MODES.sub('', _WHERE.sub(r'\1', v)) if isinstance(v, str) else v
+            for k, v in files.items()}
+
+
+@pytest.mark.parametrize('case', CASES)
+def test_parity(case):
+    found = differences(_as_fixed(run_case(LEGACY, case, 'a')),
+                        _without_mode_folder(run_case(CURRENT, case, 'b')))
+    if case in FIXED:
+        assert found, f'listed as differing ({FIXED[case]}) but identical'
+    else:
+        assert not found, f'{len(found)} difference(s):\n' + '\n'.join(found[:12])
+
+
+def test_tess_success_message_names_the_real_zip_folder():
+    """The old message left the fitting-mode folder out; the new one must not."""
+    out = run_case(CURRENT, 'tess', 'c')['stdout']
+    line = next(l for l in out.splitlines() if l.startswith('Data location:'))
+    assert '/firefly/folded/' in line

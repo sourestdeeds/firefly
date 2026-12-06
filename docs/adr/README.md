@@ -1,0 +1,28 @@
+# Architecture decision records
+
+One record per feature, written when work on it starts and updated as it goes. The
+rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
+`template.md` to `NNNN-short-name.md` and add a row below.
+
+| ADR | Title | Status | Date | Touches |
+|---|---|---|---|---|
+| [0001](0001-object-oriented-rewrite.md) | Object-oriented rewrite | Accepted | 2026-12-05 | every module in `firefly/` |
+| [0002](0002-fix-bugs-found-in-rewrite.md) | Fix the bugs found during the rewrite | Accepted | 2026-12-06 | priors, archive, retrieval, results, timing, runner |
+| [0003](0003-spearnet-duration-estimate.md) | Transit duration estimate for the SPEARNET archive | Accepted | 2026-12-06 | prior_builder |
+| [0004](0004-centre-tess-ephemeris-priors.md) | Centre the TESS ephemeris priors on the data | Accepted | 2026-12-06 | retrieval |
+| [0005](0005-jwst-mode-listing-and-timing-diagnosis.md) | List the JWST modes in a fit, and what the 45 s offset is | Accepted | 2026-12-06 | missions/jwst |
+| [0006](0006-centre-density-plot-window.md) | Centre the density plot window on the transit | Accepted | 2026-12-06 | results, plotting |
+
+## References used across ADRs
+
+IDs, first authors, years and titles were checked against the arXiv API on the date
+shown. That check does not mean the paper was read.
+
+| arXiv | Reference | SPEARNET | Checked | Cited by |
+|---|---|---|---|---|
+| [2103.12139](https://arxiv.org/abs/2103.12139) | Hayes et al., "TransitFit: combined multi-instrument exoplanet transit fitting for JWST, HST and ground-based transmission spectroscopy studies" | yes | 2026-12-05 | 0001 |
+| [2604.05907](https://arxiv.org/abs/2604.05907) | A-thano et al., transit timing and transmission spectrum of WASP-43 b | yes | 2026-12-05 | 0001 |
+| [2303.03610](https://arxiv.org/abs/2303.03610) | A-thano et al., transit timing and atmosphere of HAT-P-26 b (published as [AJ 166, 2023](https://doi.org/10.3847/1538-3881/acfeea); title checked against Crossref 2026-12-06) | yes | 2026-12-05 | |
+| [2604.05570](https://arxiv.org/abs/2604.05570) | A-thano et al., transit timing and optical transmission spectrum of WASP-11 b | yes | 2026-12-05 | |
+| [1001.2010](https://arxiv.org/abs/1001.2010) | Winn, "Transits and Occultations" | no | 2026-12-06 | 0003 |
+| [astro-ph/0206228](https://arxiv.org/abs/astro-ph/0206228) | Seager and Mallen-Ornelas, "On the Unique Solution of Planet and Star Parameters from an Extrasolar Planet Transit Light Curve" | no | 2026-12-06 | 0003 |

@@ -1,0 +1,68 @@
+# Parity tests
+
+Old (`legacy/firefly_legacy.tar.gz`) and new (`firefly`) code are run on the same cases and
+everything they produce is compared. TransitFit, MAST and downloads are faked, so no
+fits run and no network is needed.
+
+    .venv/bin/python -I -m pytest -n 6 <repo>/tests/parity
+
+`selftest.py` shows the harness is deterministic and `mutants.py` that it catches
+deliberate changes. Run both after changing the driver or the comparison.
+
+Output is left in `~/DEV/firefly-runs/parity/<case>/{a,b}` (a = legacy).
+
+Coverage of the old code (what parity can and cannot vouch for):
+
+    FIREFLY_PARITY_COVERAGE=1 <pytest as above>
+    cd ~/DEV/firefly-runs/parity
+    printf '[paths]\nlegacy =\n    <repo>/legacy/firefly_legacy/\n    */pkg/firefly/\n' > rc
+    coverage combine --rcfile=rc --data-file=coverage coverage.*
+    coverage report --rcfile=rc --data-file=coverage -m
+
+Cases ending `_pandas2` restore three old pandas behaviours, because `fit_ttv=True`
+and `oc_fold` fail under pandas 3 before reaching the code behind them.
+
+## History
+
+Before the old interface was removed, 58 old-versus-new cases passed, including ones
+that reached internals (archive refresh and fallbacks, white-light layouts, helper
+functions). Only public-interface cases can be compared now; those internals have
+direct tests in `tests/test_units.py`.
+
+## Not verified by parity
+
+| What | Why |
+|---|---|
+| Real TransitFit, MAST and archive servers | Faked by design |
+| `gen_tess(archive='eu' or 'nasa_full')` | No fixture with the needed columns |
+| `tic = 'N/A'` in the priors | Apparently unreachable, not proven |
+| Failures of the copy or `rmtree` steps in post-processing | No case forces them |
+| TESS products that are all removed by the cadence and `_dvt` filters | No case |
+| Edge branches of `read_fitted_lc` (no transit points, transit at the edge, masked too much) | No case |
+| Real TTV and SPEARNET fits | They run now, but their results have not been checked |
+
+## Removed on purpose
+
+The old module names (`_archive`, `_utils`, `_jwst`, `_plot`) and their function
+wrappers; `discover`, `plot_epoch`, `mw`, `lc_plot`, `plot_coupled_comparison`,
+`plot_ld_params`, `spearnet_archive_ld_params`, `clip`, `_alias`, `_nasa_full`,
+`suppress_print`, `NaNError`; the `lightkurve` and `pyastronomy` dependencies.
+`PriorBuilder` also no longer reads five SPEARNET error columns it never used.
+
+## Bugs fixed after the rewrite
+
+See `docs/adr/0002`. `tests/test_bugfixes.py` covers them, and `test_parity.py` lists
+the cases that now differ from the old code, with the reason. A listed case that
+matches again fails the test. The one fix that touches every TESS run (`plot` is no
+longer replaced by `None`) is normalised there instead, so those cases stay compared.
+
+Cases ending `_pandas2` restore old pandas behaviours so that the legacy code gets
+past its own crashes.
+
+## Still open
+
+- `mission='jwst'` with every instrument can give a wrong answer without an error.
+- The joint TESS+JWST fit leaves a timing offset of about 45 s on NIRISS (also seen
+  with TransitFit 3.4.1).
+- The SPEARNET transit duration estimate is given a radius ratio where it expects a
+  radius in Jupiter radii (unchanged, effect not checked).

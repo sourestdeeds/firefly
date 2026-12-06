@@ -171,3 +171,82 @@ between missions.
 5. Look at the tension between TESS-only and MIRI-only by fitting each with the other's
    a/R* and inclination fixed.
 6. Run the TTV-style check from the paper: fit per-epoch mid-times in the joint fit.
+
+## Rerun on TransitFit 4.3.0 with the rewritten code (2026-12-06)
+
+Two runs on WASP-43 b with the object-oriented Firefly and TransitFit 4.3.0
+(`6bb8ce9`): `mission='tess'` (normal) and `fit_ttv=True`. Both used SPOC 120 s,
+sectors 9, 35, 62, 89 and 100, `curve_sample=0.1` (14 of 138 curves), `nlive=800` and
+4 processes. The curve sample is unseeded, so these are different curves from the
+table above, and the sampler is unseeded too. The `firefly/Exception/` zips in the
+run folders are from attempts that MAST errors and a missing `__main__` guard killed,
+not from the final runs.
+
+| | a/R* | i (deg) | Rp/R* | P (d) |
+|---|---|---|---|---|
+| Normal, rewritten code, 4.3.0 | 5.19 ± 0.91 | 77.9 ± 2.5 | 0.087 ± 0.046 | 0.814265 |
+| Normal, old code, 4.3.0 (same settings) | 1.10 ± 0.06 | 0.007 ± 0.56 | 0.175 ± 0.047 | 0.814109 |
+| TTV, rewritten code, 4.3.0 | 4.860 ± 0.064 | 82.25 ± 0.26 | 0.1573 ± 0.0007 | 0.8134742 (fixed) |
+| Paper, TESS (arXiv:2604.05907) | 4.83 ± 0.02 | 82.03 ± 0.06 | | |
+| Paper, linear ephemeris | | | | 0.81347406 ± 1e-8 |
+
+**The normal fit failed, in both the old and the rewritten code.** The folded plot
+shows transits scattered over every phase, the periods are 1 sigma of the period prior
+away from the right value, and the geometry is nonsense. The two codes wrote
+identical prior tables: P Gaussian with sigma 8.1e-4 d, and t0 sigma 0.007 d at the
+2010 archive epoch, about 3,000 orbits before sectors 9 to 100. A period error of one
+sigma moves the transits by days at the data, so the sampler can land anywhere. The
+earlier 3.4.1 run did not fail like this, but one success and two failures on
+unseeded samples do not show that 4.3.0 is worse. This is the known weakness of the TESS path
+(see CLAUDE.md): the multi-mission path already moves t0 to the data and narrows P.
+Do not use the normal-mode numbers above: they are the failed runs, and the section
+below has the reruns after the fix (ADR 0004).
+
+**The TTV fit ran end to end.** P is fixed at the SPEARNET value, so a/R* and i are from a
+fit with a fixed period, and the comparison with the paper's TESS values (about 0.5
+sigma on a/R* and 0.9 sigma on i, from our errors) is an agreement
+check, not a measurement. The 14 per-epoch mid-times scatter by 21 s about their mean, with a mean error of
+16 s, and the weighted mean is 23 s from the archive t0. A chi-squared about a constant
+is 1.8 per degree of freedom (13), so there is mild excess scatter. A weighted linear
+fit against epoch (epochs 3712 to 6829) gives a slope of -0.0056 ± 0.0039 s per
+orbit, which is -17 ± 12 s over the baseline and not significant, and it lowers
+chi-squared per degree of freedom only from 1.78 to 1.76. So the excess scatter is not
+a linear drift. P was fixed at 0.8134742 d, 1.7e-7 d longer than the paper's
+0.81347406 d; if the paper's period is right, the times should drift by -0.014 s per
+orbit (-45 s over the baseline). The data are 2.3 sigma from that, and 1.4 sigma from
+no drift, so they cannot tell the two apart. This is not comparable with the paper's reduced
+chi-squared of 18.8 (186 degrees of freedom) for a linear fit to 188 times, which
+came from different data and a different likelihood. The paper reports no significant orbital
+decay (dP/dE = -3 +1/-1 x 10^-11 d per orbit; both statements read from the arXiv
+HTML text through a summarising fetch tool, not from the PDF). The short-term O-C
+could not be computed (the curves span years, which leaves the periodogram no
+frequencies); the long-term O-C plot was written. This run was made before the change that records
+a failed short-term O-C as NaN, so its `spear_ttv.csv` row holds 0.0 for those
+columns; read them as missing.
+
+What this checks: the TTV path (SPEARNET archive, per-epoch t0, O-C summary and zip)
+runs end to end on the rewritten code under pandas 3. What it does not: a per-epoch
+timing precision comparison with the paper, which would need all the transits and the
+paper's own table.
+
+Both WASP-43 b runs here, and the WASP-39 b runs in ADR 0001, ran on commit `9b1acf5`.
+The later commits change only the MAST retry, the no-TIC case, the zip path in the
+success message and docstrings, none of which changes a fit.
+
+## Normal mode after the prior fix (ADR 0004, 2026-12-06)
+
+The TESS path now moves the t0 prior to the data and narrows P, as the joint path
+does. Two runs of `mission='tess'` (SPOC 120 s, 14 of 138 curves each time, different
+curves, `nlive=800`, 4 processes), TransitFit 4.3.0:
+
+| Run | a/R* | i (deg) | Rp/R* |
+|---|---|---|---|
+| A | 4.868 ± 0.068 | 82.22 ± 0.27 | 0.1573 ± 0.0008 |
+| B | 4.824 ± 0.059 | 82.02 ± 0.24 | 0.1586 ± 0.0007 |
+| Paper, TESS | 4.83 ± 0.02 | 82.03 ± 0.06 | |
+
+Both agree with the paper's TESS values within their errors (0.6 sigma at most on
+a/R* and 0.7 sigma on i, from our errors); folded panels are centred at phase 0.
+P comes out at 0.813474 d, but its prior is now 1e-6 d wide, so that is not a
+measurement. The two runs differ by 0.5 sigma in a/R*, which is the spread to expect
+from different curve samples. Each is a single unseeded run.
