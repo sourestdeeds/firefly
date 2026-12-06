@@ -26,16 +26,21 @@ already moves t0 to the data and narrows P. This gives the TESS path the same st
 |---|---|---|
 | One shared `Retrieval.centre_ephemeris`, used by both pipelines | One definition of the step; the multi-mission output must not change | A second copy in `TessRetrieval` |
 | Move t0 to the epoch nearest the mean time of the curves; set P sigma to the archive uncertainty, or fix P if none | As in the multi-mission path | Only moving t0, which leaves a P error of 8e-4 d x the baseline |
-| P width comes from the NASA table's `pl_orbpererr1` even when `archive='eu'` | Both pipelines then behave the same | A width per archive |
+| P width is the NASA table's `pl_orbpererr1`, widened to the difference between the chosen archive's period and NASA's | The width is NASA's, but with `archive='eu'` or `'org'` the centre is that archive's value. Of the 357 and 288 TESS-viable planets in common with NASA's table, 73 (20%) and 63 (22%) differ by more than 3 sigma of NASA's uncertainty (cached archives, 2026-12-06). With NASA itself nothing changes | NASA's width alone, which would pin the fit away from the truth for those planets |
+| The t0 width becomes at least N x sigma_P when t0 is moved N orbits | The archive period error accumulates over those orbits. N x sigma_P is larger than the 0.007 d t0 prior for 196 of 522 TESS-viable planets (113 by more than 3x). WASP-39 b and WASP-43 b are not affected (4.2e-3 and 5.4e-3 d), so their validated priors are unchanged | Leaving 0.007 d, which is then inconsistent with the narrow P |
 | Skip the step for `fit_ttv` | P is already fixed at the SPEARNET value, and the O-C is computed against the archive t0, so moving t0 would shift every O-C by N x P | Applying it everywhere |
-| Skip the step when `auto=False` | The user has edited the priors and they must not be overwritten | Overwriting |
+| Skip the step when the user was asked to edit the priors (`auto=False`, or missing values) | Their edits must not be overwritten | Overwriting |
 
 ## Expected behaviour
 TESS-only fits print the same two lines the multi-mission path prints (the t0 move
 and the P constraint). The priors file has t0 on the data and a narrow P. TTV fits and
-`auto=False` runs are unchanged. A planet whose archive period is poorly known now gets
-a narrow P prior from that archive, so a wrong archive period cannot be corrected
-by the data as easily (the multi-mission path has the same limit).
+`auto=False` runs are unchanged. The `pl_tranmid` in the TESS summary table
+(`spear.csv`) is now the fitted t0 at the data epoch, not the archive epoch, so
+rows from before this change are not comparable. 17 of 539 TESS-viable planets (3%)
+have no period uncertainty in NASA's table, and for them P is now fixed at the archive
+value. A planet whose period is wrong by more than its width cannot be corrected
+by the data as easily (the multi-mission path has the same limit); a fitted P
+pinned at the edge of its prior is the sign.
 
 ## Verification
 Tests: t0 lands on the data and P is narrowed; TTV and hand-edited priors are
@@ -54,6 +59,6 @@ phase 0 with flat residuals (a single run each, with unseeded sampling):
 - WASP-39 b, `mission='tess'`, all curves: a/R* 11.54 ± 0.31, i 87.93 ± 0.35,
   Rp/R* 0.1418 ± 0.0011, against 11.49, 87.86, 0.1418 before this change.
 
-Not checked: planets whose archive period is wrong by more than its stated uncertainty.
-The narrow P prior would then fight the data; a fit that finds P pinned at the edge of
-its prior is the sign.
+Not checked by a fit: planets with a fixed P, or whose archive period is wrong by more than the
+width used; the t0 widening and the archive difference are covered by tests, not by a
+real fit. The two validated planets use the NASA archive and are unchanged by both.

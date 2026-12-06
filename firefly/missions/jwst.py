@@ -281,7 +281,7 @@ class JwstMission(Mission):
     def report_modes(self, used):
         '''
         Print each observation that goes into the fit with its point-to-point
-        scatter, and warn when modes are combined without an instrument choice.
+        scatter, and warn when more than one observation is combined.
         `used` is a list of (observation id, scatter as a fraction of the flux).
         Returns nothing.
         '''
@@ -290,9 +290,9 @@ class JwstMission(Mission):
         print('\nJWST observations used in the fit (point-to-point scatter):')
         for obs_id, sigma in used:
             print(f'  {obs_id}: {sigma:.1e}')
-        if len(used) > 1 and not self.instruments:
-            print('Warning: several JWST modes are fitted together with one set of '
-                  'orbital parameters and no jwst_instruments choice. The white-light '
-                  'products differ a lot in quality (for WASP-39 b the PRISM scatter is '
-                  'about 50x the NIRISS one) and one poor curve can bias a/R* and the '
-                  'inclination. Check each mode alone, or pass jwst_instruments.')
+        if len(used) > 1:
+            print('Warning: several JWST observations are fitted together with one set '
+                  'of orbital parameters. The white-light products differ a lot in '
+                  'quality (for WASP-39 b the PRISM scatter is about 50x the NIRISS one) '
+                  'and one poor curve can bias a/R* and the inclination. Check each '
+                  'mode alone, or restrict them with jwst_instruments.')

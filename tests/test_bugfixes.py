@@ -260,8 +260,9 @@ def test_jwst_modes_are_listed_and_a_mixed_fit_is_warned_about(capsys):
     mission.report_modes([('a', 2e-4), ('b', 1e-2)])
     out = capsys.readouterr().out
     assert 'a: 2.0e-04' in out and 'b: 1.0e-02' in out and 'Warning' in out
-    JwstMission('WASP-39 b', 'x', ['NIRISS']).report_modes([('a', 2e-4), ('b', 1e-2)])
-    assert 'Warning' not in capsys.readouterr().out
+    # restricting to an instrument can still leave several modes (NIRSpec has four)
+    JwstMission('WASP-39 b', 'x', ['NIRSpec']).report_modes([('a', 2e-4), ('b', 1e-2)])
+    assert 'Warning' in capsys.readouterr().out
     mission.report_modes([('a', 2e-4)])
     assert 'Warning' not in capsys.readouterr().out
 
@@ -286,3 +287,38 @@ def test_the_density_window_keeps_everything_when_the_transit_is_at_the_edge():
     df = _folded_points(2000, 2000)
     df = df[df.Phase > -0.02]                            # almost no baseline before it
     assert len(near_transit(df)) == len(df)
+
+
+def test_a_narrow_period_prior_follows_the_archive_the_period_came_from(run_folder):
+    """A period that differs from NASA's (as another archive's can) widens the P prior."""
+    archive.catalog.load()
+    run, curves = _tess_run_with_curves(FitConfig(archive='nasa'), 0)
+    nasa = archive.catalog.nasa
+    nasa_P = float(nasa.loc[nasa.pl_name == 'WASP-18 b', 'pl_orbper'].iloc[0])
+    run.P = nasa_P + 5e-4                       # the chosen archive disagrees by 5e-4 d
+    pr = pd.read_csv(run.priors_csv)
+    sigma = run._constrain_period(pr)
+    assert sigma == pytest.approx(5e-4, rel=1e-3)
+
+
+def test_the_t0_prior_is_widened_by_the_period_error_over_the_epochs_moved(run_folder):
+    archive.catalog.load()
+    run, curves = _tess_run_with_curves(FitConfig(archive='nasa'), 0)
+    t0, P = run.t0, run.P
+    run, curves = _tess_run_with_curves(FitConfig(archive='nasa'), t0 + 5000 * P)
+    run.adapt_priors(curves)
+    sigma_P = float(_prior(run, 'P').Input_B)
+    assert float(_prior(run, 't0').Input_B) == pytest.approx(
+        max(0.007, 5000 * sigma_P), rel=1e-6)
+
+
+def test_priors_the_user_was_asked_to_edit_are_not_overwritten(run_folder, monkeypatch):
+    archive.catalog.load()
+    run, curves = _tess_run_with_curves(FitConfig(archive='nasa'), 2460000)
+    monkeypatch.setattr('builtins.input', lambda prompt='': 'y')
+    repack = run.load_priors('nasa')
+    repack.loc[0, repack.columns[1]] = float('nan')      # a missing value
+    run.check_priors(repack)
+    before = Path(run.priors_csv).read_text()
+    run.adapt_priors(curves)
+    assert Path(run.priors_csv).read_text() == before

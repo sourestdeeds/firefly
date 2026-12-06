@@ -45,11 +45,11 @@ are the obvious suspects, but no fit was made without it.
 | No per-mission timing offset parameter | A single ephemeris is the method; the offset is within what the TESS ephemeris allows; no literature for it | An offset parameter |
 | No automatic gate on observation quality | No defensible threshold, no published criterion | A scatter or depth cut |
 | Print every JWST observation used, with its scatter | The user can see an outlier such as PRISM | Silence |
-| Warn when several modes are fitted without `jwst_instruments` | That case gave a wrong answer without a sign | Making `jwst_instruments` required |
+| Warn whenever more than one observation is fitted, with or without `jwst_instruments` | The case that gave a wrong answer had no sign, and `jwst_instruments=['NIRSpec']` still mixes four modes including PRISM | Warning only when no instrument is given; making `jwst_instruments` required |
 
 ## Expected behaviour
 Each JWST run prints the observations fitted and their scatter. Combining several
-without `jwst_instruments` adds a warning. Fit results do not change.
+observations adds a warning. Fit results do not change.
 
 ## Verification
 `test_jwst_modes_are_listed_and_a_mixed_fit_is_warned_about`. Parity ignores the new

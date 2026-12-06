@@ -62,7 +62,7 @@ def _as_fixed(old):
 
 
 _MODES = re.compile(r'\nJWST observations used in the fit[^\n]*\n(?:  [^\n]*\n)*'
-                    r'(?:Warning: several JWST modes[^\n]*\n)?')
+                    r'(?:Warning: several JWST observations[^\n]*\n)?')
 
 
 def _without_mode_folder(files):

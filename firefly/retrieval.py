@@ -131,14 +131,32 @@ class Retrieval(ABC):
         orbits = round((tmean - self.t0) / self.P)
         t0_ref = self.t0 + orbits * self.P
         pr.loc[pr['Parameter'] == 't0', 'Input_A'] = t0_ref
-        self._constrain_period(pr)
+        sigma_P = self._constrain_period(pr)
         print(f'Moved the t0 prior from {self.t0:.4f} to {t0_ref:.4f} '
               f'({orbits} epochs) to sit on the data.')
+        if sigma_P is not None:
+            # the period error accumulates over the epochs the prior was moved
+            row = pr['Parameter'] == 't0'
+            try:
+                current = float(pr.loc[row, 'Input_B'].iloc[0])
+            except (TypeError, ValueError):
+                current = np.nan                    # a fixed t0 has no width
+            width = max(current, abs(orbits) * sigma_P)
+            if np.isfinite(current) and width > current:
+                print(f'Widened the t0 prior to sigma = {width:.2e} d to cover the '
+                      f'period uncertainty over {abs(orbits)} epochs.')
+                pr.loc[row, 'Input_B'] = width
         return pr
 
     def _constrain_period(self, pr):
         '''
         Narrow the period prior in `pr`, or fix it without an uncertainty.
+
+        The width is the NASA archive's period uncertainty, widened to the
+        difference between the chosen archive's period and NASA's, so that a
+        prior centred on another archive's value is not pinned away from the
+        NASA value it was sized for. Returns the width in days, or None if the
+        period was fixed.
         '''
         # The TESS-style P prior (sigma = P * 1e-3) allows ~0.5 d of phase drift
         # over a multi-year baseline, so a joint fit lands each dataset at a
@@ -147,8 +165,11 @@ class Retrieval(ABC):
         perr = np.nan
         try:
             nasa = archives.catalog.nasa
-            perr = abs(float(nasa.loc[nasa['pl_name'] == self.exoplanet,
-                                      'pl_orbpererr1'].iloc[0]))
+            planet = nasa.loc[nasa['pl_name'] == self.exoplanet]
+            perr = abs(float(planet['pl_orbpererr1'].iloc[0]))
+            disagreement = abs(float(planet['pl_orbper'].iloc[0]) - self.P)
+            if np.isfinite(disagreement):
+                perr = max(perr, disagreement)
         except Exception:
             pass
         row = pr['Parameter'] == 'P'
@@ -158,9 +179,10 @@ class Retrieval(ABC):
             pr.loc[row, ['Distribution', 'Input_B']] = ['gaussian', sigma_P]
             print(f'Constrained the P prior to sigma = {sigma_P:.2e} d '
                   '(archive uncertainty).')
-        else:
-            pr.loc[row, ['Distribution', 'Input_B']] = ['fixed', '']
-            print('No archive period uncertainty; fixing P at the archive value.')
+            return sigma_P
+        pr.loc[row, ['Distribution', 'Input_B']] = ['fixed', '']
+        print('No archive period uncertainty; fixing P at the archive value.')
+        return None
 
     def curve_set(self):
         '''Returns an empty CurveSet using this run's ephemeris and window.'''
@@ -234,6 +256,7 @@ class TessRetrieval(Retrieval):
         super().__init__(exoplanet, config)
         # TTV fits always use the SPEARNET priors
         self.archive = 'spearnet' if config.fit_ttv == True else config.archive
+        self.priors_edited = False      # set when the user is asked to edit them
 
     def transitfit_options(self):
         '''Returns the run_retrieval keyword arguments, a dict: only allow_ttv.'''
@@ -259,10 +282,10 @@ class TessRetrieval(Retrieval):
         priors csv. `curves` is the CurveSet. Returns nothing.
 
         Skipped for TTV fits, which fix P at the SPEARNET value and measure
-        the O-C against the archive t0, and when auto=False, because the user
-        has then edited the priors and they must not be overwritten.
+        the O-C against the archive t0, and whenever the user was asked to edit
+        the priors (auto=False, or missing values), so their edits are kept.
         '''
-        if self.config.fit_ttv or not self.config.auto:
+        if self.config.fit_ttv or not self.config.auto or self.priors_edited:
             return
         pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
         pr.to_csv(self.priors_csv, index=False)
@@ -277,6 +300,7 @@ class TessRetrieval(Retrieval):
         '''
         is_nan = repack.isnull().values.any()
         if self.config.auto == False or is_nan == True:
+            self.priors_edited = True
             answer = ''
             while answer != 'y':
                 print('\nMissing values detected in priors located at:')
