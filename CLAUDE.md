@@ -41,6 +41,7 @@ Every time work begins on a new feature, before writing code:
 | `docs/oop-rewrite-plan.md` | The rewrite plan. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations, next steps. |
 | `docs/hst-support-notes.md` | Notes on adding HST (not implemented). |
+| `docs/roadmap.md` | The planned pull requests in order: small items, external and SPEARNET curves, HST, TTV statistics and orbital decay. |
 | `docs/future-work.md` | Planned next work, in order, with the evidence, papers and checks each needs. |
 | `docs/transitfit-4-review.md` | What TransitFit 4.3.0 adds over 3.4.1 and which of it Firefly could use. |
 | `docs/images/` | Example density plots used in the README. |
