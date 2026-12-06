@@ -6,7 +6,8 @@ checked against the arXiv API. TransitFit's own new options are described in
 `docs/transitfit-4-review.md`; the evidence for items 1 to 5 comes from ADRs 0002 to
 0006 and the WASP-43 b report.
 
-Order is by value for the effort. Nothing here has been started.
+Order is by value for the effort. Nothing here has been started. The sequence of pull
+requests, including HST and SPEARNET data, is in `docs/roadmap.md`.
 
 ## 1. Seed the curve sampling
 - **Why:** `CurveSet.sample` and `sample_each_filter` use Python's `random` with no seed,
