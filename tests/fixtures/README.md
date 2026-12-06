@@ -1,10 +1,33 @@
-`hatp26b_spearnet_sample.txt`: every fourth row of three (filter, epoch) groups of Table 4 of
-A-thano et al., AJ 166, 223 (doi 10.3847/1538-3881/acfeea), the detrended and
-normalised SPEARNET photometry of HAT-P-26 b, in the journal's machine-readable
-format with its original header. The full table (about 30,000 rows) is on the
-journal's page for the article. Used to test the `mrt` reader of `ExternalMission`.
+# Real-data fixtures
 
-Licence: the article is open access under Creative Commons Attribution 4.0
-(https://creativecommons.org/licenses/by/4.0/), per the version-of-record licence in
-its Crossref record (checked 2026-12-07). The rows are unchanged apart from being
-subsampled; the attribution above is the credit.
+Small samples of real data, kept so that tests can check Firefly against published
+tables and values and not only against synthetic inputs. Each entry says where the data
+came from, what was done to it, and which paper it is tied to.
+
+**Two kinds of fixture.** Tests on the first kind check Firefly against data it did not
+produce. Tests on the second kind are *regression checks*: the file came from an earlier
+run of Firefly or TransitFit, so a test on it shows the code still reads it the same way,
+not that the numbers are true.
+
+## Independent data (not produced by Firefly)
+
+| Path | What it is | Source | Tied to |
+|---|---|---|---|
+| `hatp26b_spearnet_sample.txt` | every 4th row of 3 (filter, epoch) groups | Table 4 of A-thano et al., AJ 166, 223 (doi 10.3847/1538-3881/acfeea, arXiv:2303.03610), the SPEARNET HAT-P-26 b photometry in the journal's machine-readable format. CC BY 4.0 (the version-of-record licence in Crossref, checked 2026-12-07). Rows unchanged apart from being subsampled | the `mrt` reader |
+| `hatp26b_spearnet_all_epochs_decimated.txt` | every 8th row of all 13 (filter, epoch) groups, with the original header | same table | the paper's Table 2 (the 13 nights and filters) and its linear ephemeris (Eq. 3) |
+| `jwst_whtlt/*.ecsv` | 48 integrations from the middle of five real JWST stage 3 white-light products: `niriss` (one column per spectral order), `miri` and `nircam` (one column), `g235h` (two detectors, both good), `g395h_nrs1_unusable` (NRS1 flux unusable: programme 1366, observation 3) | `_whtlt.ecsv` files from MAST, trimmed with astropy and rewritten as ECSV (so the header is astropy's, the values are MAST's) | `firefly.missions.jwst._read_whtlt` and `jwst_whitelight` |
+
+## Earlier Firefly or TransitFit output (regression checks)
+
+| Path | What it is | Source | Tied to |
+|---|---|---|---|
+| `wasp39b_jwst/*.csv` | two white-light curves (NIRISS/SOSS, NIRSpec G235H), 537 and 727 points | public JWST products from MAST **as read and normalised by Firefly** (`Time` BJD_TDB, `Flux`, `Flux err`) | the JWST mission and the multi-visit fit (ADR 0010) |
+| `wasp43b_tess/transit_*.csv` and `expected_tmid.csv` | four single-transit TESS 120 s SPOC curves **cut by Firefly**, and the mid-times TransitFit 4.3.0 fitted to them | public TESS data from MAST; the mid-times are from our own `fit_ttv=True` run of 2026-12-06 (reference-epoch t0 plus epoch number times the fixed period 0.8134742296) | the linear ephemeris of A-thano et al., arXiv:2604.05907 (Eq. 3: T0 2457423.44976, P 0.81347406) |
+| `transitfit_output/<run>/output_parameters/` | real TransitFit 4.3.0 result files (`Complete_results.csv`, `results_with_asymmetric_errors.csv`, `filter_N_summary.csv`) of five runs of 2026-12-06 | our own runs; the folder name says which | the result readers and the fold-alignment check (ADRs 0008 and 0010) |
+| `wfc3_visit/wasp43b_iccz30_white.csv` | the white-light curve of one WFC3 G141 transit visit, with each exposure's scan direction | public HST programme 13467 raw frames from MAST **reduced with Iraclis 1.5.4** (extraction only, network blocked); columns `Time` BJD_TDB, `Flux` e-, `Flux_err`, `ScanDirection` | the HST systematics model of Hayes et al., arXiv:2103.12139, Sec. 3.4 (Eq. 29) |
+
+The Iraclis output was not compared with a published light curve, so the tests on it check
+the properties the paper describes (four orbits, the ramp in each, the scan-direction
+offset), not Iraclis's numbers. The licence of Iraclis is unresolved (a Creative Commons
+file next to a GPL classifier; see `docs/hst-support-notes.md`); the HST frames themselves
+are public, and this file is a derived light curve.
