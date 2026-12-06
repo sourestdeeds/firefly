@@ -97,8 +97,10 @@ def firefly(
     Output goes under ./firefly/ in the current directory. TESS-only runs zip to
     firefly/<fitting_mode>/ (firefly/ttv/<fitting_mode>/ with fit_ttv) and add a
     row to firefly/data/spear.csv. Other runs zip to firefly/. Nothing is
-    returned. An error does not raise: the traceback is printed and the run is
-    zipped to firefly/Exception/, so check the output rather than the exit code.
+    returned. An error while fitting does not raise: the traceback is printed
+    and the run is zipped to firefly/Exception/, so check the output rather
+    than the exit code. An invalid curve_sample or an unknown mission raises
+    SystemExit before anything is archived.
 
     Parameters
     ----------

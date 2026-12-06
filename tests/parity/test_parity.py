@@ -8,6 +8,7 @@ b = current) so the output can be inspected.
 """
 import ast
 import hashlib
+import re
 from pathlib import Path
 
 import pytest
@@ -40,24 +41,36 @@ FIXED = {
     'tess_no_transits': 'no transits stops before TransitFit',
     'tess_no_density': 'the density plot error is reported as itself',
     'tess_ttv_pandas2': 'a failed short-term O-C no longer loses the TTV summary',
-    'tess_ttv_twice_pandas2': 'SPEARNET duration estimate (ADR 0003); failed O-C is NaN',
+    'tess_ttv_twice_pandas2': 'SPEARNET duration estimate (ADR 0003)',
     'priors_gaps_pandas2': 'SPEARNET duration estimate (ADR 0003)',
 }
 
 
+_WHERE = re.compile(r'(Data location: \S*/firefly/)(?:ttv/)?(?:folded|all|individual)/')
+
+
 def _as_fixed(old):
     """
-    The one fix that touches every TESS fit: the user's `plot` setting is no
-    longer replaced by None on its way to TransitFit.
+    Two fixes that touch every TESS fit. The user's `plot` setting is no longer
+    replaced by None on its way to TransitFit. The success message names the
+    folder the zip is really in: the old one printed a path without the
+    fitting-mode subfolder, which does not exist. The folder is removed from the
+    current output so that is the only difference ignored.
     """
     return {k: v.replace('"plot": null', '"plot": true') if k.endswith('kwargs.json') else v
             for k, v in old.items()}
 
 
+def _without_mode_folder(files):
+    """Drop the fitting-mode folder from the success message's zip path."""
+    return {k: _WHERE.sub(r'\1', v) if isinstance(v, str) else v
+            for k, v in files.items()}
+
+
 @pytest.mark.parametrize('case', CASES)
 def test_parity(case):
     found = differences(_as_fixed(run_case(LEGACY, case, 'a')),
-                        run_case(CURRENT, case, 'b'))
+                        _without_mode_folder(run_case(CURRENT, case, 'b')))
     if case in FIXED:
         assert found, f'listed as differing ({FIXED[case]}) but identical'
     else:

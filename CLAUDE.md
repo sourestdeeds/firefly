@@ -203,6 +203,13 @@ that is done by running fits and reading the plots (see "Running and checking a 
   cause (BLAS threads plus fork) is assumed, not isolated. They must be set before
   numpy is imported, so Firefly can only warn (`MultiRetrieval` does).
   The old driver `legacy/main.py` set the first two for this reason.
+- **`__main__` guard with `nprocs > 1`:** on macOS (spawn) the workers re-import the
+  calling script, so a driver without `if __name__ == '__main__':` runs the whole
+  pipeline again in every worker (seen as a second "lightcurves were generated" in the
+  log). Every driver in `~/DEV/firefly-runs/drivers` has the guard.
+- **MAST outages:** MAST returned HTTP 500 for a while on 2026-12-06 and killed several
+  runs at the search step. The query is now retried five times (`TessMission._query`);
+  a longer outage still fails, with the real error in `firefly/Exception/`.
 
 ## Known problems, not fixed
 

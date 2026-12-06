@@ -51,7 +51,10 @@ def _bandpass(instrument, filters):
 
 
 def _host_name(exoplanet):
-    '''WASP-39 b -> WASP-39 (drop a trailing planet letter).'''
+    '''
+    WASP-39 b -> WASP-39 (drop a trailing planet letter). `exoplanet` is the
+    planet name; returns the host name as a str.
+    '''
     return re.sub(r'\s*[b-z]$', '', exoplanet.strip())
 
 
@@ -59,8 +62,12 @@ def jwst_search(exoplanet):
     '''
     List public stage-3 JWST time-series observations for a target.
 
-    Returns a DataFrame with a boolean `public` column; proprietary
-    observations (t_obs_release in the future) cannot be downloaded.
+    `exoplanet` is the planet name; MAST is searched for its host star with a
+    wildcard. Returns a DataFrame sorted by obs_id with the columns obs_id,
+    target_name, instrument_name, filters, t_exptime, t_obs_release,
+    proposal_id and a boolean `public` (proprietary observations, with
+    t_obs_release in the future, cannot be downloaded). If MAST returns
+    nothing the empty result is returned as it is, without those columns.
     '''
     host = _host_name(exoplanet)
     res = obs.query_criteria(obs_collection='JWST', target_name=f'{host}*',
@@ -212,7 +219,12 @@ class JwstMission(Mission):
         return cls(exoplanet, exo_folder, config.jwst_instruments)
 
     def observations(self):
-        '''The public observations to use, or None if MAST has none at all.'''
+        '''
+        The public observations to use, or None if MAST has none at all.
+
+        Returns the jwst_search DataFrame, cut to public observations and, if
+        `instruments` was given, to those instruments (it may then be empty).
+        '''
         found = jwst_search(self.exoplanet)
         if found.empty:
             print(f'No JWST time-series observations found for {self.exoplanet}.')
@@ -230,8 +242,9 @@ class JwstMission(Mission):
 
     def fetch(self, filters):
         '''
-        Yield (filter index, csv) for each usable observation. One that cannot
-        be retrieved is reported and skipped.
+        Yield (filter index, csv path) for each usable observation, registering
+        its filter in `filters` (a FilterSet). One that cannot be retrieved, or
+        has no known bandpass, is reported and skipped.
         '''
         found = self.observations()
         if found is None:

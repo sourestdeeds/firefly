@@ -30,6 +30,11 @@ Making `fit_ttv=True` run again does not validate its results.
 - A TESS run with no transits, or whose density statistics fail, stops with that error.
 - A missing OEC or exoplanets.org archive no longer stops a run.
 - The `plot` argument reaches TransitFit unchanged.
+- A planet with no TIC id gets `N/A` instead of a `KeyError` from `priors()`.
+- A TESS-only run prints the real zip path, including the fitting-mode folder (it used
+  to print a path that did not exist). Parity ignores that folder in the message.
+- The MAST search is retried five times, as the downloads already were, because a
+  server error stopped three real fits at the search step on 2026-12-06.
 - A short-term O-C that cannot be computed (curves spread over years leave the periodogram
   no frequencies) prints why and is recorded as NaN in `spear_ttv.csv`, not 0.
 

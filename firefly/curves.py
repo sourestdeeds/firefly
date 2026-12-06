@@ -15,6 +15,9 @@ def normalise(path):
     JWST share a scale and one set of detrending limits. Done here rather than
     with TransitFit's median_normalisation, which crashed in 3.4.1 on the sparse
     (telescope, filter, epoch) array that several filters produce.
+
+    `path` is the csv of one split curve (columns Flux and Flux_err are both
+    divided). The file is overwritten; nothing is returned.
     '''
     d = read_csv(path)
     med = d['Flux'].median()
@@ -71,7 +74,13 @@ class CurveSet:
         self.curves += [(path, filter_idx) for path in out]
 
     def sample(self, curve_sample):
-        '''Keep a random fraction of all curves.'''
+        '''
+        Keep a random fraction of all curves, pooled over filters.
+
+        `curve_sample` is the fraction, 0 < curve_sample <= 1; ceil(fraction x
+        number of curves) are kept, in natural path order. Replaces
+        self.curves and returns nothing.
+        '''
         k = int(ceil(curve_sample * len(self.curves)))
         self.curves = natsorted(random.sample(self.curves, k=k),
                                 key=lambda c: c[0])
@@ -102,7 +111,12 @@ class CurveSet:
         return (rows, *([values[old] for old in used] for values in per_filter))
 
     def write_data_paths(self, path):
-        '''TransitFit's data file: one epoch per curve, one telescope.'''
+        '''
+        TransitFit's data file: one epoch per curve, one telescope.
+
+        `path` is the csv to write, with columns Path, Telescope (always 0),
+        Filter, Epochs (0 to n-1) and Detrending (always 0). Returns nothing.
+        '''
         DataFrame({'Path': self.paths, 'Telescope': 0,
                    'Filter': [f for _, f in self.curves],
                    'Epochs': range(len(self.curves)), 'Detrending': 0}

@@ -224,6 +224,9 @@ class ArchiveCatalog:
         '''
         The cached exoplanet.eu table under the common column names. Empty if
         it is unavailable or its columns are not recognised.
+
+        `path` is the cached csv.gz. Returns a DataFrame with the columns
+        EU_COLUMNS (empty if nothing could be read).
         '''
         columns = ['orbital_period', 'semi_major_axis', 'radius',
                    'eccentricity', 'inclination', 'tzero_tr', 'star_teff',
@@ -255,6 +258,9 @@ class ArchiveCatalog:
     def _read_oec(path):
         '''
         The cached Open Exoplanet Catalogue under the common column names.
+
+        `path` is the cached csv.gz. Returns a DataFrame with the columns
+        OEC_COLUMNS (empty if nothing could be read).
         '''
         try:
             df = read_csv(path, usecols=[
@@ -274,7 +280,12 @@ class ArchiveCatalog:
 
     @staticmethod
     def _read_org(path):
-        '''The cached exoplanets.org table under the common column names.'''
+        '''
+        The cached exoplanets.org table under the common column names.
+
+        `path` is the cached csv.gz. Returns a DataFrame with the columns
+        ORG_COLUMNS (empty if nothing could be read).
+        '''
         try:
             df = read_csv(path, usecols=[
                 'NAME', 'R', 'PER', 'SEP', 'ECC', 'I', 'TT', 'MSTAR', 'RSTAR',
@@ -304,21 +315,36 @@ class ArchiveCatalog:
         return highest, ratios
 
     def search(self, exoplanet):
-        '''Fuzzy match against NASA planets that have a TIC ID.'''
+        '''
+        Fuzzy match `exoplanet` (a planet name) against NASA planets that have
+        a TIC ID. The NASA archive must be loaded. Returns (best match, ranked
+        matches), where the best match is a (name, score) pair and the ranked
+        matches are the top (name, score) pairs, scores 0 to 100.
+        '''
         rows = self.nasa[['pl_name', 'tic_id']] \
                .dropna() \
                .drop(['tic_id'], axis=1) .values .tolist()
         return self._closest(exoplanet, [j for i in rows for j in i])
 
     def search_all(self, exoplanet):
-        '''Fuzzy match against the planets of all four public archives.'''
+        '''
+        Fuzzy match `exoplanet` (a planet name) against the planets of the NASA,
+        EU, OEC and ORG archives, which must be loaded. Returns (best match,
+        ranked matches) as for search.
+        '''
         rows = concat([self.nasa, self.eu, self.oec, self.org])[['pl_name']] \
                .dropna() .drop_duplicates('pl_name') \
                .values .tolist()
         return self._closest(exoplanet, [j for i in rows for j in i])
 
     def tic(self, exoplanet):
-        '''TIC ID of a planet, loading the archives first if needed.'''
+        '''
+        TIC ID of a planet, loading the archives first if needed.
+
+        `exoplanet` is the exact NASA planet name. Returns the TIC ID as a
+        string as the archive gives it (e.g. 'TIC 12345'). Raises KeyError if
+        the name is not among the NASA planets that have a TIC ID.
+        '''
         if self.nasa is None:
             self.load()
         df = self.nasa[['pl_name', 'tic_id']] \
@@ -329,7 +355,12 @@ class ArchiveCatalog:
         return target['tic_id'] .values .tolist()[0]
 
     def planet_name(self, tic_id):
-        '''Planet name for an integer TIC ID, or '' if there is none.'''
+        '''
+        Planet name for an integer TIC ID, or '' if there is none.
+
+        `tic_id` is the number without the 'TIC ' prefix. The NASA archive
+        must be loaded. Returns the planet name as a str.
+        '''
         df = self.nasa[['pl_name', 'tic_id']].dropna() \
             .sort_values('pl_name')
         df['tic_id'] = df['tic_id'].str[3:]
@@ -362,7 +393,9 @@ class ArchiveCatalog:
 
     def generate_tess(self, archive='nasa', cadence=120):
         '''
-        Generates all TESS targets which have a fitsfile.
+        Counts the SPOC TESS products on MAST for every planet in the archive
+        and writes the table, with an estimated number of transits, to
+        ML_nasa_tess_viable.csv.xz under DATA_DIR/Targets and firefly/data.
 
         Parameters
         ----------
@@ -371,6 +404,10 @@ class ArchiveCatalog:
         cadence : int, optional
             Exposure time in seconds of the SPOC products to count. The
             default is 120.
+
+        Returns
+        -------
+        None
 
         Raises
         ------
@@ -430,7 +467,9 @@ def tess_candidate():
 
 def gen_tess(archive='nasa', cadence=120):
     '''
-    Generates all TESS targets which have a fitsfile.
+    Counts the SPOC TESS products on MAST for every planet in the archive and
+    writes the table, with an estimated number of transits, to
+    ML_nasa_tess_viable.csv.xz under the package data and ./firefly/data.
 
     Parameters
     ----------
@@ -439,6 +478,10 @@ def gen_tess(archive='nasa', cadence=120):
     cadence : int, optional
         Exposure time in seconds of the SPOC products to count. The default
         is 120.
+
+    Returns
+    -------
+    None
 
     Raises
     ------
@@ -450,19 +493,25 @@ def gen_tess(archive='nasa', cadence=120):
 
 def tess(archive='eu', survey=None):
     '''
-    Currently there are 420 tess targets with full prior and lightcurve sets.
+    Lists the viable TESS targets shipped with the package.
 
     Parameters
     ----------
     archive : str, optional
-        Which archive the target list was built from. The default is 'eu'.
+        Which archive the target list was built from, i.e. the
+        {archive}_tess_viable.csv file read. The default is 'eu'.
     survey : str, optional
-        Choice of survey to filter by. The default is None.
+        If given, keep only names containing this text (e.g. 'WASP'). The
+        default is None.
 
     Returns
     -------
-    targets : str
-        Viable tess target list.
+    tuple
+        (targets, all_targets, ttv_targets). `targets` is the planet names of
+        the chosen archive in file order (a pandas Series, or a list when
+        `survey` is given); `all_targets` is the same names naturally sorted
+        (a list); `ttv_targets` is the naturally sorted names from
+        tess_ttv_viable.csv (a list).
     '''
     targets = read_csv(f'{DATA_DIR}/Targets/{archive}_tess_viable.csv')['Exoplanet']
     ttv_targets = read_csv(f'{DATA_DIR}/Targets/tess_ttv_viable.csv')['Exoplanet']

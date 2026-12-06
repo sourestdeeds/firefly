@@ -36,8 +36,10 @@ class FitResults:
 
     def __init__(self, path, fit_ttv=False):
         '''
-        Read the results file. With fit_ttv there is one t0 per epoch and
-        the first is used.
+        Read the results file. `path` is TransitFit's Complete_results.csv.
+        With fit_ttv there is one t0 per epoch and the first is used. An error
+        that is not a number (fixed parameter, shown as '-') is stored as 0.0
+        for ecc and w, and the period error is 0.0 if it cannot be read.
         '''
         master = read_csv(path, index_col='Parameter')[['Best', 'Error']]
         best, error = master['Best'], master['Error']
@@ -79,7 +81,12 @@ class FitResults:
             return float()
 
     def parameters(self):
-        '''The fitted values under the archive's column names, in table order.'''
+        '''
+        Returns the fitted values and errors under the archive's column names,
+        in table order, as a dict of name to float. Note that pl_radj holds the
+        fitted Rp/R*, not a radius in Jupiter radii, and pl_orbsmax the
+        semi-major axis in AU.
+        '''
         return {
             'pl_orbper': self.P, 'pl_orbpererr1': self.Perr,
             'pl_tranmid': self.t0, 'pl_tranmiderr1': self.t0err,
@@ -95,11 +102,16 @@ class FitResults:
 
 def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
     '''
-    Reads in lc's and cleans the data.
+    Reads in the fitted, detrended light curves of one filter and cleans them.
 
     By default reads epochs 0..transits-1 of filter 0 (the TESS pipeline).
     For multi-filter fits pass filter_idx and the list of epoch numbers
-    that belong to that filter.
+    that belong to that filter. The curves are merged and sorted by phase. The
+    points are kept if they lie in the transit or within a margin of 2.5 times
+    the number of in-transit points either side of it (everything is kept when
+    that leaves under 5% of the points, or no transit is found); residuals from
+    the best fit are then sigma clipped (4, 5 or 6 sigma, chosen by the depth of
+    the fit, using the MAD standard deviation).
 
     Parameters
     ----------
@@ -115,8 +127,9 @@ def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
     Returns
     -------
     tuple of numpy arrays
-        Phase, normalised flux, flux uncertainty, and the phase and best-fit
-        curve values, after masking away from the transit and sigma clipping.
+        (phase, normalised flux, flux uncertainty, phase again, best-fit
+        curve value), the last two being the model at the retained points,
+        after the masking and sigma clipping described above.
 
     Raises
     ------

@@ -181,3 +181,34 @@ def test_spearnet_duration_uses_a_radius_not_a_radius_ratio(run_folder):
     expected = (1 + k) * b.rs * 6.957e8 / (np.pi * b.a * 1.495978707e11) \
         * b.P * 24 * 60
     assert b.t14 == pytest.approx(expected, rel=1e-3)
+
+
+def test_a_transient_mast_error_is_retried(monkeypatch):
+    from firefly.missions import tess
+    calls = []
+
+    def flaky(**kwargs):
+        calls.append(kwargs)
+        if len(calls) < 3:
+            raise RuntimeError('500')
+        return 'table'
+
+    monkeypatch.setattr(tess.obs, 'query_criteria', flaky)
+    monkeypatch.setattr(tess.time, 'sleep', lambda s: None)
+    mission = tess.TessMission('WASP-18 b', 'firefly/WASP-18 b', tic_id='1')
+    assert mission._query() == 'table' and len(calls) == 3
+
+    def broken(**kwargs):
+        raise RuntimeError('500')
+
+    monkeypatch.setattr(tess.obs, 'query_criteria', broken)
+    with pytest.raises(RuntimeError):
+        mission._query()
+
+
+def test_a_planet_without_a_tic_id_still_gets_priors(run_folder):
+    archive.catalog.load()
+    archive.catalog.nasa['tic_id'] = None
+    result = priors('WASP-39 b', archive='nasa', user=False)
+    assert np.isfinite(float(result[5]))
+

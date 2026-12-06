@@ -65,9 +65,10 @@ class TessMission(Mission):
     def __init__(self, exoplanet, exo_folder, cache=False, hlsp=['SPOC'],
                  cadence=120, bitmask='default', tic_id=None):
         '''
-        hlsp, cadence (seconds) and cache select the MAST products; bitmask is
-        "default", "hard" or anything else for none. tic_id overrides the lookup
-        by planet name.
+        hlsp and cadence (seconds) select the MAST products; cache lets astropy
+        cache the downloaded FITS files; bitmask is "default", "hard" or
+        anything else for none. tic_id (digits only, no 'TIC ' prefix) overrides
+        the lookup by planet name.
         '''
         super().__init__(exoplanet, exo_folder)
         self.cache = cache
@@ -88,13 +89,15 @@ class TessMission(Mission):
 
     def density_cadence(self, files):
         '''
-        The requested cadence in seconds, not one measured from the files.
+        Returns the requested cadence in seconds (an int, as given to the
+        search), not one measured from the `files` of fitted curves.
         '''
         return self.cadence
 
     def fetch(self, filters):
         '''
-        Register the TESS filter and yield (filter index, csv) per sector.
+        Register the TESS filter in `filters` (a FilterSet) and yield
+        (filter index, csv path) per sector.
         '''
         write_filter_path()
         filter_file = read_csv(FILTER_PATH)['low_wl'][0]
@@ -130,12 +133,7 @@ class TessMission(Mission):
         if self.tic_id is None:
             self.tic_id = archive.catalog.tic(self.exoplanet).replace('TIC ', '')
         print(f'\nSearching MAST for {self.exoplanet} (TIC {self.tic_id}).')
-        search = obs.query_criteria(dataproduct_type=['timeseries'],
-                                    project='TESS',
-                                    provenance_name=self.hlsp,
-                                    t_exptime=self.cadence,
-                                    target_name=self.tic_id
-                                    ).to_pandas()
+        search = self._query().to_pandas()
         if len(search) == 0:
             rmtree(self.exo_folder)
             print(f'Search result contains no data products for {self.exoplanet}.')
@@ -147,9 +145,36 @@ class TessMission(Mission):
         data = data[data['t_exptime'] == self.cadence]
         return data[~data.dataURL.str.endswith('_dvt.fits')].reset_index(drop=True)
 
+    def _query(self):
+        '''
+        The MAST query for this target, retried `attempts` times because the
+        server sometimes answers with a transient error.
+
+        Raises
+        ------
+        Exception
+            The last error from MAST if every attempt fails.
+        '''
+        for attempt in range(self.attempts):
+            try:
+                return obs.query_criteria(dataproduct_type=['timeseries'],
+                                          project='TESS',
+                                          provenance_name=self.hlsp,
+                                          t_exptime=self.cadence,
+                                          target_name=self.tic_id)
+            except Exception as e:
+                if attempt == self.attempts - 1:
+                    raise
+                print(f'MAST query attempt {attempt + 1}/{self.attempts} '
+                      f'failed: {e}')
+                time.sleep(5 * (attempt + 1))
+
     @staticmethod
     def _print_products(data):
-        '''Print the table of products found.'''
+        '''
+        Print the table of products found. `data` is the DataFrame of products
+        from _search. Returns nothing.
+        '''
         show = data[['obs_id', 'target_name', 't_exptime',
                      'provenance_name', 'project']]
         show = show.rename(columns={"obs_id": "Product",

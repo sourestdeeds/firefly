@@ -24,7 +24,7 @@ R_JUP = 71492000
 def estimate_t14(Rp, Rs, a, P):
     '''
     Estimate the total transit duration t14 in minutes for a central transit
-    on a circular orbit, (Rp + Rs) / (pi a) x P.
+    on a circular orbit, (Rp + Rs) / (pi a) x P. Returns it as a float.
 
     Parameters
     ----------
@@ -136,7 +136,8 @@ class PriorBuilder:
                      f'exist in the {self.archive.upper()} archive.')
         try:
             self.tic = self.catalog.tic(self.exoplanet)
-        except IndexError:
+        except (IndexError, KeyError):
+            # catalog.tic raises KeyError for a planet with no TIC id
             self.tic = 'N/A'
         if self.archive == 'spearnet':
             # Host star values for limb darkening come from the NASA archive
@@ -254,7 +255,11 @@ class PriorBuilder:
             table.to_csv(path, index=False, header=True)
 
     def summary(self):
-        '''The priors plus t14 and the host star, for printing.'''
+        '''
+        The priors plus t14 and the host star, for printing. Returns a
+        DataFrame with columns Parameter, Distribution, Input A, Input B and
+        Filter.
+        '''
         rows = self._fit_rows() + [
             ['t14', '', self.t14, '', ''],
             ['host_T', '', self.host_T[0], self.host_T[1], ''],
@@ -265,7 +270,10 @@ class PriorBuilder:
                                         'Input A', 'Input B', 'Filter'])
 
     def report(self, repack):
-        '''Print where the priors came from, and the table.'''
+        '''
+        Print where the priors came from, and the table. `repack` is the
+        DataFrame from summary. Returns nothing.
+        '''
         if self.archive == 'all':
             print(f'\nPriors generated from the NASA, EU, OEC and ORG Archives for'
                   f' {self.exoplanet} ({self.tic}).\n')
@@ -275,7 +283,10 @@ class PriorBuilder:
         print(tabulate(repack, tablefmt='psql', showindex=False, headers='keys'))
 
     def build(self, save=False):
-        '''Returns the summary table.'''
+        '''
+        Run every step and print the result. If `save` is True the priors file
+        is written (see save). Returns the summary DataFrame (see summary).
+        '''
         self.select()
         self.read_values()
         self.fill_missing()

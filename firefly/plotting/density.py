@@ -231,8 +231,9 @@ def _without_residuals(d, path):
 def density_scatter(exoplanet, transits, P, cadence, filter_idx=0,
                     epochs=None, suffix=''):
     """
-    Scatter plot colored by 2d histogram. Writes four figures to the planet's
-    folder and returns (sigma, binned sigma, observed depth, number of points).
+    Folded light curve coloured by point density. Writes four figures to
+    firefly/<exoplanet>/ (named '<exoplanet> density<suffix>.png' and the
+    'noerr', 'noresiderr' and 'noresid' variants) and returns four numbers.
 
     Parameters
     ----------
@@ -243,7 +244,8 @@ def density_scatter(exoplanet, transits, P, cadence, filter_idx=0,
     P : float
         Orbital period in days.
     cadence : float
-        Exposure time in seconds, used as the bin width.
+        Exposure time in seconds. It is converted to a fraction of the orbital
+        phase (using `P`) and used as the bin width.
     filter_idx : int, optional
         TransitFit filter index to plot. The default is 0.
     epochs : sequence of int, optional
@@ -255,9 +257,9 @@ def density_scatter(exoplanet, transits, P, cadence, filter_idx=0,
     Returns
     -------
     tuple
-        Standard deviation of the residuals, standard deviation of the binned
-        residuals, observed depth (1 minus the minimum of the fitted curve)
-        and the number of points.
+        (standard deviation of the residuals, standard deviation of the binned
+        residuals, observed depth as 1 minus the minimum of the fitted curve,
+        number of points plotted), all in normalised flux except the count.
     """
     d = DensityData(exoplanet, transits, P, cadence, filter_idx, epochs)
     prefix = f'firefly/{exoplanet}/{exoplanet} density'

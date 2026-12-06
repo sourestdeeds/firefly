@@ -32,7 +32,8 @@ class FireflyRun:
 
     def pipeline(self):
         '''
-        The Retrieval for the chosen missions.
+        Returns the Retrieval for the chosen missions: a TessRetrieval for TESS
+        alone, otherwise a MultiRetrieval. Also resolves the config's defaults.
 
         Raises
         ------
@@ -50,8 +51,14 @@ class FireflyRun:
 
     def run(self):
         '''
-        Run the pipeline. An error is archived and printed, not raised; a
-        keyboard interrupt is archived and raised.
+        Run the pipeline and zip the result.
+
+        A missing or unknown mission raises SystemExit from pipeline(), before
+        the try block, so it is raised and nothing is archived. Anything raised
+        while fitting (including SystemExit from inside the retrieval) is
+        archived to firefly/Exception/ and its traceback printed, not raised.
+        A keyboard interrupt is archived to firefly/KeyboardInterrupt/ and
+        re-raised. Returns nothing.
         '''
         retrieval = self.pipeline()
         try:
@@ -63,7 +70,11 @@ class FireflyRun:
             self.record_exception()
 
     def report_success(self, archive_name):
-        '''Tell the user where the zip is.'''
+        '''
+        Print where the zip is. `archive_name` is what the retrieval returned:
+        the zip's path under firefly/ without the extension (a TESS-only run
+        zips into a fitting-mode subfolder).
+        '''
         success = f'{os.getcwd()}/firefly/{archive_name}.zip'
         data = 'TESS Sectors.' if self.config.tess_only \
             else f"{'/'.join(m.upper() for m in self.config.missions)} data."

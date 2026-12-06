@@ -121,7 +121,9 @@ def make_epoch_converter(exoplanet):
     Converts between the epoch idx used in TF and the epoch idx used in
     file naming (they don't match because we removed some things)
 
-    Returns dict with {epoch_idx : filename}
+    `exoplanet` is the planet name; firefly/<exoplanet>/data_paths.csv is read.
+    Returns a dict {epoch index: curve csv path}, from the Epochs and Path
+    columns of that file.
     '''
     data = pd.read_csv(f'firefly/{exoplanet}/data_paths.csv')
     #print(data.columns)
@@ -152,8 +154,8 @@ def find_epoch_no(epoch_idx, t0, P, epoch_converter):
     Returns
     -------
     float
-        Whole number of periods between `t0` and the last time in that
-        epoch's curve.
+        Number of whole periods (floor of the elapsed time over `P`, as a
+        float) between `t0` and the last time in that epoch's curve.
 
     Raises
     ------
@@ -177,7 +179,9 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
     Parameters
     ----------
     t0, t0err : float
-        Reference mid-transit time and its uncertainty (BJD).
+        Reference mid-transit time (BJD, days) and its uncertainty. The O-C
+        values are this reference minus each epoch's fitted t0; `t0err` is not
+        used in the calculation.
     P : float
         Orbital period in days.
     file : str
@@ -186,15 +190,24 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
         Planet name. Required: firefly/<exoplanet>/data_paths.csv is read to find
         each epoch.
     longterm : bool
-        If False, ignore periods longer than about half the number of transits.
+        If True, the periodogram is sampled at 75 points per peak over its
+        default frequency range. If False it is sampled at 25 points per peak
+        and periods longer than P x (number of epochs // 2) days are not
+        searched.
 
     Writes firefly/<exoplanet>/<exoplanet> o-c longterm.jpg, or '... o-c.jpg'
     when longterm is False.
 
     Returns
     -------
-    (reduced chi squared, its significance in sigma, mean absolute error, false
-    alarm probability, best period in units of P)
+    tuple
+        (reduced chi squared of the O-C values about zero, with the number
+        of epochs as degrees of freedom; its offset from 1 in units of
+        sqrt(2/N), "sigma"; the mean absolute difference between the O-C values
+        and their uncertainties, in minutes; the Lomb-Scargle false alarm
+        probability of the strongest peak; the period of that peak, in days
+        since the time axis is epochs x P in days. The periodogram panel is
+        drawn against P x this value.)
     '''
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # Read in TTV Data

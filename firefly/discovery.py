@@ -15,7 +15,12 @@ from . import archive as archives
 
 
 def mast(exoplanet):
-    '''Print every TESS time-series product MAST has for a planet.'''
+    '''
+    Print every TESS time-series product MAST has for a planet.
+
+    `exoplanet` is a planet name, matched to the closest NASA archive name with
+    a warning if it is not exact. Prints a table of products and returns None.
+    '''
     archives.catalog.load()
     highest, ratios = archives.catalog.search(exoplanet)
     if highest[1]!=100:

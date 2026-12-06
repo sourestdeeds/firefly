@@ -38,6 +38,9 @@ def _clean_ldtk_cache(path=LDTK_CACHE):
     failure leaves a zero-byte file there, which LDTk then fails to open
     ("Empty or corrupt FITS file") on every later run instead of downloading
     it again.
+
+    `path` is the cache folder; every .fits file under it smaller than 2048
+    bytes is deleted. Returns nothing.
     '''
     removed = 0
     for root, _, files in os.walk(path):
@@ -71,7 +74,10 @@ def zip_target(archive_name, exoplanet):
 
 
 def timestamp():
-    '''The date and time format used in archive names.'''
+    '''
+    Returns the current date and time as a str in the format used in archive
+    names, e.g. '06-Dec-2026 14:30:00'.
+    '''
     return datetime.now().strftime('%d-%b-%Y %H:%M:%S')
 
 
@@ -94,10 +100,16 @@ class Retrieval(ABC):
 
     @abstractmethod
     def run(self):
-        '''Fit the planet and return the archive name.'''
+        '''Fit the planet and return the zip's path under firefly/ without the extension (str).'''
 
     def load_priors(self, archive):
-        '''Build and save the priors. Sets the host star and ephemeris.'''
+        '''
+        Build and save the priors. Sets the host star and ephemeris.
+
+        `archive` is the archive name passed to priors(). Sets host_T, host_z,
+        host_r, host_logg, t0, P and t14 on self and returns the summary table
+        of the priors, a DataFrame.
+        '''
         result = priors(self.exoplanet, archive=archive, save=True, user=False,
                         auto=self.config.auto, fit_ttv=self.config.fit_ttv)
         (self.host_T, self.host_z, self.host_r, self.host_logg,
@@ -105,16 +117,26 @@ class Retrieval(ABC):
         return repack
 
     def curve_set(self):
-        '''An empty CurveSet using this run's ephemeris and window.'''
+        '''Returns an empty CurveSet using this run's ephemeris and window.'''
         return CurveSet(self.t0, self.P, self.t14,
                         self.config.cutoff, self.config.window)
 
     def transitfit_options(self):
-        '''The run_retrieval arguments that differ between pipelines.'''
+        '''
+        Returns the run_retrieval arguments that differ between pipelines, as a
+        dict of keyword arguments. Empty here.
+        '''
         return {}
 
     def fit(self, filter_file):
-        '''Run TransitFit on the written data, priors and filter files.'''
+        '''
+        Run TransitFit on the written data, priors and filter files.
+
+        `filter_file` is the path of the filter csv (the TESS transmission file
+        or the per-run filters.csv). The other arguments come from the run
+        settings. TransitFit writes its output under the run folder; nothing is
+        returned.
+        '''
         c = self.config
         run_retrieval(
             self.data_paths,
@@ -168,11 +190,11 @@ class TessRetrieval(Retrieval):
         self.archive = 'spearnet' if config.fit_ttv == True else config.archive
 
     def transitfit_options(self):
-        '''Only the TTV switch.'''
+        '''Returns the run_retrieval keyword arguments, a dict: only allow_ttv.'''
         return dict(allow_ttv=self.config.fit_ttv)
 
     def run(self):
-        '''Do the whole fit and return the archive name.'''
+        '''Do the whole fit and return the zip's path under firefly/ without the extension (str).'''
         os.makedirs(self.exo_folder, exist_ok=True)
         write_filter_path()
         self.check_priors(self.load_priors(self.archive))
@@ -185,7 +207,13 @@ class TessRetrieval(Retrieval):
         return self.post_process(len(curves))
 
     def check_priors(self, repack):
-        '''Let the user edit the priors file if asked to, or if values are missing.'''
+        '''
+        Let the user edit the priors file if asked to, or if values are missing.
+
+        `repack` is the priors summary DataFrame; any missing value in it (or
+        auto=False) makes this wait for input, until 'y' is entered ('q' exits).
+        Returns nothing.
+        '''
         is_nan = repack.isnull().values.any()
         if self.config.auto == False or is_nan == True:
             answer = ''
@@ -226,7 +254,11 @@ class TessRetrieval(Retrieval):
         return curves
 
     def quick_plots(self, curves):
-        '''Plot every split curve so the transit window can be checked.'''
+        '''
+        Plot every split curve so the transit window can be checked. `curves`
+        is the CurveSet; the plots go to <run folder>/quick_plots. Returns
+        nothing.
+        '''
         folder = f'{self.exo_folder}/quick_plots'
         print(f'\nGenerating quick plots for {len(curves)}',
               'lightcurves.' if len(curves) > 1 else 'lightcurve.')
@@ -241,7 +273,8 @@ class TessRetrieval(Retrieval):
     def post_process(self, transits):
         '''
         Statistics, plots, summary table and zip for a finished fit.
-        `transits` is the number of curves fitted.
+        `transits` is the number of curves fitted. Returns the archive name
+        (a str, the zip's file name without folder or extension).
         '''
         c = self.config
         exoplanet, exo_folder = self.exoplanet, self.exo_folder
@@ -291,7 +324,7 @@ class TessRetrieval(Retrieval):
         os.makedirs(f'firefly/{group}', exist_ok=True)
         zip_target(f'firefly/{group}/{archive_name}', exoplanet)
         rmtree(exo_folder)
-        return archive_name
+        return f'{group}/{archive_name}'
 
     def write_variables(self):
         '''Record the settings in variables.txt.'''
@@ -368,7 +401,11 @@ class MultiRetrieval(Retrieval):
         self.filter_csv = f'{self.exo_folder}/filters.csv'
 
     def transitfit_options(self):
-        '''No TTVs; inflated limb darkening uncertainty and error scaling.'''
+        '''
+        Returns the run_retrieval keyword arguments as a dict: no TTVs, the
+        limb darkening uncertainty multiplier, and error scaling with limits
+        [1e-7, 1e-2] when it is on (None otherwise).
+        '''
         scale = self.config.error_scaling
         return dict(
             allow_ttv=False,
@@ -378,7 +415,7 @@ class MultiRetrieval(Retrieval):
 
     def run(self):
         '''
-        Do the whole fit and return the archive name.
+        Do the whole fit and return the zip's path under firefly/ without the extension (str).
 
         Raises
         ------
@@ -403,7 +440,10 @@ class MultiRetrieval(Retrieval):
         return self.post_process(labels, owners)
 
     def chosen_missions(self):
-        '''The requested missions, in registry order.'''
+        '''
+        Returns the requested missions, in registry order, as a list of Mission
+        instances built from the run settings.
+        '''
         return [mission.from_config(self.exoplanet, self.exo_folder, self.config)
                 for name, mission in MISSIONS.items() if name in self.missions]
 
@@ -518,7 +558,10 @@ class MultiRetrieval(Retrieval):
         return archive_name
 
     def fitted_period(self):
-        '''The fitted period, or the prior one if it cannot be read.'''
+        '''
+        Returns the fitted period in days as a float, or the prior one if it
+        cannot be read from the results file.
+        '''
         try:
             return float(read_csv(f'{self.results_folder}/Complete_results.csv',
                                   index_col='Parameter')['Best']['P'])
@@ -528,7 +571,9 @@ class MultiRetrieval(Retrieval):
     def density_plots(self, owners):
         '''
         One density plot per filter. Scatter and cadence differ a lot between
-        missions, so they are never pooled.
+        missions, so they are never pooled. `owners` is the list of Missions,
+        one per filter index, used to get each filter's cadence. A failure in
+        one filter is printed, not raised. Returns nothing.
         '''
         exoplanet, exo_folder = self.exoplanet, self.exo_folder
         os.makedirs('firefly/plots/density', exist_ok=True)
@@ -553,7 +598,10 @@ class MultiRetrieval(Retrieval):
                 print(f'Unable to make the density plot for filter {i}: {e}')
 
     def collect_folded_plots(self, n_filters):
-        '''Copy each filter's folded plot to firefly/plots/folded.'''
+        '''
+        Copy each filter's folded plot to firefly/plots/folded. `n_filters` is
+        the number of filters, indexed from 0. Returns nothing.
+        '''
         os.makedirs('firefly/plots/folded', exist_ok=True)
         for i in range(n_filters):
             try:

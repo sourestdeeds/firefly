@@ -364,6 +364,10 @@ answer at nlive=50 and nlive=400.
 - With `nprocs` above 1, start Python with `OPENBLAS_NUM_THREADS=1`,
 `MKL_NUM_THREADS=1` and `OMP_NUM_THREADS=1`.
 Otherwise the TransitFit worker processes can sit idle indefinitely.
+- With `nprocs` above 1, call `firefly()` from a script under
+`if __name__ == '__main__':`. On macOS and Windows the worker processes start by
+importing the script again, so without the guard each worker runs the whole
+pipeline too. The guard is not needed with `nprocs=1`.
 - Only WASP-39 b has been checked in detail, with NIRISS for JWST.
 
 # Citing Firefly

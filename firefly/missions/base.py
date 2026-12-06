@@ -31,7 +31,7 @@ class FilterSet:
         `low` and `high` are the boxcar wavelength limits (nm) or, for a
         filter file, the file path and ''; `label` is a readable name and
         `owner` the Mission registering it. They are only stored the first
-        time `key` is seen.
+        time `key` is seen. Returns the integer filter index.
         '''
         if key not in self._index:
             self._index[key] = len(self.rows)
@@ -78,6 +78,9 @@ class Mission(ABC):
         '''
         Cadence in seconds for the density plot, from the fitted curves of one
         of this mission's filters: by default their median time step.
+
+        `files` is a list of the fitted light curve csvs of that filter (each
+        with a Time column in days). Returns a float in seconds.
         '''
         t = np.concatenate([read_csv(f)['Time'].values for f in files])
         return float(np.median(np.diff(np.sort(t)))) * 86400
