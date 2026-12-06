@@ -40,6 +40,8 @@ FIXED = {
     'tess_no_transits': 'no transits stops before TransitFit',
     'tess_no_density': 'the density plot error is reported as itself',
     'tess_ttv_pandas2': 'a failed short-term O-C no longer loses the TTV summary',
+    'tess_ttv_twice_pandas2': 'SPEARNET duration estimate (ADR 0003); failed O-C is NaN',
+    'priors_gaps_pandas2': 'SPEARNET duration estimate (ADR 0003)',
 }
 
 

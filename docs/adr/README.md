@@ -8,6 +8,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 |---|---|---|---|---|
 | [0001](0001-object-oriented-rewrite.md) | Object-oriented rewrite | Accepted | 2026-12-05 | every module in `firefly/` |
 | [0002](0002-fix-bugs-found-in-rewrite.md) | Fix the bugs found during the rewrite | Accepted | 2026-12-06 | priors, archive, retrieval, results, timing, runner |
+| [0003](0003-spearnet-duration-estimate.md) | Transit duration estimate for the SPEARNET archive | Accepted | 2026-12-06 | prior_builder |
 
 ## References used across ADRs
 
@@ -20,3 +21,5 @@ shown. That check does not mean the paper was read.
 | [2604.05907](https://arxiv.org/abs/2604.05907) | A-thano et al., transit timing and transmission spectrum of WASP-43 b | yes | 2026-12-05 | 0001 |
 | [2303.03610](https://arxiv.org/abs/2303.03610) | A-thano et al., transit timing and atmosphere of HAT-P-26 b | yes | 2026-12-05 | |
 | [2604.05570](https://arxiv.org/abs/2604.05570) | A-thano et al., transit timing and optical transmission spectrum of WASP-11 b | yes | 2026-12-05 | |
+| [1001.2010](https://arxiv.org/abs/1001.2010) | Winn, "Transits and Occultations" | no | 2026-12-06 | 0003 |
+| [astro-ph/0206228](https://arxiv.org/abs/astro-ph/0206228) | Seager and Mallen-Ornelas, "On the Unique Solution of Planet and Star Parameters from an Extrasolar Planet Transit Light Curve" | no | 2026-12-06 | 0003 |

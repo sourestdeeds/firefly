@@ -41,6 +41,8 @@ _JWST_BANDPASS = [
 def _bandpass(instrument, filters):
     '''
     (low, high) wavelength in nm for an instrument mode, or None if unknown.
+    `instrument` and `filters` are matched as upper-case substrings against
+    _JWST_BANDPASS.
     '''
     for inst, filt, lo, hi in _JWST_BANDPASS:
         if inst in str(instrument).upper() and filt in str(filters).upper():
@@ -74,7 +76,11 @@ def jwst_search(exoplanet):
 
 
 def _print_jwst_products(exoplanet, found):
-    '''Print the JWST observations that will be fitted, like the TESS table.'''
+    '''
+    Print the JWST observations that will be fitted, like the TESS table.
+    `exoplanet` is the planet name and `found` the DataFrame from
+    jwst_search.
+    '''
     print(f'\nSearching MAST for JWST observations of {exoplanet}.')
     print(f'\nQuery from MAST returned {len(found)} JWST data products '
           f'for {exoplanet}.\n')
@@ -99,6 +105,16 @@ def _read_whtlt(t, order=1):
     detector (`BJD_TDB_NRS1`, `whitelight_flux_NRS1`, ... for NIRSpec). For
     the last, the detectors are summed over the integrations where they are
     all finite, since together they cover the whole grating bandpass.
+
+    `t` is the astropy Table and `order` the NIRISS/SOSS spectral order.
+
+    Raises
+    ------
+    KeyError
+        If there is no BJD_TDB column of any layout.
+    ValueError
+        If a detector's flux fails the sanity check (non-positive median or
+        scatter above 5%).
     '''
     names = t.colnames
     if 'BJD_TDB' in names:
@@ -142,6 +158,15 @@ def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     Time is BJD_TDB (JD). Flux is divided by its median. Flux err is ESTIMATED
     from the point-to-point scatter, since MAST does not provide one. `order`
     selects the NIRISS/SOSS spectral order (ignored for single-column files).
+    `obs_id` is the MAST observation id and `out_dir` the download folder.
+    Returns the csv path.
+
+    Raises
+    ------
+    FileNotFoundError
+        If the observation has no white-light product.
+    KeyError, ValueError
+        From _read_whtlt, for an unrecognised layout or an unusable detector.
     '''
     o = obs.query_criteria(obs_collection='JWST', obs_id=obs_id)
     products = obs.get_product_list(o)
@@ -179,7 +204,11 @@ class JwstMission(Mission):
 
     @classmethod
     def from_config(cls, exoplanet, exo_folder, config):
-        '''Take the instrument restriction from the run settings.'''
+        '''
+        Take the instrument restriction from the run settings. `exoplanet`
+        and `exo_folder` are as for Mission; `config` is the FitConfig, whose
+        jwst_instruments is used.
+        '''
         return cls(exoplanet, exo_folder, config.jwst_instruments)
 
     def observations(self):

@@ -18,8 +18,10 @@ import warnings
 
 def _auto_input_check(targets, curve_sample):
     '''
-    Check curve_sample and turn the user's target into the closest NASA
-    planet name, warning if it was not an exact match.
+    Check curve_sample and turn the user's `targets` (a string, or a sequence
+    of strings that is joined) into the closest NASA planet name, warning if
+    it was not an exact match. Returns that name. Exits (SystemExit) if
+    curve_sample is not in 0 < curve_sample <= 1.
     '''
     if not (0 < curve_sample <= 1):
         sys.exit('The curve sample must be in the range 0 < curve_sample <= 1.')

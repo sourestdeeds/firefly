@@ -12,6 +12,23 @@ def oc(t0, t0_err, file='Complete_Results.csv', exoplanet=None):
     '''
     Observed minus calculated mid-transit times with a Lomb-Scargle
     periodogram, from a TransitFit results file with one t0 per epoch.
+
+    Parameters
+    ----------
+    t0 : float
+        Observed mid-transit time (BJD, days), compared with each epoch's
+        fitted t0 in `file`.
+    t0_err : float
+        Uncertainty on `t0`, in days.
+    file : str, optional
+        TransitFit results csv with one t0 row per epoch. The default is
+        'Complete_Results.csv'.
+    exoplanet : str, optional
+        Planet name. If given, the figure is saved under firefly/<exoplanet>/,
+        otherwise to 'O-C.jpg' in the current directory. The default is None.
+
+    Writes the figure and returns nothing. The O-C values are in minutes and
+    standardised before the periodogram.
     '''
     path_ttv = file
     data_ttv = pd.read_csv(path_ttv).set_index('Parameter') \
@@ -120,6 +137,30 @@ def find_epoch_no(epoch_idx, t0, P, epoch_converter):
     '''
     Given an epoch idx from TransitFit, finds the number of orbits that have
     passed to get to this epoch - Useful for things like O-C plots!
+
+    Parameters
+    ----------
+    epoch_idx : int
+        TransitFit epoch index, a key of `epoch_converter`.
+    t0 : float
+        Reference mid-transit time (BJD, days).
+    P : float
+        Orbital period in days.
+    epoch_converter : dict
+        {epoch index: curve csv path}, from make_epoch_converter.
+
+    Returns
+    -------
+    float
+        Whole number of periods between `t0` and the last time in that
+        epoch's curve.
+
+    Raises
+    ------
+    KeyError
+        If `epoch_idx` is not in `epoch_converter`.
+    FileNotFoundError
+        If the curve csv cannot be read.
     '''
     # Load up the relevant data file
     path = epoch_converter[epoch_idx]

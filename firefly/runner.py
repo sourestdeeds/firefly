@@ -31,7 +31,14 @@ class FireflyRun:
         self.exo_folder = f'firefly/{exoplanet}'
 
     def pipeline(self):
-        '''The Retrieval for the chosen missions.'''
+        '''
+        The Retrieval for the chosen missions.
+
+        Raises
+        ------
+        SystemExit
+            If no mission is requested or one is not in MISSIONS.
+        '''
         missions = self.config.missions
         bad = [m for m in missions if m not in MISSIONS]
         if bad or not missions:

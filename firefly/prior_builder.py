@@ -16,19 +16,34 @@ from transitfit import calculate_logg
 from . import archive as archives
 
 
+AU = 1.495978707e11
+R_SUN = 6.957e8
+R_JUP = 71492000
+
+
 def estimate_t14(Rp, Rs, a, P):
     '''
-    Estimates t14 in minutes, if P is in days
+    Estimate the total transit duration t14 in minutes for a central transit
+    on a circular orbit, (Rp + Rs) / (pi a) x P.
+
+    Parameters
+    ----------
+    Rp : float
+        Planet radius in Jupiter radii (not Rp/R*).
+    Rs : float
+        Star radius in solar radii.
+    a : float
+        Semi-major axis in AU.
+    P : float
+        Orbital period in days.
     '''
-    AU = 1.495978707e11
-    R_sun = 6.957e8
-    R_jup = 71492000
-    return (Rp * R_jup + Rs * R_sun)/(np.pi * a * AU) * P * 24 * 60
+    return (Rp * R_JUP + Rs * R_SUN)/(np.pi * a * AU) * P * 24 * 60
 
 
 def _IQR(df, sigma=1):
     '''
     Mask outliers around a central quantile range; sigma 1 to 3 widens it.
+    `df` is a pandas Series or DataFrame; returns it without the outliers.
     '''
     # Only keep IQR of data
     if sigma == 1:
@@ -79,7 +94,14 @@ class PriorBuilder:
         return [c.nasa, c.eu, c.org, c.oec, c.spearnet, c.spearnet_uncoupled]
 
     def _table(self):
-        '''The chosen archive, indexed by planet name.'''
+        '''
+        The chosen archive, indexed by planet name.
+
+        Raises
+        ------
+        ValueError
+            If the archive is not 'nasa', 'eu', 'org', 'spearnet' or 'all'.
+        '''
         archive_list = self._archive_list()
         if self.archive == 'nasa':
             exo_archive = archive_list[0].set_index('pl_name')
@@ -169,7 +191,9 @@ class PriorBuilder:
         self.T = self.limb.loc['st_teff']
         self.logg = self.limb.loc['st_logg']
         self._set_host()
-        self.t14 = estimate_t14(self.rp, self.rs, self.a, self.P)
+        # pl_radj in this table holds the fitted Rp/R*, not a radius in Rjup
+        rp_jup = self.rp * self.rs * R_SUN / R_JUP
+        self.t14 = estimate_t14(rp_jup, self.rs, self.a, self.P)
 
     def fill_missing(self):
         '''Defaults and estimates for values the archive does not give.'''

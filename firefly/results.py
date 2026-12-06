@@ -12,7 +12,10 @@ from pandas import DataFrame, read_csv, Categorical, concat
 
 
 def append_summary(path, row):
-    '''Add one planet's row (a dict) to a summary csv, kept sorted by name.'''
+    '''
+    Add one planet's row (a dict with a 'pl_name' key) to the summary csv at
+    `path`, creating it if needed, kept sorted by name.
+    '''
     df = DataFrame(row, index=[0])
     if not os.path.exists(path):
         df.to_csv(path, index=False)
@@ -66,7 +69,10 @@ class FitResults:
 
     @staticmethod
     def _float_or_zero(error, name):
-        '''Fixed parameters have '-' as their error.'''
+        '''
+        The error of parameter `name` from the `error` Series, as a float.
+        Fixed parameters have '-' as their error, which gives 0.0.
+        '''
         try:
             return float(error[name])
         except ValueError:
@@ -95,6 +101,27 @@ def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
     For multi-filter fits pass filter_idx and the list of epoch numbers
     that belong to that filter.
 
+    Parameters
+    ----------
+    exoplanet : str
+        Planet name; files are read from firefly/<exoplanet>/fitted_lightcurves/.
+    transits : int
+        Number of epochs to read when `epochs` is None.
+    filter_idx : int, optional
+        TransitFit filter index. The default is 0.
+    epochs : sequence of int, optional
+        Epoch numbers to read. The default is None, meaning 0..transits-1.
+
+    Returns
+    -------
+    tuple of numpy arrays
+        Phase, normalised flux, flux uncertainty, and the phase and best-fit
+        curve values, after masking away from the transit and sigma clipping.
+
+    Raises
+    ------
+    FileNotFoundError
+        If a fitted light curve csv is missing.
     '''
     epoch_no = transits
     epoch_list = list(range(0, epoch_no)) if epochs is None else list(epochs)

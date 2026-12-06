@@ -83,7 +83,11 @@ def _residual_layout():
 
 
 def _histogram(hist_ax, bins, counts, colour, **kwargs):
-    '''One horizontal, translucent residual histogram.'''
+    '''
+    One horizontal, translucent residual histogram drawn on `hist_ax`, from
+    bin edges `bins` and per-bin `counts`, in matplotlib colour `colour`.
+    Extra keyword arguments (e.g. alpha) go to hist.
+    '''
     rgba = colors.to_rgba(colour)
     facecolor = (rgba[0], rgba[1], rgba[2], 0.6)
     hist_ax.hist(bins[:-1], bins, weights=counts,
@@ -93,14 +97,21 @@ def _histogram(hist_ax, bins, counts, colour, **kwargs):
 
 
 def _histograms(d, hist_ax):
-    '''Unbinned and binned residual histograms with a zero line.'''
+    '''
+    Unbinned and binned residual histograms of DensityData `d`, with a zero
+    line, drawn on `hist_ax`.
+    '''
     _histogram(hist_ax, d.bins, d.unbinned_counts, 'dimgrey')
     hist_ax.axhline(y=0, linestyle='--', color='k', zorder=3, lw=0.75)
     _histogram(hist_ax, d.bins, d.weighted_binned_counts, 'red', alpha=0.5)
 
 
 def _finish(fig, ax, cb_ax, res_ax, hist_ax, path):
-    '''Labels and colour bar of the residual layout, then save.'''
+    '''
+    Labels and colour bar of the residual layout, then save. `fig` and the
+    axes `ax`, `cb_ax`, `res_ax`, `hist_ax` come from _residual_layout; the
+    figure is saved to `path`.
+    '''
     ax.xaxis.set_ticklabels([])
     cb_ax.axis('off')
     position = cb_ax.inset_axes([0.1, 0.1, 0.2, 0.8])
@@ -118,7 +129,10 @@ def _finish(fig, ax, cb_ax, res_ax, hist_ax, path):
 
 
 def _with_errorbars(d, path):
-    '''Light curve and residuals with error bars.'''
+    '''
+    Light curve and residuals with error bars, from DensityData `d`, saved
+    to `path`.
+    '''
     _style("whitegrid")
     txt = _sigma_box(d)
     fig, ax, cb_ax, res_ax, hist_ax = _residual_layout()
@@ -144,7 +158,10 @@ def _with_errorbars(d, path):
 
 
 def _without_errorbars(d, path):
-    '''Light curve and residuals without error bars.'''
+    '''
+    Light curve and residuals without error bars, from DensityData `d`, saved
+    to `path`.
+    '''
     _style("darkgrid")
     txt = _sigma_box(d)
     fig, ax, cb_ax, res_ax, hist_ax = _residual_layout()
@@ -174,14 +191,14 @@ def _curve_layout():
 
 
 def _label_and_save(fig, ax, path):
-    '''Axis labels for the single panel, then save.'''
+    '''Axis labels for the single panel `ax` of `fig`, then save to `path`.'''
     plt.xlabel('Phase')
     ax.set_ylabel('Normalised Flux')
     fig.savefig(path, bbox_inches='tight')
 
 
 def _without_residuals_or_errorbars(d, path):
-    '''Light curve only.'''
+    '''Light curve only, from DensityData `d`, saved to `path`.'''
     _style("darkgrid")
     txt = _sigma_box(d)
     fig, ax = _curve_layout()
@@ -194,7 +211,10 @@ def _without_residuals_or_errorbars(d, path):
 
 
 def _without_residuals(d, path):
-    '''Light curve with error bars, no residuals.'''
+    '''
+    Light curve with error bars, no residuals, from DensityData `d`, saved to
+    `path`.
+    '''
     _style("whitegrid")
     txt = _sigma_box(d)
     fig, ax = _curve_layout()
@@ -213,6 +233,31 @@ def density_scatter(exoplanet, transits, P, cadence, filter_idx=0,
     """
     Scatter plot colored by 2d histogram. Writes four figures to the planet's
     folder and returns (sigma, binned sigma, observed depth, number of points).
+
+    Parameters
+    ----------
+    exoplanet : str
+        Planet name; the fitted curves are read from firefly/<exoplanet>/.
+    transits : int
+        Number of fitted transit curves to read (see read_fitted_lc).
+    P : float
+        Orbital period in days.
+    cadence : float
+        Exposure time in seconds, used as the bin width.
+    filter_idx : int, optional
+        TransitFit filter index to plot. The default is 0.
+    epochs : sequence of int, optional
+        Epoch indices of that filter's curves to read. The default is None,
+        which reads the first `transits` curves (see read_fitted_lc).
+    suffix : str, optional
+        Appended to each figure's file name. The default is ''.
+
+    Returns
+    -------
+    tuple
+        Standard deviation of the residuals, standard deviation of the binned
+        residuals, observed depth (1 minus the minimum of the fitted curve)
+        and the number of points.
     """
     d = DensityData(exoplanet, transits, P, cadence, filter_idx, epochs)
     prefix = f'firefly/{exoplanet}/{exoplanet} density'

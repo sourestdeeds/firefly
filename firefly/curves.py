@@ -48,7 +48,20 @@ class CurveSet:
         return [path for path, _ in self.curves]
 
     def split(self, csv, filter_idx=0, normalised=False):
-        '''Cut a light curve into single epochs and add them.'''
+        '''
+        Cut a light curve into single epochs and add them.
+
+        Parameters
+        ----------
+        csv : str
+            Path of the light curve csv, passed to TransitFit's
+            split_lightcurve_file.
+        filter_idx : int, optional
+            TransitFit filter index the curves belong to. The default is 0.
+        normalised : bool, optional
+            If True, divide each split curve by its median flux (see
+            normalise). The default is False.
+        '''
         out = split_lightcurve_file(csv, t0=self.t0, P=self.P, t14=self.t14,
                                     cutoff=self.cutoff, window=self.window)
         out = [s + '.csv' for s in out]

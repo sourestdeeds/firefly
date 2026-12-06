@@ -1,6 +1,18 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
+r"""
+                                        
+                     (                   (     (        
+                     )\ )  (   (      (  )\ )  )\ (     
+                    (()/(  )\  )(    ))\(()/( ((_))\ )  
+                     /(_))((_)(()\  /((_)/(_)) _ (()/(  
+                    (_) _| (_) ((_)(_)) (_) _|| | )(_)) 
+                     |  _| | || '_|/ -_) |  _|| || || | 
+                     |_|   |_||_|  \___| |_|  |_| \_, | 
+                                                  |__/  
+
+                  A data retriever for use with TransitFit.
+
 Firefly fits exoplanet transit light curves from TESS and JWST with TransitFit.
 
     >>> from firefly import firefly

@@ -25,7 +25,14 @@ class FilterSet:
         self._index = {}
 
     def add(self, key, low, high, label, owner):
-        '''Index of the filter for `key`, registering it the first time.'''
+        '''
+        Index of the filter for `key`, registering it the first time.
+
+        `low` and `high` are the boxcar wavelength limits (nm) or, for a
+        filter file, the file path and ''; `label` is a readable name and
+        `owner` the Mission registering it. They are only stored the first
+        time `key` is seen.
+        '''
         if key not in self._index:
             self._index[key] = len(self.rows)
             self.rows.append([len(self.rows), low, high])
@@ -58,7 +65,13 @@ class Mission(ABC):
 
     @classmethod
     def from_config(cls, exoplanet, exo_folder, config):
-        '''Build the mission from a FitConfig. Override to take its settings.'''
+        '''
+        Build the mission from a FitConfig. Override to take its settings.
+
+        `exoplanet` is the planet name, `exo_folder` the run folder for
+        downloads and `config` the FitConfig of the run. This base version
+        ignores `config`.
+        '''
         return cls(exoplanet, exo_folder)
 
     def density_cadence(self, files):

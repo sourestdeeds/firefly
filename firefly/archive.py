@@ -66,6 +66,27 @@ def _fetch_csv(url, timeout=ARCHIVE_TIMEOUT, sock_timeout=15):
     Download a csv with a hard overall deadline. A socket timeout only
     covers gaps between bytes, so a slow trickle (exoplanet.eu) is
     cut off by checking the elapsed time while streaming.
+
+    Parameters
+    ----------
+    url : str
+        Address of the csv.
+    timeout : float, optional
+        Total seconds allowed for the whole download. The default is
+        ARCHIVE_TIMEOUT.
+    sock_timeout : float, optional
+        Seconds allowed for each socket operation. The default is 15.
+
+    Returns
+    -------
+    DataFrame
+        The parsed csv.
+
+    Raises
+    ------
+    TimeoutError
+        If the download takes longer than `timeout` seconds in total.
+    Network errors from urlopen (URLError, socket.timeout) are not caught.
     '''
     start = time.monotonic()
     chunks = []
@@ -102,7 +123,11 @@ class ArchiveCatalog:
         '''
         Cache an archive to firefly/data/{name}.csv.gz, refreshing it when it is
         missing or older than ARCHIVE_MAX_AGE days. If a download fails or times
-        out, an existing (stale) cached copy is kept and used.
+        out, an existing (stale) cached copy is kept and used. Download errors
+        are caught and printed, not raised.
+
+        `download_link` is the url of the csv and `name` the archive name used
+        for the cache file.
         '''
         os.makedirs('firefly/data', exist_ok=True)
         csv = f'firefly/data/{name}.csv.gz'
@@ -169,8 +194,8 @@ class ArchiveCatalog:
     @staticmethod
     def _tag(df, blank, archive):
         '''
-        Give a frame the common columns (from `blank`) and an `archive`
-        label.
+        Give frame `df` the common columns (from `blank`) and an `archive`
+        label, the string `archive`.
         '''
         df = concat([df, blank], ignore_index=True)
         df['archive'] = archive
@@ -180,7 +205,9 @@ class ArchiveCatalog:
     def _load_spearnet(filename, kind, cols, blank):
         '''
         A bundled SPEARNET results table, empty if the file is missing.
-        `kind` is "coupled" or "uncoupled" limb darkening.
+        `filename` is the file under DATA_DIR, `kind` is "coupled" or
+        "uncoupled" limb darkening, `cols` the column names used for the empty
+        table and `blank` an empty frame with the common columns.
         '''
         path = f'{DATA_DIR}/{filename}'
         label = f'SPEARNET {kind.upper()}'
@@ -267,7 +294,10 @@ class ArchiveCatalog:
     # ---- lookups ----------------------------------------------------------
     @staticmethod
     def _closest(name, names):
-        '''Fuzzy match `name`: returns (best (name, score), ranked matches).'''
+        '''
+        Fuzzy match `name` against the list `names`: returns (best (name,
+        score), ranked matches).
+        '''
         names = natsorted(names)
         ratios = process.extract(name, names)
         highest = process.extractOne(name, names)
@@ -331,7 +361,22 @@ class ArchiveCatalog:
             df.to_csv(f'{DATA_DIR}/Candidates/{count}_sector_candidates.csv', index=False)
 
     def generate_tess(self, archive='nasa', cadence=120):
-        '''Generates all TESS targets which have a fitsfile.'''
+        '''
+        Generates all TESS targets which have a fitsfile.
+
+        Parameters
+        ----------
+        archive : str, optional
+            'nasa' or 'nasa_full'. The default is 'nasa'.
+        cadence : int, optional
+            Exposure time in seconds of the SPOC products to count. The
+            default is 120.
+
+        Raises
+        ------
+        ValueError
+            If `archive` is not 'nasa' or 'nasa_full'.
+        '''
 
         def count_products(tic_id):
             '''Counts the amount of TESS fitsfiles on MAST.'''
@@ -384,7 +429,22 @@ def tess_candidate():
 
 
 def gen_tess(archive='nasa', cadence=120):
-    '''Generates all TESS targets which have a fitsfile.'''
+    '''
+    Generates all TESS targets which have a fitsfile.
+
+    Parameters
+    ----------
+    archive : str, optional
+        'nasa' or 'nasa_full'. The default is 'nasa'.
+    cadence : int, optional
+        Exposure time in seconds of the SPOC products to count. The default
+        is 120.
+
+    Raises
+    ------
+    ValueError
+        If `archive` is not 'nasa' or 'nasa_full'.
+    '''
     catalog.generate_tess(archive, cadence)
 
 

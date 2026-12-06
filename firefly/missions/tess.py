@@ -78,7 +78,11 @@ class TessMission(Mission):
 
     @classmethod
     def from_config(cls, exoplanet, exo_folder, config):
-        '''Take the search settings from the run settings.'''
+        '''
+        Take the search settings from the run settings. `exoplanet` and
+        `exo_folder` are as for Mission; `config` is the FitConfig, whose
+        cache, hlsp, cadence and bitmask are used.
+        '''
         return cls(exoplanet, exo_folder, cache=config.cache, hlsp=config.hlsp,
                    cadence=config.cadence, bitmask=config.bitmask)
 
@@ -162,7 +166,14 @@ class TessMission(Mission):
         print()
 
     def _read(self, link):
-        '''The FITS table behind a link, with bounded retries.'''
+        '''
+        The FITS table behind a link, with bounded retries.
+
+        Raises
+        ------
+        RuntimeError
+            If every one of `attempts` downloads fails.
+        '''
         last_error = None
         for attempt in range(self.attempts):
             try:
@@ -184,7 +195,10 @@ class TessMission(Mission):
         raise RuntimeError(f'Could not download {link}: {last_error}')
 
     def _save(self, table, mast_name):
-        '''Keep the FITS file and write the quality-masked csv.'''
+        '''
+        Keep the FITS `table` and write the quality-masked csv, named after
+        `mast_name`. Returns the absolute csv path.
+        '''
         folder = f'{self.exo_folder}/mastDownload/{mast_name}'
         os.makedirs(folder, exist_ok=True)
         table.write(f'{folder}/{mast_name}.fits', overwrite=True)

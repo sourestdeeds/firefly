@@ -52,13 +52,19 @@ def _clean_ldtk_cache(path=LDTK_CACHE):
 
 
 def write_variables(path, variables):
-    '''Record the settings of a run. `variables` is a list of (name, value).'''
+    '''
+    Record the settings of a run in the text file `path`. `variables` is a
+    list of (name, value).
+    '''
     lines = '\n'.join(f'{name}={value}' for name, value in variables)
     print('Variables used:\n\n' + lines, file=open(path, 'w'))
 
 
 def zip_target(archive_name, exoplanet):
-    '''Zip the planet's output folder to <archive_name>.zip.'''
+    '''
+    Zip the folder firefly/<exoplanet> to <archive_name>.zip, where
+    `archive_name` is a path without the extension.
+    '''
     make_archive(archive_name, format='zip',
                  root_dir=f'{os.getcwd()}/firefly/',
                  base_dir=exoplanet)
@@ -191,7 +197,14 @@ class TessRetrieval(Retrieval):
                     sys.exit('Exiting..')
 
     def prepare_curves(self):
-        '''Download, split into epochs and sample.'''
+        '''
+        Download, split into epochs and sample. Returns the CurveSet.
+
+        Raises
+        ------
+        RuntimeError
+            If no transits are found in the light curves.
+        '''
         c = self.config
         mission = TessMission(self.exoplanet, self.exo_folder, cache=c.cache,
                               hlsp=c.hlsp, cadence=c.cadence, bitmask=c.bitmask)
@@ -293,7 +306,11 @@ class TessRetrieval(Retrieval):
                 'maxcall', 'dynesty_bounding', 'normalise', 'detrend']]])
 
     def summarise_ttv(self, results, row):
-        '''O-C plots and the TTV summary. Failures are written to a file.'''
+        '''
+        O-C plots and the TTV summary. `results` is the FitResults, whose P is
+        used, and `row` the summary dict that is extended. Failures are written
+        to a file, not raised.
+        '''
         exoplanet, exo_folder = self.exoplanet, self.exo_folder
         try:
             spearnet = read_csv(f'{DATA_DIR}/spear.csv').set_index('pl_name')
@@ -307,8 +324,11 @@ class TessRetrieval(Retrieval):
                 chi2_red, nsig, loss, fap, period = oc_fold(
                     t0ttv, t0errttv, file=file, P=results.P,
                     exoplanet=exoplanet, longterm=False)
-            except:
-                chi2_red, nsig, loss, fap, period = (float(),) * 5
+            except Exception as e:
+                # e.g. curves spread over years leave the periodogram no
+                # frequencies; record "no result" rather than a value of 0
+                print(f'Short-term O-C not computed: {type(e).__name__}: {e}')
+                chi2_red, nsig, loss, fap, period = (float('nan'),) * 5
             copy(f'{exo_folder}/{exoplanet} o-c longterm.jpg',
                  f'firefly/plots/oc/{exoplanet} long.jpg')
             # absent if the short-term O-C failed
@@ -357,7 +377,16 @@ class MultiRetrieval(Retrieval):
             error_scaling_limits=[1e-7, 1e-2] if scale else None)
 
     def run(self):
-        '''Do the whole fit and return the archive name.'''
+        '''
+        Do the whole fit and return the archive name.
+
+        Raises
+        ------
+        ValueError
+            If fit_ttv is set, which is not supported here.
+        RuntimeError
+            From prepare_curves, if no usable curves are found.
+        '''
         if self.config.fit_ttv:
             raise ValueError('fit_ttv is not supported for JWST / multi-mission fits.')
         os.makedirs(self.exo_folder, exist_ok=True)
@@ -379,7 +408,15 @@ class MultiRetrieval(Retrieval):
                 for name, mission in MISSIONS.items() if name in self.missions]
 
     def prepare_curves(self):
-        '''Download, split, normalise and sample every mission's curves.'''
+        '''
+        Download, split, normalise and sample every mission's curves. Returns
+        (CurveSet, filter rows, labels, owners) after compacting the filters.
+
+        Raises
+        ------
+        RuntimeError
+            If no usable light curves are found.
+        '''
         curves = self.curve_set()
         filter_set = FilterSet()
         for mission in self.chosen_missions():
@@ -395,7 +432,11 @@ class MultiRetrieval(Retrieval):
             filter_set.rows, filter_set.labels, filter_set.owners))
 
     def adapt_priors(self, curves, n_filters):
-        '''Move t0 to the data, tighten P and give every filter its own Rp/R*.'''
+        '''
+        Move t0 to the data, tighten P and give every filter its own Rp/R*.
+        `curves` is the CurveSet, used to find the mean time of the data, and
+        `n_filters` the number of filters. Rewrites the priors csv.
+        '''
         pr = read_csv(self.priors_csv)
         # The archive t0 can be years before the data. With few transits P and t0
         # are then degenerate and the model lands at the wrong phase, so move the
@@ -458,7 +499,11 @@ class MultiRetrieval(Retrieval):
                   'before starting Python.')
 
     def post_process(self, labels, owners):
-        '''Filter labels, per-filter plots and the zip for a finished fit.'''
+        '''
+        Filter labels, per-filter plots and the zip for a finished fit.
+        `labels` is the name of each filter and `owners` the Mission of each.
+        Returns the archive name.
+        '''
         DataFrame({'filter_idx': range(len(labels)), 'label': labels}
                   ).to_csv(f'{self.exo_folder}/filter_labels.csv', index=False)
         self.density_plots(owners)

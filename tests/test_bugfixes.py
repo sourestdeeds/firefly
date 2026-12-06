@@ -102,7 +102,9 @@ def test_short_term_oc_failure_still_writes_the_ttv_summary(run_folder, monkeypa
                                  werr=0))()
     run.summarise_ttv(results, {})
     assert not Path(run.exo_folder, 'ttv_traceback.txt').exists()
-    assert pd.read_csv('firefly/data/spear_ttv.csv').faplong[0] == 4
+    table = pd.read_csv('firefly/data/spear_ttv.csv')
+    assert table.faplong[0] == 4
+    assert table.isna()[['red_chi2', 'fap', 'o-c_period']].all(axis=None)
 
 
 def test_a_period_without_uncertainty_is_fixed(run_folder):
@@ -165,3 +167,17 @@ def test_a_missing_optional_archive_loads_empty(run_folder, monkeypatch, name):
 def test_gen_tess_refuses_an_archive_without_tic_ids(run_folder):
     with pytest.raises(ValueError, match='nasa'):
         archive.catalog.generate_tess(archive='eu')
+
+
+def test_spearnet_duration_uses_a_radius_not_a_radius_ratio(run_folder):
+    """pl_radj in the SPEARNET table is Rp/R*; the duration estimate needs Rjup."""
+    archive.catalog.load()
+    b = PriorBuilder('WASP-18 b', archive='spearnet')
+    b.select()
+    b.read_values()
+    k = b.rp                                    # Rp/R*, about 0.1
+    assert k < 0.5
+    # (Rp + Rs) / (pi a) x P with Rp = k Rs, in minutes
+    expected = (1 + k) * b.rs * 6.957e8 / (np.pi * b.a * 1.495978707e11) \
+        * b.P * 24 * 60
+    assert b.t14 == pytest.approx(expected, rel=1e-3)
