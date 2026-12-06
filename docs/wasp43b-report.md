@@ -199,8 +199,8 @@ sigma moves the transits by days at the data, so the sampler can land anywhere. 
 earlier 3.4.1 run did not fail like this, but one success and two failures on
 unseeded samples do not show that 4.3.0 is worse. This is the known weakness of the TESS path
 (see CLAUDE.md): the multi-mission path already moves t0 to the data and narrows P.
-It needs its own ADR before the TESS path changes. Do not use the normal-mode numbers
-above.
+Do not use the normal-mode numbers above: they are the failed runs, and the section
+below has the reruns after the fix (ADR 0004).
 
 **The TTV fit ran end to end.** P is fixed at the SPEARNET value, so a/R* and i are from a
 fit with a fixed period, and the comparison with the paper's TESS values (about 0.5
@@ -232,3 +232,21 @@ paper's own table.
 Both WASP-43 b runs here, and the WASP-39 b runs in ADR 0001, ran on commit `9b1acf5`.
 The later commits change only the MAST retry, the no-TIC case, the zip path in the
 success message and docstrings, none of which changes a fit.
+
+## Normal mode after the prior fix (ADR 0004, 2026-12-06)
+
+The TESS path now moves the t0 prior to the data and narrows P, as the joint path
+does. Two runs of `mission='tess'` (SPOC 120 s, 14 of 138 curves each time, different
+curves, `nlive=800`, 4 processes), TransitFit 4.3.0:
+
+| Run | a/R* | i (deg) | Rp/R* |
+|---|---|---|---|
+| A | 4.868 ± 0.068 | 82.22 ± 0.27 | 0.1573 ± 0.0008 |
+| B | 4.824 ± 0.059 | 82.02 ± 0.24 | 0.1586 ± 0.0007 |
+| Paper, TESS | 4.83 ± 0.02 | 82.03 ± 0.06 | |
+
+Both agree with the paper's TESS values within their errors (0.6 sigma at most on
+a/R* and 0.7 sigma on i, from our errors); folded panels are centred at phase 0.
+P comes out at 0.813474 d, but its prior is now 1e-6 d wide, so that is not a
+measurement. The two runs differ by 0.5 sigma in a/R*, which is the spread to expect
+from different curve samples. Each is a single unseeded run.

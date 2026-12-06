@@ -61,9 +61,16 @@ def _as_fixed(old):
             for k, v in old.items()}
 
 
+_MODES = re.compile(r'\nJWST observations used in the fit[^\n]*\n(?:  [^\n]*\n)*'
+                    r'(?:Warning: several JWST modes[^\n]*\n)?')
+
+
 def _without_mode_folder(files):
-    """Drop the fitting-mode folder from the success message's zip path."""
-    return {k: _WHERE.sub(r'\1', v) if isinstance(v, str) else v
+    """
+    Drop the fitting-mode folder from the success message's zip path, and the
+    list of JWST observations (with its warning) that the old code did not print.
+    """
+    return {k: _MODES.sub('', _WHERE.sub(r'\1', v)) if isinstance(v, str) else v
             for k, v in files.items()}
 
 

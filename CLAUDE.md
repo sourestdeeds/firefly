@@ -41,6 +41,8 @@ Every time work begins on a new feature, before writing code:
 | `docs/oop-rewrite-plan.md` | The rewrite plan. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations, next steps. |
 | `docs/hst-support-notes.md` | Notes on adding HST (not implemented). |
+| `docs/future-work.md` | Planned next work, in order, with the evidence, papers and checks each needs. |
+| `docs/transitfit-4-review.md` | What TransitFit 4.3.0 adds over 3.4.1 and which of it Firefly could use. |
 | `docs/images/` | Example density plots used in the README. |
 
 To add a telescope: subclass `Mission` (`fetch`, and `from_config` /
@@ -133,10 +135,13 @@ refresh waits for it, so test drivers set `firefly.archive.ARCHIVE_FIRST_TIMEOUT
 - **Detrending limits.** `firefly(detrending_limits=None)` resolves to
   `[[-1000, 1000]]` for TESS and `[[-1, 1]]` when JWST is included. The wide TESS
   limits let the polynomial run away on flux normalised to 1, giving a steep line.
-- **Period prior.** In `MultiRetrieval` the P prior is narrowed to the archive
-  uncertainty (fixed if there is none) and t0 is moved to the epoch nearest the data.
-  The TESS-style prior (sigma = P x 1e-3) allows hours of phase drift over a
-  multi-year baseline, which put the JWST transit at the wrong phase.
+- **Period prior.** Both pipelines move the t0 prior to the transit epoch nearest the
+  data and narrow P to the archive uncertainty (fixed if there is none)
+  (`Retrieval.centre_ephemeris`, ADR 0004). The TESS-style prior (sigma = P x 1e-3,
+  t0 at the archive epoch) let WASP-43 b land at the wrong phase on 4.3.0 (P 0.81426
+  against 0.81347), and put the JWST transit at the wrong phase in joint fits.
+  Skipped for `fit_ttv` (P is already fixed and the O-C uses the archive t0) and for
+  `auto=False` (the user's edited priors are kept).
 - **Normalisation.** Split curves are median-normalised in Firefly, not with
   TransitFit's `median_normalisation`, which crashed on `None.flux` in 3.4.1 when there
   was more than one filter. 4.3.0 skips the empty slots; Firefly's own step is kept.
@@ -213,21 +218,18 @@ that is done by running fits and reading the plots (see "Running and checking a 
 
 ## Known problems, not fixed
 
-- **TESS-only fits can land at the wrong phase.** WASP-43 b with `mission='tess'`
-  (14 curves, nlive=800) failed on TransitFit 4.3.0 in both the pre-rewrite and the
-  rewritten code: P 0.81426 and 0.81411 against 0.81347, transits scattered over all
-  phases. The priors were identical (P Gaussian, sigma P x 1e-3; t0 sigma 0.007 d at
-  the 2010 epoch, about 3,000 orbits before the data). `MultiRetrieval` already moves
-  t0 to the data and narrows P; the TESS path does not. Needs an ADR before changing.
-  WASP-39 b (P = 4 d) is not affected.
-
 - The `kep` (K2 names) archive is downloaded but nothing reads it. TEP was dropped
   from the download lists for the same reason (nothing reads it and its server failed
   the TLS handshake from here).
-- The TESS path still uses the loose P prior and no `error_scaling`.
-- `mission='jwst'` with every instrument can give a wrong answer without an error
-  (2026-12-05: WASP-39 b a/r* 10.49; NIRISS alone gives 11.44).
-- The joint fit leaves about 45 s of timing offset on NIRISS.
+- The TESS path uses no `error_scaling` (`docs/future-work.md`, item 6).
+- `mission='jwst'` with every instrument gave a/r* 10.49 on WASP-39 b where NIRISS
+  alone gives 11.44, and the cause is not known (PRISM is the suspect). Runs now list
+  each observation with its scatter and warn when modes are mixed (ADR 0005); a quality
+  gate needs literature first (`docs/future-work.md`, item 5).
+- The joint fit places NIRISS about 19 s from its own best t0 (ADR 0005). Both time
+  columns are BJD_TDB and the TESS ephemeris projected to the NIRISS epoch agrees with
+  it within 0.2 sigma, so this is the shared ephemeris being pulled by TESS, not a
+  bug. Do not add an offset parameter without literature.
 - `batman` imports `distutils`, so Python 3.12+ may need `setuptools` installed
   (not tested).
 
@@ -268,7 +270,7 @@ inside the papers were read by research agents, not independently re-read):
   fetch, so confirm API details against the source.
 - SPEARNET papers using TransitFit (A-thano et al.): arXiv:2604.05907 (WASP-43 b,
   TESS and JWST fitted in separate runs, then combined), arXiv:2604.05570 (WASP-11 b),
-  arXiv:2303.03610 (HAT-P-26 b, 1000 live points for 85 curves). Their parameter tables
+  arXiv:2303.03610 (HAT-P-26 b, 1000 live points for 85 curves; published as AJ 166, doi 10.3847/1538-3881/acfeea). Their parameter tables
   are the best like-for-like comparison for new fits.
 - Firefly itself has no paper: https://github.com/sourestdeeds/firefly.
 - JWST WASP-39 b: Feinstein et al. arXiv:2211.10493 (NIRISS), Rustamkulov et al.
@@ -308,6 +310,19 @@ them. Do not quote literature values from memory.
 
 - Do not commit or push unless asked. Use a branch, not `main`. Split TESS-pipeline
   repairs from feature work where possible.
+- **Bump the version with every change that is released** (user, 2026-12-06). It lives
+  in one place, `__version__` in `firefly/__init__.py`; `pyproject.toml` reads it.
+  Follow semantic versioning and name the commit type in the commit message
+  (`feat:`, `fix:`, `chore:`, `docs:`, `test:`, `refactor:`):
+  - `fix:` raises the patch number (0.10.0 to 0.10.1).
+  - `feat:` raises the minor number and resets the patch (0.10.1 to 0.11.0).
+  - A breaking change (removed or renamed public function, changed output) raises the
+    minor number while the version is below 1.0, and the major number from 1.0.
+  - `chore:`, `docs:`, `test:` and `refactor:` with no change to behaviour leave it
+    alone, unless they ship alongside one of the above, in which case the highest bump
+    wins once per pull request.
+  Say the new version and the reason in the pull request description. Do not tag or
+  publish a release unless asked.
 - README style: `#` headings, a prose paragraph, a Python example, then real console
   output. Example output in the README must be real pipeline output.
 - Be explicit about what was and was not verified; do not report a fit as good from the

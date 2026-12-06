@@ -212,3 +212,77 @@ def test_a_planet_without_a_tic_id_still_gets_priors(run_folder):
     result = priors('WASP-39 b', archive='nasa', user=False)
     assert np.isfinite(float(result[5]))
 
+
+
+def _tess_run_with_curves(config, tmp_curve_time):
+    """A TessRetrieval with priors written and one curve at the given time."""
+    run = TessRetrieval('WASP-18 b', config)
+    Path(run.exo_folder).mkdir(parents=True, exist_ok=True)
+    run.load_priors(run.archive)
+    curve = Path(run.exo_folder) / 'c.csv'
+    pd.DataFrame({'Time': [tmp_curve_time, tmp_curve_time + 0.01],
+                  'Flux': [1, 1], 'Flux_err': [1, 1]}).to_csv(curve, index=False)
+    curves = run.curve_set()
+    curves.curves = [(str(curve), 0)]
+    return run, curves
+
+
+def _prior(run, name):
+    return pd.read_csv(run.priors_csv).set_index('Parameter').loc[name]
+
+
+def test_tess_priors_are_centred_on_the_data(run_folder):
+    archive.catalog.load()
+    run, curves = _tess_run_with_curves(FitConfig(archive='nasa'), 0)
+    t0, P = run.t0, run.P
+    # a curve 3000 orbits after the archive t0
+    curve_time = t0 + 3000 * P + 0.2 * P
+    run, curves = _tess_run_with_curves(FitConfig(archive='nasa'), curve_time)
+    run.adapt_priors(curves)
+    assert float(_prior(run, 't0').Input_A) == pytest.approx(t0 + 3000 * P)
+    assert _prior(run, 'P').Distribution in ('gaussian', 'fixed')
+    p_sigma = _prior(run, 'P').Input_B
+    assert not (p_sigma == p_sigma and float(p_sigma) == pytest.approx(P * 1e-3))
+
+
+def test_ttv_and_hand_edited_priors_are_left_alone(run_folder):
+    archive.catalog.load()
+    for config in (FitConfig(fit_ttv=True), FitConfig(archive='nasa', auto=False)):
+        run, curves = _tess_run_with_curves(config, 2460000)
+        before = Path(run.priors_csv).read_text()
+        run.adapt_priors(curves)
+        assert Path(run.priors_csv).read_text() == before
+
+
+def test_jwst_modes_are_listed_and_a_mixed_fit_is_warned_about(capsys):
+    from firefly.missions.jwst import JwstMission
+    mission = JwstMission('WASP-39 b', 'firefly/WASP-39 b')
+    mission.report_modes([('a', 2e-4), ('b', 1e-2)])
+    out = capsys.readouterr().out
+    assert 'a: 2.0e-04' in out and 'b: 1.0e-02' in out and 'Warning' in out
+    JwstMission('WASP-39 b', 'x', ['NIRISS']).report_modes([('a', 2e-4), ('b', 1e-2)])
+    assert 'Warning' not in capsys.readouterr().out
+    mission.report_modes([('a', 2e-4)])
+    assert 'Warning' not in capsys.readouterr().out
+
+
+def _folded_points(left_n, right_n, limit=0.17):
+    """A transit from phase -0.015 to 0.015 with different point densities each side."""
+    from firefly.results import near_transit        # noqa: F401
+    phase = np.concatenate([np.linspace(-limit, 0, left_n), np.linspace(0, limit, right_n)])
+    model = np.where(np.abs(phase) < 0.015, 0.98, 1.)
+    return pd.DataFrame({'Phase': phase, 'Best fit curve': model})
+
+
+def test_the_density_window_is_centred_on_the_transit():
+    from firefly.results import near_transit
+    kept = near_transit(_folded_points(4000, 1000))      # four times denser on the left
+    assert kept.Phase.min() == pytest.approx(-kept.Phase.max(), abs=2e-3)
+    assert kept.Phase.max() == pytest.approx(0.015 + 2.5 * 0.03, abs=2e-3)
+
+
+def test_the_density_window_keeps_everything_when_the_transit_is_at_the_edge():
+    from firefly.results import near_transit
+    df = _folded_points(2000, 2000)
+    df = df[df.Phase > -0.02]                            # almost no baseline before it
+    assert len(near_transit(df)) == len(df)

@@ -318,6 +318,44 @@ import firefly as ff
 
 assert Path(ff.__file__).resolve().is_relative_to(Path(PKGDIR).resolve()), ff.__file__
 
+# ADR 0004 centres the TESS priors on the data. The fake TransitFit echoes the
+# priors back, so that step would change every TESS result; switch it off here so
+# the rest of the TESS pipeline is still compared. tests/test_bugfixes.py covers it.
+try:
+    from firefly.retrieval import TessRetrieval
+    TessRetrieval.adapt_priors = lambda self, curves: None
+except ImportError:
+    pass            # the old package has no TessRetrieval
+
+# ADR 0006 crops the density plot symmetrically in phase. Put the old crop, by
+# number of points, back so the plots and statistics are still compared.
+try:
+    import firefly.results as _results
+    import numpy as _np
+
+    def _crop_by_index(df, margin=2.5):
+        fit = df['Best fit curve']
+        mask = _np.ma.masked_values(fit, 1.).mask
+        loc = _np.where(mask == False)
+        window = int(len(loc[0]) * margin)
+        if window == 0:
+            start, stop = 0, len(fit)
+        try:
+            if (loc[0][0] + window > len(fit)) or (loc[0][0] - window < 0) or mask.all():
+                start, stop = 0, len(fit)
+        except Exception:
+            pass
+        else:
+            start, stop = loc[0][0] - window, loc[0][-1] + window
+            if start < 0:
+                start, stop = 0, len(fit)
+        mask[start:stop] = False
+        return df[~mask]
+
+    _results.near_transit = _crop_by_index
+except (ImportError, AttributeError):
+    pass
+
 FIT = dict(walks=5, slices=2, nlive=20, cache=False)
 
 

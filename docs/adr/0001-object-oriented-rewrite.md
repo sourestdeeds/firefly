@@ -61,8 +61,8 @@ The faults reproduced during the port were fixed afterwards: see
   residuals still show the known timing offset, and the fitted jitter is near its
   lower limit with a large error. WASP-43 b TTV runs end to end; see
   `docs/wasp43b-report.md`.
-- WASP-43 b in normal TESS mode fails with TransitFit 4.3.0 in both the old and the
-  rewritten code (loose P prior, t0 prior at the 2010 epoch), so it does not count
-  against the rewrite. It needs its own ADR.
+- WASP-43 b in normal TESS mode failed with TransitFit 4.3.0 in both the old and the
+  rewritten code (loose P prior, t0 prior at the 2010 epoch), so it did not count against
+  the rewrite. ADR 0004 fixed it, and two reruns agree with the paper's TESS values.
 - Not verified: the SPEARNET-archive fits other than that one TTV run, Python other
   than 3.11, and the items listed in `tests/parity/README.md`.
