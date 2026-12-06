@@ -322,3 +322,76 @@ def test_priors_the_user_was_asked_to_edit_are_not_overwritten(run_folder, monke
     before = Path(run.priors_csv).read_text()
     run.adapt_priors(curves)
     assert Path(run.priors_csv).read_text() == before
+
+
+def test_a_seed_makes_the_curve_choice_repeat():
+    import random
+
+    def chosen(seed):
+        curves = CurveSet(2455000, 1, 90, 0.25, 12, seed=seed)
+        curves.curves = [(f'c{i}.csv', 0) for i in range(60)]
+        random.random()             # other code drawing from `random` changes nothing
+        curves.sample(0.2)
+        return curves.curves
+
+    assert chosen(7) == chosen(7)
+    assert chosen(7) != chosen(8)
+
+
+def test_seeding_changes_no_process_wide_state(capsys):
+    import random
+    random.seed(1)
+    expected = random.random()
+    random.seed(1)
+    FireflyRun('WASP-18 b', FitConfig(seed=5)).seed_sampling()
+    assert 'seeded with 5' in capsys.readouterr().out
+    assert random.random() == expected          # and no seed says nothing:
+    FireflyRun('WASP-18 b', FitConfig()).seed_sampling()
+    assert 'seeded' not in capsys.readouterr().out
+
+
+def test_a_numpy_integer_seed_works():
+    curves = CurveSet(2455000, 1, 90, 0.25, 12, seed=np.int64(3))
+    curves.curves = [(f'c{i}.csv', 0) for i in range(10)]
+    curves.sample(0.5)
+    assert len(curves) == 5
+
+
+def test_asymmetric_errors_are_read_and_missing_ones_are_nan(tmp_path):
+    from firefly.results import read_asymmetric_errors
+    path = tmp_path / 'results_with_asymmetric_errors.csv'
+    pd.DataFrame({'Parameter': ['P', 't0', 'a/r*', 'rp/r*', 'inc', 'q0'],
+                  'Telescope': '-', 'Filter': ['-', '-', '-', 0, '-', 0], 'Epoch': '-',
+                  'Best': [4.05, 2.46e6, 11.5, 0.14, 87.9, 0.36],
+                  'Lower_error': [-1e-6, -5e-4, -0.30, -0.0011, -0.29, -0.017],
+                  'Upper_error': [2e-6, 3e-4, 0.31, 0.0010, 0.35, 0.024]}
+                 ).to_csv(path, index=False)
+    got = read_asymmetric_errors(path)
+    assert got['a_rs_lower'] == -0.30 and got['a_rs_upper'] == 0.31
+    assert got['pl_orbincl_upper'] == 0.35 and len(got) == 10
+    missing = read_asymmetric_errors(tmp_path / 'nothing.csv')
+    assert len(missing) == 10 and all(np.isnan(v) for v in missing.values())
+    path.write_text('Parameter,Best\nP,1\n')              # a file with other columns
+    assert all(np.isnan(v) for v in read_asymmetric_errors(path).values())
+
+
+def test_fit_results_carry_the_asymmetric_errors_of_the_same_folder(tmp_path):
+    complete = tmp_path / 'Complete_results.csv'
+    rows = [(p, '-', '-', '-', v, e) for p, v, e in [
+        ('P', 4.05, 1e-6), ('t0', 2.46e6, 2e-4), ('a/AU', 0.05, 0.002),
+        ('a/r*', 11.5, 0.3), ('inc', 87.9, 0.3)]]
+    rows += [('rp/r*', '-', 0, '-', 0.14, 0.001), ('q0', '-', 0, '-', 0.36, 0.02),
+             ('q1', '-', 0, '-', 0.31, 0.02), ('u0', '-', 0, '-', 0.3, 0.02),
+             ('u1', '-', 0, '-', 0.2, 0.02), ('ecc', '-', '-', '-', 0, '-'),
+             ('w', '-', '-', '-', 90, '-')]
+    pd.DataFrame(rows, columns=['Parameter', 'Telescope', 'Filter', 'Epoch', 'Best',
+                                'Error']).to_csv(complete, index=False)
+    without = FitResults(str(complete)).parameters()
+    assert np.isnan(FitResults(str(complete)).asymmetric['a_rs_lower'])
+    assert without['pl_orbper'] == 4.05 and 'a_rs_lower' not in without
+    pd.DataFrame({'Parameter': ['a/r*'], 'Best': [11.5], 'Lower_error': [-0.25],
+                  'Upper_error': [0.35]}
+                 ).to_csv(tmp_path / 'results_with_asymmetric_errors.csv', index=False)
+    with_ = FitResults(str(complete)).asymmetric
+    assert with_['a_rs_lower'] == -0.25 and with_['a_rs_upper'] == 0.35
+    assert np.isnan(with_['pl_orbper_lower'])           # not in that file

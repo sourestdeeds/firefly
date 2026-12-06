@@ -28,10 +28,47 @@ def append_summary(path, row):
     add.sort_values('pl_name').to_csv(path, index=False)
 
 
+# Columns of TransitFit's results_with_asymmetric_errors.csv that Firefly keeps,
+# as (name in that file, name used in the summary tables). pl_radj holds Rp/R*,
+# as in the rest of the tables.
+ASYMMETRIC = [('P', 'pl_orbper'), ('t0', 'pl_tranmid'), ('a/r*', 'a_rs'),
+              ('rp/r*', 'pl_radj'), ('inc', 'pl_orbincl')]
+
+
+def read_asymmetric_errors(path):
+    '''
+    Lower and upper errors of the main parameters of a single-filter fit.
+
+    `path` is TransitFit's results_with_asymmetric_errors.csv. Returns a dict
+    with `<name>_lower` (negative, as in the file) and `<name>_upper` for each
+    of ASYMMETRIC, in that order, or NaN for those it cannot read: all of them if
+    the file is missing (it is only written in folded mode), one if that parameter
+    is not in it. With one
+    value per epoch (TTV fits) the first is used.
+    '''
+    out = {f'{name}_{side}': np.nan
+           for _, name in ASYMMETRIC for side in ('lower', 'upper')}
+    try:
+        table = read_csv(path)
+    except (OSError, ValueError):
+        return out
+    if not {'Parameter', 'Lower_error', 'Upper_error'} <= set(table.columns):
+        return out
+    for parameter, name in ASYMMETRIC:
+        row = table[table['Parameter'] == parameter]
+        if len(row):                    # each parameter is independent
+            try:
+                out[f'{name}_lower'] = float(row['Lower_error'].iloc[0])
+                out[f'{name}_upper'] = float(row['Upper_error'].iloc[0])
+            except ValueError:
+                pass
+    return out
+
+
 class FitResults:
     '''
     The best values and errors of a single-filter (TESS) fit, read from
-    TransitFit's Complete_results.csv.
+    TransitFit's Complete_results.csv, and its asymmetric errors if written.
     '''
 
     def __init__(self, path, fit_ttv=False):
@@ -41,6 +78,8 @@ class FitResults:
         that is not a number (fixed parameter, shown as '-') is stored as 0.0
         for ecc and w, and the period error is 0.0 if it cannot be read.
         '''
+        self.asymmetric = read_asymmetric_errors(
+            os.path.join(os.path.dirname(path), 'results_with_asymmetric_errors.csv'))
         master = read_csv(path, index_col='Parameter')[['Best', 'Error']]
         best, error = master['Best'], master['Error']
         self.P = best['P']
@@ -85,7 +124,8 @@ class FitResults:
         Returns the fitted values and errors under the archive's column names,
         in table order, as a dict of name to float. Note that pl_radj holds the
         fitted Rp/R*, not a radius in Jupiter radii, and pl_orbsmax the
-        semi-major axis in AU.
+        semi-major axis in AU. The asymmetric errors are separate, in
+        `self.asymmetric`, so that they can go at the end of a summary row.
         '''
         return {
             'pl_orbper': self.P, 'pl_orbpererr1': self.Perr,

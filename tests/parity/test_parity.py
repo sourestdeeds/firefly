@@ -65,13 +65,32 @@ _MODES = re.compile(r'\nJWST observations used in the fit[^\n]*\n(?:  [^\n]*\n)*
                     r'(?:Warning: several JWST observations[^\n]*\n)?')
 
 
+def _without_new_columns(text):
+    """Drop the asymmetric-error columns (ADR 0008) from a csv that has them."""
+    lines = text.split('\n')
+    header = lines[0].split(',')
+    drop = {i for i, name in enumerate(header) if name.endswith(('_lower', '_upper'))}
+    if not drop or 'a_rs_lower' not in header:
+        return text
+    return '\n'.join(','.join(c for i, c in enumerate(line.split(',')) if i not in drop)
+                     for line in lines)
+
+
 def _without_mode_folder(files):
     """
-    Drop the fitting-mode folder from the success message's zip path, and the
-    list of JWST observations (with its warning) that the old code did not print.
+    Remove what the old code did not write, so the rest is still compared: the
+    fitting-mode folder in the success message's zip path, the list of JWST
+    observations (with its warning), the `seed=` line of variables.txt (ADR 0007)
+    and the asymmetric-error columns of the summary tables (ADR 0008).
     """
-    return {k: _MODES.sub('', _WHERE.sub(r'\1', v)) if isinstance(v, str) else v
-            for k, v in files.items()}
+    def clean(name, text):
+        text = _MODES.sub('', _WHERE.sub(r'\1', text))
+        if name.endswith('variables.txt'):
+            text = '\n'.join(l for l in text.split('\n') if l != 'seed=None')
+        if name.endswith('.csv'):
+            text = _without_new_columns(text)
+        return text
+    return {k: clean(k, v) if isinstance(v, str) else v for k, v in files.items()}
 
 
 @pytest.mark.parametrize('case', CASES)
@@ -89,3 +108,12 @@ def test_tess_success_message_names_the_real_zip_folder():
     out = run_case(CURRENT, 'tess', 'c')['stdout']
     line = next(l for l in out.splitlines() if l.startswith('Data location:'))
     assert '/firefly/folded/' in line
+
+
+def test_the_new_output_that_parity_ignores_is_really_there():
+    """So that ignoring it cannot hide its removal."""
+    out = run_case(CURRENT, 'tess', 'd')
+    variables = next(v for k, v in out.items() if k.endswith('variables.txt'))
+    assert 'seed=None' in variables.split('\n')
+    summary = next(v for k, v in out.items() if k.endswith('data/spear.csv'))
+    assert 'a_rs_lower' in summary.split('\n')[0].split(',')

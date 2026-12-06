@@ -42,6 +42,7 @@ def firefly(
         targets,
         archive='nasa',
         curve_sample=1,
+        seed=None,
         clean=True,
         cache=True,
         auto=True,
@@ -110,6 +111,12 @@ def firefly(
         Where the priors come from.
     curve_sample : float, 0 < curve_sample <= 1
         Fraction of the split curves to fit, chosen at random (at least one).
+    seed : int, optional
+        Seeds the choice of curves (Python's `random`, which Firefly and
+        TransitFit's batch trimming use), so a run picks the same curves again.
+        The nested sampling inside TransitFit has no seed argument and is not
+        affected, so two runs with one seed still give slightly different fits.
+        None leaves the choice unseeded.
     clean : bool
         Remove TransitFit's quicksaves (TESS) or the run folder (JWST) once
         zipped.

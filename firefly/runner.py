@@ -14,7 +14,7 @@ from .retrieval import (MultiRetrieval, TessRetrieval, timestamp,
 
 # Settings recorded when a run fails
 FAILURE_VARIABLES = [
-    'curve_sample', 'clean', 'cache', 'auto', 'hlsp', 'cadence', 'walks',
+    'curve_sample', 'seed', 'clean', 'cache', 'auto', 'hlsp', 'cadence', 'walks',
     'slices', 'cutoff', 'window', 'nlive', 'fit_ttv', 'detrending_list',
     'dynesty_sample', 'fitting_mode', 'limb_darkening_model', 'ld_fit_method',
     'max_batch_parameters', 'batch_overlap', 'dlogz', 'maxiter', 'maxcall',
@@ -61,6 +61,7 @@ class FireflyRun:
         re-raised. Returns nothing.
         '''
         retrieval = self.pipeline()
+        self.seed_sampling()
         try:
             self.report_success(retrieval.run())
         except KeyboardInterrupt:
@@ -68,6 +69,16 @@ class FireflyRun:
             raise
         except BaseException:
             self.record_exception()
+
+    def seed_sampling(self):
+        '''
+        Say that the choice of curves is seeded, if the run has a `seed`. The
+        seeding itself is done where the random draws are made (CurveSet, and
+        Retrieval.fit for TransitFit's batch trimming), so no process-wide state
+        is changed here. Returns nothing.
+        '''
+        if self.config.seed is not None:
+            print(f'Curve sampling seeded with {self.config.seed}.')
 
     def report_success(self, archive_name):
         '''

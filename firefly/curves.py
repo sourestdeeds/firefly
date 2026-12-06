@@ -32,11 +32,14 @@ class CurveSet:
     The split light curves of a run as (path, filter index) pairs, with the
     ephemeris and window used to split them.
     '''
-    def __init__(self, t0, P, t14, cutoff, window):
+    def __init__(self, t0, P, t14, cutoff, window, seed=None):
         '''
         t0 and P in days, t14 in minutes; cutoff and window are passed to
-        TransitFit's split_lightcurve_file.
+        TransitFit's split_lightcurve_file. A `seed` (int) gives the sampling
+        its own random generator, so the choice of curves repeats whatever else
+        draws from Python's `random`; None uses the shared one.
         '''
+        self.rng = random if seed is None else random.Random(int(seed))
         self.t0, self.P, self.t14 = t0, P, t14
         self.cutoff, self.window = cutoff, window
         self.curves = []    # (split csv path, filter index)
@@ -82,7 +85,7 @@ class CurveSet:
         self.curves and returns nothing.
         '''
         k = int(ceil(curve_sample * len(self.curves)))
-        self.curves = natsorted(random.sample(self.curves, k=k),
+        self.curves = natsorted(self.rng.sample(self.curves, k=k),
                                 key=lambda c: c[0])
 
     def sample_each_filter(self, curve_sample):
@@ -95,7 +98,7 @@ class CurveSet:
         for f in sorted({f for _, f in self.curves}):
             group = [c for c in self.curves if c[1] == f]
             k = max(1, ceil(curve_sample * len(group)))
-            sampled += random.sample(group, k=k)
+            sampled += self.rng.sample(group, k=k)
         self.curves = natsorted(sampled, key=lambda c: c[0])
 
     def compact_filters(self, rows, *per_filter):

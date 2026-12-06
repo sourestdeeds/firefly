@@ -6,6 +6,7 @@ includes another mission. run() returns the name of the zip written to firefly/.
 """
 import glob
 import os
+import random
 import re
 import sys
 from abc import ABC, abstractmethod
@@ -187,7 +188,8 @@ class Retrieval(ABC):
     def curve_set(self):
         '''Returns an empty CurveSet using this run's ephemeris and window.'''
         return CurveSet(self.t0, self.P, self.t14,
-                        self.config.cutoff, self.config.window)
+                        self.config.cutoff, self.config.window,
+                        seed=self.config.seed)
 
     def transitfit_options(self):
         '''
@@ -206,6 +208,8 @@ class Retrieval(ABC):
         returned.
         '''
         c = self.config
+        if c.seed is not None:
+            random.seed(int(c.seed))     # TransitFit trims batches with `random`
         run_retrieval(
             self.data_paths,
             self.priors_csv,
@@ -398,7 +402,8 @@ class TessRetrieval(Retrieval):
             except Exception:
                 pass
         row = {**results.parameters(), 'Transits': int(transits),
-               'Date': now, 'Archive': self.archive.upper(), **sensitivity}
+               'Date': now, 'Archive': self.archive.upper(), **sensitivity,
+               **results.asymmetric}        # last, so older files keep their order
         if c.fit_ttv == True:
             self.summarise_ttv(results, row)
             group = f'ttv/{c.fitting_mode}'
@@ -417,7 +422,7 @@ class TessRetrieval(Retrieval):
         write_variables(f'{self.exo_folder}/variables.txt', [
             ('target', self.exoplanet), ('archive', self.archive),
             *[(name, getattr(c, name)) for name in [
-                'hlsp', 'curve_sample', 'clean', 'cache', 'cutoff', 'window',
+                'hlsp', 'curve_sample', 'seed', 'clean', 'cache', 'cutoff', 'window',
                 'nlive', 'fit_ttv', 'detrending_list', 'dynesty_sample',
                 'fitting_mode', 'limb_darkening_model', 'ld_fit_method',
                 'max_batch_parameters', 'batch_overlap', 'dlogz', 'maxiter',
