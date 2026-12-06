@@ -370,6 +370,43 @@ importing the script again, so without the guard each worker runs the whole
 pipeline too. The guard is not needed with `nprocs=1`.
 - Only WASP-39 b has been checked in detail, with NIRISS for JWST.
 
+# Your own light curves
+
+Reduced light curves from any source (a ground telescope, HST, anything with a time,
+a flux and an error) can be fitted as more TransitFit filters, alone or together with
+TESS and JWST (version 0.12). Describe each file in a list of dicts, or in a JSON file
+holding one, and name `'external'` in `mission`:
+
+```python
+from firefly import firefly
+
+curves = [dict(
+    path='table4.txt', format='mrt', time_system='BJD_TDB', detrended=True,
+    columns=dict(time='BJD', flux='NFlux', error='e_NFlux', epoch='Epoch', filter='Filter'),
+    filters={'g': {'profile': 'SLOAN_g.csv', 'unit': 'angstrom'},
+             'r': {'profile': 'SLOAN_r.csv', 'unit': 'angstrom'}})]
+firefly('hatp26b', mission='external', external_curves=curves, seed=1, nlive=800)
+```
+
+Firefly reads the file, writes one curve per epoch, normalises it, registers each
+filter and tells TransitFit not to detrend curves marked `detrended`. Things to know:
+
+- `time_system` is required and only `'BJD_TDB'` is accepted. If a table gives BJD minus a
+  constant (2450000, or 2457000 for BTJD), add `time_offset` with that constant. Firefly
+  will not guess the system, and rejects times that are not Julian dates.
+- A filter is either `[low, high]` in nm, or a profile (a csv with a header line, then
+  wavelength and transmission) with its unit, `'nm'`, `'angstrom'` or `'m'`. The unit is
+  required because it cannot be told from the numbers.
+- A file with an `epoch` column gives one curve per filter and epoch, used as it is. A
+  file without one is cut into epochs with the planet's ephemeris, as for TESS.
+- `format` is `'csv'` (Time, Flux, Flux err unless `columns` says otherwise) or `'mrt'`, the
+  machine-readable table of a journal; the SPEARNET HAT-P-26 b light curves of A-thano et
+  al. (AJ 166, 223) are one.
+- The limb-darkening uncertainty is inflated by 10 only when JWST is in the fit. For HST
+  curves pass `ldtk_uncertainty_multiplier=10`, as the TransitFit paper does.
+- Data for the SPEARNET planets are published as tables with the journal articles; see
+  `docs/roadmap.md` for where.
+
 # Using Firefly from Python
 
 Firefly is organised as classes, so a new telescope, archive or output is one new
@@ -390,7 +427,7 @@ The lower level pieces, for building new features on, are:
 | Class | Module | Role |
 |---|---|---|
 | `FitConfig` | `firefly.config` | The settings of one run, with the same defaults as `firefly()` |
-| `Mission`, `TessMission`, `JwstMission`, `MISSIONS` | `firefly.missions` | One telescope: finds, downloads and writes its light curves. `MISSIONS` maps the name used in `mission=` to its class |
+| `Mission`, `TessMission`, `JwstMission`, `ExternalMission`, `MISSIONS` | `firefly.missions` | One telescope: finds, downloads and writes its light curves. `MISSIONS` maps the name used in `mission=` to its class |
 | `PriorBuilder` | `firefly.prior_builder` | One planet's priors from an archive (`priors()` is a wrapper) |
 | `ArchiveCatalog` | `firefly.archive` (shared as `firefly.archive.catalog`) | Downloads and loads the exoplanet archives |
 | `TessRetrieval`, `MultiRetrieval` | `firefly.retrieval` | The TESS-only and the multi-mission pipelines |

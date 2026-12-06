@@ -43,6 +43,7 @@ class CurveSet:
         self.t0, self.P, self.t14 = t0, P, t14
         self.cutoff, self.window = cutoff, window
         self.curves = []    # (split csv path, filter index)
+        self.meta = {}      # path -> dict(detrending, source_epoch)
 
     def __len__(self):
         '''Number of curves.'''
@@ -53,28 +54,37 @@ class CurveSet:
         '''The csv path of every curve.'''
         return [path for path, _ in self.curves]
 
-    def split(self, csv, filter_idx=0, normalised=False):
+    def split(self, csv, filter_idx=0, normalised=False, **info):
         '''
         Cut a light curve into single epochs and add them.
 
-        Parameters
-        ----------
-        csv : str
-            Path of the light curve csv, passed to TransitFit's
-            split_lightcurve_file.
-        filter_idx : int, optional
-            TransitFit filter index the curves belong to. The default is 0.
-        normalised : bool, optional
-            If True, divide each split curve by its median flux (see
-            normalise). The default is False.
+        `csv` is the file to cut and `filter_idx` its TransitFit filter. With
+        `normalised` each epoch is divided by its median flux. `info` (detrending,
+        source_epoch) is recorded for every epoch, as in add(). The epochs are
+        written beside `csv` as split_curve_<n>.csv, so each file to cut needs
+        its own folder. Returns nothing.
         '''
         out = split_lightcurve_file(csv, t0=self.t0, P=self.P, t14=self.t14,
                                     cutoff=self.cutoff, window=self.window)
         out = [s + '.csv' for s in out]
+        for path in out:
+            self.add(path, filter_idx, normalised, **info)
+
+    def add(self, path, filter_idx, normalised=False, detrending=0,
+            source_epoch=None):
+        '''
+        Add one curve that is already a single epoch.
+
+        `path` is its csv (Time, Flux, Flux_err) and `filter_idx` its TransitFit
+        filter. With `normalised` it is divided by its median flux. `detrending`
+        (the index of the model in TransitFit's detrending list) goes into the
+        data file, and `source_epoch` is the epoch number the data came with,
+        kept for later timing work. Returns nothing.
+        '''
         if normalised:
-            for path in out:
-                normalise(path)
-        self.curves += [(path, filter_idx) for path in out]
+            normalise(path)
+        self.curves.append((path, filter_idx))
+        self.meta[path] = dict(detrending=detrending, source_epoch=source_epoch)
 
     def sample(self, curve_sample):
         '''
@@ -117,10 +127,14 @@ class CurveSet:
         '''
         TransitFit's data file: one epoch per curve, one telescope.
 
-        `path` is the csv to write, with columns Path, Telescope (always 0),
-        Filter, Epochs (0 to n-1) and Detrending (always 0). Returns nothing.
+        `path` is the csv to write, with columns Path, Telescope (always 0, as
+        it is only a label), Filter, Epochs (0 to n-1) and Detrending (from add(),
+        0 for curves added without one). Returns nothing.
         '''
-        DataFrame({'Path': self.paths, 'Telescope': 0,
+        meta = [self.meta.get(p, {}) for p in self.paths]
+        DataFrame({'Path': self.paths,
+                   'Telescope': 0,
                    'Filter': [f for _, f in self.curves],
-                   'Epochs': range(len(self.curves)), 'Detrending': 0}
+                   'Epochs': range(len(self.curves)),
+                   'Detrending': [m.get('detrending', 0) for m in meta]}
                   ).to_csv(path, index=False)
