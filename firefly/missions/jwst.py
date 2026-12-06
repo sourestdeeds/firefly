@@ -18,7 +18,7 @@ import numpy as np
 from astropy.table import Table
 from astropy.time import Time
 from astroquery.mast import Observations as obs
-from pandas import DataFrame
+from pandas import DataFrame, read_csv
 from tabulate import tabulate
 
 from .base import Mission
@@ -157,6 +157,16 @@ def _read_whtlt(t, order=1):
             np.where(ok, fluxes.sum(axis=0), np.nan))
 
 
+def scatter(csv):
+    '''
+    Point-to-point scatter of a Time, Flux, Flux err csv as a fraction of its
+    median flux: the standard deviation of successive differences divided by
+    sqrt(2). `csv` is the path; returns a float.
+    '''
+    flux = read_csv(csv)['Flux'].values
+    return float(np.std(np.diff(flux)) / np.sqrt(2) / np.median(flux))
+
+
 def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     '''
     Download one observation's white-light curve and write
@@ -249,6 +259,7 @@ class JwstMission(Mission):
         found = self.observations()
         if found is None:
             return
+        used = []
         for _, row in found.iterrows():
             band = _bandpass(row['instrument_name'], row['filters'])
             if band is None:
@@ -263,4 +274,25 @@ class JwstMission(Mission):
             except Exception as e:
                 print(f"Could not retrieve {row['obs_id']}: {e}")
                 continue
+            used.append((row['obs_id'], scatter(csv)))
             yield idx, csv
+        self.report_modes(used)
+
+    def report_modes(self, used):
+        '''
+        Print each observation that goes into the fit with its point-to-point
+        scatter, and warn when modes are combined without an instrument choice.
+        `used` is a list of (observation id, scatter as a fraction of the flux).
+        Returns nothing.
+        '''
+        if not used:
+            return
+        print('\nJWST observations used in the fit (point-to-point scatter):')
+        for obs_id, sigma in used:
+            print(f'  {obs_id}: {sigma:.1e}')
+        if len(used) > 1 and not self.instruments:
+            print('Warning: several JWST modes are fitted together with one set of '
+                  'orbital parameters and no jwst_instruments choice. The white-light '
+                  'products differ a lot in quality (for WASP-39 b the PRISM scatter is '
+                  'about 50x the NIRISS one) and one poor curve can bias a/R* and the '
+                  'inclination. Check each mode alone, or pass jwst_instruments.')
