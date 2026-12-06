@@ -16,6 +16,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0008](0008-asymmetric-errors-in-the-summary-tables.md) | Asymmetric errors in the summary tables | Accepted | 2026-12-07 | results, retrieval |
 | [0009](0009-external-light-curves.md) | Fit light curves the user supplies | Accepted | 2026-12-07 | missions, curves, retrieval, runner |
 | [0010](0010-fold-only-when-the-period-can-be-measured.md) | Fold only when a filter can measure the period, and check the fold afterwards | Accepted | 2026-12-07 | retrieval, curves, alignment |
+| [0011](0011-hst-wfc3-systematics.md) | HST WFC3 systematics model, and HST in a fit alone | Accepted | 2026-12-07 | hst, missions/external, config |
 
 ## References used across ADRs
 
@@ -31,3 +32,4 @@ shown. That check does not mean the paper was read.
 | [1001.2010](https://arxiv.org/abs/1001.2010) | Winn, "Transits and Occultations" | no | 2026-12-06 | 0003 |
 | [astro-ph/0206228](https://arxiv.org/abs/astro-ph/0206228) | Seager and Mallen-Ornelas, "On the Unique Solution of Planet and Star Parameters from an Extrasolar Planet Transit Light Curve" | no | 2026-12-06 | 0003 |
 | [2409.07865](https://arxiv.org/abs/2409.07865) | Yang et al., transit timing variation of K2-237 b: hints toward planet disc migration (MNRAS Letters 535, doi 10.1093/mnrasl/slae083; title and authors checked against the arXiv API and Crossref) | yes | 2026-12-07 | |
+| [1410.2255](https://arxiv.org/abs/1410.2255) | Kreidberg et al., A Precise Water Abundance Measurement for the Hot Jupiter WASP-43b (title and first author checked against the arXiv API; values used only as quoted in Hayes et al.) | no | 2026-12-07 | 0011 |

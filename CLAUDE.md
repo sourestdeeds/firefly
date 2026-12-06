@@ -31,6 +31,7 @@ Every time work begins on a new feature, before writing code:
 | `firefly/retrieval.py` | `Retrieval` base, `TessRetrieval` (TESS only) and `MultiRetrieval` (anything including JWST). `run_retrieval` is called here. |
 | `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters. |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, summary csv tables. |
+| `firefly/hst.py` | WFC3 spatial-scan systematics (Eq. 29 of the TransitFit paper) as a picklable TransitFit custom detrending model, `Wfc3Systematics`, plus the orbit trimming (ADR 0011). Used through an external entry with `systematics: 'wfc3'`. |
 | `firefly/alignment.py` | After a folded fit: `fold_alignment` compares each filter's own fit with the ephemeris it was folded with, `misaligned` words the warnings (ADR 0010). |
 | `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `ExternalMission`, `FilterSet`, and the `MISSIONS` registry. |
 | `firefly/archive.py` | `ArchiveCatalog` (shared instance `catalog`), download settings, target lists. |
@@ -183,7 +184,8 @@ against the papers they come from; `tests/fixtures/README.md` says where each fi
 came from, which are independent data (a journal table, MAST white-light products) and which
 are earlier Firefly or TransitFit output (regression checks only). `tests/test_external.py`
 covers external curves, `tests/test_fitting_mode.py` the mode choice and the fold-alignment
-check. **When adding a feature, add a real-data test with a small fixture and a README
+check, `tests/test_hst.py` the WFC3 model (two of its tests run real TransitFit fits
+with `nprocs=2`, about 4 minutes in all). **When adding a feature, add a real-data test with a small fixture and a README
 entry** (source, licence, what was done to it, the paper it is tied to), and run a
 mutation check: break the code in a few places and confirm the tests fail.
 

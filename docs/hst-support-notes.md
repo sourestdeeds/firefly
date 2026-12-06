@@ -18,12 +18,14 @@ Estimates are not measurements. What is done, and what is left for a working HST
 | A per-mission detrending model and limits | **Done** as plumbing (`Mission.extra_detrending`, `curve_info`); only `'off'` uses it so far |
 | Reducing a WFC3 visit | **Spiked**: Iraclis 1.5.4 reduces `iccz30` in 3.6 minutes with the network blocked, giving BJD_TDB times and each exposure's scan direction. Needs a contained route and a licence answer before it can be a dependency |
 | Real-data fixture and prototype of the systematics model | **Done**: `tests/fixtures/wfc3_visit/` and `test_eq_29_removes_the_ramps_from_the_out_of_transit_data` (factor 9.7 on the out-of-transit scatter, reverse scans 0.22% higher) |
-| **1. The HST systematics model (Eq. 29) as a TransitFit detrending model** | Next. About 2 to 4 days with validation |
-| **2. How HST visits share an ephemeris with other data** | Next, with step 1: one ADR, before any joint fit |
+| **1. The HST systematics model (Eq. 29) as a TransitFit detrending model** | **Done** (ADR 0011, 0.14.0). Validated on the three WASP-43 b primary-transit visits reduced with Iraclis: depth agrees with the paper and Kreidberg et al., a/R* and i are lower (4.53 against 4.95) |
+| **2. How HST visits share an ephemeris with other data** | **Decided**: HST curves are fitted on their own; a fit that mixes them with other data is refused (ADR 0011). A shared or per-visit ephemeris across missions is not built |
 | 3. Automatic MAST to light curve | Optional, 1 to 2 weeks, depends on the contained route and the Iraclis licence |
 
-A working HST fit from curves the user supplies is steps 1 and 2: roughly one to two weeks,
-most of it validation. Step 3 is only worth doing if users want to start from MAST.
+Steps 1 and 2 are done: a working HST fit from curves the user supplies. The reduction for
+the validation used Iraclis 1.5.4 from PyPI in a fresh Python 3.12 environment, with the
+network blocked, on visits downloaded from MAST (`_raw` files for the spectra and `_flt`
+for the four direct images). Step 3 is only worth doing if users want to start from MAST.
 
 ### Step 1: the systematics model
 - Eq. 29 of Hayes et al. (arXiv:2103.12139, Sec. 3.4): F_sys = (S + v1 t_visit + v2 t_visit^2)(1 - exp(-a t_orb - b)),
@@ -32,14 +34,15 @@ most of it validation. Step 3 is only worth doing if users want to start from MA
 - Visit starts and orbit breaks from time gaps; the first orbit of each visit and the first
   exposure of each orbit are dropped; the scan direction comes from the data. That needs a
   scan-direction column option in the external-curves reader, and the model reading it.
-- A custom detrending model with its own limits entry ([-10, 10] in upstream's example) and
-  its own index per curve, using the plumbing above. Fixed-P and `allow_ttv` interactions
+- A custom detrending model, with the five coefficients mapped from one [-1, 1] pair because
+  TransitFit rejects a pair each (ADR 0011), using the plumbing above. Fixed-P and `allow_ttv` interactions
   are step 2.
 - Tests: synthetic ramps injected into a known transit, parameters recovered; then the real
   `iccz30` fixture. Validation: reduce all three WASP-43 b transit visits of programme
   13467 (`iccz30`, `iccz31`, `iccz32`, about 4 minutes and 200 MB each) and compare the
-  white-light fit with the paper's WASP-43 b WFC3 fit (its Table 6, numbers still to be read;
-  the paper's own curves came from the Kreidberg group and are not public).
+  white-light fit with the paper's WASP-43 b WFC3 fit (its Table 6, read 2026-12-07: P 0.81348,
+  t0 2456601.0272, Rp/R* 0.15764, a/R* 4.951, i 82.44; six visits from Kreidberg et al. 2014,
+  band 1.135 to 1.158 micron, 469 points; their curves are not public).
 
 ### Step 2: the ephemeris
 HST visits are years from TESS and JWST. Upstream's HST example fits a separate t0 per visit

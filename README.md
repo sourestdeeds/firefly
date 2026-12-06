@@ -408,10 +408,58 @@ filter and tells TransitFit not to detrend curves marked `detrended`. Things to 
 - `format` is `'csv'` (Time, Flux, Flux err unless `columns` says otherwise) or `'mrt'`, the
   machine-readable table of a journal; the SPEARNET HAT-P-26 b light curves of A-thano et
   al. (AJ 166, 223) are one.
-- The limb-darkening uncertainty is inflated by 10 only when JWST is in the fit. For HST
-  curves pass `ldtk_uncertainty_multiplier=10`, as the TransitFit paper does.
+- The limb-darkening uncertainty is inflated by 10 when JWST or a `systematics` entry is in
+  the fit, as the TransitFit paper does for HST; other data keep 1 unless you pass
+  `ldtk_uncertainty_multiplier`.
 - Data for the SPEARNET planets are published as tables with the journal articles; see
   `docs/roadmap.md` for where.
+
+# Hubble WFC3 light curves
+
+HST WFC3/IR spatial-scan curves carry a ramp in every orbit, a slower trend over the visit
+and a small offset between forward and reverse scans. Firefly removes them with the model
+of the TransitFit paper (Hayes et al., arXiv:2103.12139, Sec. 3.4, Eq. 29) while fitting the
+transit (version 0.14). Reduce the visits yourself (for example with Iraclis) and give each
+exposure's scan direction (1 or -1) and the visit it belongs to; `systematics='wfc3'` does
+the rest. The first orbit of each visit and the first exposure of each later orbit are
+dropped, as in the paper.
+
+```python
+from firefly import firefly
+
+visits = [dict(
+    path='visits.csv', format='csv', time_system='BJD_TDB', systematics='wfc3', name='wfc3',
+    columns=dict(time='Time', flux='Flux', error='Flux_err', epoch='Visit', scan='ScanDirection'),
+    filter=[1100, 1650])]
+firefly('wasp43b', mission='external', external_curves=visits, nlive=800)
+```
+
+```
+Reading the external curves:
+  wfc3  epoch 0: 54 points, scatter 3.4e-03 (21 dropped: the first orbit and the first exposure of each later orbit)
+  wfc3  epoch 1: 54 points, scatter 3.5e-03 (21 dropped: the first orbit and the first exposure of each later orbit)
+  wfc3  epoch 2: 54 points, scatter 3.4e-03 (21 dropped: the first orbit and the first exposure of each later orbit)
+
+A total of 3 lightcurves across 1 filter(s): ['External (1100-1650 nm)']
+```
+
+Three visits of WASP-43 b (HST programme 13467, visits iccz30 to iccz32, reduced with
+Iraclis 1.5.4; white-light curves, 1100 to 1650 nm) give a/R\* 4.53 ± 0.06, i 81.0 ± 0.2
+and Rp/R\* 0.1591 ± 0.0005 (TransitFit paper, Table 6, six visits and a 1.135 to 1.158
+micron band: 4.951, 82.44 and 0.15764; Kreidberg et al. 2014: 4.872, 82.1 and 0.1597).
+The ramps and the scan offset are gone from the folded curve (residual scatter 1.3e-4, the
+reverse scans are fitted 0.2% higher). Things to know:
+
+- Each entry needs an `epoch` column giving the visit and a `scan` column, and each visit
+  has to be one whole curve. The curves are fitted on their own: a fit that includes them
+  may not include another mission or entry, because visits years from other data need an
+  ephemeris of their own (ADR 0011).
+- The fitted detrending coefficients in the results tables are `q`, five numbers per visit
+  in [-1, 1] that map to the model's s, v1, v2, a and b (`firefly.hst.coefficients`).
+- With three or more visits TransitFit fits in `folded` mode as the paper did; with fewer
+  the fit is `all` (ADR 0010).
+- A narrower band gives noisier geometry: one 21 nm bin of the same visits (the paper's
+  band) gives a/R\* 4.12 ± 0.18, i 79.8 ± 0.7 and Rp/R\* 0.1609 ± 0.0013.
 
 # Using Firefly from Python
 
