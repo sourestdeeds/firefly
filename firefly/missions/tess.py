@@ -17,7 +17,7 @@ from rich import print
 from tabulate import tabulate
 
 from .. import archive
-from ..console import waiting
+from ..console import cadence_removal_line, say, tess_found_line, waiting
 from ..paths import DATA_DIR
 from .base import Mission
 
@@ -114,16 +114,17 @@ class TessMission(Mission):
         '''
         data = self._search()
         links = data['dataURL'].tolist()
-        print(f'\nQuery from MAST returned {len(links)} '
-              f'data products for {self.exoplanet} (TIC {self.tic_id}).\n')
         sectors = natsorted(data['sequence_number'].values.tolist())
-        self._print_products(data)
+        say(tess_found_line(self.exoplanet, self.tic_id, self.cadence,
+                            ', '.join(sorted(set(data['provenance_name']))), sectors))
+        if len(links) > 1:
+            self._print_products(data)
         csvs = []
         os.makedirs('firefly/data/cache', exist_ok=True)
         for j, link in enumerate(links):
             csvs.append(self._save(self._read(link), data['obs_id'][j]))
         csvs = natsorted(csvs)
-        print('\nSplitting up the lightcurves into seperate epochs:\n')
+        print('\nSplitting up the lightcurves into separate epochs:')
         return csvs, sectors
 
     def _search(self):
@@ -133,7 +134,6 @@ class TessMission(Mission):
         '''
         if self.tic_id is None:
             self.tic_id = archive.catalog.tic(self.exoplanet).replace('TIC ', '')
-        print(f'\nSearching MAST for {self.exoplanet} (TIC {self.tic_id}).')
         search = self._query().to_pandas()
         if len(search) == 0:
             rmtree(self.exo_folder)
@@ -189,8 +189,7 @@ class TessMission(Mission):
                         ordered=True,
                         categories=natsorted(show['Product'].unique()))
         show = show.sort_values('Product')
-        print(tabulate(show, tablefmt='psql', showindex=False, headers='keys'))
-        print()
+        say(tabulate(show, tablefmt='psql', showindex=False, headers='keys'))
 
     def _read(self, link):
         '''
@@ -234,7 +233,7 @@ class TessMission(Mission):
         df = df[['TIME', 'PDCSAP_FLUX', 'PDCSAP_FLUX_ERR', 'QUALITY']]
         if self.bitmask in ('default', 'hard'):
             kept = df[~df['QUALITY'].isin(BITMASKS[self.bitmask])].drop('QUALITY', axis=1)
-            print(f'Removed {len(df)-len(kept)} bad cadences.')
+            say(cadence_removal_line(len(df) - len(kept), len(df), self.bitmask))
         else:
             kept = df.drop('QUALITY', axis=1)
         kept = kept.rename(columns={'TIME': 'Time',

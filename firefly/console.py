@@ -76,3 +76,175 @@ def quiet(function):
         with quiet_known_warnings():
             return function(*args, **kwargs)
     return wrapper
+
+
+def say(text=''):
+    '''
+    Print one message on one line. rich's print wraps at the console width (80 in a log) and reads
+    [brackets] as markup, which cut the lines of a run in two; this does neither.
+    '''
+    print(text)
+
+
+def match_line(query, highest, ratios):
+    '''
+    The one line that says which planet a name was matched to. `highest` is (name, score) of the best match
+    and `ratios` every (name, score), best first, as ArchiveCatalog.search gives them. An exact match is
+    only named; otherwise the line says what it was matched from, how close, and the next three.
+    '''
+    name, score = highest
+    if score == 100:
+        return f'Target: {name}.'
+    also = ', '.join(f'{n} ({s}%)' for n, s in ratios[1:4])
+    return (f"Target: {name}, the closest match to '{query}' ({score}%)"
+            + (f'; also close: {also}.' if also else '.'))
+
+
+def plural(n, word, many=None):
+    '''"1 light curve", "3 light curves" (`many` for an irregular plural).'''
+    return f'{n} {word if n == 1 else (many or word + "s")}'
+
+
+def tess_found_line(exoplanet, tic, cadence, hlsp, sectors):
+    '''The one line for the TESS light curves MAST returned.'''
+    sectors = sorted(int(s) for s in sectors)
+    return (f'MAST: {plural(len(sectors), "TESS light curve")} for {exoplanet} (TIC {tic}), '
+            f'{cadence:g} s cadence, {hlsp}, sector{"" if len(sectors) == 1 else "s"} {sector_ranges(sectors)}.')
+
+
+def sector_ranges(sectors):
+    '''[1, 2, 3, 7] -> "1-3, 7".'''
+    from .curves import ranges
+    return ranges(sectors)
+
+
+def jwst_found_line(exoplanet, found):
+    '''The one line for the JWST products MAST returned (`found` is a DataFrame), or the count if several.'''
+    if found.empty:
+        return f'MAST: no JWST products for {exoplanet}.'
+    if len(found) == 1:
+        row = found.iloc[0]
+        return (f'MAST: 1 JWST product for {exoplanet}: {row["instrument_name"]} {row["filters"]}, '
+                f'proposal {row["proposal_id"]}.')
+    return f'MAST: {len(found)} JWST products for {exoplanet}.'
+
+
+def cadence_removal_line(removed, total, bitmask):
+    '''What the quality mask removed, with its share of all the cadences and which mask it was.'''
+    share = 100 * removed / total if total else 0.
+    return f"Quality mask '{bitmask}': removed {removed} of {total} cadences ({share:.1f}%)."
+
+
+@contextlib.contextmanager
+def quiet_astroquery():
+    '''astroquery logs "Downloading URL <the whole url> to <path>" for every file, which a terminal cuts off; leave it out.'''
+    from astroquery import log as astroquery_log
+    previous = astroquery_log.level
+    astroquery_log.setLevel('WARNING')
+    try:
+        yield
+    finally:
+        astroquery_log.setLevel(previous)
+
+
+def curve_table(rows, n_filters=None):
+    '''
+    The lines that list the curves of a run by filter. `rows` is a list of (label, curves, points) for the
+    filters that have curves and `n_filters` the number of filters the run asked for (default: the same).
+    Columns are aligned to the longest label, capped at 34 characters so that the lines stay under 80 columns.
+    '''
+    n_filters = len(rows) if n_filters is None else n_filters
+    width = min(34, max(len(label) for label, _, _ in rows))
+    of = f'{len(rows)} of {n_filters}' if len(rows) != n_filters else f'{n_filters}'
+    lines = [f'Light curves: {sum(c for _, c, _ in rows)} in {of} filter{"" if n_filters == 1 else "s"}.']
+    for label, curves, points in rows:
+        shown = label if len(label) <= width else label[:width - 1] + '~'
+        lines.append(f'  {shown:<{width}}  {plural(curves, "curve"):>9}  {points:>6} points')
+    return lines
+
+
+# What TransitFit prints for every filter and batch that says nothing about this run
+TRANSITFIT_BOILERPLATE = (
+    'Initialising LDTK. If stuck here, please check the cache path',
+    'This may take some time as we may need to download files...',
+    'If this does not work, please try running the code again without coupled mode.',
+    'Downloading complete.',
+)
+
+
+class TransitFitOutput:
+    '''
+    A stand-in for sys.stdout while TransitFit runs. A line is passed on as soon as it is complete (a
+    partial line is held only until its newline or the next flush), except for:
+      - the LDTk boilerplate in TRANSITFIT_BOILERPLATE, which is dropped;
+      - each "Priors: ... Total N fitting parameters" block (about 25 lines for every filter), which is
+        written in full to `log_path` and replaced by one line saying how many parameters and epochs.
+    Nothing else is changed, so a message TransitFit adds later still shows.
+    '''
+
+    def __init__(self, target, log_path):
+        self.target, self.log_path = target, log_path
+        self.partial = ''
+        self.block = None
+
+    def write(self, text):
+        self.partial += text
+        while '\n' in self.partial:
+            line, self.partial = self.partial.split('\n', 1)
+            self.line(line)
+        return len(text)
+
+    def flush(self):
+        if self.partial and self.block is None:
+            self.target.write(self.partial)
+            self.partial = ''
+        self.target.flush()
+
+    def line(self, line):
+        if self.block is not None:
+            self.block.append(line)
+            if line.startswith('Total ') and 'fitting parameters' in line:
+                self.end_block()
+        elif line.strip() == 'Priors:':
+            self.block = [line]
+        elif line.strip() in TRANSITFIT_BOILERPLATE:
+            return
+        else:
+            self.target.write(line + '\n')
+
+    def end_block(self):
+        block, self.block = self.block, None
+        epochs = next((l.split(':', 1)[1].strip() for l in block if l.startswith('n epochs:')), '?')
+        total = block[-1].split()[1]
+        try:
+            with open(self.log_path, 'a') as f:
+                f.write('\n'.join(block) + '\n\n')
+        except OSError:
+            pass
+        self.target.write(f'  {total} fitting parameters, {epochs} epoch{"" if epochs == "1" else "s"}.\n')
+
+    def close(self):
+        '''Pass on whatever is left, including an unfinished block, unchanged.'''
+        if self.block is not None:
+            self.target.write('\n'.join(self.block) + '\n')
+            self.block = None
+        if self.partial:
+            self.target.write(self.partial)
+            self.partial = ''
+        self.target.flush()
+
+    def __getattr__(self, name):
+        return getattr(self.target, name)
+
+
+@contextlib.contextmanager
+def transitfit_output(log_path):
+    '''Run the block with TransitFit's printing condensed by TransitFitOutput (see there).'''
+    import sys
+    original = sys.stdout
+    sys.stdout = filtered = TransitFitOutput(original, log_path)
+    try:
+        yield
+    finally:
+        filtered.close()
+        sys.stdout = original

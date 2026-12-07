@@ -164,6 +164,7 @@ def _finish(fig, ax, cb_ax, res_ax, hist_ax, path, d):
     plt.subplots_adjust(hspace=.0)
     plt.subplots_adjust(wspace=.0)
     fig.savefig(path, bbox_inches='tight')
+    plt.close(fig)          # many filters make many figures; matplotlib warns after 20 open ones
 
 
 def _with_errorbars(d, path):
@@ -238,6 +239,7 @@ def _label_and_save(fig, ax, path, d):
     plt.xlabel('Phase')
     ax.set_ylabel('Normalised Flux')
     fig.savefig(path, bbox_inches='tight')
+    plt.close(fig)          # many filters make many figures; matplotlib warns after 20 open ones
 
 
 def _without_residuals_or_errorbars(d, path):

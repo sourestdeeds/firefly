@@ -18,7 +18,7 @@ from astroquery.mast import Observations as obs
 from natsort import natsorted
 from pandas import DataFrame, read_csv, Categorical, concat
 
-from .console import waiting
+from .console import say, waiting
 from rich import print
 from thefuzz import process
 from tqdm import tqdm
@@ -105,6 +105,31 @@ def _fetch_csv(url, timeout=ARCHIVE_TIMEOUT, sock_timeout=15):
     return read_csv(io.BytesIO(b''.join(chunks)))
 
 
+
+def archive_summary(outcomes):
+    '''
+    One line for the outcomes of refresh_one, {name: (status, error)}, or '' when every
+    cache was current. Archives are listed in name order so the line does not depend on
+    which download finished first.
+    '''
+    if all(status == 'current' for status, _ in outcomes.values()):
+        return ''
+    parts = []
+    for status, label in (('downloaded', 'downloaded'), ('updated', 'updated')):
+        names = sorted(n.upper() for n, (st, _) in outcomes.items() if st == status)
+        if names:
+            parts.append(f"{', '.join(names)} {label}")
+    for status, label in (('stale', 'update failed, using the old copy'),
+                          ('missing', 'unavailable, continuing without it')):
+        found = sorted((n.upper(), e) for n, (st, e) in outcomes.items() if st == status)
+        if found:
+            parts.append('; '.join(f'{n} {label} ({e})' for n, e in found))
+    current = sorted(n.upper() for n, (st, _) in outcomes.items() if st == 'current')
+    if current:
+        parts.append(f"{', '.join(current)} current")
+    return 'Archives: ' + '; '.join(parts) + '.'
+
+
 class ArchiveCatalog:
     '''
     The exoplanet archives, cached under ./firefly/data and held as data frames
@@ -126,10 +151,13 @@ class ArchiveCatalog:
         Cache an archive to firefly/data/{name}.csv.gz, refreshing it when it is
         missing or older than ARCHIVE_MAX_AGE days. If a download fails or times
         out, an existing (stale) cached copy is kept and used. Download errors
-        are caught and printed, not raised.
+        are caught, not raised, and nothing is printed: refresh() reports them all at once.
 
         `download_link` is the url of the csv and `name` the archive name used
-        for the cache file.
+        for the cache file. Returns (status, error): status is 'current' (the cache is
+        young enough), 'updated' (a stale copy was replaced), 'downloaded' (there was
+        none), 'stale' (the update failed, the old copy stays) or 'missing' (the
+        download failed and there is no copy); error is the name of the exception.
         '''
         os.makedirs('firefly/data', exist_ok=True)
         csv = f'firefly/data/{name}.csv.gz'
@@ -137,10 +165,7 @@ class ArchiveCatalog:
         if cached:
             age = datetime.now() - datetime.fromtimestamp(os.path.getctime(csv))
             if age <= timedelta(days=ARCHIVE_MAX_AGE):
-                return
-            print(f'{name.upper()} Archive is {ARCHIVE_MAX_AGE} days old. Updating.')
-        else:
-            print(f'Caching the {name.upper()} Exoplanet Archive.')
+                return 'current', ''
         try:
             with waiting(f'Downloading the {name.upper()} archive'):
                 if cached:
@@ -152,13 +177,9 @@ class ArchiveCatalog:
             tmp = f'{csv}.tmp'
             df.to_csv(tmp, index=False, compression='gzip')
             os.replace(tmp, csv)
+            return ('updated' if cached else 'downloaded'), ''
         except Exception as e:
-            if cached:
-                print(f'Could not update the {name.upper()} archive ({type(e).__name__}). '
-                      'Using the stale cached copy.')
-            else:
-                print(f'Could not download the {name.upper()} archive ({type(e).__name__}) '
-                      'and no cached copy exists.')
+            return ('stale' if cached else 'missing'), type(e).__name__
 
     @staticmethod
     def sources():
@@ -167,14 +188,23 @@ class ArchiveCatalog:
                 ('oec', OEC_URL), ('org', ORG_URL)]
 
     def refresh(self):
-        '''Refresh every archive, one thread each.'''
-        threads = [threading.Thread(target=self.refresh_one, args=(link, name),
-                                    daemon=True)
+        '''
+        Refresh every archive, one thread each, and say once what happened: nothing is
+        printed when every cache is current.
+        '''
+        outcomes = {}
+
+        def work(link, name):
+            outcomes[name] = self.refresh_one(link, name)
+        threads = [threading.Thread(target=work, args=(link, name), daemon=True)
                    for name, link in self.sources()]
         for t in threads:
             t.start()
         for t in threads:
             t.join()
+        line = archive_summary({n: o for n, o in outcomes.items() if o})
+        if line:
+            say(line)
 
     # ---- loading ----------------------------------------------------------
     def load(self):
@@ -252,8 +282,7 @@ class ArchiveCatalog:
                     df = DataFrame(columns=EU_COLUMNS)
         except FileNotFoundError:
             # Only the first attempt is covered: later ones read the same file
-            print('EU archive unavailable (not cached and download failed). '
-                  'Continuing without it.')
+            pass          # refresh() has already said it is unavailable
             df = DataFrame(columns=EU_COLUMNS)
         return df
 
@@ -272,8 +301,7 @@ class ArchiveCatalog:
                 'hoststar_metallicity', 'hoststar_temperature'])
             df.columns = OEC_COLUMNS
         except FileNotFoundError:
-            print('OEC archive unavailable (not cached and download failed). '
-                  'Continuing without it.')
+            pass          # refresh() has already said it is unavailable
             df = DataFrame(columns=OEC_COLUMNS)
         except ValueError:
             full = read_csv(path)
@@ -296,8 +324,7 @@ class ArchiveCatalog:
                 'TEFFUPPER'])
             df.columns = ORG_COLUMNS
         except FileNotFoundError:
-            print('ORG archive unavailable (not cached and download failed). '
-                  'Continuing without it.')
+            pass          # refresh() has already said it is unavailable
             df = DataFrame(columns=ORG_COLUMNS)
         except ValueError:
             full = read_csv(path)

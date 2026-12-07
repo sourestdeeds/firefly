@@ -168,3 +168,20 @@ def test_beta_is_the_binned_scatter_over_the_white_noise_expectation(run):
     m = len(n)
     assert np.isclose(d.beta, r.std() / (d.mad / np.sqrt(n.mean()) * np.sqrt(m / (m - 1))))
     assert np.isclose(d.beta, 3.05, atol=0.01)      # this fit's residuals are correlated
+
+
+def test_saving_a_figure_closes_it(tmp_path):
+    """Four figures per filter, nine filters: leaving them open reached matplotlib's 'more than 20 figures'
+    warning in the all-missions run."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from firefly.plotting import density
+    plt.close('all')
+
+    class Plain:
+        legend = None
+    for i in range(25):
+        fig, ax = density._curve_layout()
+        density._label_and_save(fig, ax, tmp_path / f'{i}.png', Plain())
+    assert plt.get_fignums() == []

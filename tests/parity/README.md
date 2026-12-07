@@ -56,6 +56,15 @@ Sensitivity` columns of the summary table, differ from the old code since ADR 00
 10 minute bin, a fine model line, colours by epoch for small fits) and are left out of the
 comparison on both sides. A test checks the figures and the column are still written.
 
+Console wording (ADR 0018): the messages Firefly prints for the archives, the closest-name match, the priors
+table, the MAST results, the quality mask, the epoch split, the curve counts and the ephemeris priors were
+reworded. `console_forms.py` reduces **both** sides' stdout to the facts those messages carry, and every other
+line is still compared as it is. A fact only the new wording has (the total of cadences, the host radius, the
+number of points) is dropped from the new side, never added to the old. The two plan lines (`Passing all the
+data to TransitFit.` and the new one) are dropped on both sides, because the legacy multi-mission path never
+printed one. `tests/test_parity_console.py` checks every family against the package's own formatters, so a
+change of wording fails there; `mutants.py` has two mutants of printed numbers that must still be caught.
+
 ## Bugs fixed after the rewrite
 
 See `docs/adr/0002`. `tests/test_bugfixes.py` covers them, and `test_parity.py` lists
