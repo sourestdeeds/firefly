@@ -461,11 +461,49 @@ reverse scans are fitted 0.2% higher). Things to know:
 - A narrower band gives noisier geometry: one 21 nm bin of the same visits (the paper's
   band) gives a/R\* 4.12 ± 0.18, i 79.8 ± 0.7 and Rp/R\* 0.1609 ± 0.0013.
 
+## Reducing the visits from MAST
+
+`reduce_hst` finds a planet's WFC3/IR G141 transit visits on MAST, downloads them, reduces
+them and writes the external-curves file for the fit above (version 0.15, ADR 0012). The
+reduction is Iraclis, which Firefly does not depend on: install it in an environment of your
+own (`pip install iraclis`, Python 3.12 worked) and pass that interpreter. Firefly fetches
+the calibration files Iraclis needs itself over verified TLS (about 530 MB, once) and runs it
+with the network closed, because Iraclis' own downloader falls back to turning certificate
+checking off. A visit is about 200 MB and takes about 5 minutes.
+
+```python
+from firefly import firefly, reduce_hst
+
+path = reduce_hst('wasp43b', '/path/to/iraclis-env/bin/python', visits=['iccz30', 'iccz31', 'iccz32'])
+firefly('wasp43b', mission='external', external_curves=path, nlive=800)
+```
+
+```
+WASP-43 b: 3 G141 visits: iccz30, iccz31, iccz32
+  left out iccz34: no whole transit after the first orbit
+  left out iccz37: fewer than two orbits
+  ...
+iccz30: 79 files downloaded
+iccz30: reducing
+iccz31: 79 files downloaded
+iccz31: reducing
+iccz32: 79 files downloaded
+iccz32: reducing
+```
+
+The three visits came out identical, to the last digit of all 225 rows, to the ones reduced by
+hand for the fit above, and the fit of the generated file gave a/R\* 4.47 (+0.06, -0.05),
+i 80.9 ± 0.2 and Rp/R\* 0.1592 ± 0.0005 against 4.53, 81.0 and 0.1591 for the hand-made
+file (two runs of the sampler on the same data). Without `visits`, Firefly chooses the
+visits whose transit lies after the first orbit and has no secondary eclipse in it; for
+WASP-43 b that is those three and two long phase-curve visits (iccza7, iccza9), whose
+systematics Eq. 29 was not validated on, so name the visits to fit the validated ones.
+
 # Using Firefly from Python
 
 Firefly is organised as classes, so a new telescope, archive or output is one new
 class and not another branch in a long function. You do not need them to run a fit:
-the eight public functions below are all that most users call, with the same
+the nine public functions below are all that most users call, with the same
 arguments as before.
 
 | Call | What it does |
@@ -475,6 +513,7 @@ arguments as before.
 | `mast(target)` | List the TESS products on MAST |
 | `tess(...)`, `tess_candidate(...)`, `gen_tess(...)` | Build the lists of TESS targets |
 | `oc(...)`, `oc_fold(...)` | O-C plots and periodograms for TTV fits |
+| `reduce_hst(target, iraclis_python)` | Download and reduce a planet's HST WFC3 visits for an external-curves fit |
 
 The lower level pieces, for building new features on, are:
 
