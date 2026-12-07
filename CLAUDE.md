@@ -32,6 +32,7 @@ Every time work begins on a new feature, before writing code:
 | `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters. |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, summary csv tables. |
 | `firefly/hst.py` | WFC3 spatial-scan systematics (Eq. 29 of the TransitFit paper) as a picklable TransitFit custom detrending model, `Wfc3Systematics`, plus the orbit trimming (ADR 0011). Used through an external entry with `systematics: 'wfc3'`. |
+| `firefly/hst_reduction.py` | `reduce_hst`: finds a planet's WFC3/IR G141 transit visits on MAST, fetches the calibration files over verified TLS, runs the user's own Iraclis in a subprocess with the network closed, and writes an `external_curves` json (ADR 0012). Iraclis is never imported or a dependency. `_iraclis_export.py` is run by Iraclis' interpreter to write the csv. |
 | `firefly/alignment.py` | After a folded fit: `fold_alignment` compares each filter's own fit with the ephemeris it was folded with, `misaligned` words the warnings (ADR 0010). |
 | `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `ExternalMission`, `FilterSet`, and the `MISSIONS` registry. |
 | `firefly/archive.py` | `ArchiveCatalog` (shared instance `catalog`), download settings, target lists. |
@@ -42,7 +43,7 @@ Every time work begins on a new feature, before writing code:
 | `docs/adr/` | Architecture decision records and their index. |
 | `docs/oop-rewrite-plan.md` | The rewrite plan. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations, next steps. |
-| `docs/hst-support-notes.md` | Notes on adding HST (not implemented). |
+| `docs/hst-support-notes.md` | What was learned about HST data on MAST, the Iraclis spike and the status of the HST steps. |
 | `docs/roadmap.md` | The planned pull requests in order: small items, external and SPEARNET curves, HST, TTV statistics and orbital decay. |
 | `docs/future-work.md` | Planned next work, in order, with the evidence, papers and checks each needs. |
 | `docs/transitfit-4-review.md` | What TransitFit 4.3.0 adds over 3.4.1 and which of it Firefly could use. |
@@ -184,7 +185,7 @@ against the papers they come from; `tests/fixtures/README.md` says where each fi
 came from, which are independent data (a journal table, MAST white-light products) and which
 are earlier Firefly or TransitFit output (regression checks only). `tests/test_external.py`
 covers external curves, `tests/test_fitting_mode.py` the mode choice and the fold-alignment
-check, `tests/test_hst.py` the WFC3 model (two of its tests run real TransitFit fits
+check, `tests/test_hst_reduction.py` the visit selection, the pickle allowlist, the calibration fetch (a fake session) and the contained run (no Iraclis needed), `tests/test_hst.py` the WFC3 model (two of its tests run real TransitFit fits
 with `nprocs=2`, about 4 minutes in all). **When adding a feature, add a real-data test with a small fixture and a README
 entry** (source, licence, what was done to it, the paper it is tied to), and run a
 mutation check: break the code in a few places and confirm the tests fail.
