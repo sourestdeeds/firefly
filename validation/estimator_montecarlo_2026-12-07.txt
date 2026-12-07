@@ -1,0 +1,28 @@
+MIN_DETECTION = 25.0; generic LD (0.35, 0.25), true LD (0.3, 0.3); N = 300 per cell
+
+1. Detection (accepted as a transit, share of draws; the depth is the template depth)
+      SNR     sigma   accepted
+        0   4.0e-03      0.000
+        3   1.7e-02      0.000
+        5   1.0e-02      0.313
+       10   5.2e-03      1.000
+       15   3.5e-03      1.000
+       30   1.7e-03      1.000
+
+2. Mid-time and its error ((fitted - true) / error; share within one error)
+   sigma 6.0e-04, white noise, true shape                n  300  mean z +0.15  rms 1.00  within 1: 0.73  median error 30 s
+   sigma 6.0e-04, red noise (0.9)                        n  300  mean z +0.03  rms 1.42  within 1: 0.52  median error 47 s
+   sigma 6.0e-04, shape wrong: depth and a/R* 20% off    n  300  mean z +0.01  rms 1.15  within 1: 0.65  median error 150 s
+   sigma 1.7e-03, white noise, true shape                n  300  mean z -0.02  rms 0.89  within 1: 0.74  median error 85 s
+   sigma 1.7e-03, red noise (0.9)                        n  300  mean z +0.02  rms 1.32  within 1: 0.56  median error 132 s
+   sigma 1.7e-03, shape wrong: depth and a/R* 20% off    n  300  mean z -0.02  rms 1.93  within 1: 0.43  median error 238 s
+   sigma 4.0e-03, white noise, true shape                n  300  mean z -0.09  rms 0.99  within 1: 0.71  median error 192 s
+   sigma 4.0e-03, red noise (0.9)                        n  286  mean z +0.05  rms 2.44  within 1: 0.50  median error 302 s
+   sigma 4.0e-03, shape wrong: depth and a/R* 20% off    n  300  mean z -0.04  rms 2.52  within 1: 0.30  median error 304 s
+
+3. Period from 8 curves at epochs 0-2, 150-152 and 400-401 (sigma_archive 1.5e-5)
+     archive off by     ok   within 3 sigma   warned   5x prior holds truth   median P error
+            0 sigma   1.00            1.000    0.000                  1.000         2.28e-06
+            1 sigma   1.00            1.000    0.000                  1.000         2.30e-06
+            3 sigma   1.00            1.000    0.333                  1.000         2.25e-06
+           10 sigma   1.00            1.000    1.000                  1.000         2.28e-06

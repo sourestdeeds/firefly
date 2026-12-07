@@ -93,6 +93,18 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
   (P centred on 4.23450165 +- 2.2e-6 from 8 of 19 curves): 78.6 minutes, no traceback, the folded batches agree
   (a/R\* 12.23 and 12.45, i 87.55 and 87.66) and the joint value is a/R\* 12.29 (+0.26, -0.15), i 87.59 (+0.19, -0.13),
   P 4.234500 +- 7e-6, within about 1 sigma of the paper's 12.51 +- 0.07 and 87.82 +- 0.05. Folded shifts: NIRISS
-  -46 +- 4 s, HST -24 +- 7 s. With eccentricity left free the data ephemeris alone has not been run (run C).
+  -46 +- 4 s, HST -24 +- 7 s.
+- **Run C (2026-12-07): the default pipeline (eccentricity free) with the data ephemeris does NOT converge (one run, unseeded
+  sampler).** The same data and settings as run B with eccentricity left free, 0.18 code: 160 minutes, no traceback. The
+  criteria were written before the run (folded batches agree within 3 sigma; joint a/R\* within 2 sigma of the paper's
+  12.51 +- 0.07) and **both fail**. The batches disagree in a/R\* (9.07 and 10.94, 3.9 sigma), inclination (84.43 and 87.02,
+  7.6 sigma) and eccentricity (0.50 and 0.18, 10.5 sigma; omega 13 and 35, 1.4 sigma, not flagged). The joint result is
+  a/R\* 9.10 +- 0.07, i 84.58 +- 0.08, ecc 0.49 +- 0.01 (the archive prior is 0.12 +- 0.06), P 4.234504 and T0
+  2459623.84455 +- 0.00043. Folded shifts: NIRISS -30 +- 4 s (7 sigma), TESS +106 +- 54 s, the 1100-1650 nm HST curves
+  +139 +- 7 s. The batch check printed its warning for a, inc and ecc, as designed. **Reading, not proof:** with the same
+  period prior as run B, freeing eccentricity moved the answer from the paper's geometry to a degenerate one (a/R\*,
+  inclination, eccentricity and omega trade off), so eccentricity is the variable that matters, together with the period.
+  One run each (A, B, C) cannot separate this from sampler luck. **A decision for the project owner**: whether multi-mission
+  fits should fix or narrow eccentricity (the prior here is 0.12 +- 0.06 and the posterior sits about 6 sigma from it).
 - Not verified: any all-missions result as a measurement; a fit without HST for comparison; a run
   in `all` mode; other planets.
