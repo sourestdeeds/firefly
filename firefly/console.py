@@ -8,11 +8,14 @@ so what programs read is unchanged. NO_COLOR and FIREFLY_PLAIN=1 turn them off t
 import contextlib
 import functools
 import io
-import re
 import os
+import re
+import sys
+import time
 import warnings
 
 from rich import get_console
+from rich.console import Console
 from rich.spinner import SPINNERS
 
 # a firefly that drifts and flickers: a dim dot, then the bright and the faint star
@@ -224,6 +227,162 @@ TRANSITFIT_BOILERPLATE = (
 )
 
 
+_terminals = []          # the real terminal while TransitFit runs (transitfit_output sets it): where bars are drawn
+_main = []               # the pid of the process that owns the terminal: a worker never draws
+
+
+def clock(seconds):
+    '''73 -> "1:13", 4000 -> "1:06:40".'''
+    seconds = int(max(seconds, 0))
+    hours, rest = divmod(seconds, 3600)
+    minutes, secs = divmod(rest, 60)
+    return f'{hours}:{minutes:02d}:{secs:02d}' if hours else f'{minutes}:{secs:02d}'
+
+
+def sampler_text(n, total, elapsed, postfix):
+    '''
+    The line a nested-sampling bar shows, from iterations done `n`, the sampler's own estimate of the total (or None),
+    seconds `elapsed` and dynesty's postfix string ("bound: 3 | nc: 2 | eff(%): 1.9 | logz: -2864.6 | dlogz: 651.1 > 0.8").
+    Short enough for 80 columns with the spinner in front, so that dlogz, the number that says how near the end is,
+    is not cut off.
+    '''
+    known = bool(total and total > n and n >= 500)      # early on the sampler's own estimate of the total is wild
+    parts = [f'Sampling {100 * n / total:.0f}%' if known else 'Sampling',
+             f'{n:,} it' if known else f'{n:,} iterations', f'{clock(elapsed)} elapsed']
+    if known and elapsed > 0:
+        parts.append(f'{clock(elapsed * (total - n) / n)} left')
+    dlogz = re.search(r'dlogz:\s*([-\d.eE+]+)\s*>\s*([-\d.eE+]+)', postfix)
+    if dlogz:
+        parts.append(f'dlogz {float(dlogz[1]):.3g} → {float(dlogz[2]):.2g}')
+    return ' · '.join(parts)
+
+
+class _BarLine:
+    '''What rich draws for a FireflyBar: the spinner, with the text worked out at every refresh.'''
+
+    def __init__(self, bar):
+        from rich.spinner import Spinner
+        self.bar, self.spinner = bar, Spinner('firefly', style=GLOW)
+
+    def __rich_console__(self, console_, options):
+        from rich.text import Text
+        self.spinner.text = Text(self.bar.text(), style=GLOW)
+        yield self.spinner
+
+
+class FireflyBar:
+    '''
+    Stands in for the tqdm bar of dynesty's nested sampler (ADR 0018): the same few methods (n, total, update,
+    set_postfix_str, close), but the line is the firefly spinner with the iterations, the time, an estimate of what is
+    left and dynesty's dlogz and efficiency, rewritten in place. It draws only in the process that owns the terminal
+    (not in a forked worker), only on a terminal, and leaves one line when it closes: iterations, time, logz.
+    Off a terminal nothing is drawn and that one line is all a log gets, instead of a line per update.
+    '''
+
+    def __init__(self, total=None, initial=0, **ignored):
+        self.n, self.total, self.postfix = initial, total, ''
+        self.initial = initial
+        self.started = time.monotonic()
+        self.live, self.closed = None, False
+        self.mine = bool(_main) and os.getpid() == _main[0]
+        target = _terminals[-1] if _terminals else None
+        if self.mine and target is not None and active() and not _waiting and target.isatty():
+            from rich.live import Live
+            self.live = Live(_BarLine(self), console=Console(file=target, force_terminal=True,
+                                                             color_system=console.color_system, width=console.width),
+                             transient=True, refresh_per_second=8, redirect_stdout=False, redirect_stderr=False)
+            _waiting.append('bar')
+            self.live.start(refresh=True)
+
+    def text(self):
+        return sampler_text(self.n, self.total, time.monotonic() - self.started, self.postfix)
+
+    def update(self, n=1):
+        self.n += n
+
+    def set_postfix_str(self, s='', refresh=True):
+        self.postfix = s
+
+    def set_description(self, *args, **kwargs):
+        pass
+
+    def refresh(self, *args, **kwargs):
+        pass
+
+    def close(self):
+        if self.closed:
+            return
+        self.closed = True
+        if self.live is not None:
+            try:
+                self.live.stop()
+            finally:
+                self.live = None
+                if _waiting and _waiting[-1] == 'bar':
+                    _waiting.pop()
+        if self.mine and self.n > self.initial:
+            logz = re.search(r'\blogz:\s*([-\d.eE+]+)', self.postfix)
+            sys.stdout.write(f"Sampling done: {self.n:,} iterations in {clock(time.monotonic() - self.started)}"
+                             + (f', logz {logz[1]}' if logz else '') + '.\n')
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        self.close()
+
+
+class LdtkSpinner:
+    '''
+    The firefly spinner for the time LDTk (limb darkening) takes, drawn on `target`, the real terminal, while
+    TransitFitOutput holds sys.stdout. It has a console of its own on `target` and does not redirect stdout, so
+    nothing it draws passes through the filter. Everything is a no-op off a terminal, in a plain run, or inside
+    another spinner; `start`, `update` and `stop` then return False and the caller keeps the text it would have printed.
+    '''
+
+    def __init__(self, target):
+        self.target, self.live, self.spinner, self.console = target, None, None, None
+
+    def usable(self):
+        return active() and (self.live is not None or not _waiting)
+
+    def start(self, text):
+        if not self.usable():
+            return False
+        from rich.live import Live
+        from rich.spinner import Spinner
+        from rich.text import Text
+        if self.live is None:
+            self.console = Console(file=self.target, force_terminal=True, color_system=console.color_system,
+                                   width=console.width)
+            self.spinner = Spinner('firefly', text=Text(text, style=GLOW), style=GLOW)
+            self.live = Live(self.spinner, console=self.console, transient=True, refresh_per_second=12,
+                             redirect_stdout=False, redirect_stderr=False)
+            _waiting.append('LDTk')
+            self.live.start(refresh=True)
+        else:
+            self.update(text)
+        return True
+
+    def update(self, text):
+        if self.live is None:
+            return False
+        from rich.text import Text
+        self.spinner.update(text=Text(text, style=GLOW))
+        return True
+
+    def stop(self):
+        if self.live is None:
+            return False
+        try:
+            self.live.stop()
+        finally:
+            self.live = None
+            if _waiting and _waiting[-1] == 'LDTk':
+                _waiting.pop()
+        return True
+
+
 class TransitFitOutput:
     '''
     A stand-in for sys.stdout while TransitFit runs. A line is passed on as soon as it is complete (a
@@ -238,6 +397,8 @@ class TransitFitOutput:
         self.target, self.log_path = target, log_path
         self.partial = ''
         self.block = None
+        self.ldtk = LdtkSpinner(target)
+        self.download = None          # (files, MB) LDTk said it would download, for the summary line
 
     def write(self, text):
         self.partial += text
@@ -258,11 +419,43 @@ class TransitFitOutput:
             if line.startswith('Total ') and 'fitting parameters' in line:
                 self.end_block()
         elif line.strip() == 'Priors:':
+            self.finish_ldtk()
             self.block = [line]
+        elif line.strip().startswith('Initialising LDTK'):
+            self.ldtk.start('Limb darkening (LDTk): setting up the filters')
+        elif line.strip() == 'Downloading complete.':
+            # the profiles are built after this, which takes a while and prints nothing: the spinner goes on
+            if not self.ldtk.update('Limb darkening (LDTk): building the profiles'):
+                self.download = None
         elif line.strip() in TRANSITFIT_BOILERPLATE:
             return
+        elif self.ldtk_size(line):
+            return
+        elif re.match(r'TransitFit is spawning n_procs = \d+ processes', line.strip()):
+            n = re.search(r'n_procs = (\d+)', line)[1]
+            self.finish_ldtk()
+            self.target.write(f'Sampling the batches in {n} processes (the progress of each is not shown).\n')
+        elif not line.strip() and self.ldtk.live is not None:
+            return          # the blank lines between LDTk's messages
         else:
+            self.finish_ldtk()
             self.target.write(line + '\n')
+    def finish_ldtk(self):
+        """The first line that is not LDTk's ends its spinner and leaves one summary line if it downloaded."""
+        if self.ldtk.stop() and self.download:
+            files, size = self.download
+            self.target.write(f'Limb darkening (LDTk): downloaded {files} files ({size:.0f} MB).\n')
+        self.download = None
+
+    def ldtk_size(self, line):
+        """'Need to download 240 files, approximately 163.44 MB' goes to the spinner when there is one."""
+        m = re.match(r'\s*Need to download (\d+) files, approximately ([\d.]+) MB', line)
+        if not m:
+            return False
+        if self.ldtk.update(f'Limb darkening (LDTk): downloading {m[1]} files ({float(m[2]):.0f} MB)'):
+            self.download = (int(m[1]), float(m[2]))
+            return True
+        return False          # no spinner (a log, a pipe): the line says how much will be downloaded
 
     def end_block(self):
         block, self.block = self.block, None
@@ -276,7 +469,8 @@ class TransitFitOutput:
         self.target.write(f'  {total} fitting parameters, {epochs} epoch{"" if epochs == "1" else "s"}.\n')
 
     def close(self):
-        '''Pass on whatever is left, including an unfinished block, unchanged.'''
+        '''Stop the LDTk spinner and pass on whatever is left, including an unfinished block, unchanged.'''
+        self.finish_ldtk()
         if self.block is not None:
             self.target.write('\n'.join(self.block) + '\n')
             self.block = None
@@ -291,15 +485,40 @@ class TransitFitOutput:
 
 @contextlib.contextmanager
 def transitfit_output(log_path):
-    '''Run the block with TransitFit's printing condensed by TransitFitOutput (see there).'''
-    import sys
+    '''
+    Run the block with TransitFit's printing condensed by TransitFitOutput (see there), and with its progress bars
+    replaced: dynesty's tqdm bar by a FireflyBar, LDTk's by nothing, and, through TQDM_DISABLE, those of the worker
+    processes TransitFit starts, which would otherwise print over each other.
+    '''
+    import types
     original = sys.stdout
     sys.stdout = filtered = TransitFitOutput(original, log_path)
+    _terminals.append(original)
+    _main.insert(0, os.getpid())
+    previous_env = os.environ.get('TQDM_DISABLE')
+    os.environ['TQDM_DISABLE'] = '1'
     try:
-        yield
+        import dynesty.utils as dynesty_utils
+        kept_bar = dynesty_utils.tqdm
+        dynesty_utils.tqdm = types.SimpleNamespace(tqdm=FireflyBar)
+    except Exception:           # dynesty without a tqdm hook: its own bar stays
+        dynesty_utils, kept_bar = None, None
+    try:
+        with quiet_ldtk_bars():
+            try:
+                yield
+            finally:
+                filtered.close()
+                sys.stdout = original
     finally:
-        filtered.close()
-        sys.stdout = original
+        if dynesty_utils is not None:
+            dynesty_utils.tqdm = kept_bar
+        if previous_env is None:
+            os.environ.pop('TQDM_DISABLE', None)
+        else:
+            os.environ['TQDM_DISABLE'] = previous_env
+        _terminals.pop()
+        _main.pop(0)
 
 
 @contextlib.contextmanager
@@ -342,3 +561,24 @@ def quiet_progress_bars():
     finally:
         sys.stdout = kept_stdout
         console._file = kept_file
+
+
+@contextlib.contextmanager
+def quiet_ldtk_bars():
+    '''
+    LDTk draws two tqdm bars when it downloads its files ("Updating server file list", "LDTk downloading uncached
+    files"), one line per update in a log. They are replaced by the spinner and the one-line summary, so for the
+    block ldtk's own `tqdm` is the real one with disable=True (the same class, so `with tqdm(...) as bar` still works).
+    '''
+    try:
+        import ldtk.client as client
+    except Exception:           # LDTk not importable: nothing to silence
+        yield
+        return
+    from tqdm.auto import tqdm
+    kept = client.tqdm
+    client.tqdm = functools.partial(tqdm, disable=True)
+    try:
+        yield
+    finally:
+        client.tqdm = kept

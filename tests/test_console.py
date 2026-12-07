@@ -3,6 +3,7 @@ The console look (firefly/console.py): rules and the spinner only on a terminal,
 warnings left out. Nothing here may change what programs read from a log or a pipe.
 """
 import io
+import re
 import os
 import warnings
 
@@ -441,3 +442,177 @@ def test_the_rule_with_the_planet_comes_before_the_line_that_says_how_it_was_mat
     assert auto._auto_input_check('wasp43b', 1) == 'WASP-43 b'
     assert [kind for kind, _ in printed] == ['rule', 'line'] and printed[0][1] == 'WASP-43 b'
     assert printed[1][1].startswith("Target: WASP-43 b, the closest match to 'wasp43b'")
+
+
+# ---- LDTk: the spinner instead of its lines and bars ---------------------------------------------------
+
+LDTK_SEQUENCE = '''Initialising LDTK. If stuck here, please check the cache path
+This may take some time as we may need to download files...
+If this does not work, please try running the code again without coupled mode.
+
+Need to download 240 files, approximately 163.44 MB
+
+Downloading complete.
+Running batch 1 of 1
+'''
+
+
+class _Tty(io.StringIO):
+    def isatty(self):
+        return True
+
+
+def _through_ldtk(tmp_path, text):
+    from firefly.console import TransitFitOutput
+    target = _Tty()
+    out = TransitFitOutput(target, str(tmp_path / 'p.txt'))
+    for i in range(0, len(text), 11):
+        out.write(text[i:i + 11])
+    return out, target
+
+
+def test_on_a_terminal_ldtk_is_one_spinner_and_one_summary_line(terminal, tmp_path):
+    out, target = _through_ldtk(tmp_path, LDTK_SEQUENCE)
+    out.close()
+    plain = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', target.getvalue()).replace('\r', '\n')
+    lines = [l.strip() for l in plain.split('\n') if l.strip()]
+    assert 'Limb darkening (LDTk): downloaded 240 files (163 MB).' in lines
+    assert not any('Need to download' in l or 'Initialising LDTK' in l or 'may take some time' in l for l in lines)
+    assert lines[-1] == 'Running batch 1 of 1'
+    assert lines.index('Limb darkening (LDTk): downloaded 240 files (163 MB).') == len(lines) - 2    # then the next line
+    assert any('Limb darkening (LDTk): setting up the filters' in l for l in lines)                  # the spinner text
+    assert look._waiting == []
+
+
+def test_off_a_terminal_ldtk_keeps_only_the_size_line(pipe, tmp_path):
+    out, target = _through_ldtk(tmp_path, LDTK_SEQUENCE)
+    out.close()
+    assert target.getvalue().splitlines() == ['', 'Need to download 240 files, approximately 163.44 MB', '',
+                                              'Running batch 1 of 1']
+    assert 'Limb darkening' not in target.getvalue() and 'Initialising' not in target.getvalue()
+    assert look._waiting == []
+
+
+def test_an_unfinished_ldtk_spinner_is_stopped_when_the_fit_ends_or_fails(terminal, tmp_path):
+    out, target = _through_ldtk(tmp_path, 'Initialising LDTK. If stuck here, please check the cache path\n')
+    assert look._waiting == ['LDTk']
+    out.close()
+    assert look._waiting == []
+    with pytest.raises(RuntimeError):
+        with look.transitfit_output(str(tmp_path / 'q.txt')):
+            import sys
+            sys.stdout.write('Initialising LDTK. If stuck here, please check the cache path\n')
+            raise RuntimeError('fit failed')
+    assert look._waiting == []
+
+
+def test_ldtks_own_progress_bars_are_silenced_inside_the_block_and_restored_after(capsys):
+    import ldtk.client as client
+    kept = client.tqdm
+    with look.quiet_ldtk_bars():
+        assert list(client.tqdm(range(3), desc='Updating server file list')) == [0, 1, 2]
+        with client.tqdm(desc='LDTk downloading uncached files', total=2) as bar:
+            bar.update(1)
+    captured = capsys.readouterr()
+    assert captured.err == '' and captured.out == ''
+    assert client.tqdm is kept
+
+
+def test_the_spinner_goes_on_through_the_silent_profile_building_and_blank_lines_are_swallowed(terminal, tmp_path):
+    """After 'Downloading complete.' LDTk builds its profiles and prints nothing: the spinner must not stop there."""
+    out, target = _through_ldtk(tmp_path, LDTK_SEQUENCE.replace('Running batch 1 of 1\n', ''))
+    assert look._waiting == ['LDTk'] and out.ldtk.live is not None          # still running, no line of ours yet
+    shown = re.sub(r'\x1b\[[0-9;?]*[A-Za-z]', '', target.getvalue())
+    assert 'Need to download' not in shown and shown.count('\n\n') == 0   # the blank lines did not pass
+    out.write('Priors:\nn epochs: 3\nTotal 21 fitting parameters\n')        # the next real output ends it
+    assert look._waiting == [] and out.ldtk.live is None
+    assert 'Limb darkening (LDTk): downloaded 240 files (163 MB).' in target.getvalue()
+    out.close()
+
+
+# ---- tqdm bars replaced by the firefly spinner --------------------------------------------------------
+
+DYNESTY_POSTFIX = 'bound: 253 | nc: 47 | ncall: 2105272 | eff(%):  1.922 | loglstar: 12064.821 | logz: 12009.133 | dlogz: 651.146 >  0.809'
+
+
+def test_the_sampler_line_says_progress_time_and_what_dynesty_reports():
+    from firefly.console import sampler_text
+    line = sampler_text(40473, 64012, 635, DYNESTY_POSTFIX)
+    assert line == 'Sampling 63% · 40,473 it · 10:35 elapsed · 6:09 left · dlogz 651 → 0.81'
+    assert len(line) + 6 <= 80                    # the spinner and the line fit an 80 column terminal
+    # early on dynesty's own estimate of the total is meaningless (132 million iterations): no percent, no ETA
+    early = sampler_text(223, 132241939, 2, DYNESTY_POSTFIX)
+    assert early.startswith('Sampling · 223 iterations · 0:02 elapsed') and '%' not in early and 'left' not in early
+    assert sampler_text(10, None, 1, '') == 'Sampling · 10 iterations · 0:01 elapsed'
+    assert look.clock(73) == '1:13' and look.clock(4000) == '1:06:40'
+
+
+def test_a_bar_on_a_terminal_is_one_spinner_line_and_leaves_one_summary_line(terminal, capsys, monkeypatch):
+    target = _Tty()
+    monkeypatch.setattr(look, '_terminals', [target])
+    monkeypatch.setattr(look, '_main', [os.getpid()])
+    bar = look.FireflyBar(initial=0)
+    assert bar.live is not None and look._waiting == ['bar']
+    bar.set_postfix_str(DYNESTY_POSTFIX, refresh=False)
+    bar.update(1200 - bar.n)
+    bar.close()
+    bar.close()                                           # closing twice is harmless
+    assert look._waiting == []
+    assert 'Sampling · 1,200 iterations' in target.getvalue()                       # the spinner text
+    out = capsys.readouterr().out
+    assert out.count('Sampling done: 1,200 iterations in 0:00, logz 12009.133.') == 1
+
+
+def test_a_bar_off_a_terminal_draws_nothing_and_leaves_the_one_line(pipe, capsys, monkeypatch):
+    monkeypatch.setattr(look, '_terminals', [io.StringIO()])
+    monkeypatch.setattr(look, '_main', [os.getpid()])
+    bar = look.FireflyBar()
+    for i in range(1, 2001):
+        bar.update(1)
+        bar.set_postfix_str(f'logz: {-i}.5 | dlogz: 9 > 0.8', refresh=False)
+    bar.close()
+    assert bar.live is None
+    assert capsys.readouterr().out == 'Sampling done: 2,000 iterations in 0:00, logz -2000.5.\n'
+
+
+def test_a_worker_process_never_draws_or_prints(terminal, capsys, monkeypatch):
+    """A forked worker has the patched module too: it must not draw over the parent's line."""
+    monkeypatch.setattr(look, '_terminals', [_Tty()])
+    monkeypatch.setattr(look, '_main', [os.getpid() + 1])
+    bar = look.FireflyBar()
+    bar.update(900)
+    bar.close()
+    assert bar.live is None and capsys.readouterr().out == '' and look._waiting == []
+
+
+def test_dynesty_gets_the_firefly_bar_inside_the_fit_and_the_workers_are_silenced(tmp_path):
+    import dynesty.utils as du
+    real = du.tqdm
+    before = os.environ.get('TQDM_DISABLE')
+    with look.transitfit_output(str(tmp_path / 'p.txt')):
+        pbar, _ = du.get_print_func(None, True)
+        assert type(pbar) is look.FireflyBar
+        assert os.environ['TQDM_DISABLE'] == '1'            # inherited by the workers TransitFit starts
+        pbar.close()
+    assert du.tqdm is real and os.environ.get('TQDM_DISABLE') == before
+
+
+def test_a_real_nested_sampler_runs_with_the_firefly_bar(tmp_path, capsys):
+    """The methods dynesty really calls on its bar: this runs the sampler, not a copy of its interface."""
+    import dynesty
+    import numpy as np
+    with look.transitfit_output(str(tmp_path / 'p.txt')):
+        sampler = dynesty.NestedSampler(lambda x: -0.5 * np.sum(x ** 2), lambda u: 10 * u - 5, 2, nlive=60,
+                                        rstate=np.random.default_rng(1))
+        sampler.run_nested(dlogz=1.0, print_progress=True)
+    out = capsys.readouterr().out
+    assert out.count('Sampling done:') == 1 and 'it/s' not in out and '|' not in out.replace('Sampling done', '')
+
+
+def test_the_scrambled_output_warning_becomes_a_statement_of_what_is_shown(tmp_path):
+    from firefly.console import TransitFitOutput
+    target = io.StringIO()
+    out = TransitFitOutput(target, str(tmp_path / 'p.txt'))
+    out.write('TransitFit is spawning n_procs = 2 processes. Dynesty output might look scrambled!\n')
+    out.close()
+    assert target.getvalue() == 'Sampling the batches in 2 processes (the progress of each is not shown).\n'

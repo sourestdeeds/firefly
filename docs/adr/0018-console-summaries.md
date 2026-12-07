@@ -88,3 +88,37 @@ Three things were reported from a real run on another machine, and one found in 
   importing `distutils`, is a DeprecationWarning that Python hides unless it is asked to show them.
 - A copy of Firefly installed into site-packages (not editable) does not change when the repository does: fixes need a
   reinstall.
+
+## Addendum (2026-12-07): LDTk is the spinner
+LDTk (limb darkening) printed boilerplate, "Need to download 240 files, approximately 163.44 MB", two progress bars and,
+silently, built its profiles for seconds after "Downloading complete.". On a terminal all of that is now one firefly
+spinner line (`LdtkSpinner`, driven by `TransitFitOutput` from the lines TransitFit prints):
+`Limb darkening (LDTk): setting up the filters`, then `downloading 240 files (163 MB)` if it has to, then
+`building the profiles`, which goes on until the next line that is not LDTk's. If it downloaded, one line stays:
+`Limb darkening (LDTk): downloaded 240 files (163 MB).` A cached run leaves nothing. ldtk's own two tqdm bars are
+silenced for the fit (`quiet_ldtk_bars`) on a terminal or not. Off a terminal there is no spinner, and the one line that
+says how much will be downloaded is kept, since a log has no other way to say it.
+- Checked on a real coupled-limb-darkening fit with LDTk's cache, in a pseudo-terminal: the spinner shows both texts, no
+  LDTk text or bar is left, no traceback. Four tests were broken in turn (summary, size line, bars, stop at close) and
+  each failed a test.
+- **Not checked: a real download** (160 MB from the LDTk server), so the `downloading` text and the summary line were
+  tested with LDTk's real message text but not with the real download. The first uncached run should show them.
+- `_clean_ldtk_cache` still prints a line when it deletes a corrupt cache file: that is a repair notice, not a wait.
+
+## Addendum (2026-12-07): every tqdm bar
+"LDTk" in the request above was tqdm: the user meant every progress bar. They are now the firefly spinner:
+- **dynesty's sampling bar** (the one that wrote a line per update, 255 of them in run C's log) is a `FireflyBar`
+  (`transitfit_output` swaps dynesty's `tqdm` for it): `✦ Sampling 38% · 2,901 it · 0:05 elapsed · 0:09 left · dlogz
+  4.51e+03 → 0.41`, rewritten in place and short enough for 80 columns, with dlogz, the number that says how near the
+  end is. It leaves one line when it closes (`Sampling done: 4,001 iterations in 0:08, logz 1413.044.`), also in a log.
+  dynesty's own total is wild early on (132 million), so no percent or time left is shown below 500 iterations.
+- **The batch workers' bars**: `TQDM_DISABLE=1` for the length of the fit, which a new (spawned) worker reads when it
+  imports tqdm. A forked worker has the patched module too, so a `FireflyBar` draws only in the process that owns the
+  terminal. The line "TransitFit is spawning n_procs = N processes. Dynesty output might look scrambled!" becomes
+  "Sampling the batches in N processes (the progress of each is not shown)." **The workers' own printed lines (not
+  bars) still go straight to the terminal**, as before; capturing them was not attempted.
+- **LDTk's two bars**: silenced (above). **The quick-plot bar** and the **archive product count** are `progress`
+  spinner lines (`Plotting the split curves: 12 of 85`, `Counting the TESS light curves on MAST: 40 of 5000 planets`).
+- Checked in a pseudo-terminal on real fits: single process (bar rewritten in place, 0 `it/s`) and a four-batch fit in
+  two worker processes (0 bars from workers). Five breaks of the new code each failed a test. **Not checked: a long
+  fit on a wide terminal, and the product-count loop on MAST** (about 15 minutes).

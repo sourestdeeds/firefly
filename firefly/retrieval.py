@@ -17,7 +17,6 @@ from shutil import rmtree, make_archive, copy
 import numpy as np
 from pandas import read_csv, concat, DataFrame
 from rich import print
-from tqdm import tqdm
 from transitfit import run_retrieval
 from transitfit.lightcurve import LightCurve
 import matplotlib.pyplot as plt
@@ -509,11 +508,13 @@ class TessRetrieval(Retrieval):
         print(f'\nGenerating quick plots for {len(curves)}',
               'lightcurves.' if len(curves) > 1 else 'lightcurve.')
         os.makedirs(folder, exist_ok=True)
-        for i, path in enumerate(tqdm(curves.paths)):
-            split = read_csv(path)
-            light_curve = LightCurve(split.Time, split.Flux, split.Flux_err)
-            quick_plot(light_curve, fname=f'split_curve_{i}', folder_path=folder)
-            plt.close('all')        # quick_plot leaves its figure open: 20 curves would pass matplotlib's warning
+        with progress('Plotting the split curves') as tick:
+            for i, path in enumerate(curves.paths):
+                split = read_csv(path)
+                light_curve = LightCurve(split.Time, split.Flux, split.Flux_err)
+                quick_plot(light_curve, fname=f'split_curve_{i}', folder_path=folder)
+                plt.close('all')        # quick_plot leaves its figure open: 20 curves would pass matplotlib's warning
+                tick(f'{i + 1} of {len(curves.paths)}')
         print('\nSplit curve quick plots to check the transit window are located at:')
         print(f'{os.getcwd()}/{folder}')
 
