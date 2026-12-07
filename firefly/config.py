@@ -70,8 +70,30 @@ class FitConfig:
         '''True when the original TESS pipeline is to be used.'''
         return self.missions == ['tess']
 
+    def check_wfc3(self):
+        '''
+        Returns whether any external curve entry has `systematics: 'wfc3'`.
+
+        Raises
+        ------
+        ValueError
+            If one has, and the fit also has another mission or an entry without it:
+            visits years apart need an ephemeris of their own (ADR 0011).
+        '''
+        from .missions.external import load_entries
+        entries = load_entries(self.external_curves) if 'external' in self.missions else []
+        wfc3 = [e.get('systematics') == 'wfc3' for e in entries]
+        if any(wfc3) and (self.missions != ['external'] or not all(wfc3)):
+            raise ValueError("Curves with systematics 'wfc3' have to be fitted on their own: "
+                             "mission='external' and every entry with that systematics. "
+                             'HST visits are years from TESS and JWST data, and a shared '
+                             'ephemeris that nothing in the fit measures bends the geometry '
+                             '(ADR 0010, ADR 0011). Fit them separately and compare.')
+        return any(wfc3)
+
     def resolve(self):
         '''Fill in the defaults that depend on the missions.'''
+        hst = self.check_wfc3()
         if self.detrending_limits is None:
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission
             # fits median-normalise every curve to ~1, which needs tight limits;
@@ -85,6 +107,7 @@ class FitConfig:
         else:
             if self.ldtk_uncertainty_multiplier is None:
                 # the TransitFit paper inflates it for JWST and HST only
-                self.ldtk_uncertainty_multiplier = 10. if 'jwst' in self.missions else 1.
+                self.ldtk_uncertainty_multiplier = 10. if 'jwst' in self.missions or hst \
+                    else 1.
             if self.error_scaling is None:
                 self.error_scaling = True

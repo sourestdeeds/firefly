@@ -26,7 +26,7 @@ oc_fold. docs/adr/ records why the code is organised as it is.
 """
 
 name = 'firefly'
-__version__ = '0.13.0'
+__version__ = '0.14.0'
 
 from .auto_retrieval import firefly
 from .archive import tess, tess_candidate, gen_tess

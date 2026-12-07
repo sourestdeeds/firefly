@@ -31,6 +31,7 @@ Every time work begins on a new feature, before writing code:
 | `firefly/retrieval.py` | `Retrieval` base, `TessRetrieval` (TESS only) and `MultiRetrieval` (anything including JWST). `run_retrieval` is called here. |
 | `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters. |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, summary csv tables. |
+| `firefly/hst.py` | WFC3 spatial-scan systematics (Eq. 29 of the TransitFit paper) as a picklable TransitFit custom detrending model, `Wfc3Systematics`, plus the orbit trimming (ADR 0011). Used through an external entry with `systematics: 'wfc3'`. |
 | `firefly/alignment.py` | After a folded fit: `fold_alignment` compares each filter's own fit with the ephemeris it was folded with, `misaligned` words the warnings (ADR 0010). |
 | `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `ExternalMission`, `FilterSet`, and the `MISSIONS` registry. |
 | `firefly/archive.py` | `ArchiveCatalog` (shared instance `catalog`), download settings, target lists. |
@@ -183,7 +184,8 @@ against the papers they come from; `tests/fixtures/README.md` says where each fi
 came from, which are independent data (a journal table, MAST white-light products) and which
 are earlier Firefly or TransitFit output (regression checks only). `tests/test_external.py`
 covers external curves, `tests/test_fitting_mode.py` the mode choice and the fold-alignment
-check. **When adding a feature, add a real-data test with a small fixture and a README
+check, `tests/test_hst.py` the WFC3 model (two of its tests run real TransitFit fits
+with `nprocs=2`, about 4 minutes in all). **When adding a feature, add a real-data test with a small fixture and a README
 entry** (source, licence, what was done to it, the paper it is tied to), and run a
 mutation check: break the code in a few places and confirm the tests fail.
 
@@ -353,10 +355,10 @@ them. Do not quote literature values from memory.
   publish a release unless asked.
 - README style: `#` headings, a prose paragraph, a Python example, then real console
   output. Example output in the README must be real pipeline output.
-- **Check each finished class or function with the advisor before writing the next
-  piece, and again on all the code before committing** (user, 2026-12-06 and 2026-12-07).
-  Commit and push a pull request only after the verification runs it depends on have
-  finished and been read.
+- **Plan with the advisor, check each finished class or function with it before writing
+  the next piece, and review all the code with it before committing** (user, 2026-12-06
+  and 2026-12-07). Commit and push a pull request only after the verification runs it
+  depends on have finished and been read.
 - Be explicit about what was and was not verified; do not report a fit as good from the
   exit code alone.
 - Keep scripts and scratch runs outside the repo (`/tmp`); never leave generated
