@@ -19,7 +19,7 @@ Estimates are not measurements. What is done, and what is left for a working HST
 | Reducing a WFC3 visit | **Spiked**: Iraclis 1.5.4 reduces `iccz30` in 3.6 minutes with the network blocked, giving BJD_TDB times and each exposure's scan direction. Needs a contained route and a licence answer before it can be a dependency |
 | Real-data fixture and prototype of the systematics model | **Done**: `tests/fixtures/wfc3_visit/` and `test_eq_29_removes_the_ramps_from_the_out_of_transit_data` (factor 9.7 on the out-of-transit scatter, reverse scans 0.22% higher) |
 | **1. The HST systematics model (Eq. 29) as a TransitFit detrending model** | **Done** (ADR 0011, 0.14.0). Validated on the three WASP-43 b primary-transit visits reduced with Iraclis: depth agrees with the paper and Kreidberg et al., a/R* and i are lower (4.53 against 4.95) |
-| **2. How HST visits share an ephemeris with other data** | **Decided**: HST curves are fitted on their own; a fit that mixes them with other data is refused (ADR 0011). A shared or per-visit ephemeris across missions is not built |
+| **2. How HST visits share an ephemeris with other data** | **Decided twice**: first HST was fitted alone (ADR 0011); superseded by ADR 0014, which lets HST join other missions with the shared ephemeris every multi-mission fit uses and a warning when the period prior can move a visit by a quarter of a transit |
 | 3. Automatic MAST to light curve | **Done** (ADR 0012, 0.15.0): `reduce_hst` drives the user's own Iraclis in a contained subprocess, so the licence question does not block it |
 
 Steps 1 and 2 are done: a working HST fit from curves the user supplies. The reduction for

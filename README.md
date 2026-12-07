@@ -451,9 +451,12 @@ The ramps and the scan offset are gone from the folded curve (residual scatter 1
 reverse scans are fitted 0.2% higher). Things to know:
 
 - Each entry needs an `epoch` column giving the visit and a `scan` column, and each visit
-  has to be one whole curve. The curves are fitted on their own: a fit that includes them
-  may not include another mission or entry, because visits years from other data need an
-  ephemeris of their own (ADR 0011).
+  has to be one whole curve. They can be fitted with TESS, JWST and other entries in one run
+  (version 0.16, ADR 0014, Firefly's own extension), with the ephemeris shared. **Treat the
+  result with care**: the one real run of all four kinds of data (HAT-P-26 b, example 08)
+  finished but its shared geometry did not converge, and neither the period-drift warning nor the
+  fold-alignment report noticed. Compare the shared a/R\* and inclination with each filter's own
+  fit before using them.
 - The fitted detrending coefficients in the results tables are `q`, five numbers per visit
   in [-1, 1] that map to the model's s, v1, v2, a and b (`firefly.hst.coefficients`).
 - With three or more visits TransitFit fits in `folded` mode as the paper did; with fewer
