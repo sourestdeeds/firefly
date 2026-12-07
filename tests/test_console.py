@@ -3,6 +3,7 @@ The console look (firefly/console.py): rules and the spinner only on a terminal,
 warnings left out. Nothing here may change what programs read from a log or a pipe.
 """
 import io
+import os
 import warnings
 
 import pandas as pd
@@ -276,3 +277,89 @@ def test_prior_values_keep_the_digits_that_matter():
     assert prior_value(4.234502) == '4.234502' and prior_value(147.312) == '147.312'
     assert prior_value('') == '' and prior_value(None) == '' and prior_value(float('nan')) == ''
     assert prior_value('gaussian') == 'gaussian'
+
+
+def test_a_new_process_does_not_print_the_dynesty_warning_inside_the_block_and_does_outside_it():
+    """TransitFit's batch workers are spawned: they get the environment, not the parent's warning filters."""
+    import subprocess
+    import sys
+    code = ("import warnings; warnings.warn('Specifying slice option while using rwalk sampler or walks option "
+            "with a slice sampler does nothing', UserWarning); warnings.warn('another warning', UserWarning)")
+
+    def child():
+        return subprocess.run([sys.executable, '-c', code], capture_output=True, text=True).stderr
+    outside = child()
+    assert 'Specifying slice option' in outside and 'another warning' in outside
+    with look.quiet_known_warnings():
+        inside = child()
+    assert 'Specifying slice option' not in inside and 'another warning' in inside     # only that one
+    assert 'PYTHONWARNINGS' not in os.environ or 'Specifying slice' not in os.environ['PYTHONWARNINGS']
+
+
+def test_an_existing_pythonwarnings_is_kept_and_restored(monkeypatch):
+    monkeypatch.setenv('PYTHONWARNINGS', 'default::DeprecationWarning')
+    with look.quiet_known_warnings():
+        assert os.environ['PYTHONWARNINGS'].startswith('default::DeprecationWarning,ignore:Specifying slice')
+    assert os.environ['PYTHONWARNINGS'] == 'default::DeprecationWarning'
+
+
+def test_the_quality_mask_line_totals_the_files_and_names_the_extremes():
+    from firefly.console import quality_mask_line, sector_of
+    line = quality_mask_line([('sector 5', 827, 20105), ('sector 6', 541, 18312), ('sector 9', 2703, 20085)], 'default')
+    assert line == ("Quality mask 'default': removed 4071 of 58502 cadences (7.0%) in 3 files "
+                    "(from 3.0% in sector 6 to 13.5% in sector 9).")
+    assert quality_mask_line([('sector 5', 827, 20105)], 'hard') == \
+        "Quality mask 'hard': removed 827 of 20105 cadences (4.1%) in 1 file."
+    assert sector_of('tess2022085151738-s0050-0000000420779000-0222-s') == 'sector 50'
+    assert sector_of('/x/mastDownload/tess2019-s0009-000-0120-s/a.csv') == 'sector 9' and sector_of('curve0.csv') is None
+
+
+def test_progress_rewrites_one_line_on_a_terminal_and_is_silent_off_it(terminal, monkeypatch):
+    texts = []
+    real = look.console.status
+    monkeypatch.setattr(look.console, 'status', lambda *a, **k: texts.append(a[0]) or real(*a, **k))
+    with look.progress('Reading the TESS light curves') as tick:
+        tick('1 of 3, sector 5: 827 of 20105 cadences masked')
+        assert look._waiting == ['Reading the TESS light curves']
+    assert look._waiting == [] and len(texts) == 1
+
+
+def test_progress_does_nothing_off_a_terminal(monkeypatch, capsys):
+    monkeypatch.setenv('FIREFLY_PLAIN', '1')
+    with look.progress('x') as tick:
+        tick('anything')
+    assert capsys.readouterr().out == '' and look._waiting == []
+
+
+def test_progress_inside_a_spinner_is_one_display_and_releases_on_error(terminal):
+    with look.waiting('outer'):
+        with look.progress('inner') as tick:
+            tick('text')
+            assert look._waiting == ['outer']
+    with pytest.raises(RuntimeError):
+        with look.progress('failing'):
+            raise RuntimeError('x')
+    assert look._waiting == []
+
+
+def test_transitfit_figures_do_not_warn_inside_the_block_and_are_closed_after_it():
+    """TransitFit's plotting.py never closes a figure: 25 of them gave matplotlib's 'More than 20 figures' warning."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    plt.close('all')
+    before = matplotlib.rcParams['figure.max_open_warning']
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        with look.transitfit_figures():
+            for _ in range(25):
+                plt.subplots()
+            assert len(plt.get_fignums()) == 25
+    assert [w for w in caught if 'figures have been opened' in str(w.message)] == []
+    assert plt.get_fignums() == [] and matplotlib.rcParams['figure.max_open_warning'] == before
+    with warnings.catch_warnings(record=True) as caught:        # the control: without the block it does warn
+        warnings.simplefilter('always')
+        for _ in range(22):
+            plt.subplots()
+    assert any('figures have been opened' in str(w.message) for w in caught)
+    plt.close('all')

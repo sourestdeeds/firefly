@@ -135,8 +135,24 @@ def jwst_mast(text):
 
 
 def cadences(text):
-    text = re.sub(r"Quality mask '\w+': removed (\d+) of \d+ cadences \([\d.]+%\)\.\n", r'removed \1 bad cadences\n', text)
-    return re.sub(r'Removed (\d+) bad cadences\.\n', r'removed \1 bad cadences\n', text)
+    """Per-file 'Removed N bad cadences.' lines (legacy) and the one 'Quality mask' line (current) -> the total and the files."""
+    text = re.sub(r"Quality mask '\w+': removed (\d+) of \d+ cadences \([\d.]+%\) in (\d+) files?(?: \(from [^)]*\))?\.\n",
+                  r'removed \1 bad cadences in \2 files\n', text)
+
+    # the legacy printed a line per file, wherever the downloads left it (retry messages come between); the one
+    # new line comes after the last file, so the total goes where the last of them was. A run ends where its
+    # light curves are split, so a second run in the same process gets its own total.
+    def one_run(chunk):
+        found = list(re.finditer(r'Removed (\d+) bad cadences\.\n', chunk))
+        if not found:
+            return chunk
+        total = f'removed {sum(int(m[1]) for m in found)} bad cadences in {len(found)} files\n'
+        last = found[-1]
+        chunk = chunk[:last.start()] + total + chunk[last.end():]
+        for m in reversed(found[:-1]):
+            chunk = chunk[:m.start()] + chunk[m.end():]
+        return chunk
+    return ''.join(one_run(c) for c in re.split(r'(?=\n?Splitting up the lightcurves into sep[ae]rate epochs:)', text))
 
 
 def splitting(text):
@@ -153,9 +169,9 @@ def splitting(text):
             a, _, b = part.partition('-')
             out += range(int(a), int(b or a) + 1)
         return out
-    cut = r'(?:Cut \d+ epochs: kept \d+, discarded \d+ with no data within \S+ x T14 of a predicted transit \(epochs [\d, -]+\)\.\n)+'
-    return re.sub(cut, lambda m: 'discarded ' + ','.join(
-        str(i) for s in re.findall(r'\(epochs ([\d, -]+)\)', m[0]) for i in expand(s)) + '\n', text)
+    cut = r'Cut \d+ epochs(?: from \d+ files)?: kept \d+, discarded \d+ with no data within \S+ x T14 of a predicted transit \((.*?)\)\.\n'
+    return re.sub(r'(?:' + cut + r')+', lambda m: 'discarded ' + ','.join(
+        str(i) for s in re.findall(r'epochs ([\d, -]+?)(?=;|\))', m[0]) for i in expand(s)) + '\n', text)
 
 
 def counts(text):

@@ -66,3 +66,25 @@ See the table. `FIREFLY_PLAIN` does not bring the old wording back: only the spi
 A summary that hides the one line someone needed (hence criterion 1); a filter that holds back text from a run that
 looks frozen (it writes through on every write); parity weakened by the normaliser (hence the guards and the
 self-test).
+
+## Addendum (2026-12-07, after use): per-file lines, three warnings
+Three things were reported from a real run on another machine, and one found in run C's log.
+- **One line per sector.** `Quality mask ...` and `Cut N epochs ...` were printed once per TESS sector (eleven of
+  each). They are now rewritten in place beside the firefly spinner while the sectors are read and cut
+  (`console.progress`, terminal only) and leave **one** summary each: the totals, and which sector lost which epochs
+  (`Cut 24 epochs from 3 files: kept 21, discarded 3 ... (sector 1: epochs 4; sector 2: epochs 3, 7).`). Off a terminal
+  the progress shows nothing and the two summary lines are the whole output, so logs shrink too. The parity
+  normaliser turns the legacy per-file lines into the same totals and epoch list.
+- **pandas FutureWarning** ("concatenation with empty or all-NA entries", `archive.py` lines 233 and 248): fixed in the
+  code, not hidden. The concat only gave each table the common columns, so it is now a reindex
+  (`with_columns_of`); `load()` runs with FutureWarning turned into an error.
+- **dynesty's "slice option" warning** was still printed twice for every pool of TransitFit batch workers in run C.
+  The workers are new processes and do not inherit warning filters, only the environment, so the same filter is also
+  put in `PYTHONWARNINGS` for the length of the run (any value the user had is kept and restored). Checked on a real
+  multi-batch fit with `n_procs=2`: 8 warnings became 0. **Not checked: a run started with `python -I`**, which also
+  makes spawned workers ignore `PYTHONWARNINGS`; the 4 left in that case are the workers'.
+- Suppression and the animation are **not** applied by `import firefly`. They apply inside `firefly()`, `priors()` and
+  `mast()` (the filters), and only on a terminal (the animation). The one warning an import can give, from `batman`
+  importing `distutils`, is a DeprecationWarning that Python hides unless it is asked to show them.
+- A copy of Firefly installed into site-packages (not editable) does not change when the repository does: fixes need a
+  reinstall.

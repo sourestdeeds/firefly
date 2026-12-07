@@ -62,7 +62,8 @@ class CurveSet:
         self.rng = random if seed is None else random.Random(int(seed))
         self.t0, self.P, self.t14 = t0, P, t14
         self.cutoff, self.window = cutoff, window
-        self.curves = []    # (split csv path, filter index)
+        self.curves = []
+        self.cuts = []          # (label, kept, discarded epochs) per file cut, for cut_summary()    # (split csv path, filter index)
         self.meta = {}      # path -> dict(detrending, source_epoch)
 
     def __len__(self):
@@ -74,7 +75,7 @@ class CurveSet:
         '''The csv path of every curve.'''
         return [path for path, _ in self.curves]
 
-    def split(self, csv, filter_idx=0, normalised=False, **info):
+    def split(self, csv, filter_idx=0, normalised=False, label=None, **info):
         '''
         Cut a light curve into single epochs and add them.
 
@@ -82,7 +83,7 @@ class CurveSet:
         `normalised` each epoch is divided by its median flux. `info` (detrending,
         source_epoch) is recorded for every epoch, as in add(). The epochs are
         written beside `csv` as split_curve_<n>.csv, so each file to cut needs
-        its own folder. Returns nothing.
+        its own folder. `label` names the file in cut_summary() (a sector, say). Returns nothing.
         '''
         # TransitFit prints one "Light curve N discarded" line per epoch with no transit in it: collect
         # them, and say once what was cut, how many were kept and why the others were not
@@ -95,12 +96,24 @@ class CurveSet:
         other = re.sub(r'Light curve \d+ discarded\n?', '', caught.getvalue()).strip()
         if other:
             print(other)
-        if discarded:
-            total = len(out) + len(discarded)
-            print(f'Cut {total} epochs: kept {len(out)}, discarded {len(discarded)} with no data within '
-                  f'{self.cutoff:g} x T14 of a predicted transit (epochs {ranges(discarded)}).')
+        self.cuts.append((label, len(out), discarded))
         for path in out:
             self.add(path, filter_idx, normalised, **info)
+
+    def cut_summary(self):
+        '''
+        One line for everything split() has cut so far: the epochs kept and discarded, and which file lost which
+        epochs. '' when no epoch was discarded (the old output said nothing then either).
+        '''
+        lost = [(label, epochs) for label, _, epochs in self.cuts if epochs]
+        if not lost:
+            return ''
+        kept = sum(k for _, k, _ in self.cuts)
+        dropped = sum(len(e) for _, e in lost)
+        named = [f'{label}: epochs {ranges(e)}' if label else f'epochs {ranges(e)}' for label, e in lost]
+        files = f' from {len(self.cuts)} files' if len(self.cuts) > 1 else ''
+        return (f'Cut {kept + dropped} epochs{files}: kept {kept}, discarded {dropped} with no data within '
+                f"{self.cutoff:g} x T14 of a predicted transit ({'; '.join(named)}).")
 
     def add(self, path, filter_idx, normalised=False, detrending=0,
             source_epoch=None):

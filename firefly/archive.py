@@ -130,6 +130,20 @@ def archive_summary(outcomes):
     return 'Archives: ' + '; '.join(parts) + '.'
 
 
+
+def with_columns_of(df, blank):
+    '''
+    `df` with every column of the empty frame `blank` added (empty, after its own columns) and a fresh index.
+    Same table as concat([df, blank], ignore_index=True), which pandas 2.1 and later warn about (FutureWarning:
+    concatenation with empty or all-NA entries) and will treat differently.
+    '''
+    extra = [c for c in blank.columns if c not in df.columns]
+    out = df.reset_index(drop=True).reindex(columns=list(df.columns) + extra)
+    # concat gave the columns of `blank` its dtype (object): keep that, so the values stay plain Python numbers
+    # (np.float64(4.055259) otherwise appears in the printed priors)
+    return out.astype({c: blank[c].dtype for c in blank.columns})
+
+
 class ArchiveCatalog:
     '''
     The exoplanet archives, cached under ./firefly/data and held as data frames
@@ -230,7 +244,7 @@ class ArchiveCatalog:
         Give frame `df` the common columns (from `blank`) and an `archive`
         label, the string `archive`.
         '''
-        df = concat([df, blank], ignore_index=True)
+        df = with_columns_of(df, blank)
         df['archive'] = archive
         return df
 
@@ -245,7 +259,7 @@ class ArchiveCatalog:
         path = f'{DATA_DIR}/{filename}'
         label = f'SPEARNET {kind.upper()}'
         try:
-            df = concat([read_csv(path), blank], ignore_index=True)
+            df = with_columns_of(read_csv(path), blank)
         except FileNotFoundError:
             print(f"SPEARNET {kind} file not found: {path}")
             df = DataFrame(columns=cols + ['archive'])

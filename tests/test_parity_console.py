@@ -87,13 +87,31 @@ def test_jwst_mast_lines_agree():
 
 
 def test_cadences_splitting_and_counts_agree():
-    assert canonical('Removed 3696 bad cadences.\n') == canonical(console.cadence_removal_line(3696, 18000, 'default') + '\n')
-    assert canonical('Removed 3696 bad cadences.\n') != canonical(console.cadence_removal_line(3697, 18000, 'default') + '\n')
+    assert canonical('Removed 3696 bad cadences.\n') == canonical(
+        console.quality_mask_line([('sector 5', 3696, 18000)], 'default') + '\n')
+    assert canonical('Removed 3696 bad cadences.\n') != canonical(
+        console.quality_mask_line([('sector 5', 3697, 18000)], 'default') + '\n')
+    # several sectors: the legacy printed one line each, now one line gives the total
+    many = canonical('Removed 827 bad cadences.\nRemoved 541 bad cadences.\nnext\n')
+    assert many == canonical(console.quality_mask_line(
+        [('sector 5', 827, 20105), ('sector 6', 541, 18312)], 'default') + '\nnext\n') == 'removed 1368 bad cadences in 2 files\nnext\n'
+    # retry messages between the legacy lines: the total goes where the last file was
+    assert canonical('Removed 13 bad cadences.\nDownload attempt 1/5 failed\nRemoved 13 bad cadences.\nnext\n') == \
+        'Download attempt 1/5 failed\nremoved 26 bad cadences in 2 files\nnext\n'
+    # two runs in one process: each gets its own total
+    twice = ('Removed 13 bad cadences.\nRemoved 13 bad cadences.\n\nSplitting up the lightcurves into seperate epochs:\n\n'
+             'Removed 5 bad cadences.\n\nSplitting up the lightcurves into seperate epochs:\n\n')
+    assert canonical(twice).count('bad cadences in') == 2 and 'removed 26 bad cadences in 2 files' in canonical(twice)
     legacy = ('\nSplitting up the lightcurves into seperate epochs:\n\nLight curve 0 discarded\n'
               'Light curve 3 discarded\nLight curve 4 discarded\nnext\n')
     current = ('\nSplitting up the lightcurves into separate epochs:\n'
                'Cut 8 epochs: kept 5, discarded 3 with no data within 0.25 x T14 of a predicted transit (epochs 0, 3-4).\nnext\n')
     assert canonical(legacy) == canonical(current)
+    # several files: the legacy lines, in order, equal the epochs of the one line
+    assert canonical('\nSplitting up the lightcurves into seperate epochs:\n\nLight curve 4 discarded\nLight curve 3 discarded\n'
+                     'Light curve 7 discarded\nnext\n') == canonical(
+        '\nSplitting up the lightcurves into separate epochs:\nCut 17 epochs from 2 files: kept 14, discarded 3 with no data within '
+        '0.25 x T14 of a predicted transit (sector 1: epochs 4; sector 2: epochs 3, 7).\nnext\n')
     assert canonical('\nSplitting up the lightcurves into seperate epochs:\n\nnext\n') == canonical(
         '\nSplitting up the lightcurves into separate epochs:\nnext\n')
     assert canonical('\nA total of 3 lightcurves were generated.\n\nA total of 2 lightcurves will be used.\n') == canonical(
