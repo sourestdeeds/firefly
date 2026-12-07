@@ -18,14 +18,12 @@ from astroquery.mast import Observations as obs
 from natsort import natsorted
 from pandas import DataFrame, read_csv, Categorical, concat
 
-from .console import say, waiting
+from .console import progress, say, waiting
 from rich import print
 from thefuzz import process
-from tqdm import tqdm
 
 from .paths import DATA_DIR
 
-tqdm.pandas(desc="Progress")
 
 ARCHIVE_TIMEOUT = 60         # total seconds per refresh when a cached copy exists
 ARCHIVE_FIRST_TIMEOUT = 1800 # total seconds when there is no cache to fall back on
@@ -484,7 +482,13 @@ class ArchiveCatalog:
         print('Generating product list and transit counts.')
         print('The process should take no longer than 15 minutes.')
         df['tic_id'] = df['tic_id'].str.replace('TIC ', '')
-        df[f'Products ({cadence} Cadence)'] = df['tic_id'].progress_apply(count_products)
+        counted = []
+        with progress('Counting the TESS light curves on MAST') as tick:
+            def count_one(tic_id):
+                counted.append(1)
+                tick(f'{len(counted)} of {len(df)} planets')
+                return count_products(tic_id)
+            df[f'Products ({cadence} Cadence)'] = df['tic_id'].apply(count_one)
         df['Transits'] = np.ceil((0.8 * 27.4 / df['pl_orbper']) * df[f'Products ({cadence} Cadence)'])
         df['Transits'] = df['Transits'].fillna(-1).astype(int)
         df['pl_name'] = \
