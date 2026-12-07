@@ -66,6 +66,11 @@ again reuses the visits and the home.
   -0.047), i 80.86 (+0.18, -0.16), Rp/R* 0.15922 (+0.00068, -0.00043), against 4.53, 81.04
   and 0.15914 for the hand-made file: the same data and a different sampler run, agreeing
   within the errors.
+- A second planet, HAT-P-26 b (2026-12-07): the automatic selection kept both G141 visits of
+  programme 14260 (`icy020`, `icy021`), so the selection rule is not too strict for a transit
+  longer than WASP-43 b's. 75 files each (74 spectra of the visit's exposures and 1 direct
+  image), 12.9 minutes to download and reduce both, four orbits each, **forward scans only** (the
+  reverse-scan offset s is then unconstrained). These feed the all-missions run of ADR 0014.
 - Not verified: the five-visit default selection (the two phase-curve visits were selected
   but not reduced or fitted); any planet but WASP-43 b; WFC3 data older or newer than
   programme 13467; a Windows or Linux interpreter; the licence of Iraclis (unresolved, which

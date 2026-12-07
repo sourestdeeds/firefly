@@ -70,30 +70,19 @@ class FitConfig:
         '''True when the original TESS pipeline is to be used.'''
         return self.missions == ['tess']
 
-    def check_wfc3(self):
+    def has_wfc3(self):
         '''
-        Returns whether any external curve entry has `systematics: 'wfc3'`.
-
-        Raises
-        ------
-        ValueError
-            If one has, and the fit also has another mission or an entry without it:
-            visits years apart need an ephemeris of their own (ADR 0011).
+        Returns whether any external curve entry has `systematics: 'wfc3'`. Such curves may
+        be fitted with any other data (ADR 0014); the fit then inflates the limb-darkening
+        uncertainty, as the TransitFit paper does for HST.
         '''
         from .missions.external import load_entries
         entries = load_entries(self.external_curves) if 'external' in self.missions else []
-        wfc3 = [e.get('systematics') == 'wfc3' for e in entries]
-        if any(wfc3) and (self.missions != ['external'] or not all(wfc3)):
-            raise ValueError("Curves with systematics 'wfc3' have to be fitted on their own: "
-                             "mission='external' and every entry with that systematics. "
-                             'HST visits are years from TESS and JWST data, and a shared '
-                             'ephemeris that nothing in the fit measures bends the geometry '
-                             '(ADR 0010, ADR 0011). Fit them separately and compare.')
-        return any(wfc3)
+        return any(e.get('systematics') == 'wfc3' for e in entries)
 
     def resolve(self):
         '''Fill in the defaults that depend on the missions.'''
-        hst = self.check_wfc3()
+        hst = self.has_wfc3()
         if self.detrending_limits is None:
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission
             # fits median-normalise every curve to ~1, which needs tight limits;

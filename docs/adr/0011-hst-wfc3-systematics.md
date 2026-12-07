@@ -1,6 +1,6 @@
 # 0011: HST WFC3 systematics model, and HST in a fit alone
 
-- Status: Accepted
+- Status: Accepted (the row on HST in a fit alone is superseded by ADR 0014)
 - Date: 2026-12-07
 
 ## Feature
@@ -37,7 +37,7 @@ and the trimming the paper applied.
 | The scan direction, time in the visit and time in the orbit are recorded from the whole, untrimmed visit by `Wfc3Systematics.add` and looked up by time; a time that was not recorded raises | TransitFit passes only the curve. Taking the structure from the surviving points would shift an orbit's start if anything dropped its first point, and one per-curve `b` cannot absorb a shift in one orbit. Per-filter pre-fits and `all` mode use each curve's original times; the folded joint fit runs with detrending off, so folded times never reach it. Firefly does not clip external curves | Interpolating; guessing |
 | Trimming happens in the data, as the paper did, and is reported: the first orbit of each visit and the first exposure of each later orbit; a new orbit starts where the step exceeds twice the median step | The paper's rule; the split is the one upstream's `hst.py` uses. The count dropped is printed | Fitting the first orbit |
 | `systematics: 'wfc3'` on an external entry. Its file must have an `epoch` column naming the visit and a `scan` column (1 or -1); `detrended` may not also be set | One visit per curve, whole: the other route cuts a file at an ephemeris guess. Explicit per entry, nothing guessed from the telescope | Detecting HST from the file |
-| **A fit that includes `systematics: 'wfc3'` curves may not include any other mission or any entry without it** | Visits years apart need an ephemeris from their own data (the WASP-43 b paper fits datasets separately), and ADR 0010 shows a shared period that nothing measures bends the geometry. Per-visit t0 (`allow_ttv`) conflicts with the ban on `fit_ttv` in multi-mission fits, which this does not loosen. Raises with the reason | Allowing it with a warning |
+| **Superseded by [ADR 0014](0014-hst-in-a-joint-fit.md).** ~~A fit that includes `systematics: 'wfc3'` curves may not include any other mission or any entry without it~~ | Visits years apart need an ephemeris from their own data (the WASP-43 b paper fits datasets separately), and ADR 0010 shows a shared period that nothing measures bends the geometry. Per-visit t0 (`allow_ttv`) conflicts with the ban on `fit_ttv` in multi-mission fits, which this does not loosen. Raises with the reason | Allowing it with a warning |
 | `ldtk_uncertainty_multiplier` defaults to 10 when a `wfc3` entry is present | The TransitFit paper inflates it for HST as for JWST, and `config.resolve` already says so | Leaving 1 and documenting it |
 
 ## Expected behaviour

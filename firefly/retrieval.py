@@ -149,7 +149,27 @@ class Retrieval(ABC):
                 print(f'Widened the t0 prior to sigma = {width:.2e} d to cover the '
                       f'period uncertainty over {abs(orbits)} epochs.')
                 pr.loc[row, 'Input_B'] = width
+        if sigma_P is not None and self.config.has_wfc3():
+            self.warn_if_period_can_drift(curves, t0_ref, sigma_P)
         return pr
+
+    def warn_if_period_can_drift(self, curves, t0_ref, sigma_P):
+        '''
+        Print a warning if the period prior lets the furthest curve land more than a quarter
+        of the transit duration from the ephemeris (ADR 0014): HST visits are often years from
+        the other data, and a shared period that nothing in the fit pins down puts them at the
+        wrong phase. `curves` is the CurveSet, `t0_ref` the t0 prior's centre and `sigma_P`
+        the period prior's width, in days. Returns the drift in days.
+        '''
+        epochs = max(abs(round((read_csv(path).Time.mean() - t0_ref) / self.P))
+                     for path in curves.paths)
+        drift = epochs * sigma_P
+        if drift > self.t14 / 1440 / 4:
+            print(f'Warning: the period prior lets the furthest curve ({epochs} epochs from '
+                  f't0) land up to {drift * 1440:.0f} minutes from the ephemeris, against a '
+                  f'transit duration of {self.t14:.0f} minutes. Check the fold-alignment '
+                  'report and the folded plots (ADR 0014).')
+        return drift
 
     def _constrain_period(self, pr):
         '''

@@ -19,6 +19,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0011](0011-hst-wfc3-systematics.md) | HST WFC3 systematics model, and HST in a fit alone | Accepted | 2026-12-07 | hst, missions/external, config |
 | [0012](0012-hst-reduction-from-mast.md) | Reduce HST WFC3 visits from MAST with the user's own Iraclis | Accepted | 2026-12-07 | hst_reduction, results (model curve) || [0013](0013-density-plot-colours-and-binning.md) | The density plot: model line, colours and binned scatter | Accepted | 2026-12-07 | plotting/density, results |
 | [0013](0013-density-plot-colours-and-binning.md) | The density plot: model line, colours and binned scatter | Accepted | 2026-12-07 | plotting/density, results |
+| [0014](0014-hst-in-a-joint-fit.md) | HST WFC3 curves in a fit with other missions | Accepted (mechanism) | 2026-12-07 | config, retrieval |
 
 ## References used across ADRs
 

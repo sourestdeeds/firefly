@@ -313,18 +313,61 @@ def test_a_bad_scan_value_or_a_visit_of_one_orbit_is_refused(tmp_path):
         list(ExternalMission('WASP-43 b', 'run', [e]).presplit(FilterSet()))
 
 
-def test_wfc3_curves_cannot_be_fitted_with_anything_else(tmp_path):
+def test_wfc3_curves_can_be_fitted_with_other_missions_and_entries(tmp_path):
+    """ADR 0014 lifted the refusal of ADR 0011; the limb-darkening inflation stays."""
     from firefly.config import FitConfig
     e = wfc3_entry(tmp_path)
-    plain = {**e, 'systematics': None}
-    plain.pop('systematics')
-    for kw in (dict(mission=['jwst', 'external'], external_curves=[e]),
+    plain = {k: v for k, v in e.items() if k != 'systematics'}
+    for kw in (dict(mission=['tess', 'jwst', 'external'], external_curves=[e, plain]),
+               dict(mission=['jwst', 'external'], external_curves=[e]),
                dict(mission='external', external_curves=[e, plain])):
-        with pytest.raises(ValueError, match='fitted on their own'):
-            FitConfig(**kw).resolve()
-    ok = FitConfig(mission='external', external_curves=[e])
-    ok.resolve()
-    assert ok.ldtk_uncertainty_multiplier == 10.        # the paper inflates it for HST too
+        cfg = FitConfig(**kw)
+        assert cfg.has_wfc3()
+        cfg.resolve()
+        assert cfg.ldtk_uncertainty_multiplier == 10.
+    # without a wfc3 entry nothing is inflated for an external-only fit, and the answer is False
+    cfg = FitConfig(mission=['tess', 'external'], external_curves=[plain])
+    assert not cfg.has_wfc3()
+    cfg.resolve()
+    assert cfg.ldtk_uncertainty_multiplier == 1.
+
+
+def drift_run(tmp_path, monkeypatch, with_wfc3, sigma_P):
+    """A MultiRetrieval with two curves 3000 epochs apart (about 6.7 years at P = 0.81 d)."""
+    from types import SimpleNamespace
+
+    from firefly.config import FitConfig
+    from firefly.retrieval import MultiRetrieval
+    monkeypatch.chdir(tmp_path)
+    entries = [wfc3_entry(tmp_path)] if with_wfc3 else []
+    run = MultiRetrieval('WASP-43 b', FitConfig(mission='external', external_curves=entries))
+    run.t0, run.P, run.t14 = 2455000.0, 0.8134, 130.0
+    paths = []
+    for k, epoch in enumerate((0, 3000)):
+        path = tmp_path / f'c{k}.csv'
+        pd.DataFrame({'Time': run.t0 + epoch * run.P + np.linspace(-0.05, 0.05, 5)}).to_csv(path)
+        paths.append(str(path))
+    monkeypatch.setattr(run, '_constrain_period', lambda pr: sigma_P)
+    pr = pd.DataFrame([['t0', 'gaussian', 0., 1e-3, '']],
+                      columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter'])
+    return run, SimpleNamespace(paths=paths), pr
+
+
+@pytest.mark.parametrize('sigma_P, warns', [(2e-5, True), (1e-5, False)])
+def test_a_period_prior_that_can_move_a_visit_by_a_quarter_transit_is_warned_about(
+        tmp_path, monkeypatch, capsys, sigma_P, warns):
+    run, curves, pr = drift_run(tmp_path, monkeypatch, True, sigma_P)
+    run.centre_ephemeris(pr, curves)
+    out = ' '.join(capsys.readouterr().out.split())      # rich wraps the line
+    assert ('lets the furthest curve (1500 epochs from t0) land up to' in out) is warns
+    if warns:
+        assert '43 minutes' in out and 'transit duration of 130 minutes' in out
+
+
+def test_the_warning_is_only_for_fits_with_a_wfc3_curve(tmp_path, monkeypatch, capsys):
+    run, curves, pr = drift_run(tmp_path, monkeypatch, False, 2e-5)
+    run.centre_ephemeris(pr, curves)
+    assert 'lets the furthest curve' not in capsys.readouterr().out
 
 
 def test_the_run_gives_transitfit_the_custom_model_with_its_shared_limits(tmp_path, monkeypatch):
@@ -367,3 +410,80 @@ def test_the_pipeline_keeps_every_time_findable_and_marks_each_visit(tmp_path, m
         d = pd.read_csv(path)
         assert abs(d.Flux.median() - 1) < 1e-9                   # normalised, so rewritten
         model.lookup(d.Time.values)                              # and every time is still known
+
+
+def test_transitfit_fits_wfc3_visits_beside_polynomial_and_detrended_curves(tmp_path, monkeypatch):
+    """ADR 0014: the three kinds of detrending a joint fit has, in one real run_retrieval with
+    the models and limits MultiRetrieval builds: two WFC3 visits (the custom model, one set of
+    five coefficients each), two curves with a linear trend (nth order, one set each) and one
+    already detrended curve (off), each in a filter of its own with its own depth."""
+    batman = pytest.importorskip('batman')
+    from transitfit import run_retrieval
+    monkeypatch.chdir(tmp_path)
+    P, a_rstar, inc, t0 = 0.81347406, 4.87, 82.3, 2456606.0
+    depths = {0: 0.158, 1: 0.12, 2: 0.09}
+    rng = np.random.default_rng(5)
+    sys_ = Wfc3Systematics()
+    rows, trends = [], [(0.004, -0.002), (-0.003, 0.001)]
+
+    def transit(t, rp, centre):
+        m = batman.TransitParams()
+        m.t0, m.per, m.rp, m.a, m.inc = centre, P, rp, a_rstar, inc
+        m.ecc, m.w, m.u, m.limb_dark = 0, 90, [0.3, 0.2], 'quadratic'
+        return batman.TransitModel(m, t).light_curve(m)
+
+    def write(name, t, flux, err):
+        path = tmp_path / f'{name}.csv'
+        pd.DataFrame({'Time': t, 'Flux': flux, 'Flux_err': err}).to_csv(path, index=False)
+        return str(path)
+
+    epoch = 0
+    for i, truth in enumerate([dict(s=1.002, v1=0.003, v2=-0.01, a=270., b=6.3),
+                               dict(s=0.998, v1=-0.004, v2=0.01, a=150., b=5.0)]):
+        t = visit(start=t0 + i * P - 0.141)
+        scan = np.where(np.arange(len(t)) % 2 == 0, 1, -1)
+        flux = transit(t, depths[0], t0 + i * P) * systematics(t, scan, **truth)
+        keep = sys_.add(t, scan)
+        rows.append([write(f'hst{i}', t[keep], (flux + rng.normal(0, 3e-4, len(t)))[keep], 3e-4),
+                     0, 0, epoch, 2])
+        epoch += 1
+    for i, (c1, c2) in enumerate(trends):
+        t = t0 + (3 + i) * P + np.linspace(-0.1, 0.1, 150)
+        x = t - t.mean()
+        flux = transit(t, depths[1], t0 + (3 + i) * P) * (1 + c1 * x + c2 * x ** 2)
+        rows.append([write(f'poly{i}', t, flux + rng.normal(0, 3e-4, len(t)), 3e-4),
+                     0, 1, epoch, 0])
+        epoch += 1
+    t = t0 + 5 * P + np.linspace(-0.1, 0.1, 150)
+    rows.append([write('flat', t, transit(t, depths[2], t0 + 5 * P) + rng.normal(0, 3e-4, 150),
+                       3e-4), 0, 2, epoch, 1])
+    pd.DataFrame(rows, columns=['Path', 'Telescope', 'Filter', 'Epochs', 'Detrending']
+                 ).to_csv('data.csv', index=False)
+    pd.DataFrame([
+        ['P', 'fixed', P, '', ''], ['t0', 'gaussian', t0, 3e-3, ''],
+        ['a', 'gaussian', a_rstar / 215.032, 0.1 * a_rstar / 215.032, ''],
+        ['inc', 'gaussian', inc, 2.0, ''], ['w', 'fixed', 90, '', ''], ['ecc', 'fixed', 0, '', ''],
+        *[['rp', 'uniform', 0.03, 0.25, f] for f in range(3)]],
+        columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']
+    ).to_csv('priors.csv', index=False)
+    pd.DataFrame([[0, 1135, 1158], [1, 600, 700], [2, 800, 900]],
+                 columns=['filter_idx', 'low_wl', 'high_wl']).to_csv('filters.csv', index=False)
+    run_retrieval(
+        'data.csv', 'priors.csv', 'filters.csv', host_r=(1.0, 0.01),
+        fitting_mode='all', ld_fit_method='independent',
+        detrending_list=[['nth order', 2], ['off'], ['custom', sys_, *WFC3_SHARING]],
+        detrending_limits=[[-1, 1], [-1, 1], [-1, 1]], normalise=True, detrend=True,
+        error_scaling=True, error_scaling_limits=[1e-7, 1e-2],
+        nlive=300, walks=25, slices=5, dynesty_sample='rslice', n_procs=2,
+        results_output_folder='out', final_lightcurve_folder='curves',
+        plot_folder='plots', plot=True)
+    r = pd.read_csv('out/Complete_results.csv')
+    d = r[r.Parameter.str.match(r'^d\d')]
+    model = lambda name: d[d.Parameter.str.endswith(f'_{name}')]
+    wfc3, poly = model(2), model(0)
+    assert model(1).empty                                     # the detrended curve has none
+    assert sorted(set(wfc3.Epoch.astype(int))) == [0, 1] and len(wfc3) == 2 * 5
+    assert sorted(set(poly.Epoch.astype(int))) == [2, 3] and len(poly) == 2 * 2   # nth order 2: two each
+    for f, rp in depths.items():
+        fitted = float(r[(r.Parameter == 'rp/r*') & (r.Filter.astype(str) == str(f))].Best.iloc[0])
+        assert abs(fitted - rp) < 0.01, (f, fitted, rp)

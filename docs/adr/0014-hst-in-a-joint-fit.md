@@ -1,0 +1,76 @@
+# 0014: HST WFC3 curves in a fit with other missions
+
+- Status: Accepted for the mechanism (the real all-missions run did not converge; see Verification)
+- Date: 2026-12-07
+
+## Feature
+Let `systematics='wfc3'` curves (ADR 0011) be fitted together with TESS, JWST and other
+external curves in one run, so that one call can use every kind of data Firefly reads. This
+supersedes the row of ADR 0011 that said an HST fit may include no other data and raised an
+error for it. (ADR 0011's text is left as it was and marked superseded.)
+
+## Scientific basis
+- Hayes et al., [arXiv:2103.12139](https://arxiv.org/abs/2103.12139): TransitFit fits several
+  instruments in one run; the paper's WASP-96 b section fits JWST and WFC3 together, from a
+  different reduction and without the Eq. 29 model (as ADR 0011 said; not re-read here).
+- **No published fit of HST, JWST, TESS and ground data in one TransitFit run with a shared
+  ephemeris was found**, so this is Firefly's own extension, like the TESS and JWST joint
+  mode (ADR 0001). The SPEARNET papers fit the datasets separately and combine the results
+  (A-thano et al., arXiv:2604.05907).
+
+## Decisions
+| Decision | Why | Rejected |
+|---|---|---|
+| The refusal in `FitConfig` is removed, and `check_wfc3` becomes `has_wfc3`, which only says whether a `wfc3` entry is present | The user asked for one fit with every mission, and the mechanism needs nothing else: `MultiRetrieval.curve_info` already gives each curve the index of its own detrending model, so a fit can hold nth-order curves (TESS, JWST), `off` curves (detrended ground data) and `wfc3` curves, each with its own limits. A real `run_retrieval` with all three (`test_transitfit_fits_wfc3_visits_beside_polynomial_and_detrended_curves`) recovers each filter's depth and gives each visit its own five coefficients | Keeping the refusal |
+| The ephemeris is the one every other multi-mission fit uses: P narrowed to the archive's uncertainty (or fixed), t0 moved to the epoch nearest the mean time of all the curves, and the t0 width widened to cover the period error over those epochs | Nothing new is needed to share it, and ADR 0010's `check_fold` reads each filter's own fit against the folded one afterwards. What is new is that HST adds years to the baseline, so **a warning is printed when a `wfc3` curve is in the fit and the period prior lets the furthest curve land more than a quarter of the transit duration from the ephemeris**, with the numbers. It does not stop the fit, **and it is not enough**: it did not fire on the real run that failed (8 minutes of drift against 33, see Verification) | Fitting a t0 per visit (`allow_ttv`, which the ban on `fit_ttv` in multi-mission fits excludes); a hard refusal at some reach |
+| `fit_ttv` stays refused with more than one mission | Unchanged (ADR 0009) | |
+| `ldtk_uncertainty_multiplier` defaults to 10 for the whole fit whenever a `wfc3` entry is in it, as it already did for JWST | It is one number for the run; the TransitFit paper inflates it for HST and JWST | A per-filter value (not supported by TransitFit) |
+| Folded mode follows ADR 0010: it needs a filter with three curves. In a folded fit the detrending is fitted in each filter's own pre-fit and off in the folded fit, so an HST filter with two visits is fitted for its systematics only in its pre-fit | That is how TransitFit's folded route works (ADR 0011) | |
+
+## Expected behaviour
+`firefly('hatp26b', mission=['tess', 'jwst', 'external'], external_curves=<ground and wfc3
+entries>)` runs. A fit whose period prior lets a visit drift prints the warning with minutes.
+
+## Verification
+- **The mechanism works.** A real `run_retrieval` with two WFC3 visits, two nth-order curves and
+  one detrended curve in three filters (`test_transitfit_fits_wfc3_visits_beside_polynomial_and_detrended_curves`,
+  nlive 300, two processes, 7.5 minutes): each visit got its own five coefficients, the
+  polynomial curves two each, the detrended curve none, and each filter's depth was recovered
+  within 0.01. Routing a polynomial curve to the HST model makes it fail at once (a time the
+  table does not hold).
+- **The warning and the config** have unit tests (the warning fires at 43 minutes of drift against
+  a 130 minute transit and not at 22, only with a `wfc3` curve).
+- **A real all-missions run completes.** HAT-P-26 b, example 08: TESS sector 50 (SPOC 120 s), NIRISS,
+  13 SPEARNET ground nights in six filters (every 8th row, placeholder bands) and two WFC3 G141
+  visits of programme 14260, 19 curves in 9 filters, folded, nlive 800, 8 processes: **167
+  minutes**, no traceback, `fold_alignment.csv` written for all nine filters.
+- **Its shared geometry did not converge, and must not be quoted.** The folded joint fit gives
+  a/R* 7.08 (+4.3, -0.03), i 81.96 (+5.4, -1.1) (an impact parameter near 1) and P 4.234509 +- 3e-6,
+  against the earlier ground-only `all` fit of ADR 0010 (a/R* 12.06 +- 0.73, i 89.5 +- 0.9, P 4.2345012 +- 1.0e-6)
+  and the paper's Eq. 3 (P 4.234503 +- 1e-6). Each filter's own pre-fit gives a/R* 9 to 13 (NIRISS
+  11.7 +- 0.5, HST 11.1 +- 0.5), and a direct fit of each folded curve (TESS, NIRISS, HST) on its own
+  gives 11.6, 11.9 and 12.4 with i 87.0 to 87.7. With each filter's depth free, the joint
+  chi-squared of the folded data is 77,574 at the sampler's solution and 30,330 at a/R* 11.6, i 87.0
+  (NIRISS 40,669 against 14,465, HST 21,170 against 659).
+- **What the misfit is.** A free timing shift per filter on the folded curves (at a/R* 11.6, i 87.0)
+  needs, against the joint fit's own P and t0: NIRISS +476 +- 4 s, TESS +285 +- 51 s, HST -90 +- 7 s,
+  ground -174 to +215 s (errors 80 to 220 s). Against the mean epoch of each filter these shifts lie on a
+  straight line (constant +135 s, slope 0.908 s per epoch, chi-squared 5.9 for 7 degrees of freedom).
+  So the joint P and t0 are wrong: P is too long by about 1.05e-5 d (3.5 times its own error), which
+  puts the data at P about 4.234499, consistent with the ground-only value at 2.4 sigma and the
+  paper's at 4.2 sigma of their 1e-6 errors. **The line is set almost entirely by NIRISS and HST** (the
+  other filters' errors are 50 to 220 s), so it cannot show whether one instrument has an offset of
+  its own: relative to the line through TESS and HST, NIRISS sits about +114 s, the same sign and
+  size as the +134 s NIRISS offset recorded in ADR 0010 and the JWST timing offset of ADR 0005. A
+  shared ephemeris cannot absorb such an offset, so two effects are probably present and the data
+  cannot separate them. The fitted jitter of NIRISS and HST in the pre-fits is small (2.7e-5 and
+  6e-5 to 9e-5), so the sampler did not accept the grazing solution by inflating errors.
+- **`check_fold` missed it.** It flagged nothing (largest filter 2.0 sigma in t0, the HST filter)
+  because it compares each filter's pre-fit t0 and P with their own errors (NIRISS 141 s), which are
+  far looser than what the folded curves constrain (4 s). The drift warning did not fire either
+  (8 minutes of drift against a 33 minute threshold). A follow-up change on the period (planned)
+  addresses both. Whether HST, the placeholder ground bands and the 10-fold limb-darkening
+  inflation (which applies to every filter once HST is in the fit), or folded mode with nine filters
+  contributed was **not tested** (a run without HST takes about as long).
+- Not verified: any all-missions result as a measurement; a fit without HST for comparison; a run
+  in `all` mode; other planets.
