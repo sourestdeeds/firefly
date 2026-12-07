@@ -1,125 +1,86 @@
-# Roadmap: from TESS and JWST to HST, SPEARNET data and timing analysis
+# Roadmap, from the review of 2026-12-07
 
-Planned 2026-12-06, after PR #18. It orders the work in `docs/future-work.md` and the
-HST options in `docs/hst-support-notes.md` into pull requests. Nothing here is started.
-Every effort figure is an estimate, not a measurement. Every PR needs its own ADR
-before code, papers checked against the arXiv API, and a version bump under the rule
-in `CLAUDE.md`.
+Follows `docs/review-2026-12-07.md` (read its findings F1 to F10 first). It replaces the roadmap of
+2026-12-06 (`docs/roadmap-2026-12-06.md`, whose PRs 1 to 4 are done) and the plan in
+`docs/future-work.md` (its open items are carried below). **Nothing here is started.** Every duration is an
+estimate; every compute time is from runs we measured: WASP-39 b TESS-only 49.7 min, WASP-43 b HST (three
+visits) 21.8 min, HAT-P-26 b ground-only 222 min folded and 345 min `all`, the all-missions fit 167 min (folded;
+`all` on 19 curves would be slower). **Fits must run one at a time**: concurrent runs interfered with each
+other before. **The totals are not known until a pilot of the synthetic fits of 0.5 is timed** (see Risks).
 
-**Principle:** Firefly stays an automatic tool. Where a source has a public archive
-(MAST, VizieR) the user names a planet and Firefly fetches and reduces the data. A
-bring-your-own route exists for data that has no archive, and it still does the
-conversions itself (time system, normalisation, filter and telescope bookkeeping) so
-the user supplies measurements and a short description, not preprocessing.
+Each item names the finding it answers and an **acceptance test written now**, before the work. A result
+that does not meet it is reported as it is, not re-tuned.
 
-## Would "step 1" cover SPEARNET data?
-Yes, if it is designed for ground-based data from the start and not as an "HST csv
-option". SPEARNET curves differ from TESS and JWST in ways the design has to take on:
-
-| Difference | What Firefly does today | Needed |
+## Status (2026-12-07, updated as the work goes)
+| Action | State | Result |
 |---|---|---|
-| Several telescopes | `write_data_paths` writes `Telescope` 0 for every curve | A telescope index per curve; TransitFit detrends per telescope |
-| Real filter curves | `FilterSet.add` already takes a filter file path (TESS uses one) | Reuse the files in upstream's `filters/` where they fit, or take a user file |
-| Time systems | TESS and JWST curves are BJD_TDB | Convert JD or HJD in UTC to BJD_TDB from the archive's RA and Dec. Read TransitFit's `time_conversions.py` first. UTC against TDB is about 69 s, larger than the per-epoch timing scatter measured on WASP-43 b. The system must come from metadata or be declared, never guessed from the numbers |
-| Detrending | One list for every curve | A per-mission detrending index and limits (shared with HST, below) |
+| 1a Iraclis times against astropy | **done** | 0.00 s at mid-exposure over 75 exposures (`tests/test_real_data.py`) |
+| 1b per-instrument offsets | **done, inconclusive** | WASP-39 b: JWST later than TESS by 1 to 2 minutes at 1 to 2 sigma; HAT-P-26 b: the opposite sign, with errors as large as the offsets and the TTVs of F11 (`validation/`) |
+| 2 batch-consistency check | **done** | flags the saved run: a/R\* 8.7, i 17 and eccentricity 6 sigma between its batches (`firefly/alignment.py`, in `check_fold`) |
+| 3 reference register | **v1 done** (75 entries from raw text, including Kreidberg 2018, Winn and the Tsiaras method); Kreidberg 2014's geometry not found in its text | three corrections to our ADRs (review F1) |
+| 4 all-missions rerun | run A **done**: eccentricity fixed at 0 (one change) does **not** fix it: batches 7.06 against 11.93 in a/R\* (20 sigma). Run B (A plus the data ephemeris) **converges**: batches 12.23 and 12.45, joint a/R\* 12.29 (+0.26, -0.15) and i 87.59 (+0.19, -0.13), within about 1 sigma of the paper's. **Run C next**: the data ephemeris with eccentricity left free, which is the default pipeline. Then a **repeat of run A** (if it fails again and B converges again the contrast is real; one run each cannot say). The single-batch, `all` and no-HST ablations drop in priority, they are not cancelled | the batch and shift checks worked inside the run |
+| 5 variance study | not started: waits for run A to finish (fits run one at a time) | |
 
-**Where the data is (checked 2026-12-07).** The SPEARNET papers say their light curves
-are in machine-readable tables with the article, not in a repository:
-- *HAT-P-26 b* (A-thano et al., AJ 166, 223, doi 10.3847/1538-3881/acfeea): Table 4,
-  "the detrended and normalised photometry for HAT-P-26 b using the telescopes within
-  SPEARNET", is a file on the journal site,
-  `content.cld.iop.org/journals/1538-3881/166/6/223/revision1/ajacfeeat4_mrt.txt`. It was
-  downloaded and read: a fixed-width CDS table, 30,751 rows, columns epoch, filter,
-  BJD (TDB), normalised flux and its error. **Already detrended** (second-order
-  polynomial in TransitFit) and in **BJD_TDB**, so no time conversion and, if fitted
-  again, the detrending should be switched off.
-- *WASP-43 b* (arXiv:2604.05907) and *WASP-11 b* (arXiv:2604.05570): the full tables
-  (SPEARNET light curves, mid-times) are "available in a machine-readable format in the
-  online journal". The article pages were not fetched, so the file names are not known.
-- *TransitFit paper* (arXiv:2103.12139): raw WASP-127 b curves "at the CDS"; the
-  `vizier.submit` link returned errors on 2026-12-06 and no catalogue was found.
-- HST, TESS and JWST data in all these papers are from MAST (DOIs
-  10.17909/T97P46, 10.17909/t9-nmc8-f686 and 10.17909/pmhe-db52 are cited as the
-  observation catalogues); Iraclis spectra "from Exo.MAST".
-- Not public as far as the papers say: some HAT-P-26 b transit times whose "raw light
-  curves have yet to be published", and MuSCAT2 data supplied by a collaborator.
-The journal file URLs contain a revision number, so a fetcher by planet name is fragile.
-The cheaper route for PR 2 is the reader for that fixed-width format plus a manifest,
-with the user pointing at the file.
+## The first five actions (cheap and decisive first)
+1. **Check Iraclis' BJD_TDB against astropy** (1.2a, minutes) and **measure each instrument's timing
+   offset with `fit_midtime`** on the curves we have (1.2b, an afternoon).
+2. **Write the batch-consistency check** (0.1) and run it on the saved all-missions fit: it must flag the 8
+   sigma disagreement between its folded batches.
+3. **Read the primary papers and build the reference register** (0.2).
+4. **Rerun the all-missions fit with 0.17**, with the confounds removed and **eccentricity fixed at 0 as
+   the paper does** (1.1; a pre-written priors file may do this without code, to be tested first), then as a
+   single batch and as `all` (one run at a time; `all` alone will take well over 6 h).
+5. **Start the variance study** (0.4, about 28 h of compute) so every later claim has an error bar.
 
-## The order
+## Phase 0: know what we have
+| # | Work | Answers | Acceptance test |
+|---|---|---|---|
+| 0.1 | **A diagnostics report in every run**, written to the run folder and printed: the data ephemeris (0015); each filter's folded shift (0015); **the shared parameters of each folded batch against each other** (a/R\*, i, eccentricity, omega; flag a gap above 3 combined sigma); jitter at its limits; parameters at a prior edge or equal to their prior; beta per curve; dynesty's log-evidence error and effective sample size; nlive per free parameter. Read first how TransitFit combines the folded batches [3 days] | F2, F6, F9 | Run on the saved all-missions fit it flags the batch gap (a/R\* 7.06 against 11.14, eccentricity 0.45 against 0.11, about 8 sigma in a/R\*) and the three late filters. **Expected warnings that are not failures are listed, not hidden**: on the WASP-39 b TESS fit with 0.17, the 3.5 sigma disagreement between the data and archive periods; on the WASP-39 b joint fit, NIRISS 17 +- 2 s as information. Anything else on those two is a failure of the report |
+| 0.2 | **A reference register** (`docs/reference-values.csv`): every number a test or an ADR compares with, with value, error, source, page or equation and a tag: *raw text read this session* (new), `[R]`, `[A]`, `[D]`, `[N]` (the existing tags). Get raw text with `curl` from arXiv or ar5iv HTML, not a summarising tool (CLAUDE.md says why), and never with `-k`. Read Hayes (Eq. 29, Table 6, WASP-96 b), both A-thano Eq. 3, Maciejewski, Carter, Feinstein, Kreidberg, Tsiaras, Winn. Papers that cannot be read are listed, for you to supply. Tests load their constants from the register [1 to 2 days] | F1 | A test fails if a constant from a paper is not in the register; none is left tagged as summary-read; the unreadable ones are named |
+| 0.3 | **Pre-registered thresholds**: for each chosen threshold of F6 (3 curves, 3 sigma, 60 s, 25, 5x, 4 sigma, 30 points, 10 minutes, the scan width), say what it protects against and the false-alarm and miss rates we accept. The values come from 0.5 | F6 | A table in the register with the rate for each threshold |
+| 0.4 | **Run-to-run variance**, one run at a time: WASP-39 b TESS, HAT-P-26 b ground and WASP-43 b HST, five runs each (about 25 h); nlive 200, 400, 800 and 1600 on WASP-39 b TESS (about 3 h) [about 28 h of compute] | F2 | For each parameter, the scatter across runs is at most half its reported error, or the reported errors are shown to be too small and by how much |
+| 0.5 | **Injection and recovery, in two tiers.** *Tier A* (cheap, no TransitFit): the `data_ephemeris` and `fit_midtime` code on thousands of synthetic curve sets, with the archive period right and wrong by 1, 3 and 10 sigma, flat curves, partial transits and red noise: false-alarm and miss rates of every threshold, and the period benefit of 0015. *Tier B* (real `firefly()`): about 10 realisations for each of 3 period offsets with `data_ephemeris` on and off, for a TESS-like and a ground-like case, that is about 120 fits. **At the 50 to 222 min of our real fits that would be 100 to 440 hours, so Tier B uses a deliberately small synthetic configuration (few curves, a cheap geometry), timed in a pilot of one fit before the set is fixed.** **Harness**: use a real planet name, so the archive supplies priors, generate curves at its archive geometry with the injected truth perturbed by k sigma, and feed them through `mission='external'` as BJD_TDB csv files (no MAST) [1 week] | F3, F6, F7 | Tier A: the false-alarm and miss rates in 0.3. Tier B: bias under 0.5 sigma and 68% coverage in 50 to 85% (**with 10 realisations the standard error on coverage is about 15%, so Tier B can only rule out gross failure; say so beside each number**), and a measured benefit of 0015 at 3 and 10 sigma |
+| 0.6 | **A validation table** (`docs/validation.md`) written by a script that runs each benchmark and records value, tolerance, commit, date and time, with tolerances fixed in advance: WASP-39 b TESS, NIRISS and joint; WASP-43 b TESS; HAT-P-26 b ground; WASP-43 b HST (**expected to fail until 1.3**, and marked so); the all-missions fit (expected to fail until 1.1) [2 days plus compute] | F4, F8 | A rerun reproduces the table within its tolerances; each row says independent data or regression |
 
-### PR 1: small items (done: #20, version 0.11.0)
-- Seed the curve sampling (`future-work.md` item 1).
-- Asymmetric errors in the summary tables (item 4).
-- Runs only, no code: the two JWST-only fits, all instruments and all but PRISM (item 5),
-  to learn whether PRISM caused the a/R* of 10.49. **Result:** it did not; the cause was
-  TransitFit's folded mode (ADR 0010, below).
+## Phase 1: fix what is open (each starts from a measurement)
+| # | Work | Answers | Acceptance test |
+|---|---|---|---|
+| 1.1 | **Settle the all-missions fit.** Rerun HAT-P-26 b with 0.17, with the confounds removed: the real upstream primed Sloan and Cousins profiles that ADR 0009 used, and the full SPEARNET table if it can be fetched (the file on the journal site, `docs/roadmap-2026-12-06.md`), not every 8th row. **Planet choice**: HAT-P-26 b has a claimed TTV of 1.98 +- 0.05 minutes and a linear-ephemeris chi-squared of 55 (F11), which a shared ephemeris cannot follow, so a clean result here is not guaranteed even if everything else is right; a planet without TTVs should be added before the conclusion is drawn. **Fix eccentricity at 0, as the paper does** (see F9: the grazing batch had 0.45); a priors file written before the run is kept by `priors(save=True)` (checked 2026-12-07 with a two-row file; the way to use it is to let Firefly write the default file once, edit `ecc` and `w` to fixed, and rerun), so this may need no code; **it has not been checked through a full run**, and if it fails a priors-override argument is a gap that blocks 1.1 and 1.5. Then ablate: one batch (`max_batch_parameters` above the number of parameters); `all`; without HST; without the ground curves; limb-darkening inflation 1. The test is the paper's geometry, a/R\* 12.51 +- 0.07 and i 87.82 +- 0.05 (read through a summarising tool; reread in 0.2) with ADR 0009's eccentricity caveat, and not only the loose per-filter fits. **Written beforehand:** if fixing eccentricity at 0 fixes it, the cause is the free eccentricity; if one batch fixes it, the cause is TransitFit's batching; if only removing HST fixes it, the cause is the HST filter in the fold; if only `all` fixes it, the cause is folded mode with many filters; if none does, the data ephemeris and the placeholder bands are the suspects [six or more runs, `all` alone well over 6 h; 1 day to set up] | F9, 0014 | The shared a/R\* is within 2 sigma of the paper's and of each filter fitted alone, or the cause is named from the ablations and fixed |
+| 1.2 | **Cross-instrument timing audit.** (a) Convert the MAST header times of `iccz30` to BJD_TDB with astropy and compare with Iraclis, **after fixing the convention**: read `EXPSTART`, `EXPEND` and `EXPTIME` from the FITS headers and derive the expected start-to-middle offset from them, so that a start-against-middle mismatch is told apart from a real disagreement. (b) Per curve, with `fit_midtime`, compare each instrument's mid-times with a linear fit to the others', on WASP-39 b, WASP-43 b and HAT-P-26 b (no folded model, no full fit). (c) Find what the STScI documentation says about JWST time stamps. (d) Only then decide whether an optional per-instrument offset parameter is needed [3 days] | F5, 0005 | (a) agree within 2 s; (b) the offsets are consistent across planets or shown to be fits of noise; (c) a cited statement; (d) a decision in an ADR |
+| 1.3 | **HST: explain the geometry.** The paper's six transits are three primary transits and three phase curves (read from its text); fit those six, then the paper's suggested causes one at a time (a model without the v2 term; only Rp/R* and a linear limb darkening free; P fixed; i, a and t0 from a white-light fit). The SPEARNET WASP-43 b paper (arXiv:2604.05907, Table 5) gives a/R\* 4.896 +- 0.005 and i 82.35 +- 0.02 for HST, so our 4.53 is low against both papers; compare the Iraclis white-light curve with the published one of Kreidberg et al.; fit with and without the two phase-curve visits; fix the scan offset when every exposure is forward; test the 0.2% error scaling; limb darkening per filter [1 to 2 weeks] | 0011, 0012 | a/R\* and i agree with the paper's Table 6 within 2 sigma of the combined errors, or the difference is traced to a named cause |
+| 1.4 | **Folded or not.** Measure `all` against `folded` on the joint cases we have, **including the TESS-heavy ones** (WASP-39 b with 8 curves, WASP-43 b with 14 curves), because ADR 0010 warned `all` may be impractical there; run `fitting_mode='auto'` once. If the cost is acceptable make `all` the default for several filters and keep `folded` for one [2 days plus compute] | 0010, 0015 | `all` gives the right geometry on every saved case where `folded` failed, at a stated cost; `auto` behaves as documented |
+| 1.5 | **Prior influence**: the effect of fixing `ecc` and `w`, tightening the inclination prior and of the limb-darkening coupling on three planets, with the prior-edge flags of 0.1 [3 days] | F7 | A table of how much each prior moves each result |
+| 1.6 | **Documents**: regenerate the WASP-43 b report with the current code (**needs your decision**: refit all three modes, which changes the numbers the text quotes), refresh the pass criteria in CLAUDE.md, run examples 01 to 04 and 07 and record their numbers, wire the real profiles into examples 05, 07 and 08 [3 days plus compute] | F8 | Each example and report number is traceable to a dated run |
 
-### Spike: find the real formats (done 2026-12-07; nothing merged)
-Results are in `docs/hst-support-notes.md` ("Spike results") and above. In short:
-- SPEARNET curves exist as journal tables in a fixed-width CDS format (BJD_TDB,
-  detrended). Their size and format are known for one paper.
-- Iraclis reduces a WFC3 visit in 3.6 minutes on the current stack, gives BJD_TDB and
-  the scan direction, and so PR 3 can take the direction from the data. But
-  `pylightcurve` loads pickles from Dropbox and falls back to unverified TLS, and the
-  licence is unclear, so PR 4 needs the contained route described there, and an answer
-  from the Iraclis authors on the licence. PRs 2 and 3 are not affected.
+## Phase 2: features, each after the Phase 0 and 1 items it depends on
+| # | Feature | Why | Acceptance test |
+|---|---|---|---|
+| 2.1 | **Ephemeris models**: linear and quadratic, TTV statistics (BIC), orbital decay (`fit_ttv_taylor`); the estimator of 0015 gets a quadratic option and flags a poor linear fit. **First**: find where the SPEARNET WASP-43 b tables are (never fetched); the planet used for a decay test (WASP-12 b is from memory) is to be sourced | A linear period is wrong for decaying or timing-varying planets; this is the old capstone | Recover an injected decay and an injected TTV; **reproduce the 188 mid-time WASP-43 b analysis of A-thano et al.** once its tables are found |
+| 2.2 | **Ground data properly**: UTC to BJD_TDB with the observatory, per-telescope detrending of raw curves, more filter profiles (the Sloan and Cousins ones already exist upstream) | UTC against TDB is about 69 s, more than a timing error | Our conversion agrees with published times on one planet to the paper's stated precision |
+| 2.3 | **Spectroscopic light curves** (HST bins, then JWST) and a transmission spectrum. Needs 1.3 and 0.4 first | The product people want | Our WASP-43 b WFC3 spectrum agrees with Kreidberg et al.; our WASP-39 b NIRISS spectrum with Feinstein et al. |
+| 2.4 | **Red noise in the fit** (time-averaging inflation or a Gaussian process) | beta is reported but not used | Injected red noise is recovered with the coverage 0.5 measured for white noise |
+| 2.5 | `error_scaling` for the TESS path (from `future-work.md` item 6) | A jitter term per curve is used everywhere else | The TESS fits of 0.6 keep their values within their errors |
+| 2.6 | Other HST modes and JWST products | Coverage | Each against a published reduction |
 
-### PR 2: external curves, including SPEARNET (done: #21, version 0.12.0)
-- A mission that reads a folder of curves plus a small manifest (path, telescope, filter,
-  time system), and converts, normalises and registers everything itself.
-- Shared infrastructure that PR 3 needs: a detrending index and limits per mission, and a
-  telescope index per curve, written to the TransitFit data file.
-- **Validated** on the HAT-P-26 b SPEARNET table (13 curves, 6 filters; not WASP-127 b, whose
-  data could not be found): P agrees with the paper's ephemeris, four of six bands within
-  2 sigma of its Table 8 (g' and z' at -2.4 and +2.7), a/R\* and i consistent but broad
-  because the archive priors leave eccentricity free. See ADR 0009.
+Dropped, on purpose: a quality gate on white-light products (`future-work.md` item 5; no published
+criterion, ADR 0005); fixing the sampler's seed (TransitFit has no `rstate`; the variance study of 0.4
+gives the scatter we need); an automatic rerun when `check_fold` fires (hours, and it hides the failure).
 
-### The fold-mode fix (found while validating PR 2; ADR 0010)
-Fitting several JWST modes together gave a wrong a/R* because TransitFit's folded mode
-folds one-visit filters with an unmeasured period. Firefly now fits those in `all` mode
-and checks every folded run (`fold_alignment.csv`). The first real-data tests and
-fixtures (`tests/test_real_data.py`) came with it. Open: a data-driven initial ephemeris.
+## Phase 3: engineering that protects the science
+What happens when the pinned TransitFit commit must move (its compatibility test, 5 tests, is the only
+guard); Python 3.12; the Iraclis licence; golden dated outputs in place of parity, retiring parity when the
+old code stops being a useful reference; every fixture labelled independent or regression in the register;
+which tests need the network.
 
-### PR 3: HST systematics (estimate: 2 to 3 days plus validation)
-- The model of the TransitFit paper, Sec. 3.4, Eq. 29: a ramp in each orbit, a visit-long
-  trend and a scan-direction offset. Firefly implements it as a picklable callable (not a
-  closure over module globals; upstream's `hst.py` uses globals). Test with `nprocs>1`
-  under macOS spawn.
-- Find visit starts and orbit breaks from time gaps, drop the first orbit of a visit and
-  the first exposure of each orbit, and take the scan direction from the data when the
-  reduction records it, not from upstream's alternation assumption.
-- **Validate** on synthetic ramps injected into a known transit, then on the real visit
-  from the spike. Check the Kreidberg et al. 2018 reference before citing it.
-
-### PR 4: automatic HST from MAST (estimate: 1 to 2 weeks, only if the spike succeeds)
-- `HstMission`: query MAST, download the raw frames, run Iraclis, hand the curves to the
-  PR 3 model. This is the part that keeps Firefly automatic for HST.
-- Heavy: gigabytes per visit and a long reduction. Needs a decision on the Iraclis
-  dependency (licence listed as "Other", last updated November 2024).
-
-### PR 5: TTV statistics, then PR 6: orbital decay (each about 2 to 4 days)
-- PR 5 is `future-work.md` item 2: a fitted linear ephemeris with chi-squared and BIC,
-  as A-thano et al. do.
-- PR 6 is item 3: `fit_ttv_taylor` in TransitFit 4.3.0, with injected-signal tests
-  (`inject_ttv_signal.py`).
-- This is where the open question of one ephemeris across missions and years is decided
-  (Firefly rejects `fit_ttv` for multi-mission fits; upstream's HST example uses
-  `allow_ttv`).
-- **The capstone:** A-thano et al. (arXiv:2604.05907) combined SPEARNET ground data, HST,
-  TESS and JWST mid-times (188 of them) for WASP-43 b and tested for decay. PRs 2 to 6
-  together would let Firefly reproduce that analysis from a planet name, which is the
-  validation target for this order.
-
-### Any time
-- `error_scaling` for the TESS path (item 6): small to medium, independent.
-- Lower priority items from `future-work.md` (item 7).
+## How decisions are made from now on
+The ADR template (`docs/adr/template.md`) now asks for, **before the work**: an acceptance test with
+numbers, the sources read (with page or equation) and not read, what would make it wrong and the test for
+that, and whether each verification is independent data or regression.
 
 ## Risks
-- **Data access:** if SPEARNET data is only available through the collaboration, PR 2 still
-  works for any user who has it, and cannot be automatic.
-- **Iraclis:** a licence or build problem ends PR 4. PRs 2 and 3 still give HST support
-  for reduced curves.
-- **One ephemeris over a decade:** HST (2010s) with TESS and JWST in one fit may need
-  per-visit times; this is decided in PR 6 and may reorder PR 3.
+- **Data access**: SPEARNET data for WASP-43 b and WASP-11 b is "in the online journal"; its file names are
+  not known (`docs/roadmap-2026-12-06.md`).
+- **Compute**: the variance study alone is about 28 h and the 1.1 ablations take many hours more (`all` on 19 curves
+  is slower than the 167 min folded run); Tier B of 0.5 cannot be sized until its pilot is timed. Phase 0 and 1
+  together are on the order of a hundred hours of fits, one at a time, and this figure is a guess.
+- **Iraclis**: an unresolved licence and an unverified reduction (1.2a, 1.3).

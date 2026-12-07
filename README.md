@@ -128,6 +128,15 @@ TESS and JWST together, your own ground curves, HST WFC3, the SPEARNET archive a
 every kind of data in one fit. Each says what it downloads, where its output goes and what a
 good result looks like; see `examples/README.md`.
 
+# Console output
+
+In a terminal a run draws a rule between its stages (priors, light curves, fitting, results) and a small
+flickering firefly while it waits for an archive or MAST. In a log file or a pipe none of that is written,
+so the output is the same plain text as before. `NO_COLOR=1` or `FIREFLY_PLAIN=1` turns it off in a terminal
+too. Four warnings that say nothing about your run (a pandas mixed-type notice on the archives, a pandas
+parser notice from TransitFit, a dynesty notice about `walks` with a slice sampler, and the closest-match
+notice that was printed twice) are left out; every other warning is shown.
+
 # Mast
 
 The Mikulski Archive for Space Telescopes (MAST) is a NASA-funded project to
@@ -427,7 +436,7 @@ filter and tells TransitFit not to detrend curves marked `detrended`. Things to 
   the fit, as the TransitFit paper does for HST; other data keep 1 unless you pass
   `ldtk_uncertainty_multiplier`.
 - Data for the SPEARNET planets are published as tables with the journal articles; see
-  `docs/roadmap.md` for where.
+  `docs/roadmap-2026-12-06.md` for where.
 
 # Hubble WFC3 light curves
 
@@ -468,10 +477,12 @@ reverse scans are fitted 0.2% higher). Things to know:
 - Each entry needs an `epoch` column giving the visit and a `scan` column, and each visit
   has to be one whole curve. They can be fitted with TESS, JWST and other entries in one run
   (version 0.16, ADR 0014, Firefly's own extension), with the ephemeris shared. **Treat the
-  result with care**: the one real run of all four kinds of data (HAT-P-26 b, example 08)
+  result with care**: the first real run of all four kinds of data (HAT-P-26 b, example 08)
   finished but its shared geometry did not converge, and neither the period-drift warning nor the
-  fold-alignment report noticed (version 0.17 now reports that run's late filters and centres the
-  period on the data; the fit has not been rerun). Compare the shared a/R\* and inclination with each filter's own
+  fold-alignment report noticed. Version 0.17 centres the period on the data and 0.18 reports folded
+  batches that disagree. With eccentricity fixed at 0 (a pre-written priors file) and the data ephemeris on,
+  one rerun converged (a/R\* 12.29, i 87.59, close to the paper's); without the data ephemeris it did not.
+  Each is one run with an unseeded sampler, and the default (eccentricity free) has not been rerun. Compare the shared a/R\* and inclination with each filter's own
   fit before using them.
 - The fitted detrending coefficients in the results tables are `q`, five numbers per visit
   in [-1, 1] that map to the model's s, v1, v2, a and b (`firefly.hst.coefficients`).
@@ -597,7 +608,7 @@ nothing used or that did not run were removed. The old code is kept in
 | `lightkurve`, `pyastronomy` dependencies | No longer needed |
 
 Why the code is organised this way, and what was changed on the way, is in
-`docs/adr/`. Planned work is in `docs/future-work.md`, and what the pinned TransitFit
+`docs/adr/`. Planned work is in `docs/roadmap.md` (and the review it follows, `docs/review-2026-12-07.md`), and what the pinned TransitFit
 offers is in `docs/transitfit-4-review.md`.
 
 # Citing Firefly

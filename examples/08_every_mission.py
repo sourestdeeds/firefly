@@ -18,14 +18,15 @@ What this is and is not:
     and read the fold-alignment report after the fit.
   * Step 1 reduces the HST visits with an Iraclis that you installed (see 06 for how, and
     for the time it takes).
-  * THE RESULT OF THE FULL RUN DID NOT CONVERGE. Run once (167 minutes, nlive 800, 8 processes,
-    with the HST visits already reduced): it completes without error and every per-filter
-    fit is sensible, but the shared geometry came out at a/R* 7.1 and an inclination of 82
-    (a nearly grazing transit) while each filter's own fit gives 11 to 12 and 87. The folded
-    curves are mis-phased by hundreds of seconds, more than NIRISS and HST can tolerate, and
-    check_fold did not say so (ADR 0014, Verification). Version 0.17 (ADR 0015) centres the
-    period on the data and reports the late filters of that run, but the run has not been repeated. Use this script to
-    see how the pieces fit together, not for numbers, and compare with 01 to 07.
+  * THE FIRST FULL RUN (0.16, eccentricity free) DID NOT CONVERGE: 167 minutes, nlive 800, 8 processes,
+    with the HST visits already reduced. Every per-filter fit was sensible, but the shared geometry came
+    out at a/R* 7.1 and an inclination of 82 (a nearly grazing transit) while each filter's own fit gives
+    11 to 12 and 87, because the two batches of the folded stage disagreed. With 0.17 and eccentricity
+    FIXED at 0 through a pre-written priors file (run B, one run, nested sampling unseeded) it converged to
+    a/R* 12.29 (+0.26, -0.15) and i 87.59 (+0.19, -0.13), within about 1 sigma of the paper's; the same with
+    the data ephemeris off (run A) did not. THIS SCRIPT LEAVES ECCENTRICITY FREE, which is run C and has not
+    been run, so its result is not yet known. Compare with 01 to 07 and with the batch check Firefly prints
+    (ADR 0014, ADR 0015, ADR 0016).
   * The ground bands are placeholder boxcars, NOT the real filter transmission, and the limb
     darkening follows them.
   * fit_ttv is refused here (it is TESS only).

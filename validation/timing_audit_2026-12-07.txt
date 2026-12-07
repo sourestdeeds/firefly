@@ -1,0 +1,37 @@
+
+WASP-39 b: 9 of 10 curves timed
+   instrument                                                      curve  epoch  offset_s  sigma_s    z  own_error_s  line_error_s
+         TESS                                                tess_e0.csv   1075      27.7     41.3  0.7         39.7          11.6
+         TESS                                                tess_e1.csv   1076     -45.3     48.9 -0.9         47.5          11.6
+         TESS                                                tess_e2.csv   1078     -91.0     42.2 -2.2         40.6          11.5
+         TESS                                                tess_e3.csv   1340     -89.6     39.3 -2.3         38.4           8.1
+         TESS                                                tess_e5.csv   1343    -214.5     49.9 -4.3         49.3           8.1
+         TESS                                                tess_e6.csv   1344      20.2     40.6  0.5         39.8           8.2
+         TESS                                                tess_e7.csv   1345     -65.2     40.4 -1.6         39.5           8.2
+       NIRISS                                              niriss_e8.csv   1096      52.4     47.6  1.1         10.9          46.3
+NIRSpec G235H jw08017-o002_t001_nirspec_f170lp-g235h-s1600a1-sub2048.csv   1446     101.3     55.3  1.8         10.6          54.2
+
+per instrument (weighted):
+               curves  weighted_offset_s  error_s    z
+instrument                                            
+NIRISS            1.0               52.4     47.6  1.1
+NIRSpec G235H     1.0              101.3     55.3  1.8
+TESS              7.0              -58.9     16.1 -3.6
+
+HAT-P-26 b: 8 of 17 curves timed
+instrument         curve  epoch  offset_s  sigma_s    z  own_error_s  line_error_s
+      TESS  t0_f0_e0.csv    654     275.6    130.9  2.1        123.7          42.9
+      TESS  t0_f0_e1.csv    655     112.7    144.7  0.8        138.2          42.9
+      TESS  t0_f0_e2.csv    658      93.8    142.7  0.7        136.0          43.0
+    NIRISS t0_f1_e18.csv    762    -169.4    103.7 -1.6         48.5          91.6
+    ground  t0_f4_e9.csv    125    -789.5    575.5 -1.4        254.0         516.5
+    ground t0_f5_e12.csv     48   -1129.3    598.7 -1.9        141.6         581.7
+    ground t0_f6_e13.csv    389    -783.8    341.2 -2.3        173.8         293.6
+    ground t0_f7_e14.csv    312    -597.0    421.3 -1.4        221.4         358.4
+
+per instrument (weighted):
+            curves  weighted_offset_s  error_s    z
+instrument                                         
+NIRISS         1.0             -169.4    103.7 -1.6
+TESS           3.0              167.9     80.3  2.1
+ground         4.0             -780.2    223.4 -3.5

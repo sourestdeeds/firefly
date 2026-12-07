@@ -10,12 +10,13 @@ gaps, its colours showed nothing, and the binned scatter depended on a number th
 This also pairs the error bars with their points, which they were not.
 
 ## Scientific basis
-- The comparison of binned residual scatter with its white-noise expectation as a test for
-  correlated noise (the beta factor): Winn et al., [arXiv:0804.4475](https://arxiv.org/abs/0804.4475)
-  (The Transit Light Curve Project. IX; id, title and first author checked against the arXiv
-  API 2026-12-07). **It was not read, and that it is where beta is defined was not checked**;
-  beta is used in its common form, the binned rms over sigma/sqrt(N) times sqrt(M/(M-1)) for
-  bins of N points and M bins, and the form is not taken from the paper.
+- The comparison of binned residual scatter with its white-noise expectation as a test for correlated noise
+  (the beta factor): Winn et al., [arXiv:0804.4475](https://arxiv.org/abs/0804.4475) (The Transit Light Curve
+  Project. IX; **raw text read 2026-12-07**, `docs/reference-values.csv`). Their Eq. 2 is
+  sigma_N = sigma_1 / sqrt(N) x sqrt(M / (M - 1)), with the factor sqrt(M/(M-1)) added in a footnote
+  because earlier analyses neglected it; beta is the factor by which the binned scatter exceeds it. They take
+  the median over averaging times of 15 to 30 minutes, and say beta rises to an asymptote at about
+  10 minutes. **We use a single 10 minute bin**, the lower end of that range, which is a deviation.
 - No published precedent for colouring by epoch was sought; it is a plotting choice.
 
 ## Decisions

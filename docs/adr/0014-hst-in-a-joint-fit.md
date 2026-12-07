@@ -70,8 +70,29 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
   because it compares each filter's pre-fit t0 and P with their own errors (NIRISS 141 s), which are
   far looser than what the folded curves constrain (4 s). The drift warning did not fire either
   (8 minutes of drift against a 33 minute threshold). ADR 0015 (version 0.17) addresses both: it
-  centres the period on the data and reports that run's late filters. The run has not been repeated. Whether HST, the placeholder ground bands and the 10-fold limb-darkening
+  centres the period on the data and reports that run's late filters. Run B below converged, once. Whether HST, the placeholder ground bands and the 10-fold limb-darkening
   inflation (which applies to every filter once HST is in the fit), or folded mode with nine filters
   contributed was **not tested** (a run without HST takes about as long).
+- **Addendum (2026-12-07, review of the ADRs): the folded stage ran in two batches and they disagree.**
+  The files of the saved run (`plots/posteriors/folded/batch_*_samples_results_with_asymmetric_errors.csv`)
+  give, for batch 0 (TESS, NIRISS and four ground filters), a/R\* 7.06 (+0.05, -0.01), i 80.9, **eccentricity
+  0.45 and omega 13 degrees**, and for batch 1 a/R\* 11.14 (+0.69, -0.47), i 87.1, eccentricity 0.11 +- 0.05,
+  which agrees with each filter's own fit. The reported joint value is a/R\* 7.08 (-0.03, +4.30) and i 81.96
+  (-1.07, +5.42) in the asymmetric-error file, and 7.08 +- 0.04 with eccentricity 0.451 +- 0.002 in
+  `Complete_results.csv`. Eccentricity and omega were free (archive priors 0.12 +- 0.06 and 46 +- 23); the paper
+  fixes eccentricity to 0 and ADR 0009 blamed free eccentricity for broad geometry on this planet. **How
+  TransitFit merges the batches was not read from its source.** The gap is about 8 times the combined error and
+  nothing flagged it. The batches fit 22 and 19 free parameters, so an argument that nlive 800 was too low does
+  not hold. Which of the free eccentricity, the TESS and NIRISS mis-phasing, the filter pairing or the batching
+  caused batch 0's grazing solution is untested (`docs/roadmap.md` 0.1 and 1.1).
+- **Run A (2026-12-07): fixing eccentricity at 0 does not fix it.** The same data and settings with eccentricity
+  and omega fixed (a pre-written priors file, which the pipeline keeps) and the 0.17 data ephemeris switched off:
+  82 minutes, no traceback, and the folded batches still disagree, a/R\* 7.06 (+0.06, -0.05) against 11.93
+  (+0.21, -0.23) and i 82.9 against 87.7. Free eccentricity is therefore not the cause (`docs/roadmap.md` 1.1).
+- **Run B (2026-12-07): with the data ephemeris and eccentricity fixed, it converges (one run, unseeded sampler).** Run A plus the 0.17 data ephemeris
+  (P centred on 4.23450165 +- 2.2e-6 from 8 of 19 curves): 78.6 minutes, no traceback, the folded batches agree
+  (a/R\* 12.23 and 12.45, i 87.55 and 87.66) and the joint value is a/R\* 12.29 (+0.26, -0.15), i 87.59 (+0.19, -0.13),
+  P 4.234500 +- 7e-6, within about 1 sigma of the paper's 12.51 +- 0.07 and 87.82 +- 0.05. Folded shifts: NIRISS
+  -46 +- 4 s, HST -24 +- 7 s. With eccentricity left free the data ephemeris alone has not been run (run C).
 - Not verified: any all-missions result as a measurement; a fit without HST for comparison; a run
   in `all` mode; other planets.

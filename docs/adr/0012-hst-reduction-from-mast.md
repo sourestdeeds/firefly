@@ -13,8 +13,9 @@ every visit by hand.
 ## Scientific basis
 - Tsiaras et al., [arXiv:1511.07796](https://arxiv.org/abs/1511.07796), "A new approach to
   analysing HST spatial scans: the transmission spectrum of HD 209458 b" (id, title and
-  first author checked against the arXiv API 2026-12-07; the paper was not read for this
-  ADR). It describes the reduction that Iraclis implements. The TransitFit paper's WASP-43 b
+  first author checked against the arXiv API 2026-12-07; the method section was read from the raw
+  text on 2026-12-07 for the reference register, the rest was not). It describes the reduction that Iraclis
+  implements; its light-curve model (a linear and an exponential ramp per orbit) is not Eq. 29. The TransitFit paper's WASP-43 b
   section (Hayes et al., 2103.12139, ADR 0011) used reduced curves from Kreidberg et al.;
   it does not say that Iraclis made them, so **no published check of Iraclis against the
   curves the TransitFit paper used was found.**
