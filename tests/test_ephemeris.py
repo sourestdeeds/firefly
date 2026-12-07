@@ -275,7 +275,7 @@ def test_the_priors_are_centred_on_the_data_ephemeris_of_the_real_all_missions_c
                                't0_f*_e*.csv', ['tess', 'jwst', 'external'], hst_filter='t0_f8')
     pr = run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'Data ephemeris from 8 of 19 curves' in out and 'Centred the priors on the data' in out
+    assert 'Ephemeris from the data (8 of 19 curves)' in out and 'priors now centred on it' in out
     assert abs(prior(pr, 'P', 'Input_A') - 4.2345016) < 5e-7
     assert 5e-6 < prior(pr, 'P', 'Input_B') < 2e-5               # five times the data error
     # the t0 prior is at a transit time of the data ephemeris, not 760 epochs before the data

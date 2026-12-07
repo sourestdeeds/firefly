@@ -274,7 +274,7 @@ def test_each_visit_is_trimmed_and_its_scan_recorded(tmp_path, capsys):
         assert m.curve_info(path)['detrending'] == 'wfc3'
         scan, _, t_orb = m.wfc3.lookup(d.Time.values)                  # looked up from the table
         assert set(scan) <= {1, -1} and (t_orb > 0).all()
-    assert f'{(~keep).sum()} dropped' in capsys.readouterr().out
+    assert f'{(~keep).sum()} exposures dropped per visit' in capsys.readouterr().out
 
 
 def test_the_trimmed_curve_is_corrected_by_the_model_the_reader_built(tmp_path):

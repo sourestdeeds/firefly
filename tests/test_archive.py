@@ -53,3 +53,29 @@ def test_tic_works_without_the_pipeline_having_loaded_the_archives(monkeypatch):
     # a second call must reuse the loaded table instead of reloading
     assert A.catalog.tic('WASP-43 b') == 'TIC 36734222'
     assert loaded == [True]
+
+
+def test_the_summary_is_one_line_and_silent_when_everything_is_current():
+    assert A.archive_summary({'eu': ('current', ''), 'nasa': ('current', '')}) == ''
+    line = A.archive_summary({'nasa': ('current', ''), 'oec': ('current', ''), 'eu': ('missing', 'TimeoutError'),
+                              'kep': ('missing', 'TimeoutError'), 'org': ('updated', '')})
+    assert line == ('Archives: ORG updated; EU unavailable, continuing without it (TimeoutError); '
+                    'KEP unavailable, continuing without it (TimeoutError); NASA, OEC current.')
+    assert '\n' not in line
+    stale = A.archive_summary({'eu': ('stale', 'ReadTimeout'), 'nasa': ('downloaded', '')})
+    assert 'NASA downloaded' in stale and 'EU update failed, using the old copy (ReadTimeout)' in stale
+
+
+def test_refresh_prints_the_summary_once_after_every_download(monkeypatch, capsys):
+    outcomes = {'nasa': ('current', ''), 'kep': ('missing', 'TimeoutError'), 'eu': ('missing', 'TimeoutError'),
+                'oec': ('current', ''), 'org': ('current', '')}
+    monkeypatch.setattr(A.catalog, 'refresh_one', lambda link, name: outcomes[name])
+    A.catalog.refresh()
+    out = capsys.readouterr().out
+    assert out.count('\n') == 1 and out.startswith('Archives: ') and out.count('TimeoutError') == 2
+
+
+def test_nothing_is_printed_when_a_cache_is_current(monkeypatch, capsys):
+    monkeypatch.setattr(A.catalog, 'refresh_one', lambda link, name: ('current', ''))
+    A.catalog.refresh()
+    assert capsys.readouterr().out == ''

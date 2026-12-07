@@ -122,7 +122,19 @@ def test_a_run_does_not_print_the_exact_match_warning_twice(monkeypatch, capsys)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
         assert auto._auto_input_check('hatp26b', 1) == 'HAT-P-26 b'
-    assert caught == [] and capsys.readouterr().out.count('Exact match not found') == 1
+    out = capsys.readouterr().out
+    assert caught == [] and out == ("Target: HAT-P-26 b, the closest match to 'hatp26b' (82%); "
+                                    "also close: HAT-P-2 b (75%).\n")
+
+
+def test_the_match_line_is_one_line_and_names_what_it_matched():
+    from firefly.console import match_line
+    assert match_line('WASP-39 b', ('WASP-39 b', 100), [('WASP-39 b', 100)]) == 'Target: WASP-39 b.'
+    ratios = [('HAT-P-26 b', 82), ('HAT-P-2 b', 75), ('HAT-P-6 b', 75), ('HATS-26 b', 75), ('X', 60)]
+    line = match_line('hatp26b', ('HAT-P-26 b', 82), ratios)
+    assert line == ("Target: HAT-P-26 b, the closest match to 'hatp26b' (82%); "
+                    "also close: HAT-P-2 b (75%), HAT-P-6 b (75%), HATS-26 b (75%).")
+    assert match_line('zzz', ('A b', 40), [('A b', 40)]) == "Target: A b, the closest match to 'zzz' (40%)."
 
 
 def test_the_standalone_helpers_are_quiet_and_keep_their_signature():
@@ -143,3 +155,124 @@ def test_the_standalone_helpers_are_quiet_and_keep_their_signature():
         warnings.simplefilter('always')
         assert noisy() == 7
     assert [str(w.message) for w in caught] == ['something else']
+
+
+def test_the_a_prior_is_also_given_in_stellar_radii_as_transitfit_prints_it():
+    """Run C's log: TransitFit's prior for HAT-P-26 b has a mean of 11.735 for a = 0.04748 AU and host_r = 0.87."""
+    from pandas import DataFrame
+    from firefly.prior_builder import a_in_stellar_radii
+    table = DataFrame({'Parameter': ['P', 'a', 'host_r'], 'Input A': [4.23452, 0.04748, 0.87]})
+    assert a_in_stellar_radii(table) == 'a = 0.04748 AU is a/R* = 11.74 for a host radius of 0.87 solar radii.'
+    assert abs(float(a_in_stellar_radii(table).split('a/R* = ')[1].split()[0]) - 11.735) < 0.01
+    assert a_in_stellar_radii(table.iloc[:2]) == '' and a_in_stellar_radii(DataFrame()) == ''
+    assert a_in_stellar_radii(table.assign(**{'Input A': ['x', 'y', 'z']})) == ''
+
+
+def test_the_curve_table_lists_each_filter_once_and_stays_narrow():
+    from firefly.console import curve_table
+    lines = curve_table([('TESS', 3, 2016), ('JWST NIRISS/SOSS CLEAR;GR700XD', 1, 3200),
+                         ('External z (700-800 nm) with a very long label that would wrap', 2, 885)])
+    assert lines[0] == 'Light curves: 6 in 3 filters.'
+    assert len(lines) == 4 and all(len(l) < 80 for l in lines)
+    assert lines[1].split() == ['TESS', '3', 'curves', '2016', 'points']
+    assert lines[2].split()[-4:] == ['1', 'curve', '3200', 'points']
+    assert '~' in lines[3] and lines[3].split()[-4:] == ['2', 'curves', '885', 'points']
+
+
+def test_the_fit_plan_names_curves_filters_nlive_and_processes_but_not_batches():
+    from types import SimpleNamespace
+    from firefly.retrieval import Retrieval
+    curves = SimpleNamespace(curves=[('a', 0), ('b', 0), ('c', 1)], __len__=lambda s: 3)
+    class C(SimpleNamespace):
+        def __len__(self):
+            return len(self.curves)
+    line = Retrieval.fit_plan(SimpleNamespace(config=SimpleNamespace(nlive=800, nprocs=8)), C(curves=curves.curves))
+    assert line == 'Passing 3 curves in 2 filters to TransitFit: nlive 800, 8 processes.'
+    one = Retrieval.fit_plan(SimpleNamespace(config=SimpleNamespace(nlive=50, nprocs=1)), C(curves=[('a', 0)]))
+    assert one == 'Passing 1 curve in 1 filter to TransitFit: nlive 50, 1 process.'
+    assert 'batch' not in line
+
+
+# ---- TransitFit's printing, condensed -----------------------------------------------------------------
+
+REAL_BLOCK = '''Filter 1 of 9
+Initialising LDTK. If stuck here, please check the cache path
+This may take some time as we may need to download files...
+If this does not work, please try running the code again without coupled mode.
+
+Need to download 240 files, approximately 163.44 MB
+
+Downloading complete.
+Running batch 1 of 1
+Priors:
+Limb darkening model: quadratic
+n telescopes: 1
+n filters: 1
+n epochs: 3
+P:	t -	f -	e -	Gaussian - mean: 4.2345 - stdev: 1.1e-05
+a:	t -	f -	e -	Gaussian - mean: 11.7 - stdev: 2.3
+Total 21 fitting parameters
+Running dynesty on 8 cores for this batch.
+'''
+
+
+def _through(text, tmp_path, pieces=1):
+    import io
+    from firefly.console import TransitFitOutput
+    target = io.StringIO()
+    out = TransitFitOutput(target, str(tmp_path / 'priors.txt'))
+    step = max(1, len(text) // pieces)
+    for i in range(0, len(text), step):        # also writes that split lines, as print() does
+        out.write(text[i:i + step])
+    out.close()
+    return target.getvalue()
+
+
+def test_transitfit_boilerplate_and_priors_blocks_are_condensed_and_kept_in_a_file(tmp_path):
+    shown = _through(REAL_BLOCK, tmp_path)
+    assert shown.splitlines() == ['Filter 1 of 9', '', 'Need to download 240 files, approximately 163.44 MB', '',
+                                  'Running batch 1 of 1', '  21 fitting parameters, 3 epochs.',
+                                  'Running dynesty on 8 cores for this batch.']
+    kept = (tmp_path / 'priors.txt').read_text()
+    assert kept.startswith('Priors:') and 'stdev: 2.3' in kept and 'Total 21 fitting parameters' in kept
+
+
+def test_the_filter_gives_the_same_result_however_the_text_is_cut_into_writes(tmp_path):
+    whole = _through(REAL_BLOCK, tmp_path)
+    for pieces in (2, 7, 40, len(REAL_BLOCK)):
+        (tmp_path / 'priors.txt').unlink(missing_ok=True)
+        assert _through(REAL_BLOCK, tmp_path, pieces) == whole
+
+
+def test_other_messages_and_an_unfinished_block_are_passed_on_unchanged(tmp_path):
+    text = 'A new TransitFit message\nPriors:\nLimb darkening model: quadratic\n'
+    assert _through(text, tmp_path) == text
+
+
+def test_a_line_without_a_newline_is_passed_on_at_flush(tmp_path):
+    import io
+    from firefly.console import TransitFitOutput
+    target = io.StringIO()
+    out = TransitFitOutput(target, str(tmp_path / 'p.txt'))
+    out.write('waiting for the download')
+    out.flush()
+    assert target.getvalue() == 'waiting for the download'
+
+
+def test_stdout_is_restored_even_if_the_block_fails(tmp_path):
+    import sys
+    original = sys.stdout
+    with pytest.raises(RuntimeError):
+        with look.transitfit_output(str(tmp_path / 'p.txt')):
+            assert sys.stdout is not original
+            raise RuntimeError('fit failed')
+    assert sys.stdout is original
+
+
+def test_prior_values_keep_the_digits_that_matter():
+    from firefly.prior_builder import prior_value
+    assert prior_value(2455304.6521) == '2455304.6521'     # 6 digits would give 2.4553e+06 or the day
+    assert prior_value(0.0371667071745) == '0.037166707'
+    assert prior_value(4.234502) == '4.234502' and prior_value(147.312) == '147.312'
+    assert prior_value('') == '' and prior_value(None) == '' and prior_value(float('nan')) == ''
+    assert prior_value('gaussian') == 'gaussian'

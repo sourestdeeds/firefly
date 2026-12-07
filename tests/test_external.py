@@ -256,3 +256,21 @@ def test_the_resolved_entries_are_written_to_the_run_folder(tmp_path, monkeypatc
     saved = json.loads(Path(run.exo_folder, 'external_settings.json').read_text())
     assert saved[0]['time_system'] == 'BJD_TDB' and saved[0]['detrended'] is True
     assert not any(k.startswith('_') for k in saved[0])
+
+
+def test_external_curves_are_summarised_by_filter_not_by_epoch():
+    """Run C printed 15 wrapped lines, one per epoch, each repeating the file name."""
+    from firefly.missions.external import external_summary
+    rows = [dict(name='spear.txt', label='I', epoch=596, points=34, scatter=2.0e-3, dropped=None),
+            dict(name='spear.txt', label='I', epoch=1041, points=35, scatter=5.1e-3, dropped=None),
+            dict(name='spear.txt', label='g', epoch=502, points=197, scatter=1.9e-3, dropped=None),
+            dict(name='wfc3', label=None, epoch=0, points=56, scatter=6.5e-4, dropped=18),
+            dict(name='wfc3', label=None, epoch=1, points=56, scatter=6.1e-4, dropped=18)]
+    lines = external_summary(rows)
+    assert external_summary([]) == []
+    assert lines[0] == 'External curves: 5 curves in 3 filters from spear.txt, wfc3, 378 points.'
+    assert lines[1] == '  I: 2 curves (epochs 596, 1041), 69 points, scatter 2.0e-03 to 5.1e-03'
+    assert lines[2] == '  g: 1 curve (epochs 502), 197 points, scatter 1.9e-03'
+    assert lines[3] == '  wfc3 2 curves (epochs 0-1), 112 points, scatter 6.1e-04 to 6.5e-04'
+    assert lines[4].strip() == '18 exposures dropped per visit (first orbit, first exposure of the others)'
+    assert len(lines) == 5 and all(len(l) < 90 for l in lines)

@@ -56,10 +56,11 @@ def test_a_fresh_cache_is_not_downloaded_and_a_stale_one_is(downloads, monkeypat
 def test_a_failed_update_keeps_the_stale_copy(downloads, monkeypatch, capsys):
     archive.catalog.refresh_one('url', 'eu')
     _age('firefly/data/eu.csv.gz', monkeypatch, 30)
-    archive.catalog.refresh_one('down', 'eu')
+    status = archive.catalog.refresh_one('down', 'eu')
     assert pd.read_csv('firefly/data/eu.csv.gz').a.tolist() == [1]
-    assert 'stale cached copy' in capsys.readouterr().out
-    archive.catalog.refresh_one('down', 'oec')
+    assert status[0] == 'stale' and status[1]
+    assert capsys.readouterr().out == ''          # refresh() reports, not refresh_one
+    assert archive.catalog.refresh_one('down', 'oec')[0] == 'missing'
     assert not os.path.exists('firefly/data/oec.csv.gz')
 
 

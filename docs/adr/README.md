@@ -23,6 +23,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0015](0015-data-driven-ephemeris.md) | A data-driven ephemeris, and the checks that depend on it | Accepted | 2026-12-07 | ephemeris, retrieval, alignment |
 | [0016](0016-folded-batch-consistency.md) | Say when the batches of a folded fit disagree | Accepted | 2026-12-07 | alignment, retrieval |
 | [0017](0017-console-stage-rules-and-warnings.md) | Stage rules, a firefly spinner and fewer warnings in the console | Accepted | 2026-12-07 | console, archive, auto_retrieval |
+| [0018](0018-console-summaries.md) | One summary line where a run printed many | Proposed | 2026-12-07 | console, archive, curves, retrieval |
 
 ## References used across ADRs
 

@@ -1,12 +1,32 @@
 """
 The single-epoch light curves of one run, each tagged with its filter.
 """
+import contextlib
+import io
 import random
+import re
 from math import ceil
 
 from natsort import natsorted
 from pandas import DataFrame, read_csv
 from transitfit import split_lightcurve_file
+
+
+def ranges(numbers):
+    '''[0, 1, 2, 5, 7, 8] -> "0-2, 5, 7-8": runs of consecutive numbers written as ranges.'''
+    numbers = sorted(set(numbers))
+    parts, start = [], None
+    for i, n in enumerate(numbers):
+        if start is None:
+            start = previous = n
+        elif n == previous + 1:
+            previous = n
+        else:
+            parts.append((start, previous))
+            start = previous = n
+        if i == len(numbers) - 1:
+            parts.append((start, previous))
+    return ', '.join(str(a) if a == b else f'{a}-{b}' for a, b in parts)
 
 
 def normalise(path):
@@ -64,9 +84,21 @@ class CurveSet:
         written beside `csv` as split_curve_<n>.csv, so each file to cut needs
         its own folder. Returns nothing.
         '''
-        out = split_lightcurve_file(csv, t0=self.t0, P=self.P, t14=self.t14,
-                                    cutoff=self.cutoff, window=self.window)
+        # TransitFit prints one "Light curve N discarded" line per epoch with no transit in it: collect
+        # them, and say once what was cut, how many were kept and why the others were not
+        caught = io.StringIO()
+        with contextlib.redirect_stdout(caught):
+            out = split_lightcurve_file(csv, t0=self.t0, P=self.P, t14=self.t14,
+                                        cutoff=self.cutoff, window=self.window)
         out = [s + '.csv' for s in out]
+        discarded = [int(n) for n in re.findall(r'Light curve (\d+) discarded', caught.getvalue())]
+        other = re.sub(r'Light curve \d+ discarded\n?', '', caught.getvalue()).strip()
+        if other:
+            print(other)
+        if discarded:
+            total = len(out) + len(discarded)
+            print(f'Cut {total} epochs: kept {len(out)}, discarded {len(discarded)} with no data within '
+                  f'{self.cutoff:g} x T14 of a predicted transit (epochs {ranges(discarded)}).')
         for path in out:
             self.add(path, filter_idx, normalised, **info)
 
@@ -85,6 +117,18 @@ class CurveSet:
             normalise(path)
         self.curves.append((path, filter_idx))
         self.meta[path] = dict(detrending=detrending, source_epoch=source_epoch)
+
+    def by_filter(self, labels):
+        '''
+        [(label, number of curves, number of points)] for every filter that has curves, in filter order.
+        `labels` are the filter names, indexed by the curves' filter index.
+        '''
+        rows = []
+        for f in sorted({f for _, f in self.curves}):
+            paths = [p for p, g in self.curves if g == f]
+            points = sum(max(sum(1 for _ in open(p)) - 1, 0) for p in paths)
+            rows.append((str(labels[f]), len(paths), points))
+        return rows
 
     def sample(self, curve_sample):
         '''

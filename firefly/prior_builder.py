@@ -10,11 +10,12 @@ import numpy as np
 from natsort import natsorted
 from pandas import DataFrame, Categorical, concat, to_numeric
 from rich import print
+from astropy import units as u
 from tabulate import tabulate
 from transitfit import calculate_logg
 
 from . import archive as archives
-from .console import quiet
+from .console import quiet, say
 
 
 AU = 1.495978707e11
@@ -59,6 +60,37 @@ def _IQR(df, sigma=1):
     IQR = Q3 - Q1
     trueList = ~((df < (Q1 - 1.5 * IQR)) | (df > (Q3 + 1.5 * IQR)))
     return df[trueList]
+
+
+
+
+def prior_value(value):
+    '''
+    A number of the priors table as text: 8 significant digits, but enough for a large value such as the
+    reference time (2455304.6521, which 6 digits would round to the day). Text and blanks are left as they are.
+    '''
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return '' if value is None else str(value)
+    if number != number:
+        return ''
+    return f'{number:.8g}' if abs(number) < 1e5 else f'{number:.11g}'
+
+
+def a_in_stellar_radii(repack):
+    '''
+    The line that says what the `a` prior (in AU) is in stellar radii, from the table's `a` and `host_r`
+    (solar radii) rows, or '' if either is missing. TransitFit prints the same number as the mean of its
+    own prior (11.735 for 0.04748 AU and 0.87 solar radii, read from a run's log).
+    '''
+    try:
+        value = {row['Parameter']: row['Input A'] for _, row in repack.iterrows()}
+        a, r = float(value['a']), float(value['host_r'])
+        ratio = (a * u.AU / (r * u.R_sun)).decompose().value
+        return f'a = {a:.5g} AU is a/R* = {ratio:.2f} for a host radius of {r:g} solar radii.'
+    except (KeyError, TypeError, ValueError, ZeroDivisionError):
+        return ''
 
 
 class PriorBuilder:
@@ -275,13 +307,17 @@ class PriorBuilder:
         Print where the priors came from, and the table. `repack` is the
         DataFrame from summary. Returns nothing.
         '''
-        if self.archive == 'all':
-            print(f'\nPriors generated from the NASA, EU, OEC and ORG Archives for'
-                  f' {self.exoplanet} ({self.tic}).\n')
-        else:
-            print(f'\nPriors generated from the {self.archive.upper()} Archive for'
-                  f' {self.exoplanet} ({self.tic}).\n')
-        print(tabulate(repack, tablefmt='psql', showindex=False, headers='keys'))
+        source = ('NASA, EU, OEC and ORG Archives' if self.archive == 'all'
+                  else f'{self.archive.upper()} Archive')
+        print(f'\nPriors generated from the {source} for {self.exoplanet} ({self.tic}).\n')
+        shown = repack.copy()
+        for column in ('Input A', 'Input B'):
+            shown[column] = [prior_value(v) for v in shown[column]]
+        say(tabulate(shown, tablefmt='psql', showindex=False, headers='keys', disable_numparse=True,
+                     colalign=('left', 'left', 'right', 'right', 'right')))
+        in_stellar_radii = a_in_stellar_radii(repack)
+        if in_stellar_radii:
+            say(in_stellar_radii)
 
     def build(self, save=False):
         '''

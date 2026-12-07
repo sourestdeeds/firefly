@@ -21,6 +21,7 @@ from astroquery.mast import Observations as obs
 from pandas import DataFrame
 from tabulate import tabulate
 
+from ..console import jwst_found_line, quiet_astroquery, say, waiting
 from .base import Mission, scatter
 
 # Approximate bandpasses (nm) per JWST time-series mode, used as boxcar
@@ -88,10 +89,8 @@ def _print_jwst_products(exoplanet, found):
     `exoplanet` is the planet name and `found` the DataFrame from
     jwst_search.
     '''
-    print(f'\nSearching MAST for JWST observations of {exoplanet}.')
-    print(f'\nQuery from MAST returned {len(found)} JWST data products '
-          f'for {exoplanet}.\n')
-    if found.empty:
+    say(jwst_found_line(exoplanet, found))
+    if len(found) < 2:
         return
     show = found[['obs_id', 'target_name', 'instrument_name', 'filters',
                   'proposal_id']].rename(columns={
@@ -99,7 +98,7 @@ def _print_jwst_products(exoplanet, found):
         'instrument_name': 'Instrument', 'filters': 'Filters',
         'proposal_id': 'Proposal'})
     show['Mission'] = 'JWST'
-    print(tabulate(show, tablefmt='psql', showindex=False, headers='keys'))
+    say(tabulate(show, tablefmt='psql', showindex=False, headers='keys'))
 
 
 def _read_whtlt(t, order=1):
@@ -180,7 +179,8 @@ def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     keep = [f.endswith('_whtlt.ecsv') for f in products['productFilename']]
     if not any(keep):
         raise FileNotFoundError(f'No white-light product for {obs_id}')
-    dl = obs.download_products(products[keep], download_dir=out_dir)
+    with waiting(f'Downloading the white-light curve of {obs_id}'), quiet_astroquery():
+        dl = obs.download_products(products[keep], download_dir=out_dir)
     t = Table.read(dl['Local Path'][0])
     time, flux = _read_whtlt(t, order)
     time = time + 2400000.5

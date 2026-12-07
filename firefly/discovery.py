@@ -11,7 +11,7 @@ from rich import print
 from tabulate import tabulate
 
 from . import archive as archives
-from .console import quiet
+from .console import match_line, quiet, say
 
 
 @quiet
@@ -24,9 +24,7 @@ def mast(exoplanet):
     '''
     archives.catalog.load()
     highest, ratios = archives.catalog.search(exoplanet)
-    if highest[1]!=100:
-        print(f"WARNING! Exoplanet '{exoplanet}' not found. Using closest match: '{highest[0]}' (similarity: {highest[1]}%)")
-        print(f"Other alternatives: {', '.join([f'{name} ({score}%)' for name, score in ratios[1:min(4, len(ratios))]])}")
+    say(match_line(exoplanet, highest, ratios))
     exoplanet = highest[0]
     tic_id = archives.catalog.tic(exoplanet).replace('TIC ', '')
     print(f'\nSearching MAST for {exoplanet} (TIC {tic_id}).')

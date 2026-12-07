@@ -15,6 +15,7 @@ import pytest
 
 import sys
 sys.path.insert(0, str(Path(__file__).parent))
+from console_forms import canonical  # noqa: E402
 from harness import CURRENT, LEGACY, differences, run_case  # noqa: E402
 
 DRIVER = ast.parse((Path(__file__).parent / 'driver.py').read_text())
@@ -126,10 +127,15 @@ def _without_binned(files):
             for k, v in files.items()}
 
 
+def _in_facts(files):
+    """Reword stdout to the facts it carries (ADR 0018); see console_forms.py."""
+    return {k: canonical(v) if k == 'stdout' else v for k, v in files.items()}
+
+
 @pytest.mark.parametrize('case', CASES)
 def test_parity(case):
-    found = differences(_without_density_figures(_without_binned(_as_fixed(run_case(LEGACY, case, 'a')))),
-                        _without_density_figures(_without_mode_folder(run_case(CURRENT, case, 'b'))))
+    found = differences(_in_facts(_without_density_figures(_without_binned(_as_fixed(run_case(LEGACY, case, 'a'))))),
+                        _in_facts(_without_density_figures(_without_mode_folder(run_case(CURRENT, case, 'b')))))
     if case in FIXED:
         assert found, f'listed as differing ({FIXED[case]}) but identical'
     else:

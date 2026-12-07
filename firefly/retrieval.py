@@ -24,7 +24,7 @@ from transitfit.plotting import quick_plot
 
 from . import archive as archives
 from .plotting import oc_fold, density_scatter
-from .console import stage
+from .console import curve_table, plural, say, stage, transitfit_output
 from .alignment import (batch_gaps, batches_disagree, fold_alignment, folded_batches, folded_shifts,
                         late_filters, misaligned)
 from .curves import CurveSet
@@ -144,9 +144,10 @@ class Retrieval(ABC):
         orbits = round((tmean - self.t0) / self.P)
         t0_ref = self.t0 + orbits * self.P
         pr.loc[pr['Parameter'] == 't0', 'Input_A'] = t0_ref
+        self._period_note = 'P unchanged'
         sigma_P = self._constrain_period(pr)
-        print(f'Moved the t0 prior from {self.t0:.4f} to {t0_ref:.4f} '
-              f'({orbits} epochs) to sit on the data.')
+        say(f"Ephemeris priors: {self._period_note}; t0 moved {orbits} "
+            f'epochs from {self.t0:.4f} to {t0_ref:.4f} to sit on the data.')
         if sigma_P is not None:
             # the period error accumulates over the epochs the prior was moved
             row = pr['Parameter'] == 't0'
@@ -198,12 +199,12 @@ class Retrieval(ABC):
         timed = sum(r['time'] is not None for r in result.rows)
         if result.ok:
             f = result.fit
-            print(f'Data ephemeris from {int(f.kept.sum())} of {len(data)} curves: '
-                  f'P = {f.P:.8f} +- {f.P_error:.1e} d, T0 = {f.T0:.5f} +- {f.T0_error:.1e} '
-                  f'(archive P = {self.P:.8f}).')
+            say(f'Ephemeris from the data ({int(f.kept.sum())} of {len(data)} curves): '
+                f'P = {f.P:.8f} +- {f.P_error:.1e} d (archive {self.P:.8f}), '
+                f'T0 = {f.T0:.5f} +- {f.T0_error:.1e}.')
             dropped = [r['label'] for r in result.rows if r['time'] is not None and not r['kept']]
             if dropped:
-                print(f'  dropped as far from the line: {", ".join(dropped)}')
+                say(f'  dropped as far from the line: {", ".join(dropped)}')
         else:
             print(f'No data ephemeris ({timed} of {len(data)} curves could be timed): '
                   f'{result.reason}; the archive values are used.')
@@ -252,8 +253,7 @@ class Retrieval(ABC):
             ['gaussian', f.P, width_P]
         pr.loc[pr['Parameter'] == 't0', ['Distribution', 'Input_A', 'Input_B']] = \
             ['gaussian', f.T0, width_t0]
-        print(f'Centred the priors on the data, replacing the archive-based ones above: '
-              f'P sigma = {width_P:.1e} d, t0 sigma = {width_t0:.1e} d.')
+        say(f'  priors now centred on it: P sigma {width_P:.1e} d, t0 sigma {width_t0:.1e} d.')
         return f.T0, width_P
 
     def warn_if_period_can_drift(self, curves, t0_ref, sigma_P):
@@ -303,11 +303,10 @@ class Retrieval(ABC):
         if np.isfinite(perr) and perr > 0:
             sigma_P = max(perr, 1e-7)
             pr.loc[row, ['Distribution', 'Input_B']] = ['gaussian', sigma_P]
-            print(f'Constrained the P prior to sigma = {sigma_P:.2e} d '
-                  '(archive uncertainty).')
+            self._period_note = f'P sigma {sigma_P:.2e} d (archive uncertainty)'
             return sigma_P
         pr.loc[row, ['Distribution', 'Input_B']] = ['fixed', '']
-        print('No archive period uncertainty; fixing P at the archive value.')
+        self._period_note = 'P fixed at the archive value (it gives no uncertainty)'
         return None
 
     def fitting_mode(self):
@@ -338,6 +337,16 @@ class Retrieval(ABC):
         '''
         return {}
 
+    def fit_plan(self, curves):
+        '''
+        The line that says what is about to be fitted: curves, filters, nlive and processes. The number of
+        batches is not given because TransitFit chooses it.
+        '''
+        c = self.config
+        filters = len({f for _, f in curves.curves})
+        return (f'Passing {plural(len(curves), "curve")} in {plural(filters, "filter")} to TransitFit: '
+                f'nlive {c.nlive}, {plural(c.nprocs, "process", "processes")}.')
+
     def fit(self, filter_file):
         '''
         Run TransitFit on the written data, priors and filter files.
@@ -350,43 +359,44 @@ class Retrieval(ABC):
         c = self.config
         if c.seed is not None:
             random.seed(int(c.seed))     # TransitFit trims batches with `random`
-        run_retrieval(
-            self.data_paths,
-            self.priors_csv,
-            filter_file,
-            host_T=self.host_T,
-            host_logg=self.host_logg,
-            host_z=self.host_z,
-            host_r=self.host_r,
-            cadence=c.cadence/60,
-            walks=c.walks,
-            slices=c.slices,
-            nlive=c.nlive,
-            detrending_list=self.detrending_models()[0],
-            dynesty_sample=c.dynesty_sample,
-            fitting_mode=self.fitting_mode(),
-            limb_darkening_model=c.limb_darkening_model,
-            ld_fit_method=c.ld_fit_method,
-            ldtk_cache=LDTK_CACHE,
-            max_batch_parameters=c.max_batch_parameters,
-            batch_overlap=c.batch_overlap,
-            dlogz=c.dlogz,
-            maxiter=c.maxiter,
-            maxcall=c.maxcall,
-            dynesty_bounding=c.dynesty_bounding,
-            normalise=c.normalise,
-            detrend=c.detrend,
-            detrending_limits=self.detrending_models()[1],
-            results_output_folder=self.results_folder,
-            final_lightcurve_folder=self.lightcurve_folder,
-            plot_folder=self.plot_folder,
-            plot=c.plot,
-            marker_color=c.marker_color,
-            line_color=c.line_color,
-            bin_data=c.bin_data,
-            binned_color=c.binned_color,
-            n_procs=c.nprocs,
-            **self.transitfit_options())
+        with transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt')):
+            run_retrieval(
+                self.data_paths,
+                self.priors_csv,
+                filter_file,
+                host_T=self.host_T,
+                host_logg=self.host_logg,
+                host_z=self.host_z,
+                host_r=self.host_r,
+                cadence=c.cadence/60,
+                walks=c.walks,
+                slices=c.slices,
+                nlive=c.nlive,
+                detrending_list=self.detrending_models()[0],
+                dynesty_sample=c.dynesty_sample,
+                fitting_mode=self.fitting_mode(),
+                limb_darkening_model=c.limb_darkening_model,
+                ld_fit_method=c.ld_fit_method,
+                ldtk_cache=LDTK_CACHE,
+                max_batch_parameters=c.max_batch_parameters,
+                batch_overlap=c.batch_overlap,
+                dlogz=c.dlogz,
+                maxiter=c.maxiter,
+                maxcall=c.maxcall,
+                dynesty_bounding=c.dynesty_bounding,
+                normalise=c.normalise,
+                detrend=c.detrend,
+                detrending_limits=self.detrending_models()[1],
+                results_output_folder=self.results_folder,
+                final_lightcurve_folder=self.lightcurve_folder,
+                plot_folder=self.plot_folder,
+                plot=c.plot,
+                marker_color=c.marker_color,
+                line_color=c.line_color,
+                bin_data=c.bin_data,
+                binned_color=c.binned_color,
+                n_procs=c.nprocs,
+                **self.transitfit_options())
 
 
 class TessRetrieval(Retrieval):
@@ -417,7 +427,7 @@ class TessRetrieval(Retrieval):
         self.adapt_priors(curves)
         self.quick_plots(curves)
         stage('Fitting')
-        print('\nPassing all the data to TransitFit.\n')
+        say(self.fit_plan(curves))
         curves.write_data_paths(self.data_paths)
         os.makedirs(LDTK_CACHE, exist_ok=True)
         self.fit(FILTER_PATH)
@@ -474,16 +484,12 @@ class TessRetrieval(Retrieval):
         for csv in csvs:
             curves.split(csv)
         n = len(curves)
-        print(f'\nA total of {n}',
-              'lightcurves' if n > 1 else 'lightcurve',
-              'were' if n > 1 else 'was', 'generated.')
         if not n:
             raise RuntimeError(f'No transits of {self.exoplanet} found in the '
                                'light curves; check the ephemeris, cutoff and window.')
         curves.sample(c.curve_sample)
-        print(f'\nA total of {len(curves)}',
-              'lightcurves' if len(curves) > 1 else 'lightcurve',
-              'will be used.')
+        say(f'Light curves: {n} generated' + (f', {len(curves)} used (curve_sample {c.curve_sample:g}).'
+                                               if len(curves) != n else ', all used.'))
         return curves
 
     def quick_plots(self, curves):
@@ -678,6 +684,7 @@ class MultiRetrieval(Retrieval):
         _clean_ldtk_cache(LDTK_CACHE)
         self.check_threads()
         stage('Fitting')
+        say(self.fit_plan(curves))
         self.fit(self.filter_csv)
         stage('Results')
         self.check_fold(labels, len(curves))
@@ -715,9 +722,12 @@ class MultiRetrieval(Retrieval):
         if not len(curves):
             raise RuntimeError(f'No usable light curves found for {self.exoplanet} '
                                f'(missions={self.missions}).')
-        print(f'\nA total of {len(curves)} lightcurves across '
-              f'{len(filter_set.rows)} filter(s): {filter_set.labels}')
+        for line in curve_table(curves.by_filter(filter_set.labels), len(filter_set.rows)):
+            say(line)
+        before = len(curves)
         curves.sample_each_filter(self.config.curve_sample)
+        if len(curves) != before:
+            say(f'curve_sample {self.config.curve_sample:g} keeps {len(curves)} of {before} curves.')
         return (curves, *curves.compact_filters(
             filter_set.rows, filter_set.labels, filter_set.owners))
 

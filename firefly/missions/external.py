@@ -13,6 +13,8 @@ import numpy as np
 from pandas import DataFrame, read_csv
 from rich import print
 
+from ..console import say
+from ..curves import ranges
 from ..hst import WFC3_LIMITS, WFC3_SHARING, Wfc3Systematics
 from .base import Mission, scatter
 
@@ -182,6 +184,38 @@ def parse_band(band, where, folder):
         raise ValueError(f'{where}: a band is [low, high] in nm with low below high, '
                          f'a filter profile file, or a profile with its unit; got {band!r}.')
     return (low, high), low, high
+
+
+
+def external_summary(rows):
+    '''
+    The lines that say what the external curves were: one per (file, filter), grouped, instead of one per
+    epoch. `rows` is a list of dicts with name, label, epoch, points, scatter and dropped (the exposures
+    removed from a visit, or None). Returns a list of strings, empty if there are no curves.
+    '''
+    if not rows:
+        return []
+    groups = {}
+    for r in rows:
+        groups.setdefault((r['name'], r['label']), []).append(r)
+    files = sorted({r['name'] for r in rows})
+    lines = [f"External curves: {len(rows)} curve{'' if len(rows) == 1 else 's'} in {len(groups)} "
+             f"filter{'' if len(groups) == 1 else 's'} from {', '.join(files)}, "
+             f"{sum(r['points'] for r in rows)} points."]
+    for (name, label), group in groups.items():
+        epochs = sorted({int(r['epoch']) for r in group if r['epoch'] is not None})
+        sigmas = [r['scatter'] for r in group]
+        spread = (f'{min(sigmas):.1e}' if min(sigmas) == max(sigmas)
+                  else f'{min(sigmas):.1e} to {max(sigmas):.1e}')
+        words = [f"{'' if label is None else f'{label}: '}{len(group)} curve{'' if len(group) == 1 else 's'}"
+                 + (f' (epochs {ranges(epochs)})' if epochs else ''),
+                 f"{sum(r['points'] for r in group)} points", f'scatter {spread}']
+        dropped = {r['dropped'] for r in group if r['dropped'] is not None}
+        lines.append('  ' + (f'{name} ' if label is None else '') + ', '.join(words))
+        if dropped:
+            lines.append(f"    {', '.join(str(d) for d in sorted(dropped))} exposures dropped per visit "
+                         '(first orbit, first exposure of the others)')
+    return lines
 
 
 class ExternalMission(Mission):
@@ -429,6 +463,7 @@ class ExternalMission(Mission):
         files with an epoch column, which are used as they are, and False for
         those still to be cut into epochs.
         '''
+        seen = []
         for entry in self.entries:
             base = os.path.join(self.exo_folder, 'external', entry['name'])
             for idx, label, epoch, arrays in self._groups(entry, filters):
@@ -441,12 +476,11 @@ class ExternalMission(Mission):
                 folder = base if presplit else os.path.join(base, str(label))
                 os.makedirs(folder, exist_ok=True)
                 path = self._write(entry, label, epoch, arrays, folder)
-                print(f"  {entry['name']} {label or ''}"
-                      f"{'' if epoch is None else f' epoch {epoch}'}: "
-                      f'{len(arrays["time"])} points, scatter {scatter(path):.1e}'
-                      + (f' ({dropped} dropped: the first orbit and the first exposure '
-                         'of each later orbit)' if entry.get('systematics') else ''))
+                seen.append(dict(name=entry['name'], label=label, epoch=epoch, points=len(arrays['time']),
+                                 scatter=scatter(path), dropped=dropped if entry.get('systematics') else None))
                 yield idx, path
+        for line in external_summary(seen):
+            say(line)
 
     def fetch(self, filters):
         '''
@@ -460,5 +494,4 @@ class ExternalMission(Mission):
         Yield (filter index, csv path) for each curve of a file that has an epoch
         column; they are used as they are. `filters` is the run's FilterSet.
         '''
-        print('\nReading the external curves:')
         yield from self._curves(filters, presplit=True)

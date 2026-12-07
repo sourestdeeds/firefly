@@ -7,7 +7,7 @@ Automated version of retrieval.
 """
 
 from .config import FitConfig
-from .console import quiet_known_warnings, stage, waiting
+from .console import say, match_line, quiet_known_warnings, stage, waiting
 from .runner import FireflyRun
 from . import archive as archives
 
@@ -29,11 +29,8 @@ def _auto_input_check(targets, curve_sample):
         archives.catalog.load()
     targets = ''.join(targets)
     highest, ratios = archives.catalog.search(targets)
-    if highest[1]!=100:
-        print(f"WARNING! Exact match not found. Using closest match: '{highest[0]}' (similarity: {highest[1]}%)")
-        print(f"Other alternatives: {', '.join([f'{name} ({score}%)' for name, score in ratios[1:min(4, len(ratios))]])}")
     exoplanet = highest[0]
-    print(f'\nTarget search chose {exoplanet}.')
+    say(match_line(targets, highest, ratios))
     return exoplanet
 
 
