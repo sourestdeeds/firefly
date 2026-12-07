@@ -177,12 +177,12 @@ def splitting(text):
 def counts(text):
     text = re.sub(r'\nA total of (\d+) lightcurves? (?:were|was) generated\.\n\nA total of (\d+) lightcurves? will be used\.\n',
                   r'lightcurves generated \1 used \2\n', text)
-    text = re.sub(r'Light curves: (\d+) generated, all used\.\n', r'lightcurves generated \1 used \1\n', text)
-    text = re.sub(r'Light curves: (\d+) generated, (\d+) used \(curve_sample [\d.]+\)\.\n',
+    text = re.sub(r'Light curves: (\d+) generated, all used\.\n\n', r'lightcurves generated \1 used \1\n', text)
+    text = re.sub(r'Light curves: (\d+) generated, (\d+) used \(curve_sample [\d.]+\)\.\n\n',
                   r'lightcurves generated \1 used \2\n', text)
     text = re.sub(r"\nA total of (\d+) lightcurves across (\d+) filter\(s\): \[.*?\]\n",
                   r'lightcurves \1 filters \2\n', text, flags=re.S)
-    text = re.sub(r'Light curves: (\d+) in (?:\d+ of )?(\d+) filters?\.\n(?:  .*\n)*', r'lightcurves \1 filters \2\n', text)
+    text = re.sub(r'Light curves: (\d+) in (?:\d+ of )?(\d+) filters?\.\n(?:  .*\n)*\n', r'lightcurves \1 filters \2\n', text)
     return re.sub(r'curve_sample [\d.]+ keeps \d+ of \d+ curves\.\n', '', text)    # the sampled number is new
 
 

@@ -7,6 +7,7 @@ so what programs read is unchanged. NO_COLOR and FIREFLY_PLAIN=1 turn them off t
 """
 import contextlib
 import functools
+import io
 import re
 import os
 import warnings
@@ -30,10 +31,10 @@ def active():
 
 
 def stage(title):
-    '''A rule with `title` between two stages of a run (nothing off a terminal).'''
+    '''A rule with `title` on the left, a firefly before it, between two stages of a run (nothing off a terminal).'''
     if active():
         console.print()
-        console.rule(f'[bold {GLOW}]✦[/] [bold]{title}[/] [bold {GLOW}]✦[/]', style=f'dim {GLOW}')
+        console.rule(f'[bold {GLOW}]✦[/] [bold]{title}[/]', style=f'dim {GLOW}', align='left')
 
 
 @contextlib.contextmanager
@@ -318,3 +319,26 @@ def transitfit_figures():
     finally:
         matplotlib.rcParams['figure.max_open_warning'] = previous
         plt.close('all')
+
+
+@contextlib.contextmanager
+def quiet_progress_bars():
+    '''
+    astropy and astroquery draw a download progress bar (blue "=====>" with an ETA) whenever sys.stdout is a terminal,
+    and inside the firefly spinner sys.stdout is rich's proxy of the terminal, so every update of the bar became a
+    line of its own. For the block, sys.stdout is a stand-in that is not a terminal (astropy then draws nothing) while
+    rich's console is pointed at the real terminal, so the spinner keeps going. Nothing off a terminal: there astropy
+    is already silent.
+    '''
+    import sys
+    if not active():
+        yield
+        return
+    real, kept_file, kept_stdout = console.file, console._file, sys.stdout
+    console._file = real
+    sys.stdout = io.StringIO()
+    try:
+        yield
+    finally:
+        sys.stdout = kept_stdout
+        console._file = kept_file

@@ -20,6 +20,7 @@ from rich import print
 from tqdm import tqdm
 from transitfit import run_retrieval
 from transitfit.lightcurve import LightCurve
+import matplotlib.pyplot as plt
 from transitfit.plotting import quick_plot
 
 from . import archive as archives
@@ -495,6 +496,7 @@ class TessRetrieval(Retrieval):
         curves.sample(c.curve_sample)
         say(f'Light curves: {n} generated' + (f', {len(curves)} used (curve_sample {c.curve_sample:g}).'
                                                if len(curves) != n else ', all used.'))
+        say()
         return curves
 
     def quick_plots(self, curves):
@@ -511,6 +513,7 @@ class TessRetrieval(Retrieval):
             split = read_csv(path)
             light_curve = LightCurve(split.Time, split.Flux, split.Flux_err)
             quick_plot(light_curve, fname=f'split_curve_{i}', folder_path=folder)
+            plt.close('all')        # quick_plot leaves its figure open: 20 curves would pass matplotlib's warning
         print('\nSplit curve quick plots to check the transit window are located at:')
         print(f'{os.getcwd()}/{folder}')
 
@@ -731,6 +734,7 @@ class MultiRetrieval(Retrieval):
                                f'(missions={self.missions}).')
         for line in curve_table(curves.by_filter(filter_set.labels), len(filter_set.rows)):
             say(line)
+        say()
         before = len(curves)
         curves.sample_each_filter(self.config.curve_sample)
         if len(curves) != before:
