@@ -121,6 +121,13 @@ Query from MAST returned 1 data products for WASP-43 b (TIC 36734222).
 +-------------------------------------------------+----------+-----------+--------+-----------+
 
 ```
+# Examples
+
+`examples/` has one script for each mode and mission: TESS, TESS with timing variations, JWST,
+TESS and JWST together, your own ground curves, HST WFC3, the SPEARNET archive and curves, and
+every kind of data in one fit. Each says what it downloads, where its output goes and what a
+good result looks like; see `examples/README.md`.
+
 # Mast
 
 The Mikulski Archive for Space Telescopes (MAST) is a NASA-funded project to

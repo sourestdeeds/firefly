@@ -1,0 +1,53 @@
+# Examples
+
+End-to-end runs of each mode and mission. Each script is one call to `firefly()` with a
+docstring saying what it fits, what it downloads, where the output goes and what a good result
+looks like. Run them from anywhere:
+
+    python examples/01_tess.py
+
+They work in `~/firefly-examples/<name>/` (set `FIREFLY_EXAMPLES` to change the root) and refuse a
+directory inside this repository, because `firefly()` writes everything to `./firefly/` in the
+current directory. Each script sets the BLAS threads to 1 first, which `nprocs > 1` needs
+(CLAUDE.md, "Multiprocess hang"), and wraps its run in `if __name__ == '__main__':` for the same
+reason. All but the last need the network.
+
+| Script | Mode | Data | Output | Measured run time |
+|---|---|---|---|---|
+| `01_tess.py` | `mission='tess'`, a tenth of the curves | TESS SPOC 120 s | `firefly/folded/*.zip` | not timed |
+| `02_tess_ttv.py` | `fit_ttv=True`, then `oc`, `oc_fold` | TESS SPOC 120 s | `firefly/ttv/folded/*.zip` | not timed |
+| `03_jwst.py` | `mission='jwst'` | JWST white-light curves | `firefly/*.zip` | not timed |
+| `04_tess_jwst_joint.py` | `mission=['tess', 'jwst']` (Firefly's own extension, no published precedent) | both | `firefly/*.zip` | not timed |
+| `05_external_ground.py` | `mission='external'` | a ground-based table | `firefly/*.zip` | not timed |
+| `06_hst_wfc3.py` | `reduce_hst`, then `mission='external'` with `systematics='wfc3'` | HST WFC3/IR G141 | `firefly/*.zip` | 20.8 min to reduce, 21.8 min to fit |
+| `07_spearnet.py` | the SPEARNET archive (`priors(..., archive='spearnet')`) and the 13 published HAT-P-26 b ground nights, `mission='external'` | SPEARNET table | `firefly/*.zip` | not timed |
+| `08_every_mission.py` | `mission=['tess', 'jwst', 'external']` with HST visits and ground curves in the external entries (Firefly's own extension, ADR 0014) | TESS, JWST, HST WFC3, ground | `firefly/*.zip` | 167 min (the shared geometry did not converge: read its docstring) |
+
+## Checking a run
+
+`firefly()` catches exceptions and archives them, so an exit code of 0 proves nothing. Look for
+`Traceback` in the output (`python examples/01_tess.py 2>&1 | tee log.txt`), open the folded plot
+in `firefly/plots/folded/` (the transit centred at phase 0, a flat baseline at 1, residuals with
+no structure) and read the results in the zip's `output_parameters/`. Fits are not seeded
+unless you pass `seed`, so two runs differ by the sampling noise.
+
+## Which one
+
+- **One mission, a good dataset:** 01 for TESS, 03 for JWST.
+- **A mid-time for each transit:** 02. It is TESS only, because `fit_ttv` is refused with other
+  missions.
+- **Both missions in one fit:** 04. **Every kind of data in one fit** (TESS, JWST, HST, ground): 08. Read the docstrings first.
+- **SPEARNET:** 07 (its archive and its published ground curves).
+- **Data you reduced yourself:** 05 for the file format, 06 for HST, whose visits need the scan
+  direction and a visit number and are fitted on their own.
+
+## Data and licence
+
+`data/hatp26b_spearnet_sample.txt` (used by 05) is every 4th row of three (filter, epoch) groups, and
+`data/hatp26b_spearnet_all_epochs_decimated.txt` (07 and 08) every 8th row of all 13 groups, of Table 4 of
+A-thano et al., AJ 166, 223 (doi 10.3847/1538-3881/acfeea, arXiv:2303.03610), the SPEARNET HAT-P-26 b
+photometry in the journal's machine-readable format, **CC BY 4.0** (the same files as
+`tests/fixtures/`). It is for trying the file format, not for science.
+
+Other docs: `README.md` (each mode with real output), `docs/hst-support-notes.md`,
+`docs/adr/` (why each part is built as it is), `docs/wasp43b-report.md`.
