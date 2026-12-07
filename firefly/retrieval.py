@@ -24,7 +24,9 @@ from transitfit.plotting import quick_plot
 
 from . import archive as archives
 from .plotting import oc_fold, density_scatter
-from .alignment import fold_alignment, folded_shifts, late_filters, misaligned
+from .console import stage
+from .alignment import (batch_gaps, batches_disagree, fold_alignment, folded_batches, folded_shifts,
+                        late_filters, misaligned)
 from .curves import CurveSet
 from .ephemeris import data_ephemeris, shape_from_priors
 from .missions import MISSIONS, FilterSet, TessMission
@@ -408,14 +410,18 @@ class TessRetrieval(Retrieval):
         '''Do the whole fit and return the zip's path under firefly/ without the extension (str).'''
         os.makedirs(self.exo_folder, exist_ok=True)
         write_filter_path()
+        stage('Priors')
         self.check_priors(self.load_priors(self.archive))
+        stage('Light curves')
         curves = self.prepare_curves()
         self.adapt_priors(curves)
         self.quick_plots(curves)
+        stage('Fitting')
         print('\nPassing all the data to TransitFit.\n')
         curves.write_data_paths(self.data_paths)
         os.makedirs(LDTK_CACHE, exist_ok=True)
         self.fit(FILTER_PATH)
+        stage('Results')
         return self.post_process(len(curves))
 
     def adapt_priors(self, curves):
@@ -657,7 +663,9 @@ class MultiRetrieval(Retrieval):
         if self.config.fit_ttv:
             raise ValueError('fit_ttv is not supported for JWST / multi-mission fits.')
         os.makedirs(self.exo_folder, exist_ok=True)
+        stage('Priors')
         self.load_priors(self.config.archive)
+        stage('Light curves')
         curves, filters, labels, owners = self.prepare_curves()
         self.check_placement(curves)
         self.choose_fitting_mode(curves)
@@ -669,7 +677,9 @@ class MultiRetrieval(Retrieval):
         os.makedirs(LDTK_CACHE, exist_ok=True)
         _clean_ldtk_cache(LDTK_CACHE)
         self.check_threads()
+        stage('Fitting')
         self.fit(self.filter_csv)
+        stage('Results')
         self.check_fold(labels, len(curves))
         return self.post_process(labels, owners)
 
@@ -769,6 +779,22 @@ class MultiRetrieval(Retrieval):
                 print("The curves of those filters were folded out of line. Fitting "
                       f"them all together (fitting_mode='all', {n_curves} curves here) "
                       'avoids the folding step.')
+            batches = folded_batches(self.exo_folder)
+            if not batches and not self.config.plot:
+                print('The folded batches were not compared with each other: their result tables '
+                      'are written only when plotting is on (plot=True).')
+            if len(batches) > 1:
+                gaps = batch_gaps(batches)
+                os.makedirs(self.exo_folder, exist_ok=True)
+                gaps.to_csv(f'{self.exo_folder}/batch_consistency.csv', index=False)
+                disagreement = batches_disagree(gaps)
+                for line in disagreement:
+                    print(f'Warning: {line}')
+                if disagreement:
+                    print('The batches of the folded fit give different geometries, so the joint '
+                          'value is not one fit. Try a single batch (max_batch_parameters above '
+                          "the number of parameters) or fitting_mode='all' "
+                          f'({n_curves} curves here).')
         except Exception as e:
             print(f'Could not compare the filters with the folded ephemeris: {e!r}')
 

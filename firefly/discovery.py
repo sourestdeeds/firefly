@@ -3,7 +3,6 @@ Looking at what MAST holds for a planet.
 
 @author: Stephen Charles
 """
-import warnings
 
 from astroquery.mast import Observations as obs
 from natsort import natsorted
@@ -12,8 +11,10 @@ from rich import print
 from tabulate import tabulate
 
 from . import archive as archives
+from .console import quiet
 
 
+@quiet
 def mast(exoplanet):
     '''
     Print every TESS time-series product MAST has for a planet.
@@ -24,7 +25,6 @@ def mast(exoplanet):
     archives.catalog.load()
     highest, ratios = archives.catalog.search(exoplanet)
     if highest[1]!=100:
-        warnings.warn(f"Exoplanet '{exoplanet}' not found. Using closest match: '{highest[0]}' (similarity: {highest[1]}%)")
         print(f"WARNING! Exoplanet '{exoplanet}' not found. Using closest match: '{highest[0]}' (similarity: {highest[1]}%)")
         print(f"Other alternatives: {', '.join([f'{name} ({score}%)' for name, score in ratios[1:min(4, len(ratios))]])}")
     exoplanet = highest[0]

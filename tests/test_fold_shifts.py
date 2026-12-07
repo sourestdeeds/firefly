@@ -6,6 +6,7 @@ folded model. Real files: the folded fit of the all-missions HAT-P-26 b run that
 import shutil
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
@@ -64,7 +65,7 @@ def test_check_fold_reports_the_late_filters_and_writes_the_shifts(tmp_path, mon
     monkeypatch.setattr(retrieval, 'fold_alignment', lambda folder: table.copy())
     run.check_fold(LABELS_26, 19)
     out = ' '.join(capsys.readouterr().out.split())
-    assert out.count('Warning:') == 3 and "its folded curve is" in out
+    assert out.count("its folded curve is") == 3         # the three late filters (the batches add three more)
     assert "fitting_mode='all'" in out
     written = pd.read_csv(tmp_path / 'firefly' / 'HAT-P-26 b' / 'fold_alignment.csv')
     assert {'shift_s', 'shift_err_s', 'shift_sigma'} <= set(written.columns) and len(written) == 9
@@ -80,4 +81,90 @@ def test_check_fold_still_reports_when_the_per_filter_results_are_missing(tmp_pa
     run._fitting_mode = 'folded'
     run.check_fold(LABELS_26, 19)
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'wrote no per-filter results' in out and out.count('Warning:') == 3
+    assert 'wrote no per-filter results' in out and out.count("its folded curve is") == 3
+
+
+# ---- the folded batches (roadmap action 2, F9 of the review) --------------------------------
+
+from firefly.alignment import batch_gaps, batches_disagree, folded_batches
+
+
+def batch(a, a_lo, a_hi, inc, inc_lo, inc_hi, ecc=0., w=90.):
+    return pd.DataFrame(dict(Parameter=['a', 'inc', 'ecc', 'w', 'rp'],
+                             Best=[a, inc, ecc, w, 0.1],
+                             Lower_error=[a_lo, inc_lo, float('nan'), float('nan'), -0.001],
+                             Upper_error=[a_hi, inc_hi, float('nan'), float('nan'), 0.001]))
+
+
+def test_the_two_batches_of_the_failed_run_disagree_about_the_geometry():
+    batches = folded_batches(str(RUNS / 'hatp26b_all_missions'))
+    assert len(batches) == 2
+    gaps = batch_gaps(batches).set_index('parameter')
+    # measured: a/R* 7.06 against 11.14 (8.7 sigma), i 80.9 against 87.1, eccentricity 0.45 against 0.11
+    assert gaps.loc['a', 'flagged'] and 8 < gaps.loc['a', 'gap_sigma'] < 9.5
+    assert gaps.loc['inc', 'flagged'] and gaps.loc['ecc', 'flagged']
+    assert not gaps.loc['w', 'flagged']                       # omega is poorly constrained: 1.6 sigma
+    warnings = batches_disagree(batch_gaps(batches))
+    assert len(warnings) == 3 and any("'ecc'" in w and '0.4516' in w for w in warnings)
+
+
+def test_batches_that_agree_are_not_flagged_and_the_edge_is_at_three_sigma():
+    # facing errors 0.3 and 0.4 combine to 0.5: a gap of 1.4 is 2.8 sigma, 1.6 is 3.2 sigma
+    for gap, flagged in ((1.4, False), (1.6, True)):
+        gaps = batch_gaps([batch(11.0, -0.3, 0.3, 87., -0.3, 0.3), batch(11.0 + gap, -0.4, 0.4, 87., -0.3, 0.3)])
+        assert bool(gaps.set_index('parameter').loc['a', 'flagged']) is flagged
+    # fixed parameters (no errors) are skipped, not flagged
+    assert set(gaps.parameter) == {'a', 'inc'}
+
+
+def test_the_errors_used_face_each_other():
+    # the lower batch has a long upper tail and the upper one a short lower tail: the facing errors
+    # are 2.0 and 0.1, not the long tail of the upper one
+    gaps = batch_gaps([batch(7.0, -0.1, 2.0, 87., -.3, .3), batch(11.0, -0.1, 3.0, 87., -.3, .3)])
+    assert abs(gaps.set_index('parameter').loc['a', 'gap_sigma'] - 4.0 / np.hypot(2.0, 0.1)) < 1e-9
+
+
+def test_a_single_batch_or_none_gives_nothing():
+    assert batch_gaps([batch(11, -.3, .3, 87, -.3, .3)]).empty
+    assert folded_batches(str(RUNS / 'wasp39b_tess_niriss')).__len__() == 1
+
+
+def test_check_fold_flags_the_disagreeing_batches_and_writes_them(tmp_path, monkeypatch, capsys):
+    from firefly.config import FitConfig
+    from firefly.retrieval import MultiRetrieval
+    monkeypatch.chdir(tmp_path)
+    shutil.copytree(RUNS / 'hatp26b_all_missions', tmp_path / 'firefly' / 'HAT-P-26 b')
+    run = MultiRetrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst', 'external']))
+    run._fitting_mode = 'folded'
+    run.check_fold(LABELS_26, 19)
+    out = ' '.join(capsys.readouterr().out.split())
+    assert "The folded batches 0 and 1 disagree about 'a'" in out and 'a single batch' in out
+    table = pd.read_csv(tmp_path / 'firefly' / 'HAT-P-26 b' / 'batch_consistency.csv')
+    assert table.flagged.sum() == 3 and len(table) == 4
+
+
+def test_a_run_without_batch_files_is_not_disturbed(tmp_path, monkeypatch, capsys):
+    from firefly.config import FitConfig
+    from firefly.retrieval import MultiRetrieval
+    monkeypatch.chdir(tmp_path)
+    shutil.copytree(RUNS / 'wasp39b_tess_niriss', tmp_path / 'firefly' / 'WASP-39 b')
+    run = MultiRetrieval('WASP-39 b', FitConfig(mission=['tess', 'jwst']))
+    run._fitting_mode = 'folded'
+    run.check_fold(['TESS', 'JWST NIRISS/SOSS'], 9)
+    assert 'disagree' not in capsys.readouterr().out
+    assert not (tmp_path / 'firefly' / 'WASP-39 b' / 'batch_consistency.csv').exists()
+
+
+def test_without_plots_there_are_no_batch_tables_and_it_says_so(tmp_path, monkeypatch, capsys):
+    """TransitFit writes the batch tables only when plotting; the check must not be silent about that."""
+    from firefly.config import FitConfig
+    from firefly.retrieval import MultiRetrieval
+    monkeypatch.chdir(tmp_path)
+    shutil.copytree(RUNS / 'wasp39b_tess_niriss', tmp_path / 'firefly' / 'WASP-39 b')
+    shutil.rmtree(tmp_path / 'firefly' / 'WASP-39 b' / 'plots')
+    for plot, said in ((False, True), (True, False)):
+        run = MultiRetrieval('WASP-39 b', FitConfig(mission=['tess', 'jwst'], plot=plot))
+        run._fitting_mode = 'folded'
+        run.check_fold(['TESS', 'JWST NIRISS/SOSS'], 9)
+        out = ' '.join(capsys.readouterr().out.split())
+        assert ('were not compared with each other' in out) is said

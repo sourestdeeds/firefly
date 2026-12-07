@@ -17,6 +17,8 @@ import numpy as np
 from astroquery.mast import Observations as obs
 from natsort import natsorted
 from pandas import DataFrame, read_csv, Categorical, concat
+
+from .console import waiting
 from rich import print
 from thefuzz import process
 from tqdm import tqdm
@@ -140,12 +142,13 @@ class ArchiveCatalog:
         else:
             print(f'Caching the {name.upper()} Exoplanet Archive.')
         try:
-            if cached:
-                # A stale copy is a cheap fallback, so give up quickly.
-                df = _fetch_csv(download_link, ARCHIVE_TIMEOUT, 15)
-            else:
-                # Nothing to fall back on: be patient (exoplanet.eu is very slow).
-                df = _fetch_csv(download_link, ARCHIVE_FIRST_TIMEOUT, 120)
+            with waiting(f'Downloading the {name.upper()} archive'):
+                if cached:
+                    # A stale copy is a cheap fallback, so give up quickly.
+                    df = _fetch_csv(download_link, ARCHIVE_TIMEOUT, 15)
+                else:
+                    # Nothing to fall back on: be patient (exoplanet.eu is very slow).
+                    df = _fetch_csv(download_link, ARCHIVE_FIRST_TIMEOUT, 120)
             tmp = f'{csv}.tmp'
             df.to_csv(tmp, index=False, compression='gzip')
             os.replace(tmp, csv)

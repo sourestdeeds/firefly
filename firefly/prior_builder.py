@@ -14,6 +14,7 @@ from tabulate import tabulate
 from transitfit import calculate_logg
 
 from . import archive as archives
+from .console import quiet
 
 
 AU = 1.495978707e11
@@ -298,6 +299,7 @@ class PriorBuilder:
         return repack
 
 
+@quiet
 def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=False):
     '''
     Print the priors Firefly would use for a planet, from the exoplanet archives.

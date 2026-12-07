@@ -17,6 +17,7 @@ from rich import print
 from tabulate import tabulate
 
 from .. import archive
+from ..console import waiting
 from ..paths import DATA_DIR
 from .base import Mission
 
@@ -157,11 +158,12 @@ class TessMission(Mission):
         '''
         for attempt in range(self.attempts):
             try:
-                return obs.query_criteria(dataproduct_type=['timeseries'],
-                                          project='TESS',
-                                          provenance_name=self.hlsp,
-                                          t_exptime=self.cadence,
-                                          target_name=self.tic_id)
+                with waiting('Asking MAST for the TESS light curves'):
+                    return obs.query_criteria(dataproduct_type=['timeseries'],
+                                              project='TESS',
+                                              provenance_name=self.hlsp,
+                                              t_exptime=self.cadence,
+                                              target_name=self.tic_id)
             except Exception as e:
                 if attempt == self.attempts - 1:
                     raise

@@ -184,3 +184,69 @@ def late_filters(shifts, labels, threshold=THRESHOLD):
         out.append(f"Filter '{name}': its folded curve is {row.shift_s:+.0f} +- "
                    f'{row.shift_err_s:.0f} s ({row.shift_sigma:+.1f} sigma) from the folded model.')
     return out
+
+
+SHARED_BY_BATCH = ('a', 'inc', 'ecc', 'w')     # what every folded batch fits, as TransitFit names them
+
+
+def folded_batches(exo_folder):
+    '''
+    The result tables of the batches of a folded fit: plots/posteriors/folded/
+    batch_<n>_samples_results_with_asymmetric_errors.csv under `exo_folder`, as a list of
+    DataFrames (columns Parameter, Best, Lower_error, Upper_error) in batch order. Returns an
+    empty list if there are none (a fit without plots, or not folded).
+    '''
+    import glob
+    paths = sorted(glob.glob(os.path.join(
+        exo_folder, 'plots', 'posteriors', 'folded',
+        'batch_*_samples_results_with_asymmetric_errors.csv')),
+        key=lambda p: int(re.search(r'batch_(\d+)_', os.path.basename(p)).group(1)))
+    return [read_csv(p) for p in paths]
+
+
+def batch_gaps(batches, threshold=THRESHOLD):
+    '''
+    How far apart the batches of a folded fit put the parameters they all fit.
+
+    TransitFit's folded stage fits the filters in batches (`max_batch_parameters`), each
+    with the shared a/R*, inclination, eccentricity and omega, and the results are then
+    combined. Batches that disagree about a shared parameter cannot both be right (ADR 0014:
+    a/R* 7.06 and 11.14, 8 sigma, in a fit that did not converge), and nothing used to say so.
+
+    `batches` is a list of DataFrames from `folded_batches`. For every pair and every parameter in
+    SHARED_BY_BATCH that both fitted with errors, the gap is divided by the errors on the
+    sides that face each other (the upper error of the lower value and the lower error of the
+    higher one, since the posteriors are skewed). Returns a DataFrame with columns parameter,
+    batch_a, batch_b, value_a, value_b, gap_sigma and flagged (above `threshold`).
+    '''
+    import numpy as np
+    rows = []
+    for i in range(len(batches)):
+        for j in range(i + 1, len(batches)):
+            for name in SHARED_BY_BATCH:
+                a = batches[i][batches[i]['Parameter'] == name]
+                b = batches[j][batches[j]['Parameter'] == name]
+                if a.empty or b.empty:
+                    continue
+                a, b = a.iloc[0], b.iloc[0]
+                low, high = (a, b) if a['Best'] <= b['Best'] else (b, a)
+                up, down = _number(low['Upper_error']), abs(_number(high['Lower_error']))
+                sigma = math.hypot(up, down)
+                if not (math.isfinite(sigma) and sigma > 0):
+                    continue          # a fixed parameter has no error
+                gap = (high['Best'] - low['Best']) / sigma
+                rows.append(dict(parameter=name, batch_a=i, batch_b=j, value_a=float(a['Best']),
+                                 value_b=float(b['Best']), gap_sigma=float(gap),
+                                 flagged=bool(gap > threshold)))
+    return DataFrame(rows, columns=['parameter', 'batch_a', 'batch_b', 'value_a', 'value_b',
+                                    'gap_sigma', 'flagged'])
+
+
+def batches_disagree(gaps):
+    '''
+    The warnings a table of `batch_gaps` deserves: one string for each flagged parameter and
+    pair of batches. Returns a list of strings, empty when the batches agree.
+    '''
+    return [f"The folded batches {int(r.batch_a)} and {int(r.batch_b)} disagree about "
+            f"'{r.parameter}': {r.value_a:.4g} and {r.value_b:.4g} ({r.gap_sigma:.1f} sigma)."
+            for r in gaps.itertuples() if r.flagged]
