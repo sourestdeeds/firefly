@@ -24,6 +24,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0016](0016-folded-batch-consistency.md) | Say when the batches of a folded fit disagree | Accepted | 2026-12-07 | alignment, retrieval |
 | [0017](0017-console-stage-rules-and-warnings.md) | Stage rules, a firefly spinner and fewer warnings in the console | Accepted | 2026-12-07 | console, archive, auto_retrieval |
 | [0018](0018-console-summaries.md) | One summary line where a run printed many | Proposed | 2026-12-07 | console, archive, curves, retrieval |
+| [0019](0019-pinned-status-line.md) | One status line pinned to the bottom of the terminal | Proposed | 2026-12-07 | console, runner, retrieval |
 
 ## References used across ADRs
 
