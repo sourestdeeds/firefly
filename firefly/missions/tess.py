@@ -17,7 +17,7 @@ from rich import print
 from tabulate import tabulate
 
 from .. import archive
-from ..console import progress, quality_mask_line, say, sector_of, tess_found_line, waiting
+from ..console import progress, quiet_progress_bars, quality_mask_line, say, sector_of, tess_found_line, waiting
 from ..paths import DATA_DIR
 from .base import Mission
 
@@ -125,8 +125,9 @@ class TessMission(Mission):
         with progress('Reading the TESS light curves') as tick:
             for j, link in enumerate(links):
                 seen = len(self.masked)
-                csvs.append(self._save(self._read(link), data['obs_id'][j]))
                 label = sector_of(data['obs_id'][j]) or data['obs_id'][j]
+                tick(f'{j + 1} of {len(links)}, {label}: downloading')
+                csvs.append(self._save(self._read(link), data['obs_id'][j]))
                 done = f'{self.masked[-1][1]} cadences masked' if len(self.masked) > seen else 'saved'
                 tick(f'{j + 1} of {len(links)}, {label}: {done}')
         if self.masked:
@@ -211,7 +212,7 @@ class TessMission(Mission):
         last_error = None
         for attempt in range(self.attempts):
             try:
-                with set_temp_cache('firefly/data/cache'):
+                with set_temp_cache('firefly/data/cache'), quiet_progress_bars():
                     return Table.read(link, cache=self.cache)
             except Exception as e:
                 last_error = e

@@ -115,14 +115,14 @@ def test_cadences_splitting_and_counts_agree():
     assert canonical('\nSplitting up the lightcurves into seperate epochs:\n\nnext\n') == canonical(
         '\nSplitting up the lightcurves into separate epochs:\nnext\n')
     assert canonical('\nA total of 3 lightcurves were generated.\n\nA total of 2 lightcurves will be used.\n') == canonical(
-        'Light curves: 3 generated, 2 used (curve_sample 0.5).\n')
+        'Light curves: 3 generated, 2 used (curve_sample 0.5).\n\n')
     assert canonical('\nA total of 1 lightcurve was generated.\n\nA total of 1 lightcurve will be used.\n') == canonical(
-        'Light curves: 1 generated, all used.\n')
+        'Light curves: 1 generated, all used.\n\n')
     assert canonical("\nA total of 4 lightcurves across 2 filter(s): ['TESS',\n'JWST X']\n") == canonical(
-        '\n'.join(console.curve_table([('TESS', 3, 90), ('JWST X', 1, 30)])) + '\n')
+        '\n'.join(console.curve_table([('TESS', 3, 90), ('JWST X', 1, 30)])) + '\n\n')
     # a filter without curves is still counted, as the legacy line counted it
     assert canonical("\nA total of 2 lightcurves across 2 filter(s): ['a', 'b']\n") == canonical(
-        '\n'.join(console.curve_table([('a', 2, 60)], 2)) + '\n')
+        '\n'.join(console.curve_table([('a', 2, 60)], 2)) + '\n\n')
     assert console.curve_table([('a', 2, 60)], 3)[0] == 'Light curves: 2 in 1 of 3 filters.'
 
 

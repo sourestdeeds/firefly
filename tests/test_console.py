@@ -32,7 +32,8 @@ def pipe(monkeypatch):
 def test_a_stage_rule_is_drawn_on_a_terminal(terminal):
     look.stage('Fitting')
     text = terminal.getvalue()
-    assert '✦ Fitting ✦' in text and '─' in text
+    line = [l for l in text.splitlines() if 'Fitting' in l][0]
+    assert line.startswith('✦ Fitting ─') and line.rstrip().endswith('─')        # the title on the left, the rule after it
 
 
 def test_nothing_is_written_to_a_pipe_or_a_log(pipe):
@@ -363,3 +364,80 @@ def test_transitfit_figures_do_not_warn_inside_the_block_and_are_closed_after_it
             plt.subplots()
     assert any('figures have been opened' in str(w.message) for w in caught)
     plt.close('all')
+
+
+def test_quick_plots_close_every_figure_they_make(tmp_path, monkeypatch):
+    """Firefly's quick_plots() calls TransitFit's quick_plot for every curve, and quick_plot never closes its
+    figure: 25 curves (a multi-sector TESS run) gave 'More than 20 figures have been opened'."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    import numpy as np
+    from types import SimpleNamespace
+    from firefly.retrieval import TessRetrieval
+    monkeypatch.chdir(tmp_path)
+    plt.close('all')
+    paths = []
+    for i in range(25):
+        path = tmp_path / f'c{i}.csv'
+        pd.DataFrame({'Time': np.linspace(0, 1, 20), 'Flux': 1.0, 'Flux_err': 1e-3}).to_csv(path, index=False)
+        paths.append(str(path))
+    curves = SimpleNamespace(paths=paths, __len__=lambda s: 25)
+
+    class C(SimpleNamespace):
+        def __len__(self):
+            return 25
+    run = SimpleNamespace(exo_folder='run')
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter('always')
+        TessRetrieval.quick_plots(run, C(paths=paths))
+    assert [w for w in caught if 'figures have been opened' in str(w.message)] == []
+    assert plt.get_fignums() == [] and len(list((tmp_path / 'run' / 'quick_plots').glob('*.png'))) == 25
+
+
+def test_a_download_progress_bar_is_not_drawn_inside_the_spinner_and_everything_is_restored(terminal):
+    """astropy draws its bar whenever sys.stdout.isatty(); inside the spinner that is rich's proxy of the terminal."""
+    import sys
+    seen = {}
+    before = sys.stdout
+    with look.progress('Reading the TESS light curves'):
+        with look.quiet_progress_bars():
+            seen['stdout_is_tty'] = sys.stdout.isatty()
+            seen['spinner_target_is_tty'] = look.console.file.isatty()
+            seen['spinner_target'] = look.console.file
+    assert seen['stdout_is_tty'] is False                       # astropy: no bar
+    assert seen['spinner_target'] is terminal                   # rich still writes to the terminal
+    assert sys.stdout is before and look.console.file is terminal
+
+
+def test_the_progress_bars_block_does_nothing_off_a_terminal(pipe):
+    import sys
+    before = sys.stdout
+    with look.quiet_progress_bars():
+        assert sys.stdout is before
+    assert sys.stdout is before
+
+
+def test_an_error_inside_the_block_restores_stdout(terminal):
+    import sys
+    before = sys.stdout
+    with pytest.raises(RuntimeError):
+        with look.quiet_progress_bars():
+            raise RuntimeError('download failed')
+    assert sys.stdout is before
+
+
+def test_the_rule_with_the_planet_comes_before_the_line_that_says_how_it_was_matched(terminal, monkeypatch):
+    """'---- WASP 43 b ----' first, then 'Target: WASP-43 b, the closest match to ...' under it."""
+    import firefly.archive as archive
+    import firefly.auto_retrieval as auto
+    from types import SimpleNamespace
+    ratios = [('WASP-43 b', 88), ('WASP-3 b', 80)]
+    monkeypatch.setattr(archive, 'catalog', SimpleNamespace(load=lambda: None, search=lambda name: (ratios[0], ratios)))
+    printed = []
+    monkeypatch.setattr(auto, 'say', lambda text='': printed.append(('line', text)))
+    real_stage = auto.stage
+    monkeypatch.setattr(auto, 'stage', lambda title: (printed.append(('rule', title)), real_stage(title)))
+    assert auto._auto_input_check('wasp43b', 1) == 'WASP-43 b'
+    assert [kind for kind, _ in printed] == ['rule', 'line'] and printed[0][1] == 'WASP-43 b'
+    assert printed[1][1].startswith("Target: WASP-43 b, the closest match to 'wasp43b'")

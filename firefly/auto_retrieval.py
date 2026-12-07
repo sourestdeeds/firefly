@@ -30,6 +30,7 @@ def _auto_input_check(targets, curve_sample):
     targets = ''.join(targets)
     highest, ratios = archives.catalog.search(targets)
     exoplanet = highest[0]
+    stage(exoplanet)          # the rule first, then how the name was matched under it
     say(match_line(targets, highest, ratios))
     return exoplanet
 
@@ -177,5 +178,4 @@ def firefly(
     arguments = dict(locals())
     with quiet_known_warnings():
         exoplanet = _auto_input_check(arguments.pop('targets'), curve_sample)
-        stage(exoplanet)
         FireflyRun(exoplanet, FitConfig(**arguments)).run()

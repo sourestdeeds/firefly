@@ -21,7 +21,7 @@ from astroquery.mast import Observations as obs
 from pandas import DataFrame
 from tabulate import tabulate
 
-from ..console import jwst_found_line, quiet_astroquery, say, waiting
+from ..console import jwst_found_line, quiet_astroquery, quiet_progress_bars, say, waiting
 from .base import Mission, scatter
 
 # Approximate bandpasses (nm) per JWST time-series mode, used as boxcar
@@ -179,7 +179,7 @@ def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     keep = [f.endswith('_whtlt.ecsv') for f in products['productFilename']]
     if not any(keep):
         raise FileNotFoundError(f'No white-light product for {obs_id}')
-    with waiting(f'Downloading the white-light curve of {obs_id}'), quiet_astroquery():
+    with waiting(f'Downloading the white-light curve of {obs_id}'), quiet_astroquery(), quiet_progress_bars():
         dl = obs.download_products(products[keep], download_dir=out_dir)
     t = Table.read(dl['Local Path'][0])
     time, flux = _read_whtlt(t, order)
