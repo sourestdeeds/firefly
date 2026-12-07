@@ -24,8 +24,9 @@ from transitfit.plotting import quick_plot
 
 from . import archive as archives
 from .plotting import oc_fold, density_scatter
-from .alignment import fold_alignment, misaligned
+from .alignment import fold_alignment, folded_shifts, late_filters, misaligned
 from .curves import CurveSet
+from .ephemeris import data_ephemeris, shape_from_priors
 from .missions import MISSIONS, FilterSet, TessMission
 from .missions.tess import FILTER_PATH, write_filter_path
 from .paths import DATA_DIR
@@ -121,7 +122,7 @@ class Retrieval(ABC):
 
     def centre_ephemeris(self, pr, curves):
         '''
-        Move the t0 prior to the transit epoch nearest the data and narrow P.
+        Centre the t0 and P priors on the data and narrow P.
 
         `pr` is the priors DataFrame and `curves` the CurveSet; `pr` is
         changed in place and returned. The archive t0 can be years before the
@@ -129,6 +130,13 @@ class Retrieval(ABC):
         land at the wrong phase (ADR 0004; Hayes et al., arXiv:2103.12139,
         also shift t0 to the span of the data). The period prior is narrowed to
         the archive uncertainty, or fixed if there is none.
+
+        When the curves can measure the ephemeris better than that (ADR 0015: a
+        mid-time each and a linear fit, see `measure_ephemeris`) its period and
+        t0 are the centres of the priors instead, with five times its errors as
+        their widths, and a disagreement with the archive is reported. The
+        archive's values are used as before when `data_ephemeris` is False or the
+        curves cannot measure it.
         '''
         tmean = np.mean([read_csv(path).Time.mean() for path in curves.paths])
         orbits = round((tmean - self.t0) / self.P)
@@ -149,17 +157,110 @@ class Retrieval(ABC):
                 print(f'Widened the t0 prior to sigma = {width:.2e} d to cover the '
                       f'period uncertainty over {abs(orbits)} epochs.')
                 pr.loc[row, 'Input_B'] = width
-        if sigma_P is not None and self.config.has_wfc3():
+        measured = self.measure_ephemeris(pr, curves) if self.config.data_ephemeris else None
+        if measured is not None:
+            t0_ref, sigma_P = self.use_measured_ephemeris(pr, measured, sigma_P, t0_ref, orbits)
+        if sigma_P is not None and not self.config.tess_only:
             self.warn_if_period_can_drift(curves, t0_ref, sigma_P)
         return pr
+
+    def measure_ephemeris(self, pr, curves):
+        '''
+        The ephemeris of the curves themselves (ADR 0015), printed. `pr` is the priors table
+        (its rp, a and inclination give the shape) and `curves` the CurveSet. WFC3 curves are
+        not timed (their ramps bias a time). Returns the DataEphemeris, or None if the shape
+        cannot be read from the priors or anything goes wrong: the reason is printed and the
+        archive's priors are used.
+        '''
+        try:        # a new step must never turn a fit that worked into a failed run
+            return self._measure_ephemeris(pr, curves)
+        except Exception as e:
+            print(f'No data ephemeris ({e!r}); the archive values are used.')
+            return None
+
+    def _measure_ephemeris(self, pr, curves):
+        '''See measure_ephemeris; may raise.'''
+        try:
+            shape = shape_from_priors(pr, self.host_r[0])
+        except (IndexError, KeyError, ValueError, TypeError, AttributeError):
+            return None
+        wfc3 = getattr(self, 'extra_models', {}).get('wfc3')
+        data = []
+        for path in curves.paths:
+            d = read_csv(path)
+            err = [c for c in d.columns if c.lower().startswith('flux') and 'err' in c.lower()][0]
+            hst = wfc3 is not None and curves.meta.get(path, {}).get('detrending') == wfc3[0]
+            data.append((os.path.basename(path), d.Time.values, d.Flux.values, d[err].values,
+                         not hst))
+        result = data_ephemeris(data, self.t0, self.P, self.t14, *shape)
+        timed = sum(r['time'] is not None for r in result.rows)
+        if result.ok:
+            f = result.fit
+            print(f'Data ephemeris from {int(f.kept.sum())} of {len(data)} curves: '
+                  f'P = {f.P:.8f} +- {f.P_error:.1e} d, T0 = {f.T0:.5f} +- {f.T0_error:.1e} '
+                  f'(archive P = {self.P:.8f}).')
+            dropped = [r['label'] for r in result.rows if r['time'] is not None and not r['kept']]
+            if dropped:
+                print(f'  dropped as far from the line: {", ".join(dropped)}')
+        else:
+            print(f'No data ephemeris ({timed} of {len(data)} curves could be timed): '
+                  f'{result.reason}; the archive values are used.')
+        return result
+
+    def use_measured_ephemeris(self, pr, measured, archive_width, t0_ref, orbits):
+        '''
+        Use a measured ephemeris (`measured`, a DataEphemeris) as the centre of the P and t0
+        priors in `pr` when it is ok and its period error is below `archive_width` (the width
+        of the archive's period prior, or None if the archive gave no error), with five times
+        its errors as the widths (at least 1e-7 d for P and 1e-4 d for t0): the width is not
+        the error itself, because the curves would then count twice, in the prior and in the
+        likelihood.
+
+        A period more than 3 sigma from the archive's, with both errors, is reported. If the
+        archive's prior is then kept (the data are no better than it), it is widened about
+        its centre to half the gap, so that the value the data give is not excluded by
+        hundreds of its sigma, and the t0 width grows to cover `orbits` epochs of it. `t0_ref`
+        is the t0 prior's centre so far. Returns the (t0 centre, period width) now in the
+        priors.
+        '''
+        if not measured.ok:
+            return t0_ref, archive_width
+        f = measured.fit
+        better = archive_width is None or f.P_error < archive_width
+        if archive_width is not None:
+            gap = f.P - self.P
+            sigma = np.hypot(f.P_error, archive_width)
+            if abs(gap) > 3 * sigma:
+                print(f'Warning: the periods of the data and the archive differ by '
+                      f'{gap:.2e} d ({abs(gap) / sigma:.1f} sigma).')
+                if not better and abs(gap) / 2 > archive_width:
+                    archive_width = abs(gap) / 2
+                    pr.loc[pr['Parameter'] == 'P', 'Input_B'] = archive_width
+                    row = pr['Parameter'] == 't0'
+                    width = max(float(pr.loc[row, 'Input_B'].iloc[0]), abs(orbits) * archive_width)
+                    pr.loc[row, 'Input_B'] = width
+                    print(f'Widened the period prior to sigma = {archive_width:.1e} d (and t0 to '
+                          f'{width:.1e} d) so that the data\'s value is not excluded.')
+        if not better:
+            print('The data measure the period no better than the archive, which is kept.')
+            return t0_ref, archive_width
+        width_P = max(5 * f.P_error, 1e-7)
+        width_t0 = max(5 * f.T0_error, 1e-4)
+        pr.loc[pr['Parameter'] == 'P', ['Distribution', 'Input_A', 'Input_B']] = \
+            ['gaussian', f.P, width_P]
+        pr.loc[pr['Parameter'] == 't0', ['Distribution', 'Input_A', 'Input_B']] = \
+            ['gaussian', f.T0, width_t0]
+        print(f'Centred the priors on the data, replacing the archive-based ones above: '
+              f'P sigma = {width_P:.1e} d, t0 sigma = {width_t0:.1e} d.')
+        return f.T0, width_P
 
     def warn_if_period_can_drift(self, curves, t0_ref, sigma_P):
         '''
         Print a warning if the period prior lets the furthest curve land more than a quarter
-        of the transit duration from the ephemeris (ADR 0014): HST visits are often years from
-        the other data, and a shared period that nothing in the fit pins down puts them at the
-        wrong phase. `curves` is the CurveSet, `t0_ref` the t0 prior's centre and `sigma_P`
-        the period prior's width, in days. Returns the drift in days.
+        of the transit duration from the ephemeris (ADR 0014, 0015): curves years apart on a
+        shared period that nothing in the fit pins down end up at the wrong phase. `curves`
+        is the CurveSet, `t0_ref` the t0 prior's centre and `sigma_P` the period prior's
+        width, in days. Returns the drift in days.
         '''
         epochs = max(abs(round((read_csv(path).Time.mean() - t0_ref) / self.P))
                      for path in curves.paths)
@@ -459,7 +560,8 @@ class TessRetrieval(Retrieval):
         write_variables(f'{self.exo_folder}/variables.txt', [
             ('target', self.exoplanet), ('archive', self.archive),
             *[(name, getattr(c, name)) for name in [
-                'hlsp', 'curve_sample', 'seed', 'clean', 'cache', 'cutoff', 'window',
+                'hlsp', 'curve_sample', 'seed', 'data_ephemeris', 'clean', 'cache', 'cutoff',
+                'window',
                 'nlive', 'fit_ttv', 'detrending_list', 'dynesty_sample',
                 'fitting_mode', 'limb_darkening_model', 'ld_fit_method',
                 'max_batch_parameters', 'batch_overlap', 'dlogz', 'maxiter',
@@ -648,14 +750,19 @@ class MultiRetrieval(Retrieval):
             return
         try:        # a check must never turn a finished fit into a failed run
             table = fold_alignment(self.results_folder)
+            shifts = folded_shifts(self.exo_folder)
             if table is None:
                 print("Could not compare the filters' own fits with the folded "
                       'ephemeris: TransitFit wrote no per-filter results to read.')
-                return
-            table['label'] = [labels[i] if i < len(labels) else '' for i in table['filter']]
-            os.makedirs(self.exo_folder, exist_ok=True)
-            table.to_csv(f'{self.exo_folder}/fold_alignment.csv', index=False)
-            warnings = misaligned(table, labels)
+            else:
+                table['label'] = [labels[i] if i < len(labels) else '' for i in table['filter']]
+                if shifts is not None:
+                    table = table.merge(shifts[['filter', 'shift_s', 'shift_err_s',
+                                                'shift_sigma']], on='filter', how='left')
+                os.makedirs(self.exo_folder, exist_ok=True)
+                table.to_csv(f'{self.exo_folder}/fold_alignment.csv', index=False)
+            warnings = (misaligned(table, labels) if table is not None else []) \
+                + (late_filters(shifts, labels) if shifts is not None else [])
             for line in warnings:
                 print(f'Warning: {line}')
             if warnings:

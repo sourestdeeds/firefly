@@ -14,6 +14,7 @@ from matplotlib.lines import Line2D
 from matplotlib.offsetbox import AnchoredText
 from scipy.interpolate import interpn
 
+from ..binning import bin_curve, red_noise_beta
 from ..results import read_fitted_lc, read_model_curve
 
 # The residuals are binned to a fixed width, whatever the instrument's cadence, so that the
@@ -23,21 +24,6 @@ BIN_MINUTES = 10
 # not meaningful (a cell of the density grid holds one point) and points are coloured by epoch
 DENSITY_MIN_POINTS = 1000
 MAX_LEGEND_EPOCHS = 12
-
-
-def bin_curve(phase, flux, residual, error, width):
-    '''
-    Bin a folded curve into bins of `width` in phase, starting at the first point. Each
-    bin holds the weighted mean (weights 1/error^2) of the flux and the residual of its
-    points; empty bins are dropped. Returns (phase, flux, residual, points in bin) arrays.
-    '''
-    index = np.floor((phase - phase.min()) / width).astype(int)
-    keep, inverse = np.unique(index, return_inverse=True)
-    weight = 1 / np.square(error)
-    total = np.bincount(inverse, weights=weight)
-    mean = lambda v: np.bincount(inverse, weights=weight * v) / total
-    centre = phase.min() + (keep + 0.5) * width
-    return centre, mean(flux), mean(residual), np.bincount(inverse)
 
 
 class DensityData:
@@ -60,9 +46,7 @@ class DensityData:
         (self.binned_phase, self.binned_flux, self.binned_residuals,
          counts) = bin_curve(x, y, diff, yerr, BIN_MINUTES / (P * 60 * 24))
         self.madbin = np.std(self.binned_residuals)
-        m = len(counts)
-        self.beta = (self.madbin / (self.mad / np.sqrt(counts.mean()) * np.sqrt(m / (m - 1)))
-                     if m > 1 else np.nan)
+        self.beta = red_noise_beta(x, diff, yerr, BIN_MINUTES / (P * 60 * 24))
         self.obs_depth = 1 - np.min(fit_y)
 
         data, x_e, y_e = np.histogram2d(x, y, bins=[n_bins, n_bins], density=True)

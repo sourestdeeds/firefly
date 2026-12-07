@@ -340,7 +340,10 @@ def drift_run(tmp_path, monkeypatch, with_wfc3, sigma_P):
     from firefly.retrieval import MultiRetrieval
     monkeypatch.chdir(tmp_path)
     entries = [wfc3_entry(tmp_path)] if with_wfc3 else []
-    run = MultiRetrieval('WASP-43 b', FitConfig(mission='external', external_curves=entries))
+    # the archive's period prior alone is under test, so the data ephemeris is off
+    run = MultiRetrieval('WASP-43 b', FitConfig(mission='external' if with_wfc3 else 'tess',
+                                                external_curves=entries or None,
+                                                data_ephemeris=False))
     run.t0, run.P, run.t14 = 2455000.0, 0.8134, 130.0
     paths = []
     for k, epoch in enumerate((0, 3000)):
@@ -364,7 +367,7 @@ def test_a_period_prior_that_can_move_a_visit_by_a_quarter_transit_is_warned_abo
         assert '43 minutes' in out and 'transit duration of 130 minutes' in out
 
 
-def test_the_warning_is_only_for_fits_with_a_wfc3_curve(tmp_path, monkeypatch, capsys):
+def test_the_warning_is_not_printed_for_a_tess_only_fit(tmp_path, monkeypatch, capsys):
     run, curves, pr = drift_run(tmp_path, monkeypatch, False, 2e-5)
     run.centre_ephemeris(pr, curves)
     assert 'lets the furthest curve' not in capsys.readouterr().out

@@ -357,10 +357,15 @@ except (ImportError, AttributeError):
     pass
 
 FIT = dict(walks=5, slices=2, nlive=20, cache=False)
+# The current code measures an ephemeris from the curves (ADR 0015) and the old code does not,
+# so the comparison runs it with the archive's priors; the data ephemeris has its own tests.
+import inspect
+NEW = {'data_ephemeris': False} if 'data_ephemeris' in inspect.signature(ff.firefly).parameters \
+    else {}
 
 
 def fit(target='wasp39b', **kw):
-    return lambda: ff.firefly(target, **{**FIT, **kw})
+    return lambda: ff.firefly(target, **{**FIT, **NEW, **kw})
 
 
 def priors_case(archive):

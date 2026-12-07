@@ -91,8 +91,8 @@ def test_the_filter_picks_its_own_depth(run):
 
 # ---- colours and binning (ADR 0013)
 
-from firefly.plotting.density import (BIN_MINUTES, DENSITY_MIN_POINTS, bin_curve,
-                                      density_scatter)
+from firefly.binning import bin_curve
+from firefly.plotting.density import BIN_MINUTES, DENSITY_MIN_POINTS, density_scatter
 
 
 def test_a_few_points_are_coloured_by_epoch_with_a_legend(run):

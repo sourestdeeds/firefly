@@ -13,6 +13,11 @@ from pandas import DataFrame, read_csv
 
 SECONDS_PER_DAY = 86400.0
 THRESHOLD = 3.0        # sigma of the filter's own fit
+# A shift of the folded curve is reported only if it is also this large, whatever its sigma: a
+# filter timed to a few seconds would otherwise be flagged for an offset that bends nothing (the
+# recorded WASP-39 b joint fit has NIRISS 17 +- 2 s from the folded model). Chosen from that
+# case, not derived.
+MIN_SHIFT_S = 60.0
 
 
 def _number(value):
@@ -88,3 +93,94 @@ def misaligned(table, labels, threshold=THRESHOLD):
             f'({row.t0_sigma:+.1f} sigma) from the ephemeris the curves were folded with '
             '(the period is fixed).')
     return warnings
+
+
+def _model(params, phase, rp, shift):
+    '''batman model at `phase` (+ `shift`, in phase), for a filter's folded curve.'''
+    import batman
+    p = batman.TransitParams()
+    p.t0, p.per, p.rp, p.a, p.inc = 0., params['P'], rp, params['a'], params['inc']
+    p.ecc, p.w, p.u, p.limb_dark = params['ecc'], params['w'], params['u'], 'quadratic'
+    return batman.TransitModel(p, (phase + shift) * params['P']).light_curve(p)
+
+
+def folded_shifts(exo_folder):
+    '''
+    How far each filter's folded curve is from the folded model, in time.
+
+    `check_fold` compares each filter's own pre-fit t0 and period with the folded ones, in units
+    of that fit's errors; a filter with one visit and a wide period prior has loose errors, so a
+    gap of hundreds of seconds passes (ADR 0015: NIRISS +476 s in the all-missions fit, against
+    errors of 141 s). This asks the folded data instead: the folded model of the run (the shared
+    P, a/R*, inclination and the filter's limb darkening, from output_parameters/
+    summary_output.csv) is slid in time along each filter's folded, detrended curves
+    (fitted_lightcurves/t0_f<filter>_e<epoch>_detrended.csv), with the depth free, by least
+    squares. The error is scaled by the square root of the reduced chi-squared above 1.
+
+    Returns a DataFrame with columns filter, shift_s (the time the data transit is later than
+    the model, in seconds), shift_err_s, shift_sigma and points, or None if the files are
+    missing, the limb darkening is not quadratic or the model cannot be rebuilt.
+    '''
+    import glob
+
+    import numpy as np
+    from pandas import concat
+    from scipy.optimize import least_squares
+    try:
+        table = read_csv(os.path.join(exo_folder, 'output_parameters', 'summary_output.csv'),
+                         dtype=str)
+
+        def value(name, filter_idx=None):
+            rows = table[table['Parameter'] == name]
+            rows = rows[rows['Filter'].isin(['-'] if filter_idx is None else [str(filter_idx)])]
+            return float(rows['Best'].iloc[0])
+
+        shared = dict(P=value('P'), a=value('a/r*'), inc=value('inc'), ecc=value('ecc'),
+                      w=value('w'))
+        rows = []
+        filters = sorted({int(re.search(r't0_f(\d+)_e', p).group(1)) for p in glob.glob(
+            os.path.join(exo_folder, 'fitted_lightcurves', 't0_f*_e*_detrended.csv'))})
+        for f in filters:
+            files = glob.glob(os.path.join(exo_folder, 'fitted_lightcurves',
+                                           f't0_f{f}_e*_detrended.csv'))
+            d = concat([read_csv(p) for p in files])
+            phase = d['Phase'].to_numpy(float)
+            flux = d['Normalised flux'].to_numpy(float)
+            error = d['Flux uncertainty'].to_numpy(float)
+            params = dict(shared, u=[value('u0', f), value('u1', f)])
+            start = [value('rp/r*', f), 0.]
+            fit = least_squares(lambda v: (_model(params, phase, v[0], v[1]) - flux) / error,
+                                start, x_scale=[1e-2, 1e-3])
+            chi2r = 2 * fit.cost / max(len(phase) - 2, 1)
+            cov = np.linalg.inv(fit.jac.T @ fit.jac) * max(1., chi2r)
+            to_s = shared['P'] * SECONDS_PER_DAY
+            rows.append(dict(filter=f, shift_s=fit.x[1] * to_s,
+                             shift_err_s=float(np.sqrt(cov[1, 1])) * to_s,
+                             points=len(phase)))
+    except (OSError, KeyError, ValueError, TypeError, IndexError, np.linalg.LinAlgError):
+        return None
+    if not rows:
+        return None
+    out = DataFrame(rows)
+    # the model is evaluated at phase + shift, so its transit is at phase -shift: the data are
+    # late by -shift, which is what is reported (negative: the data transit comes earlier)
+    out['shift_s'] = -out['shift_s']
+    out['shift_sigma'] = out['shift_s'] / out['shift_err_s']
+    return out
+
+
+def late_filters(shifts, labels, threshold=THRESHOLD):
+    '''
+    The warnings a table of folded_shifts() deserves: one string for each filter whose folded
+    curve is more than `threshold` sigma and MIN_SHIFT_S seconds from the folded model in time.
+    `labels` is the name of each filter by index. Returns a list of strings, empty when every
+    filter agrees.
+    '''
+    out = []
+    for _, row in shifts.iterrows():
+        if not (abs(row.shift_sigma) > threshold and abs(row.shift_s) > MIN_SHIFT_S):
+            continue
+        name = labels[int(row['filter'])] if int(row['filter']) < len(labels) else row['filter']
+        out.append(f"Filter '{name}': its folded curve is {row.shift_s:+.0f} +- "
+                   f'{row.shift_err_s:.0f} s ({row.shift_sigma:+.1f} sigma) from the folded model.')
+    return out

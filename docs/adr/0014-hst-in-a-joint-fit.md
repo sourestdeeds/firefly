@@ -39,7 +39,8 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
   within 0.01. Routing a polynomial curve to the HST model makes it fail at once (a time the
   table does not hold).
 - **The warning and the config** have unit tests (the warning fires at 43 minutes of drift against
-  a 130 minute transit and not at 22, only with a `wfc3` curve).
+  a 130 minute transit and not at 22). It first fired only with a `wfc3` curve; ADR 0015 made it
+  apply to every multi-mission fit.
 - **A real all-missions run completes.** HAT-P-26 b, example 08: TESS sector 50 (SPOC 120 s), NIRISS,
   13 SPEARNET ground nights in six filters (every 8th row, placeholder bands) and two WFC3 G141
   visits of programme 14260, 19 curves in 9 filters, folded, nlive 800, 8 processes: **167
@@ -68,8 +69,8 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
 - **`check_fold` missed it.** It flagged nothing (largest filter 2.0 sigma in t0, the HST filter)
   because it compares each filter's pre-fit t0 and P with their own errors (NIRISS 141 s), which are
   far looser than what the folded curves constrain (4 s). The drift warning did not fire either
-  (8 minutes of drift against a 33 minute threshold). A follow-up change on the period (planned)
-  addresses both. Whether HST, the placeholder ground bands and the 10-fold limb-darkening
+  (8 minutes of drift against a 33 minute threshold). ADR 0015 (version 0.17) addresses both: it
+  centres the period on the data and reports that run's late filters. The run has not been repeated. Whether HST, the placeholder ground bands and the 10-fold limb-darkening
   inflation (which applies to every filter once HST is in the fit), or folded mode with nine filters
   contributed was **not tested** (a run without HST takes about as long).
 - Not verified: any all-missions result as a measurement; a fit without HST for comparison; a run

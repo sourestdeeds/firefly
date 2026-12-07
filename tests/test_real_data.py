@@ -19,6 +19,7 @@ from astropy.table import Table
 from astropy.time import Time
 
 from firefly.alignment import fold_alignment, misaligned
+from firefly.ephemeris import fit_midtime
 from firefly.config import FitConfig
 from firefly.curves import CurveSet
 from firefly.missions import ExternalMission, FilterSet
@@ -242,29 +243,6 @@ def test_the_papers_ephemeris_puts_a_transit_inside_every_spearnet_curve(hatp26_
 PAPER_43 = (2457423.44976, 0.81347406)      # T0 (BJD_TDB), P (d), +/- 3e-5 and 1e-8
 
 
-def template_midtime(curve, tmid_guess, rp=0.1573, a=4.86, inc=82.25, u=(0.40, 0.27),
-                     period=0.8134742296, search=0.03):
-    """A transit's mid-time from its data: shift a fixed transit shape until a straight
-    baseline times that shape fits best. Only timing is fitted; the shape is from our own
-    TransitFit fit, so this does not check depth or geometry."""
-    import batman
-    t, f, e = curve.Time.values, curve.Flux.values, curve.Flux_err.values
-    f, e = f / np.median(f), e / np.median(f)
-    p = batman.TransitParams()
-    p.per, p.rp, p.a, p.inc, p.ecc, p.w, p.u, p.limb_dark = period, rp, a, inc, 0., 90., list(u), 'quadratic'
-    best = (np.inf, None)
-    for dt in np.arange(-search, search, 2e-4):
-        p.t0 = tmid_guess + dt
-        m = batman.TransitModel(p, t).light_curve(p)
-        # baseline c0 + c1 (t - t0) by weighted least squares, shape multiplies it
-        A = np.vstack([m, m * (t - p.t0)]).T / e[:, None]
-        coef, *_ = np.linalg.lstsq(A, f / e, rcond=None)
-        chi2 = np.sum((A @ coef - f / e) ** 2)
-        if chi2 < best[0]:
-            best = (chi2, p.t0)
-    return best[1]
-
-
 @pytest.fixture(scope='module')
 def wasp43():
     table = pd.read_csv(FIX / 'wasp43b_tess' / 'expected_tmid.csv')
@@ -287,9 +265,10 @@ def test_the_data_alone_find_the_transit_where_the_papers_ephemeris_says(wasp43)
     t0, period = PAPER_43
     for row, curve in wasp43:
         predicted = t0 + round((row.tmid_fitted - t0) / period) * period
-        estimate = template_midtime(curve, predicted, search=0.04)
-        assert abs(estimate - predicted) * 86400 < 90, row.file
-        assert abs(estimate - row.tmid_fitted) * 86400 < 90, row.file    # and our fit: -23 to +10 s
+        fit = fit_midtime(curve.Time.values, curve.Flux.values, curve.Flux_err.values, predicted,
+                          69.552, period, 0.1573, 4.86, 82.25)
+        assert abs(fit.time - predicted) * 86400 < 90, row.file
+        assert abs(fit.time - row.tmid_fitted) * 86400 < 90, row.file    # and our fit: -23 to +10 s
 
 
 def test_each_curve_holds_its_fitted_mid_time_and_is_in_bjd_tdb(wasp43):
