@@ -24,7 +24,8 @@ from transitfit.plotting import quick_plot
 
 from . import archive as archives
 from .plotting import oc_fold, density_scatter
-from .console import curve_table, plural, progress, say, sector_of, stage, transitfit_figures, transitfit_output
+from .console import (curve_table, pinned_paused, plural, progress, say, sector_of, stage, transitfit_figures,
+                      transitfit_output)
 from .alignment import (batch_gaps, batches_disagree, fold_alignment, folded_batches, folded_shifts,
                         late_filters, misaligned)
 from .curves import CurveSet
@@ -463,7 +464,8 @@ class TessRetrieval(Retrieval):
             while answer != 'y':
                 print('\nMissing values detected in priors located at:')
                 print(f'{os.getcwd()}/{self.exo_folder}')
-                answer = input('\nModify your priors file, then enter y to proceed. ')
+                with pinned_paused():            # a live line over the prompt would hide it
+                    answer = input('\nModify your priors file, then enter y to proceed. ')
                 if answer == 'q':
                     sys.exit('Exiting..')
 

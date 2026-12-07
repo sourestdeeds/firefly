@@ -11,6 +11,7 @@ import io
 import os
 import re
 import sys
+import threading
 import time
 import warnings
 
@@ -33,9 +34,151 @@ def active():
     return console.is_terminal and not (os.environ.get('NO_COLOR') or os.environ.get('FIREFLY_PLAIN'))
 
 
+class PinnedStatus:
+    '''
+    One firefly status line pinned to the bottom of the terminal for a whole run (ADR 0019), with everything else the run
+    prints scrolling above it, as rich's Live display does when it redirects stdout and stderr. The tasks that used to draw
+    their own spinner (`waiting`, `progress`, LDTk, the sampler bar) put their text on this line's stack instead, so that
+    there is never a second live display. Only on a terminal; when it is not running, every one of them behaves as before.
+
+    The line is redrawn by a thread of its own, which holds `gate` while it draws; a fork takes the gate first, so that no
+    forked worker inherits a console or a stream that the thread was in the middle of writing (that hung a forked fit).
+    While worker processes run, `hide()` blanks the line so their output lands on a clean line.
+    '''
+
+    def __init__(self):
+        self.live, self.stack, self.stage_title = None, [], ''
+        self.pid, self.streams, self.hidden = None, None, False
+        self.gate, self.stopping, self.thread = threading.Lock(), threading.Event(), None
+
+    @property
+    def running(self):
+        return self.live is not None
+
+    def start(self):
+        if self.live is not None or not active() or _waiting:
+            return False
+        from rich.live import Live
+        self.pid, self.streams, self.hidden = os.getpid(), (sys.stdout, sys.stderr), False
+        self.live = Live(_PinnedLine(self), console=console, transient=True, auto_refresh=False,
+                         redirect_stdout=True, redirect_stderr=True)
+        self.live.start(refresh=True)
+        self.stopping.clear()
+        self.thread = threading.Thread(target=self._pulse, daemon=True)
+        self.thread.start()
+        return True
+
+    def _pulse(self):
+        while not self.stopping.wait(0.1):
+            with self.gate:
+                live = self.live
+                if live is not None and not self.stopping.is_set():
+                    live.refresh()
+
+    def stop(self):
+        self.stopping.set()
+        thread, self.thread = self.thread, None
+        if thread is not None and thread is not threading.current_thread():
+            thread.join(2)
+        live, self.live = self.live, None
+        if live is not None:
+            live.stop()                  # puts sys.stdout and sys.stderr back and clears the line
+
+    def hide(self):
+        '''Blank the line (worker processes are about to print): the cursor is then at the start of an empty line.'''
+        if self.live is not None and not self.hidden:
+            self.hidden = True
+            with self.gate:
+                self.live.refresh()
+
+    def show(self):
+        self.hidden = False
+
+    def before_fork(self):
+        self.gate.acquire()
+
+    def after_fork_parent(self):
+        self.gate.release()
+
+    def after_fork_child(self):
+        self.gate.release()
+        self.forked()
+
+    def forked(self):
+        '''In a forked worker: the display is not this process's, print to the real streams and draw nothing.'''
+        if self.live is not None and self.pid != os.getpid():
+            sys.stdout, sys.stderr = self.streams
+            self.live, self.stack, self.thread = None, [], None
+
+    def text(self):
+        top = self.stack[-1][0] if self.stack else (self.stage_title or 'Working')
+        return top() if callable(top) else top
+
+    @contextlib.contextmanager
+    def task(self, text=''):
+        '''A task on the line while the block runs; the block gets its entry, a list whose first item is the text.'''
+        entry = [text]
+        self.stack.append(entry)
+        try:
+            yield entry
+        finally:
+            if entry in self.stack:
+                self.stack.remove(entry)
+
+
+pinned = PinnedStatus()
+if hasattr(os, 'register_at_fork'):
+    # `pinned` is looked up when the hook runs, so a test that replaces it is still covered
+    os.register_at_fork(before=lambda: pinned.before_fork(), after_in_parent=lambda: pinned.after_fork_parent(),
+                        after_in_child=lambda: pinned.after_fork_child())
+
+
+class _PinnedLine:
+    '''What rich draws for the pinned line: the spinner and the text of the task on top, worked out at each refresh.'''
+
+    def __init__(self, status):
+        from rich.spinner import Spinner
+        self.status, self.spinner = status, Spinner('firefly', style=GLOW)
+
+    def __rich_console__(self, console_, options):
+        from rich.text import Text
+        if self.status.hidden:
+            return
+        self.spinner.text = Text(self.status.text(), style=GLOW)
+        yield self.spinner
+
+
+@contextlib.contextmanager
+def pinned_status():
+    '''Pin the status line for the length of the block (a run); stopped however the block ends, Ctrl-C included.'''
+    started = pinned.start()
+    try:
+        yield pinned
+    finally:
+        if started:
+            pinned.stop()
+
+
+@contextlib.contextmanager
+def pinned_paused():
+    '''
+    The line is stopped for the block and comes back after it. For `input()`: a prompt is written to whatever
+    sys.stdout is, and rich's proxy holds a line that has no newline, so the prompt would not show.
+    '''
+    was = pinned.running
+    if was:
+        pinned.stop()           # the tasks and the stage stay in `pinned`, so the line comes back as it was
+    try:
+        yield
+    finally:
+        if was:
+            pinned.start()
+
+
 def stage(title):
     '''A rule with `title` on the left, a firefly before it, between two stages of a run (nothing off a terminal).'''
     if active():
+        pinned.stage_title = title
         console.print()
         console.rule(f'[bold {GLOW}]✦[/] [bold]{title}[/]', style=f'dim {GLOW}', align='left')
 
@@ -43,7 +186,10 @@ def stage(title):
 @contextlib.contextmanager
 def waiting(text):
     '''The firefly spinner with `text` while the block runs (nothing off a terminal, and nothing for a block inside another).'''
-    if active() and not _waiting:
+    if pinned.running:
+        with pinned.task(text):
+            yield
+    elif active() and not _waiting:
         _waiting.append(text)
         try:
             with console.status(f'[{GLOW}]{text}[/]', spinner='firefly', spinner_style=GLOW):
@@ -61,8 +207,12 @@ def progress(title):
     `title`. For a stage that does the same thing for many files (a sector of TESS data, a visit), so that the
     terminal shows what is being done now and leaves one summary line after, not one line per file. Nothing is drawn
     off a terminal or inside another spinner, and `tick` then does nothing: the caller prints its summary either way.
+    On the pinned line (a run) it is that line's task.
     '''
-    if active() and not _waiting:
+    if pinned.running:
+        with pinned.task(title) as entry:
+            yield lambda text: entry.__setitem__(0, f'{title}: {text}')
+    elif active() and not _waiting:
         from rich.markup import escape
         _waiting.append(title)
         try:
@@ -286,7 +436,11 @@ class FireflyBar:
         self.live, self.closed = None, False
         self.mine = bool(_main) and os.getpid() == _main[0]
         target = _terminals[-1] if _terminals else None
-        if self.mine and target is not None and active() and not _waiting and target.isatty():
+        self.entry = None
+        if self.mine and pinned.running:
+            self.entry = [self.text]                  # the pinned line asks for the text at each refresh
+            pinned.stack.append(self.entry)
+        elif self.mine and target is not None and active() and not _waiting and target.isatty():
             from rich.live import Live
             self.live = Live(_BarLine(self), console=Console(file=target, force_terminal=True,
                                                              color_system=console.color_system, width=console.width),
@@ -313,6 +467,10 @@ class FireflyBar:
         if self.closed:
             return
         self.closed = True
+        if self.entry is not None:
+            if self.entry in pinned.stack:
+                pinned.stack.remove(self.entry)
+            self.entry = None
         if self.live is not None:
             try:
                 self.live.stop()
@@ -341,32 +499,39 @@ class LdtkSpinner:
     '''
 
     def __init__(self, target):
-        self.target, self.live, self.spinner, self.console = target, None, None, None
+        self.target, self.live, self.spinner, self.console, self.entry = target, None, None, None, None
 
     def usable(self):
-        return active() and (self.live is not None or not _waiting)
+        return pinned.running or (active() and (self.live is not None or not _waiting))
 
     def start(self, text):
         if not self.usable():
             return False
+        if self.live is not None:
+            return self.update(text)
+        if pinned.running:
+            self.entry = [text]
+            pinned.stack.append(self.entry)
+            self.live = self.entry                    # something that is not None: the task is on the pinned line
+            return True
         from rich.live import Live
         from rich.spinner import Spinner
         from rich.text import Text
-        if self.live is None:
-            self.console = Console(file=self.target, force_terminal=True, color_system=console.color_system,
-                                   width=console.width)
-            self.spinner = Spinner('firefly', text=Text(text, style=GLOW), style=GLOW)
-            self.live = Live(self.spinner, console=self.console, transient=True, refresh_per_second=12,
-                             redirect_stdout=False, redirect_stderr=False)
-            _waiting.append('LDTk')
-            self.live.start(refresh=True)
-        else:
-            self.update(text)
+        self.console = Console(file=self.target, force_terminal=True, color_system=console.color_system,
+                               width=console.width)
+        self.spinner = Spinner('firefly', text=Text(text, style=GLOW), style=GLOW)
+        self.live = Live(self.spinner, console=self.console, transient=True, refresh_per_second=12,
+                         redirect_stdout=False, redirect_stderr=False)
+        _waiting.append('LDTk')
+        self.live.start(refresh=True)
         return True
 
     def update(self, text):
         if self.live is None:
             return False
+        if self.entry is not None:
+            self.entry[0] = text
+            return True
         from rich.text import Text
         self.spinner.update(text=Text(text, style=GLOW))
         return True
@@ -374,6 +539,11 @@ class LdtkSpinner:
     def stop(self):
         if self.live is None:
             return False
+        if self.entry is not None:
+            if self.entry in pinned.stack:
+                pinned.stack.remove(self.entry)
+            self.entry, self.live = None, None
+            return True
         try:
             self.live.stop()
         finally:
@@ -414,6 +584,7 @@ class TransitFitOutput:
         self.target.flush()
 
     def line(self, line):
+        pinned.show()               # the parent prints again, so the workers are done
         if self.block is not None:
             self.block.append(line)
             if line.startswith('Total ') and 'fitting parameters' in line:
@@ -435,6 +606,8 @@ class TransitFitOutput:
             n = re.search(r'n_procs = (\d+)', line)[1]
             self.finish_ldtk()
             self.target.write(f'Sampling the batches in {n} processes (the progress of each is not shown).\n')
+            pinned.hide()           # the workers print straight to the terminal: not onto the end of the status line
+            return
         elif not line.strip() and self.ldtk.live is not None:
             return          # the blank lines between LDTk's messages
         else:
@@ -470,6 +643,7 @@ class TransitFitOutput:
 
     def close(self):
         '''Stop the LDTk spinner and pass on whatever is left, including an unfinished block, unchanged.'''
+        pinned.show()
         self.finish_ldtk()
         if self.block is not None:
             self.target.write('\n'.join(self.block) + '\n')
