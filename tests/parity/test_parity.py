@@ -65,12 +65,22 @@ _MODES = re.compile(r'\nJWST observations used in the fit[^\n]*\n(?:  [^\n]*\n)*
                     r'(?:Warning: several JWST observations[^\n]*\n)?')
 
 
+# The density plot changed on purpose (ADR 0013): the figures, and the binned scatter with the two
+# sensitivities made from it (the bins are 10 minutes, not the cadence)
+_BINNED = ('Binned Sigma', 'Binned Sensitivity', 'Binned Observation Sensitivity')
+
+
+def _without_density_figures(files):
+    return {k: v for k, v in files.items() if not ('density' in k and k.endswith('.png'))}
+
+
 def _without_new_columns(text):
     """Drop the asymmetric-error columns (ADR 0008) from a csv that has them."""
     lines = text.split('\n')
     header = lines[0].split(',')
     drop = {i for i, name in enumerate(header) if name.endswith(('_lower', '_upper'))}
-    if not drop or 'a_rs_lower' not in header:
+    drop |= {i for i, name in enumerate(header) if name in _BINNED}
+    if not drop or not ('a_rs_lower' in header or 'Binned Sigma' in header):
         return text
     return '\n'.join(','.join(c for i, c in enumerate(line.split(',')) if i not in drop)
                      for line in lines)
@@ -109,10 +119,16 @@ def _without_mode_folder(files):
             if not k.endswith('fitting_mode.json')}
 
 
+def _without_binned(files):
+    """The same columns removed from the old output."""
+    return {k: _without_new_columns(v) if isinstance(v, str) and k.endswith('.csv') else v
+            for k, v in files.items()}
+
+
 @pytest.mark.parametrize('case', CASES)
 def test_parity(case):
-    found = differences(_as_fixed(run_case(LEGACY, case, 'a')),
-                        _without_mode_folder(run_case(CURRENT, case, 'b')))
+    found = differences(_without_density_figures(_without_binned(_as_fixed(run_case(LEGACY, case, 'a')))),
+                        _without_density_figures(_without_mode_folder(run_case(CURRENT, case, 'b'))))
     if case in FIXED:
         assert found, f'listed as differing ({FIXED[case]}) but identical'
     else:
@@ -133,6 +149,9 @@ def test_the_new_output_that_parity_ignores_is_really_there():
     assert 'seed=None' in variables.split('\n')
     summary = next(v for k, v in out.items() if k.endswith('data/spear.csv'))
     assert 'a_rs_lower' in summary.split('\n')[0].split(',')
+    # the density figures that parity ignores are still written (ADR 0013)
+    assert any('density' in k and k.endswith('.png') for k in out)
+    assert 'Binned Sigma' in summary.split('\n')[0].split(',')
 
 
 def test_the_unknown_mission_message_now_lists_external():

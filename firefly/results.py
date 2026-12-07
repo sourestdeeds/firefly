@@ -166,7 +166,7 @@ def near_transit(df, margin=2.5):
     return df[(df['Phase'] - middle).abs() <= half]
 
 
-def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
+def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None, with_epoch=False):
     '''
     Reads in the fitted, detrended light curves of one filter and cleans them.
 
@@ -189,13 +189,16 @@ def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
         TransitFit filter index. The default is 0.
     epochs : sequence of int, optional
         Epoch numbers to read. The default is None, meaning 0..transits-1.
+    with_epoch : bool, optional
+        Also return the epoch number of each retained point. The default is False.
 
     Returns
     -------
     tuple of numpy arrays
         (phase, normalised flux, flux uncertainty, phase again, best-fit
         curve value), the last two being the model at the retained points,
-        after the masking and sigma clipping described above.
+        after the masking and sigma clipping described above; with `with_epoch`,
+        the epoch number of each point is a sixth array.
 
     Raises
     ------
@@ -212,7 +215,7 @@ def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
     for i in epoch_list:
         file = f'firefly/{exoplanet}/fitted_lightcurves/t0_f{filter_idx}_e{i}_detrended.csv'
         frames.append(pd.read_csv(file)[['Phase', 'Normalised flux',
-                                         'Flux uncertainty','Best fit curve']])
+                                         'Flux uncertainty','Best fit curve']].assign(Epoch=i))
     df = pd.concat(frames, ignore_index=True)
     
     df = df.sort_values('Phase').reset_index(drop=True)
@@ -246,4 +249,63 @@ def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None):
     flux_err_all = df_clipped_mask['Flux uncertainty'].values
     fit_xall = df_clipped_mask['Phase'].values
     fit_yall = df_clipped_mask['Best fit curve'].values
+    if with_epoch:
+        return (time_all, flux_all, flux_err_all, fit_xall, fit_yall,
+                df_clipped_mask['Epoch'].values)
     return time_all, flux_all, flux_err_all, fit_xall, fit_yall
+
+
+# The tolerance, in normalised flux, with which the rebuilt model has to reproduce the
+# model column of the fitted curves before it is drawn instead of them
+MODEL_TOLERANCE = 1e-5
+MODEL_POINTS = 2000
+
+
+def read_model_curve(exoplanet, filter_idx, phase, model, n=MODEL_POINTS):
+    '''
+    The fitted transit model on a fine grid of phase, to draw as the model line.
+
+    The fitted curves hold the model only at the phases of the data, so a line drawn
+    through them joins points with straight segments across any gap: the occultation gaps
+    and sparse ingress and egress of HST visits, as against TransitFit's own plot, which
+    evaluates the model on a fine grid. This rebuilds the model with batman from the
+    quadratic limb-darkening fit in firefly/<exoplanet>/output_parameters/summary_output.csv
+    (P, a/R*, inclination, eccentricity, w, and the filter's Rp/R*, u0 and u1) and checks
+    it against `model`, the model column at `phase`, before using it.
+
+    Parameters
+    ----------
+    exoplanet : str
+        Planet name.
+    filter_idx : int
+        TransitFit filter index.
+    phase, model : array
+        The phases of the plotted data and the fitted model's value at them.
+    n : int
+        Points in the grid, spread over the range of `phase`.
+
+    Returns
+    -------
+    (phase grid, model) as arrays, or None if the parameters cannot be read, are not a
+    quadratic fit, or do not reproduce `model` to MODEL_TOLERANCE (then the caller draws
+    the model through the data phases, as before).
+    '''
+    import batman
+    try:
+        table = read_csv(f'firefly/{exoplanet}/output_parameters/summary_output.csv',
+                         dtype=str)
+        rows = table[table['Filter'].isin(['-', str(filter_idx)])]
+        value = lambda name: float(rows[rows['Parameter'] == name]['Best'].iloc[0])
+        params = batman.TransitParams()
+        params.t0, params.per = 0., value('P')
+        params.rp, params.a, params.inc = value('rp/r*'), value('a/r*'), value('inc')
+        params.ecc, params.w = value('ecc'), value('w')
+        params.u, params.limb_dark = [value('u0'), value('u1')], 'quadratic'
+        phase, model = np.asarray(phase, float), np.asarray(model, float)
+        rebuilt = batman.TransitModel(params, phase * params.per).light_curve(params)
+        if not np.all(np.abs(rebuilt - model) <= MODEL_TOLERANCE):
+            return None
+        grid = np.linspace(phase.min(), phase.max(), n)
+        return grid, batman.TransitModel(params, grid * params.per).light_curve(params)
+    except (OSError, IndexError, KeyError, ValueError):
+        return None

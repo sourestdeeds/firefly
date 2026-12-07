@@ -49,6 +49,13 @@ wrappers; `discover`, `plot_epoch`, `mw`, `lc_plot`, `plot_coupled_comparison`,
 `suppress_print`, `NaNError`; the `lightkurve` and `pyastronomy` dependencies.
 `PriorBuilder` also no longer reads five SPEARNET error columns it never used.
 
+## Changed on purpose
+
+The density figures, and the `Binned Sigma`, `Binned Sensitivity` and `Binned Observation
+Sensitivity` columns of the summary table, differ from the old code since ADR 0013 (a fixed
+10 minute bin, a fine model line, colours by epoch for small fits) and are left out of the
+comparison on both sides. A test checks the figures and the column are still written.
+
 ## Bugs fixed after the rewrite
 
 See `docs/adr/0002`. `tests/test_bugfixes.py` covers them, and `test_parity.py` lists
