@@ -353,3 +353,29 @@ def test_eq_29_removes_the_ramps_from_the_out_of_transit_data(wfc3):
     assert in_transit.sum() == 19 and keep.sum() == 36
     assert after < before / 5                                 # measured: 0.00109 to 0.00011, a factor of 9.7
     assert 1.001 < fit.x[0] < 1.004                            # reverse scans read about 0.2% higher, as in the data (measured 1.0022)
+
+
+def test_iraclis_times_are_the_barycentric_tdb_of_the_middle_of_each_exposure():
+    """ADR 0012, review action 1a (2026-12-07). The times of the real WFC3 visit (iccz30, Iraclis 1.5.4)
+    against an independent conversion of the MAST header times with astropy: EXPSTART and EXPEND are
+    MJD in UTC, the middle of the exposure is moved to TDB and the barycentric light-travel time of the
+    target (RA_TARG, DEC_TARG) added, from the geocentre. Measured: 0.00 s with a spread of 0.000 s over
+    the 75 exposures; the start of the exposure would differ by +51.6 s and the end by -51.6 s."""
+    import astropy.units as u
+    from astropy.coordinates import EarthLocation, SkyCoord
+    from astropy.time import Time
+    headers = pd.read_csv(FIX / 'wfc3_visit' / 'wasp43b_iccz30_headers.csv')
+    iraclis = pd.read_csv(FIX / 'wfc3_visit' / 'wasp43b_iccz30_white.csv').Time.values
+    star = SkyCoord(headers.RA_TARG[0] * u.deg, headers.DEC_TARG[0] * u.deg)
+    geocentre = EarthLocation.from_geocentric(0 * u.m, 0 * u.m, 0 * u.m)
+
+    def bjd_tdb(mjd_utc):
+        t = Time(mjd_utc, format='mjd', scale='utc', location=geocentre)
+        return t.tdb.jd + t.light_travel_time(star, kind='barycentric',
+                                              ephemeris='builtin').to(u.d).value
+    assert len(iraclis) == len(headers) == 75
+    mid = (headers.EXPSTART + headers.EXPEND) / 2
+    assert np.abs(np.sort(iraclis) - bjd_tdb(mid.values)).max() * 86400 < 1.0
+    # and the convention is told apart: the exposure start would be 51.6 s off
+    start = np.sort(iraclis) - bjd_tdb(headers.EXPSTART.values)
+    assert 50 < start.mean() * 86400 < 53

@@ -18,9 +18,20 @@ and the trimming the paper applied.
   F_sys = (S + v1 t_visit + v2 t_visit^2)(1 - exp(-a t_orb - b)), S = 1 for forward
   scans and s for reverse. The overall scale is left to TransitFit's normalisation,
   because a scale inside S would be degenerate with it. Table 6 (TransitFit):
-  P 0.81348, t0 2456601.0272, Rp/R* 0.15764, a/R* 4.951, i 82.44. The paper itself says
-  Rp and a differ from Kreidberg et al. (0.1597, 4.872, 82.1) and that this is
-  not understood.
+  P 0.81348, t0 2456601.0272, Rp/R* 0.15764, a/R* 4.951, i 82.44. The paper says
+  Rp and a differ from Kreidberg et al. (0.1597, 4.872, 82.1).
+  **Correction (2026-12-07, raw text read for the reference register,
+  `docs/reference-values.csv`):** the paper *suggests* why, and does not test it: Kreidberg et al.'s
+  detrending lacks the v2 term and is not fitted with the transit, only Rp/R* and a linear
+  limb-darkening coefficient are free, the period is fixed (Blecic et al.), and i, a and t0 come from
+  white-light fits. The six transits are **three primary transits and three full-orbit phase curves**
+  of programme 13467 (so "which six" is known in structure, not by observation id). The paper's i
+  has an asymmetric error (+0.01, -0.76), which makes our 81.0 +- 0.2 about 1.9 sigma of its lower
+  side; a/R* 4.951 (+0.026, -0.034) against our 4.53 +- 0.06 is still about 6 sigma. The model of
+  Eq. 29 follows Kreidberg et al. ([arXiv:1805.00029](https://arxiv.org/abs/1805.00029), AJ 156, 17; id and
+  title checked against the arXiv API, Sec. III.2.1 read from the raw text), not the 2014 paper: the same
+  form with a normalisation c multiplying S(t), and the first orbit of each visit and the first exposure of
+  each orbit dropped "following common practice".
 - A-thano et al., [arXiv:2604.05907](https://arxiv.org/abs/2604.05907) (SPEARNET, WASP-43 b):
   fits each dataset separately and combines the results. This is the support for the
   decision on the ephemeris below.
@@ -70,10 +81,12 @@ dropped. A missing `scan` column, a value other than 1 and -1, or a mixed fit ra
 | Kreidberg et al. 2014 ([1410.2255](https://arxiv.org/abs/1410.2255)), as quoted in that table | 4.872 | 82.1 | 0.1597 |
 
   Our depth agrees with both (0.1591 to 0.1609 against 0.1576 and 0.1597), but a/R* and i
-  are lower than either, by 0.3 to 0.8 in a/R*, more than our errors. The paper itself finds
-  a and Rp different from Kreidberg et al. and does not explain it; its data are six
-  transits and 469 points against our three and 162, and which six it used was not found
-  (the arXiv paper's text gives only that they come from Kreidberg et al. 2014). The Iraclis
+  are lower than either, by 0.3 to 0.8 in a/R*, more than our errors. The paper finds
+  a and Rp different from Kreidberg et al. and suggests reasons it did not test (see the
+  correction above); its data are six transits (three primary and three phase curves) and 469
+  points against our three and 162. The SPEARNET WASP-43 b paper (arXiv:2604.05907, Table 5), fitting
+  HST data with TransitFit, gives a/R* 4.896 +- 0.005 and i 82.35 +- 0.02, so our lower geometry is not
+  a quirk of one paper's reduction. The Iraclis
   bin used (11372 to 11583 angstrom) is close to, not the same as, the paper's band (11350
   to 11580). So this validates the model's mechanics and the depth, not the geometry, which a
   fit of one narrow WFC3 band cannot pin down.

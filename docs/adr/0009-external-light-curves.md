@@ -9,7 +9,7 @@ telescopes such as SPEARNET's, HST, other space telescopes) as more TransitFit
 filters, alone or with TESS and JWST. Firefly does the bookkeeping: it reads the
 file, checks the time system, writes one curve per epoch, normalises, registers the
 filters and gives each curve its detrending. The user supplies the measurements and a
-short description. This is step 1 of the HST plan (`docs/roadmap.md`) and the route to
+short description. This is step 1 of the HST plan (`docs/roadmap-2026-12-06.md`) and the route to
 SPEARNET data.
 
 ## Scientific basis

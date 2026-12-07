@@ -7,12 +7,12 @@ Automated version of retrieval.
 """
 
 from .config import FitConfig
+from .console import quiet_known_warnings, stage, waiting
 from .runner import FireflyRun
 from . import archive as archives
 
 from rich import print
 import sys
-import warnings
 
 
 
@@ -25,11 +25,11 @@ def _auto_input_check(targets, curve_sample):
     '''
     if not (0 < curve_sample <= 1):
         sys.exit('The curve sample must be in the range 0 < curve_sample <= 1.')
-    archives.catalog.load()
+    with waiting('Reading the exoplanet archives'):
+        archives.catalog.load()
     targets = ''.join(targets)
     highest, ratios = archives.catalog.search(targets)
     if highest[1]!=100:
-        warnings.warn(f"Exact match not found. Using closest match: '{highest[0]}' (similarity: {highest[1]}%)")
         print(f"WARNING! Exact match not found. Using closest match: '{highest[0]}' (similarity: {highest[1]}%)")
         print(f"Other alternatives: {', '.join([f'{name} ({score}%)' for name, score in ratios[1:min(4, len(ratios))]])}")
     exoplanet = highest[0]
@@ -178,5 +178,7 @@ def firefly(
         of each filter; see firefly.missions.ExternalMission for all the fields.
     '''
     arguments = dict(locals())
-    exoplanet = _auto_input_check(arguments.pop('targets'), curve_sample)
-    FireflyRun(exoplanet, FitConfig(**arguments)).run()
+    with quiet_known_warnings():
+        exoplanet = _auto_input_check(arguments.pop('targets'), curve_sample)
+        stage(exoplanet)
+        FireflyRun(exoplanet, FitConfig(**arguments)).run()

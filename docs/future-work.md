@@ -1,3 +1,5 @@
+**Superseded on 2026-12-07 by `docs/roadmap.md`** (written after the ADR review in `docs/review-2026-12-07.md`). Its open items are carried there: TTV statistics and orbital decay as 2.1, `error_scaling` for the TESS path as 2.5; the JWST quality gate is dropped. Kept for the evidence it holds.
+
 # Future work
 
 Planned 2026-12-06, after PR #18 (the object-oriented rewrite and the fixes found with
@@ -7,7 +9,7 @@ checked against the arXiv API. TransitFit's own new options are described in
 0006 and the WASP-43 b report.
 
 Order is by value for the effort. Nothing here has been started. The sequence of pull
-requests, including HST and SPEARNET data, is in `docs/roadmap.md`.
+requests, including HST and SPEARNET data, is in `docs/roadmap-2026-12-06.md`.
 
 ## 1. Seed the curve sampling (done: #20, ADR 0007)
 - **Why:** `CurveSet.sample` and `sample_each_filter` use Python's `random` with no seed,

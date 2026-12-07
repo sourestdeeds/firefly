@@ -34,6 +34,7 @@ Every time work begins on a new feature, before writing code:
 | `firefly/hst.py` | WFC3 spatial-scan systematics (Eq. 29 of the TransitFit paper) as a picklable TransitFit custom detrending model, `Wfc3Systematics`, plus the orbit trimming (ADR 0011). Used through an external entry with `systematics: 'wfc3'`. |
 | `firefly/hst_reduction.py` | `reduce_hst`: finds a planet's WFC3/IR G141 transit visits on MAST, fetches the calibration files over verified TLS, runs the user's own Iraclis in a subprocess with the network closed, and writes an `external_curves` json (ADR 0012). Iraclis is never imported or a dependency. `_iraclis_export.py` is run by Iraclis' interpreter to write the csv. |
 | `firefly/ephemeris.py` | An ephemeris from the curves themselves (ADR 0015): a mid-time per curve with a fixed shape, a robust weighted linear fit, `shape_from_priors`. `Retrieval.centre_ephemeris` uses it for the P and t0 priors (`data_ephemeris=False` gives the archive's). `firefly/binning.py` has the binning and beta shared with the density plot. `firefly/alignment.py` also has `folded_shifts` for `check_fold`. |
+| `firefly/console.py` | How a run looks in a terminal: `stage()` rules, the `waiting()` firefly spinner (drawn only on a terminal, so logs and parity output do not change; `NO_COLOR` and `FIREFLY_PLAIN` turn it off) and `quiet_known_warnings()`, which leaves out four harmless third-party warnings. |
 | `examples/` | One script per mode and mission (TESS, TTV, JWST, joint, ground, HST, SPEARNET, every kind at once), each with its own work directory outside the repo (`_setup.py`); `tests/test_examples.py` checks them without a fit. |
 | `firefly/alignment.py` | After a folded fit: `fold_alignment` compares each filter's own fit with the ephemeris it was folded with, `misaligned` words the warnings (ADR 0010). |
 | `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `ExternalMission`, `FilterSet`, and the `MISSIONS` registry. |
@@ -46,8 +47,8 @@ Every time work begins on a new feature, before writing code:
 | `docs/oop-rewrite-plan.md` | The rewrite plan. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations, next steps. |
 | `docs/hst-support-notes.md` | What was learned about HST data on MAST, the Iraclis spike and the status of the HST steps. |
-| `docs/roadmap.md` | The planned pull requests in order: small items, external and SPEARNET curves, HST, TTV statistics and orbital decay. |
-| `docs/future-work.md` | Planned next work, in order, with the evidence, papers and checks each needs. |
+| `docs/roadmap.md` | The roadmap from the ADR review of 2026-12-07: what to measure first, what to fix, what to add, each with its acceptance test. `docs/review-2026-12-07.md` is the review it follows (findings F1 to F10); `docs/roadmap-2026-12-06.md` is the earlier one, kept as history. |
+| `docs/future-work.md` | The earlier plan, superseded by `docs/roadmap.md`; kept for the evidence it holds. |
 | `docs/transitfit-4-review.md` | What TransitFit 4.3.0 adds over 3.4.1 and which of it Firefly could use. |
 | `docs/images/` | Example density plots used in the README. |
 
@@ -237,7 +238,7 @@ mutation check: break the code in a few places and confirm the tests fail.
 - The `kep` (K2 names) archive is downloaded but nothing reads it. TEP was dropped
   from the download lists for the same reason (nothing reads it and its server failed
   the TLS handshake from here).
-- The TESS path uses no `error_scaling` (`docs/future-work.md`, item 6).
+- The TESS path uses no `error_scaling` (`docs/roadmap.md`, item 2.5).
 - **JWST multi-mode fits need `fitting_mode='all'` (ADR 0010).** TransitFit's folded mode
   folds filters that each saw one visit with a period nothing measured: NIRISS + G235H gave
   a/r* 11.02 folded and 11.41 in `all` mode (11.44 and 11.40 alone). `MultiRetrieval` now

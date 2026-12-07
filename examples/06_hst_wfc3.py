@@ -23,7 +23,7 @@ visits (iccza7, iccza9) that Eq. 29 was not validated on. Drop `visits` to let F
 
 A good result (the same three visits, two sampler runs): a/R* 4.47 to 4.53, inclination about
 81, Rp/R* about 0.159. The TransitFit paper's six visits give 4.951, 82.44 and 0.15764 (Table 6);
-the difference in a/R* and i is not explained (ADR 0011). The fitted detrending coefficients in
+the difference in a/R* and i is not explained; the paper suggests reasons it did not test (ADR 0011). The fitted detrending coefficients in
 the results are q, five per visit in [-1, 1], that map to the model's s, v1, v2, a, b.
 
 Run:  IRACLIS_PYTHON=~/iraclis-env/bin/python python examples/06_hst_wfc3.py

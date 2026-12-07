@@ -1,6 +1,6 @@
 # 0015: A data-driven ephemeris, and the checks that depend on it
 
-- Status: Accepted (one real fit with the new priors; the all-missions fit that motivated it was not rerun)
+- Status: Accepted (two real fits with the new priors; the default all-missions fit that motivated it, eccentricity free, has not been rerun)
 - Date: 2026-12-07
 
 ## Feature
@@ -34,7 +34,8 @@ path calls the same `centre_ephemeris`; only `fit_ttv`, `auto=False` and edited 
 - Hayes et al., [arXiv:2103.12139](https://arxiv.org/abs/2103.12139): t0 shifted to the span of
   the data. Already used (ADR 0004).
 - Winn et al., [arXiv:0804.4475](https://arxiv.org/abs/0804.4475) is the reference for beta in
-  the error (ADR 0013); not read.
+  the error (ADR 0013; raw text read 2026-12-07: Eq. 2, a median over 15 to 30 minute bins where we use one
+  bin of 10).
 - The mid-time of a symmetric transit is insensitive to errors in its shape: to first order they
   do not move it. **This is a property of symmetric profiles. It is tested here on real curves
   (the period from the archive's own shape and from a better one agree within one sigma on
@@ -96,9 +97,14 @@ more than 3 sigma and 60 s from the folded model is warned about.
   archive-prior TESS run (11.38, 87.76, 0.1429, P 4.055277) and the sourced a/R* about 11.4 to 11.5, i 87.75
   to 87.83 and Rp/R* 0.1446 to 0.1457 of other bands. That agreement shows the new priors do no harm; it
   does not show they fix anything, since the archive priors had also converged for this planet.
-- **Not verified:** **the failed all-missions fit was not rerun** (167 minutes), so it is not known that the new
-  priors fix it, only that the data ephemeris gives the right period for its curves and that `check_fold`
-  now reports it. The detection rule uses the curves' own errors, so red noise or underestimated errors
-  raise it; other planets, and the SPEARNET HAT-P-26 b curves at full (not every 8th row) resolution. Every
-  TESS-only fit's P and t0 priors now change by default (`spear.csv` rows from before are not comparable);
-  `data_ephemeris=False` restores the archive's.
+- **The all-missions fit that motivated it, rerun twice with eccentricity fixed at 0 (2026-12-07; one run each, nested
+  sampling unseeded; placeholder ground bands, every 8th row of the SPEARNET table).** Without the data ephemeris
+  (run A) the folded batches still disagree (a/R\* 7.06 against 11.93, 20 sigma); with it (run B, P centred on
+  4.23450165 +- 2.2e-6 from 8 of 19 curves) they agree (12.23 and 12.45) and the joint value is a/R\* 12.29 (+0.26,
+  -0.15), i 87.59 (+0.19, -0.13), within about 1 sigma of the paper's 12.51 +- 0.07 and 87.82 +- 0.05. This is
+  consistent with the period prior having caused the failure, not proof: the run-to-run scatter is unknown, so
+  run A is to be repeated after run C.
+- **Not verified:** the default pipeline (eccentricity free) on that fit (run C); repeats of A and B; other planets,
+  and the SPEARNET HAT-P-26 b curves at full resolution; the detection rule uses the curves' own errors, so red
+  noise or underestimated errors raise it. Every TESS-only fit's P and t0 priors now change by default
+  (`spear.csv` rows from before are not comparable); `data_ephemeris=False` restores the archive's.

@@ -21,6 +21,8 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0013](0013-density-plot-colours-and-binning.md) | The density plot: model line, colours and binned scatter | Accepted | 2026-12-07 | plotting/density, results |
 | [0014](0014-hst-in-a-joint-fit.md) | HST WFC3 curves in a fit with other missions | Accepted (mechanism) | 2026-12-07 | config, retrieval |
 | [0015](0015-data-driven-ephemeris.md) | A data-driven ephemeris, and the checks that depend on it | Accepted | 2026-12-07 | ephemeris, retrieval, alignment |
+| [0016](0016-folded-batch-consistency.md) | Say when the batches of a folded fit disagree | Accepted | 2026-12-07 | alignment, retrieval |
+| [0017](0017-console-stage-rules-and-warnings.md) | Stage rules, a firefly spinner and fewer warnings in the console | Accepted | 2026-12-07 | console, archive, auto_retrieval |
 
 ## References used across ADRs
 
@@ -37,5 +39,6 @@ shown. That check does not mean the paper was read.
 | [astro-ph/0206228](https://arxiv.org/abs/astro-ph/0206228) | Seager and Mallen-Ornelas, "On the Unique Solution of Planet and Star Parameters from an Extrasolar Planet Transit Light Curve" | no | 2026-12-06 | 0003 |
 | [2409.07865](https://arxiv.org/abs/2409.07865) | Yang et al., transit timing variation of K2-237 b: hints toward planet disc migration (MNRAS Letters 535, doi 10.1093/mnrasl/slae083; title and authors checked against the arXiv API and Crossref) | yes | 2026-12-07 | |
 | [1410.2255](https://arxiv.org/abs/1410.2255) | Kreidberg et al., A Precise Water Abundance Measurement for the Hot Jupiter WASP-43b (title and first author checked against the arXiv API; values used only as quoted in Hayes et al.) | no | 2026-12-07 | 0011 |
-| [1511.07796](https://arxiv.org/abs/1511.07796) | Tsiaras et al., A new approach to analysing HST spatial scans: the transmission spectrum of HD 209458 b (id, title and first author checked against the arXiv API; not read) | no | 2026-12-07 | 0012 |
-| [0804.4475](https://arxiv.org/abs/0804.4475) | Winn et al., The Transit Light Curve Project. IX. Evidence for a Smaller Radius of the Exoplanet XO-3b (id, title and first author checked against the arXiv API; not read, and that it introduces beta was not checked) | no | 2026-12-07 | 0013 |
+| [1511.07796](https://arxiv.org/abs/1511.07796) | Tsiaras et al., A new approach to analysing HST spatial scans: the transmission spectrum of HD 209458 b (id, title and first author checked against the arXiv API; the method section read from the raw text 2026-12-07) | no | 2026-12-07 | 0012 |
+| [0804.4475](https://arxiv.org/abs/0804.4475) | Winn et al., The Transit Light Curve Project. IX. Evidence for a Smaller Radius of the Exoplanet XO-3b (id, title and first author checked against the arXiv API; raw text read 2026-12-07: Eq. 2 defines the beta of ADR 0013) | no | 2026-12-07 | 0013 |
+| [1805.00029](https://arxiv.org/abs/1805.00029) | Kreidberg et al., Global Climate and Atmospheric Composition of the Ultra-Hot Jupiter WASP-103b from HST and Spitzer Phase Curve Observations (AJ 156, 17; id and title checked against the arXiv API; Sec. III.2.1 read from the raw text 2026-12-07) | no | 2026-12-07 | 0011 |

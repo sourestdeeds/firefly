@@ -21,7 +21,7 @@ reason. All but the last need the network.
 | `05_external_ground.py` | `mission='external'` | a ground-based table | `firefly/*.zip` | not timed |
 | `06_hst_wfc3.py` | `reduce_hst`, then `mission='external'` with `systematics='wfc3'` | HST WFC3/IR G141 | `firefly/*.zip` | 20.8 min to reduce, 21.8 min to fit |
 | `07_spearnet.py` | the SPEARNET archive (`priors(..., archive='spearnet')`) and the 13 published HAT-P-26 b ground nights, `mission='external'` | SPEARNET table | `firefly/*.zip` | not timed |
-| `08_every_mission.py` | `mission=['tess', 'jwst', 'external']` with HST visits and ground curves in the external entries (Firefly's own extension, ADR 0014) | TESS, JWST, HST WFC3, ground | `firefly/*.zip` | 167 min (the shared geometry did not converge: read its docstring) |
+| `08_every_mission.py` | `mission=['tess', 'jwst', 'external']` with HST visits and ground curves in the external entries (Firefly's own extension, ADR 0014) | TESS, JWST, HST WFC3, ground | `firefly/*.zip` | 167 min for the first full run, which did not converge; the same with eccentricity fixed and 0.17 converged in 78.6 min (one run); this script as shipped, eccentricity free, is not yet run (read its docstring) |
 
 ## Checking a run
 
