@@ -122,3 +122,12 @@ says how much will be downloaded is kept, since a log has no other way to say it
 - Checked in a pseudo-terminal on real fits: single process (bar rewritten in place, 0 `it/s`) and a four-batch fit in
   two worker processes (0 bars from workers). Five breaks of the new code each failed a test. **Not checked: a long
   fit on a wide terminal, and the product-count loop on MAST** (about 15 minutes).
+
+## Correction (2026-12-07, found by counting a captured run)
+The decision above says each per-filter "Priors:" block becomes one line. **That holds only in the process that owns the
+terminal.** In a fit whose batches run in worker processes (`nprocs > 1` and more than one batch), the workers print
+their own "Priors:" blocks and "Total N fitting parameters" lines straight to the terminal, because `TransitFitOutput`
+exists only in the parent. In a two-process, four-batch capture, 2 blocks were condensed (the parent's) and 2 were printed
+in full (the workers'). Condensing the workers' blocks would need their stdout captured or the filter installed in each
+worker, which was not attempted. The same is true of the workers' "Running dynesty on N cores" lines. So for batched fits the
+volume of worker text is larger than the earlier acceptance test (4) assumed; it was measured on single-process runs.
