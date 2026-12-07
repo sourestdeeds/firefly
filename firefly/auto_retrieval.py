@@ -46,6 +46,7 @@ def firefly(
         clean=True,
         cache=True,
         auto=True,
+        data_ephemeris=True,
         # MAST Search
         hlsp=['SPOC'],
         cadence=120,
@@ -126,6 +127,10 @@ def firefly(
     auto : bool
         If False, a TESS-only run waits so the priors file can be edited. It also
         waits when a prior value is missing.
+    data_ephemeris : bool
+        Centre the period and t0 priors on an ephemeris measured from the curves
+        themselves (a mid-time each and a linear fit) when they can measure it better
+        than the archive; False uses the archive's values (ADR 0015).
     hlsp : list of str
         TESS data providers, e.g. ['SPOC'].
     cadence : int

@@ -23,7 +23,8 @@ What this is and is not:
     fit is sensible, but the shared geometry came out at a/R* 7.1 and an inclination of 82
     (a nearly grazing transit) while each filter's own fit gives 11 to 12 and 87. The folded
     curves are mis-phased by hundreds of seconds, more than NIRISS and HST can tolerate, and
-    check_fold did not say so (ADR 0014, Verification; a follow-up change on the period is planned). Use this script to
+    check_fold did not say so (ADR 0014, Verification). Version 0.17 (ADR 0015) centres the
+    period on the data and reports the late filters of that run, but the run has not been repeated. Use this script to
     see how the pieces fit together, not for numbers, and compare with 01 to 07.
   * The ground bands are placeholder boxcars, NOT the real filter transmission, and the limb
     darkening follows them.

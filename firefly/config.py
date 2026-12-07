@@ -19,6 +19,7 @@ class FitConfig:
     clean: bool = True
     cache: bool = True
     auto: bool = True
+    data_ephemeris: bool = True
     # MAST search
     hlsp: list = field(default_factory=lambda: ['SPOC'])
     cadence: int = 120

@@ -374,6 +374,14 @@ curves out of line (a/R\* 11.02 against 11.41 for NIRISS with G235H). Firefly th
 curve together (`fitting_mode='all'`) and says so. A folded run with several filters writes
 `fold_alignment.csv` into the run folder and warns about any filter more than 3 sigma off
 the ephemeris it was folded with. See `docs/adr/0010-fold-only-when-the-period-can-be-measured.md`.
+- The period and t0 priors are centred on an ephemeris measured from the curves themselves
+(version 0.17, ADR 0015): a mid-time for each curve and a linear fit across them, used when it
+measures the period better than the archive. Firefly prints `Data ephemeris from N of M curves`,
+and warns if its period is more than 3 sigma from the archive's. `data_ephemeris=False` keeps
+the archive's priors. The same check of a folded run now also slides each filter's folded curve
+along the folded model, and warns about a filter more than 3 sigma and 60 s from it (NIRISS, which
+is timed to seconds, would otherwise pass for hundreds of seconds). Not yet checked in a real fit
+with the new priors.
 - With `nprocs` above 1, start Python with `OPENBLAS_NUM_THREADS=1`,
 `MKL_NUM_THREADS=1` and `OMP_NUM_THREADS=1`.
 Otherwise the TransitFit worker processes can sit idle indefinitely.
@@ -462,7 +470,8 @@ reverse scans are fitted 0.2% higher). Things to know:
   (version 0.16, ADR 0014, Firefly's own extension), with the ephemeris shared. **Treat the
   result with care**: the one real run of all four kinds of data (HAT-P-26 b, example 08)
   finished but its shared geometry did not converge, and neither the period-drift warning nor the
-  fold-alignment report noticed. Compare the shared a/R\* and inclination with each filter's own
+  fold-alignment report noticed (version 0.17 now reports that run's late filters and centres the
+  period on the data; the fit has not been rerun). Compare the shared a/R\* and inclination with each filter's own
   fit before using them.
 - The fitted detrending coefficients in the results tables are `q`, five numbers per visit
   in [-1, 1] that map to the model's s, v1, v2, a and b (`firefly.hst.coefficients`).
