@@ -24,7 +24,7 @@ from transitfit.plotting import quick_plot
 
 from . import archive as archives
 from .plotting import oc_fold, density_scatter
-from .console import curve_table, plural, say, stage, transitfit_output
+from .console import curve_table, plural, progress, say, sector_of, stage, transitfit_figures, transitfit_output
 from .alignment import (batch_gaps, batches_disagree, fold_alignment, folded_batches, folded_shifts,
                         late_filters, misaligned)
 from .curves import CurveSet
@@ -359,7 +359,7 @@ class Retrieval(ABC):
         c = self.config
         if c.seed is not None:
             random.seed(int(c.seed))     # TransitFit trims batches with `random`
-        with transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt')):
+        with transitfit_figures(), transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt')):
             run_retrieval(
                 self.data_paths,
                 self.priors_csv,
@@ -481,8 +481,13 @@ class TessRetrieval(Retrieval):
                               hlsp=c.hlsp, cadence=c.cadence, bitmask=c.bitmask)
         csvs, _ = mission.download()
         curves = self.curve_set()
-        for csv in csvs:
-            curves.split(csv)
+        with progress('Cutting the light curves into epochs') as tick:
+            for i, csv in enumerate(csvs):
+                label = sector_of(csv)
+                curves.split(csv, label=label)
+                tick(f'{i + 1} of {len(csvs)}, {label or os.path.basename(csv)}: {len(curves)} epochs so far')
+        if curves.cut_summary():
+            say(curves.cut_summary())
         n = len(curves)
         if not n:
             raise RuntimeError(f'No transits of {self.exoplanet} found in the '
@@ -716,9 +721,11 @@ class MultiRetrieval(Retrieval):
                 with open(f'{self.exo_folder}/{mission.name}_settings.json', 'w') as f:
                     json.dump(mission.settings(), f, indent=1, default=str)
             for idx, csv in mission.fetch(filter_set):
-                curves.split(csv, idx, normalised=True, **self.curve_info(mission, csv))
+                curves.split(csv, idx, normalised=True, label=sector_of(csv), **self.curve_info(mission, csv))
             for idx, csv in mission.presplit(filter_set):
                 curves.add(csv, idx, normalised=True, **self.curve_info(mission, csv))
+        if curves.cut_summary():
+            say(curves.cut_summary())
         if not len(curves):
             raise RuntimeError(f'No usable light curves found for {self.exoplanet} '
                                f'(missions={self.missions}).')

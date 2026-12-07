@@ -7,6 +7,7 @@ so what programs read is unchanged. NO_COLOR and FIREFLY_PLAIN=1 turn them off t
 """
 import contextlib
 import functools
+import re
 import os
 import warnings
 
@@ -50,6 +51,26 @@ def waiting(text):
 
 
 @contextlib.contextmanager
+def progress(title):
+    '''
+    A firefly spinner on the left of one line that is rewritten in place: `tick(text)` replaces the text after
+    `title`. For a stage that does the same thing for many files (a sector of TESS data, a visit), so that the
+    terminal shows what is being done now and leaves one summary line after, not one line per file. Nothing is drawn
+    off a terminal or inside another spinner, and `tick` then does nothing: the caller prints its summary either way.
+    '''
+    if active() and not _waiting:
+        from rich.markup import escape
+        _waiting.append(title)
+        try:
+            with console.status(f'[{GLOW}]{escape(title)}[/]', spinner='firefly', spinner_style=GLOW) as status:
+                yield lambda text: status.update(f'[{GLOW}]{escape(title)}: {escape(text)}[/]')
+        finally:
+            _waiting.clear()
+    else:
+        yield lambda text: None
+
+
+@contextlib.contextmanager
 def quiet_known_warnings():
     '''
     Leave out four warnings that say nothing about the user's run, for the duration of the block:
@@ -61,11 +82,23 @@ def quiet_known_warnings():
     Any other warning is shown as before.
     '''
     from pandas.errors import DtypeWarning, ParserWarning
-    with warnings.catch_warnings():
-        warnings.filterwarnings('ignore', category=DtypeWarning)
-        warnings.filterwarnings('ignore', category=ParserWarning, message=".*Falling back to the 'python' engine.*")
-        warnings.filterwarnings('ignore', category=UserWarning, message='Specifying slice option while using rwalk sampler.*')
-        yield
+    # TransitFit's batch workers are new processes (spawn on macOS and Windows), and a new process does not
+    # inherit the filters set below, only the environment: so the one warning those workers raise is also
+    # put in PYTHONWARNINGS for the duration of the block (run C printed it twice for every pool of workers)
+    previous = os.environ.get('PYTHONWARNINGS')
+    inherited = 'ignore:Specifying slice option while using rwalk sampler:UserWarning'
+    os.environ['PYTHONWARNINGS'] = f'{previous},{inherited}' if previous else inherited
+    try:
+        with warnings.catch_warnings():
+            warnings.filterwarnings('ignore', category=DtypeWarning)
+            warnings.filterwarnings('ignore', category=ParserWarning, message=".*Falling back to the 'python' engine.*")
+            warnings.filterwarnings('ignore', category=UserWarning, message='Specifying slice option while using rwalk sampler.*')
+            yield
+    finally:
+        if previous is None:
+            os.environ.pop('PYTHONWARNINGS', None)
+        else:
+            os.environ['PYTHONWARNINGS'] = previous
 
 
 def quiet(function):
@@ -129,10 +162,28 @@ def jwst_found_line(exoplanet, found):
     return f'MAST: {len(found)} JWST products for {exoplanet}.'
 
 
-def cadence_removal_line(removed, total, bitmask):
-    '''What the quality mask removed, with its share of all the cadences and which mask it was.'''
+def sector_of(path):
+    '''"sector 50" from a TESS light curve's file name (...-s0050-...), or None.'''
+    m = re.search(r'-s(\d{4})-', str(path))
+    return f'sector {int(m[1])}' if m else None
+
+
+def quality_mask_line(records, bitmask):
+    '''
+    What the quality mask removed, over every file together. `records` is a list of (label, removed, total) per
+    file. Gives the totals, the share and, if there are several files, the lowest and highest share of one file.
+    '''
+    removed = sum(r for _, r, _ in records)
+    total = sum(t for _, _, t in records)
     share = 100 * removed / total if total else 0.
-    return f"Quality mask '{bitmask}': removed {removed} of {total} cadences ({share:.1f}%)."
+    line = (f"Quality mask '{bitmask}': removed {removed} of {total} cadences ({share:.1f}%) "
+            f"in {plural(len(records), 'file')}")
+    shares = [(100 * r / t, label) for label, r, t in records if t]
+    if len(shares) > 1:
+        low, high = min(shares), max(shares)
+        line += f' (from {low[0]:.1f}% in {low[1]} to {high[0]:.1f}% in {high[1]})'
+    return line + '.'
+
 
 
 @contextlib.contextmanager
@@ -248,3 +299,22 @@ def transitfit_output(log_path):
     finally:
         filtered.close()
         sys.stdout = original
+
+
+@contextlib.contextmanager
+def transitfit_figures():
+    '''
+    TransitFit makes a figure for every plot and never closes it, so a fit with many filters passes matplotlib's
+    "More than 20 figures have been opened" RuntimeWarning. The figures cannot be closed from outside while it runs;
+    the limit that warns is lifted for the length of the block (matplotlib's own control, rcParams
+    figure.max_open_warning) and every figure it left open is closed afterwards.
+    '''
+    import matplotlib
+    import matplotlib.pyplot as plt
+    previous = matplotlib.rcParams['figure.max_open_warning']
+    matplotlib.rcParams['figure.max_open_warning'] = 0
+    try:
+        yield
+    finally:
+        matplotlib.rcParams['figure.max_open_warning'] = previous
+        plt.close('all')

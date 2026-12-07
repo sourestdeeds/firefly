@@ -96,3 +96,24 @@ def test_only_truncated_ldtk_files_are_removed(tmp_path):
     (tmp_path / 'note.txt').write_bytes(b'')
     _clean_ldtk_cache(str(tmp_path))
     assert sorted(p.name for p in tmp_path.iterdir()) == ['full.fits', 'note.txt']
+
+
+def test_the_tess_search_does_not_set_columns_on_a_slice():
+    """
+    pandas SettingWithCopyWarning at tess.py: data['dataURL'] was set on a slice of the search result.
+    pandas 3 (copy-on-write) cannot raise it, so under pandas 3 this passes with or without the fix; the fix was
+    checked on pandas 2.2.3, where the slice raised it and .copy() did not.
+    """
+    import warnings
+    from types import SimpleNamespace
+    import pandas as pd
+    from firefly.missions.tess import TessMission
+    search = pd.DataFrame({'obs_id': ['a-s0001-x', 'b-s0002-x'], 'target_name': ['1', '1'],
+                           'dataURL': ['mast:a.fits', 'mast:b_dvt.fits'], 't_exptime': [120, 120],
+                           'provenance_name': ['SPOC'] * 2, 'project': ['TESS'] * 2, 'sequence_number': [1, 2]})
+    mission = TessMission('X b', 'firefly/X b', tic_id='1')
+    mission._query = lambda: SimpleNamespace(to_pandas=lambda: search)
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        data = mission._search()
+    assert data['dataURL'].tolist() == ['https://mast.stsci.edu/api/v0.1/Download/file/?uri=mast:a.fits']

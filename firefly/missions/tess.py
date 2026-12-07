@@ -17,7 +17,7 @@ from rich import print
 from tabulate import tabulate
 
 from .. import archive
-from ..console import cadence_removal_line, say, tess_found_line, waiting
+from ..console import progress, quality_mask_line, say, sector_of, tess_found_line, waiting
 from ..paths import DATA_DIR
 from .base import Mission
 
@@ -77,6 +77,7 @@ class TessMission(Mission):
         self.cadence = cadence
         self.bitmask = bitmask
         self.tic_id = tic_id
+        self.masked = []          # (label, cadences removed, cadences) per file, for the summary line
 
     @classmethod
     def from_config(cls, exoplanet, exo_folder, config):
@@ -121,8 +122,15 @@ class TessMission(Mission):
             self._print_products(data)
         csvs = []
         os.makedirs('firefly/data/cache', exist_ok=True)
-        for j, link in enumerate(links):
-            csvs.append(self._save(self._read(link), data['obs_id'][j]))
+        with progress('Reading the TESS light curves') as tick:
+            for j, link in enumerate(links):
+                seen = len(self.masked)
+                csvs.append(self._save(self._read(link), data['obs_id'][j]))
+                label = sector_of(data['obs_id'][j]) or data['obs_id'][j]
+                done = f'{self.masked[-1][1]} cadences masked' if len(self.masked) > seen else 'saved'
+                tick(f'{j + 1} of {len(links)}, {label}: {done}')
+        if self.masked:
+            say(quality_mask_line(self.masked, self.bitmask))
         csvs = natsorted(csvs)
         print('\nSplitting up the lightcurves into separate epochs:')
         return csvs, sectors
@@ -140,7 +148,7 @@ class TessMission(Mission):
             print(f'Search result contains no data products for {self.exoplanet}.')
             sys.exit(f'Search result contains no data products for {self.exoplanet}.')
         data = search[['obs_id', 'target_name', 'dataURL', 't_exptime',
-                       'provenance_name', 'project', 'sequence_number']]
+                       'provenance_name', 'project', 'sequence_number']].copy()   # a copy: columns are set below
         data['dataURL'] = ['https://mast.stsci.edu/api/v0.1/Download/file/?uri=' +
                            data['dataURL'][i] for i in range(len(search))]
         data = data[data['t_exptime'] == self.cadence]
@@ -233,7 +241,7 @@ class TessMission(Mission):
         df = df[['TIME', 'PDCSAP_FLUX', 'PDCSAP_FLUX_ERR', 'QUALITY']]
         if self.bitmask in ('default', 'hard'):
             kept = df[~df['QUALITY'].isin(BITMASKS[self.bitmask])].drop('QUALITY', axis=1)
-            say(cadence_removal_line(len(df) - len(kept), len(df), self.bitmask))
+            self.masked.append((sector_of(mast_name) or mast_name, len(df) - len(kept), len(df)))
         else:
             kept = df.drop('QUALITY', axis=1)
         kept = kept.rename(columns={'TIME': 'Time',

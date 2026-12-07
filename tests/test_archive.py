@@ -79,3 +79,19 @@ def test_nothing_is_printed_when_a_cache_is_current(monkeypatch, capsys):
     monkeypatch.setattr(A.catalog, 'refresh_one', lambda link, name: ('current', ''))
     A.catalog.refresh()
     assert capsys.readouterr().out == ''
+
+
+def test_the_common_columns_are_added_without_the_pandas_concat_warning():
+    """FutureWarning: 'The behavior of DataFrame concatenation with empty or all-NA entries is deprecated'."""
+    import warnings
+    import pandas as pd
+    df = pd.DataFrame({'pl_name': ['a b', 'c d'], 'x': [1.0, 2.0]}, index=[5, 9])
+    blank = pd.DataFrame(columns=['pl_name', 'pl_orbper', 'x'])
+    with warnings.catch_warnings():
+        warnings.simplefilter('error')
+        out = A.with_columns_of(df, blank)
+    assert list(out.columns) == ['pl_name', 'x', 'pl_orbper'] and list(out.index) == [0, 1]
+    assert out['x'].tolist() == [1.0, 2.0] and out['pl_orbper'].isna().all()
+    assert out['x'].dtype == object and type(out['x'].iloc[0]) is float      # as concat gave: plain numbers
+    tagged = A.ArchiveCatalog._tag(df, blank, 'EU')
+    assert tagged['archive'].tolist() == ['EU', 'EU']
