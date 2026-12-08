@@ -616,3 +616,142 @@ def test_the_scrambled_output_warning_becomes_a_statement_of_what_is_shown(tmp_p
     out.write('TransitFit is spawning n_procs = 2 processes. Dynesty output might look scrambled!\n')
     out.close()
     assert target.getvalue() == 'Sampling the batches in 2 processes (the progress of each is not shown).\n'
+
+
+# ---- the pinned status line (ADR 0019) -----------------------------------------------------------------
+
+@pytest.fixture
+def pinned_run(terminal, monkeypatch):
+    """A terminal console and a fresh pinned status, so a test cannot leave one running."""
+    monkeypatch.setattr(look, 'pinned', look.PinnedStatus())
+    yield look.pinned
+    look.pinned.stop()
+
+
+def test_a_run_has_exactly_one_live_display_and_everything_else_goes_above_it(pinned_run, terminal, monkeypatch):
+    import sys
+    from rich.live import Live
+    starts = []
+    real_start = Live.start
+    monkeypatch.setattr(Live, 'start', lambda self, *a, **k: (starts.append(1), real_start(self, *a, **k))[1])
+    before = sys.stdout
+    with look.pinned_status() as pinned:
+        assert pinned.running and sys.stdout is not before          # rich's proxy
+        look.stage('Fitting')
+        look.say('Passing 3 curves in 2 filters to TransitFit')
+        print('a plain print')
+        with look.waiting('Asking MAST'):
+            with look.progress('Reading the TESS light curves') as tick:
+                tick('1 of 4, sector 5: downloading')
+                bar = look.FireflyBar()                                   # the sampler's bar
+                monkeypatch.setattr(look, '_main', [os.getpid()])
+                ldtk = look.LdtkSpinner(terminal)
+                assert ldtk.start('Limb darkening (LDTk): setting up the filters')
+                assert pinned.text().startswith('Limb darkening')          # the latest task is the line
+                ldtk.stop()
+                assert pinned.text().startswith('Reading the TESS light curves: 1 of 4')
+                bar.close()
+        assert pinned.text() == 'Fitting'                                  # no task: the stage
+    assert sum(starts) == 1
+    assert sys.stdout is before and not pinned.running
+    text = terminal.getvalue()
+    assert text.index('Fitting ─') < text.index('Passing 3 curves') < text.index('a plain print')
+
+
+def test_the_pinned_line_is_stopped_and_the_streams_restored_when_the_run_fails(pinned_run):
+    import sys
+    out, err = sys.stdout, sys.stderr
+    with pytest.raises(KeyboardInterrupt):
+        with look.pinned_status():
+            raise KeyboardInterrupt
+    assert sys.stdout is out and sys.stderr is err and not look.pinned.running
+
+
+def test_the_line_is_stopped_for_a_prompt_and_comes_back_with_its_tasks(pinned_run):
+    import sys
+    with look.pinned_status() as pinned:
+        look.stage('Priors')
+        with look.progress('Reading') as tick:
+            tick('2 of 3')
+            during = sys.stdout
+            with look.pinned_paused():
+                assert not pinned.running and sys.stdout is not during       # the real stdout: input() works
+                assert pinned.stack == [['Reading: 2 of 3']]                  # the tasks wait for it
+            assert pinned.running and pinned.stage_title == 'Priors'
+            assert pinned.text() == 'Reading: 2 of 3'
+
+
+def test_a_sampler_bar_leaves_console_file_pointing_at_the_terminal(pinned_run, terminal, tmp_path):
+    """If console.file resolved to the output filter, the redraws would go into its line buffer and the line would freeze."""
+    with look.pinned_status():
+        with look.transitfit_output(str(tmp_path / 'p.txt')):
+            assert look.console.file is terminal
+
+
+def test_nothing_is_pinned_off_a_terminal(pipe, monkeypatch, capsys):
+    monkeypatch.setattr(look, 'pinned', look.PinnedStatus())
+    with look.pinned_status() as pinned:
+        assert not pinned.running
+        with look.waiting('x'), look.progress('y') as tick:
+            tick('z')
+        look.say('one line')
+    assert capsys.readouterr().out == 'one line\n'
+
+
+def test_a_forked_worker_prints_to_the_real_streams_and_draws_nothing(pinned_run):
+    import sys
+    with look.pinned_status() as pinned:
+        pinned.pid = os.getpid() + 1            # as if this were the child of a fork
+        pinned.forked()
+        assert pinned.live is None and sys.stdout is pinned.streams[0]
+        pinned.pid = os.getpid()
+
+
+def test_a_real_fork_while_the_line_is_running_neither_hangs_nor_draws(pinned_run):
+    """A forked worker took a console that the refresh thread was writing, and hung: the gate is held across the fork."""
+    import sys
+    with look.pinned_status() as pinned:
+        looked_before = sys.stdout
+        pid = os.fork()
+        if pid == 0:                                   # the worker
+            ok = (pinned.live is None and sys.stdout is pinned.streams[0] and not pinned.gate.locked())
+            os._exit(0 if ok else 3)
+        for _ in range(100):                            # a hang would be the failure: do not wait for ever
+            done, status = os.waitpid(pid, os.WNOHANG)
+            if done:
+                break
+            import time
+            time.sleep(0.05)
+        else:
+            os.kill(pid, 9)
+            os.waitpid(pid, 0)
+            pytest.fail('the forked worker hung')
+        assert os.WEXITSTATUS(status) == 0
+        assert pinned.running and not pinned.gate.locked() and sys.stdout is looked_before   # the parent is unchanged
+
+
+def test_the_line_is_blank_while_worker_processes_run_and_back_after(pinned_run, tmp_path):
+    from firefly.console import TransitFitOutput
+    target = io.StringIO()
+    with look.pinned_status() as pinned:
+        out = TransitFitOutput(target, str(tmp_path / 'p.txt'))
+        out.write('TransitFit is spawning n_procs = 2 processes. Dynesty output might look scrambled!\n')
+        assert pinned.hidden                                # the workers' text would land at the end of the line
+        assert 'Sampling the batches in 2 processes' in target.getvalue()
+        out.write('Extracting results dict\n')              # the parent prints again: the workers are done
+        assert not pinned.hidden
+        out.write('TransitFit is spawning n_procs = 3 processes.\n')
+        assert pinned.hidden
+        out.close()
+        assert not pinned.hidden
+
+
+def test_a_hidden_line_draws_nothing(pinned_run):
+    from rich.console import Console
+    pinned = pinned_run
+    line = look._PinnedLine(pinned)
+    sink = Console(file=io.StringIO(), force_terminal=True, width=60)
+    pinned.stage_title = 'Fitting'
+    assert len(list(line.__rich_console__(sink, sink.options))) == 1
+    pinned.hidden = True
+    assert list(line.__rich_console__(sink, sink.options)) == []

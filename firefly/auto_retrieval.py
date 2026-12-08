@@ -7,7 +7,7 @@ Automated version of retrieval.
 """
 
 from .config import FitConfig
-from .console import say, match_line, quiet_known_warnings, stage, waiting
+from .console import say, match_line, pinned_status, quiet_known_warnings, stage, waiting
 from .runner import FireflyRun
 from . import archive as archives
 
@@ -176,6 +176,6 @@ def firefly(
         of each filter; see firefly.missions.ExternalMission for all the fields.
     '''
     arguments = dict(locals())
-    with quiet_known_warnings():
+    with quiet_known_warnings(), pinned_status():
         exoplanet = _auto_input_check(arguments.pop('targets'), curve_sample)
         FireflyRun(exoplanet, FitConfig(**arguments)).run()
