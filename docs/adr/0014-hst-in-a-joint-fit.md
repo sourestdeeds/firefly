@@ -93,6 +93,35 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
   (P centred on 4.23450165 +- 2.2e-6 from 8 of 19 curves): 78.6 minutes, no traceback, the folded batches agree
   (a/R\* 12.23 and 12.45, i 87.55 and 87.66) and the joint value is a/R\* 12.29 (+0.26, -0.15), i 87.59 (+0.19, -0.13),
   P 4.234500 +- 7e-6, within about 1 sigma of the paper's 12.51 +- 0.07 and 87.82 +- 0.05. Folded shifts: NIRISS
-  -46 +- 4 s, HST -24 +- 7 s. With eccentricity left free the data ephemeris alone has not been run (run C).
+  -46 +- 4 s, HST -24 +- 7 s.
+- **Run C (2026-12-07): the default pipeline (eccentricity free) with the data ephemeris does NOT converge (one run, unseeded
+  sampler).** The same data and settings as run B with eccentricity left free, 0.18 code: 160 minutes, no traceback. The
+  criteria were written before the run (folded batches agree within 3 sigma; joint a/R\* within 2 sigma of the paper's
+  12.51 +- 0.07) and **both fail**. The batches disagree in a/R\* (9.07 and 10.94, 3.9 sigma), inclination (84.43 and 87.02,
+  7.6 sigma) and eccentricity (0.50 and 0.18, 10.5 sigma; omega 13 and 35, 1.4 sigma, not flagged). The joint result is
+  a/R\* 9.10 +- 0.07, i 84.58 +- 0.08, ecc 0.49 +- 0.01 (the archive prior is 0.12 +- 0.06), P 4.234504 and T0
+  2459623.84455 +- 0.00043. Folded shifts: NIRISS -30 +- 4 s (7 sigma), TESS +106 +- 54 s, the 1100-1650 nm HST curves
+  +139 +- 7 s. The batch check printed its warning for a, inc and ecc, as designed. **Reading, not proof:** with the same
+  period prior as run B, freeing eccentricity moved the answer from the paper's geometry to a degenerate one (a/R\*,
+  inclination, eccentricity and omega trade off), so eccentricity is the variable that matters, together with the period.
+  One run each (A, B, C) cannot separate this from sampler luck (see the repeats below). **A decision for the project owner**:
+  whether multi-mission fits should fix or narrow eccentricity (the prior here is 0.12 +- 0.06 and the posterior sits about 6
+  sigma from it).
+- **Repeats of B and C (overnight, 2026-12-08; the same data, settings and 0.21.0 code, unseeded sampler, run one at a
+  time, `validation/overnight/`).** **B2 (eccentricity fixed) converged again** (76.6 min): the folded batches agree, a/R\*
+  12.22 +- 0.14 and i 87.50, NIRISS -62 +- 4 s from the folded ephemeris. **C2 (the default, eccentricity free) failed again**
+  (137.6 min): the batches disagree in a/R\* (9.27 and 11.47, 3.2 sigma), inclination (84.71 and 87.26, 6.2 sigma) and
+  eccentricity (0.52 and 0.08, 6.1 sigma); joint a/R\* 9.30 +- 0.07, i 84.83 +- 0.08, ecc 0.497 +- 0.012, omega 11.0 +- 1.5.
+  **The two C runs land in the same place** (a/R\* 9.10 and 9.30, i 84.58 and 84.83, ecc 0.49 and 0.50, omega 13.5 and 11.0), so
+  the failure is a **reproducible degenerate solution, not sampler noise**. The folded-ephemeris shifts of the 1100-1650 nm HST
+  curves flip sign between the two settings: -24 and -44 s (3 and 7 sigma) in B and B2, **+139 and +144 s (20 and 19 sigma) in
+  both C runs**; NIRISS is -46 and -62 s in B and B2 and -30 and -21 s in the C runs. So even the converged B runs leave
+  per-filter shifts of tens of seconds, several sigma from the fold (the `fold_alignment.csv` check reports them); they are
+  small beside the C shift. With two runs each, the contrast (eccentricity
+  fixed converges, free does not, same data and same period prior) is **repeatable**; it is still one planet, one data set and
+  a handful of runs. **Wording corrected:** B and B2 are described elsewhere as 'within about 1 sigma' of the paper; with the
+  fit's own symmetric error their a/R\* is 1.5 and 1.9 sigma and their inclination 2.1 and 2.7 sigma from it (the 1 sigma used
+  the one-sided error towards the paper). They meet the criterion for a/R\* (within 2 sigma), but only just, and not for the
+  inclination. The repeat of A (eccentricity fixed, data ephemeris off) was not run (the budget ran out).
 - Not verified: any all-missions result as a measurement; a fit without HST for comparison; a run
   in `all` mode; other planets.
