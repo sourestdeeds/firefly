@@ -106,8 +106,8 @@ more than 3 sigma and 60 s from the folded model is warned about.
   run A is to be repeated after run C.
 - **Run C (default pipeline, eccentricity free, data ephemeris on): did not converge** (batches 9.07 and 10.94 in a/R\*, joint
   9.10 against the paper's 12.51; ADR 0014). So the data ephemeris is **not sufficient** for the default pipeline on this fit,
-  and the statement above that the period prior is consistent with having caused the failure holds only with eccentricity fixed.
-- **Not verified:** repeats of A, B and C; other planets,
+  and the statement above that the period prior is consistent with having caused the failure holds only with eccentricity fixed. A repeat of C failed in the same place (a/R\* 9.30, ecc 0.50) and a repeat of B converged again (ADR 0014).
+- **Not verified:** a repeat of A (the data ephemeris off); other planets,
   and the SPEARNET HAT-P-26 b curves at full resolution; the detection rule uses the curves' own errors, so red
   noise or underestimated errors raise it. Every TESS-only fit's P and t0 priors now change by default
   (`spear.csv` rows from before are not comparable); `data_ephemeris=False` restores the archive's.
