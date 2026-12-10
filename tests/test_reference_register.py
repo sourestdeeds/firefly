@@ -49,6 +49,11 @@ def test_the_values_the_adrs_compare_with_are_in_the_register():
     assert REGISTER.loc['mac_P', 'value'] == 4.0552765 and REGISTER.loc['car_P', 'value'] == 4.0552842
 
 
+def test_the_significance_threshold_of_the_eccentricity_is_the_papers():
+    from firefly.prior_builder import ECC_SIGNIFICANCE
+    assert ECC_SIGNIFICANCE == REGISTER.loc['bonomo_ls', 'value']
+
+
 def test_the_six_nirisss_pipelines_span_the_range_the_readme_quotes():
     a = REGISTER[REGISTER.index.str.match(r'fein_.*_a$')].value
     rp = REGISTER[REGISTER.index.str.match(r'fein_.*_rp$')].value

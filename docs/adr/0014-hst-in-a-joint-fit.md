@@ -125,3 +125,10 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
   inclination. The repeat of A (eccentricity fixed, data ephemeris off) was not run (the budget ran out).
 - Not verified: any all-missions result as a measurement; a fit without HST for comparison; a run
   in `all` mode; other planets.
+
+- **Repeat of run A (A2, 2026-12-10; 0.21.0 snapshot, 80.5 min, no traceback): fails again.** Eccentricity
+  fixed, data ephemeris off. The folded batches disagree in a/R\* (9.37 and 12.18, 10.9 sigma) and inclination
+  (85.34 and 87.66, 10.7 sigma); joint a/R\* 9.75 +- 0.09, 24.6 sigma from the paper; NIRISS is 282 s (39 sigma)
+  from the folded ephemeris. The place differs from run A's (7.32) but the verdict is the same. So A fails 2 of
+  2, B converges 2 of 2, C fails 2 of 2: **on this planet the fit needs both the data ephemeris and a fixed
+  eccentricity.** ADR 0020 makes the second the default.

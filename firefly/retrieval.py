@@ -109,16 +109,19 @@ class Retrieval(ABC):
     def run(self):
         '''Fit the planet and return the zip's path under firefly/ without the extension (str).'''
 
-    def load_priors(self, archive):
+    def load_priors(self, archive, fit_eccentricity=True):
         '''
         Build and save the priors. Sets the host star and ephemeris.
 
-        `archive` is the archive name passed to priors(). Sets host_T, host_z,
+        `archive` is the archive name passed to priors(), and
+        `fit_eccentricity` is passed on too (ADR 0020; True, the default, keeps
+        the archive's eccentricity, as TESS-only runs do). Sets host_T, host_z,
         host_r, host_logg, t0, P and t14 on self and returns the summary table
         of the priors, a DataFrame.
         '''
         result = priors(self.exoplanet, archive=archive, save=True, user=False,
-                        auto=self.config.auto, fit_ttv=self.config.fit_ttv)
+                        auto=self.config.auto, fit_ttv=self.config.fit_ttv,
+                        fit_eccentricity=fit_eccentricity)
         (self.host_T, self.host_z, self.host_r, self.host_logg,
          self.t0, self.P, self.t14, repack) = result[:8]
         return repack
@@ -583,7 +586,7 @@ class TessRetrieval(Retrieval):
         write_variables(f'{self.exo_folder}/variables.txt', [
             ('target', self.exoplanet), ('archive', self.archive),
             *[(name, getattr(c, name)) for name in [
-                'hlsp', 'curve_sample', 'seed', 'data_ephemeris', 'clean', 'cache', 'cutoff',
+                'hlsp', 'curve_sample', 'seed', 'data_ephemeris', 'fit_eccentricity', 'clean', 'cache', 'cutoff',
                 'window',
                 'nlive', 'fit_ttv', 'detrending_list', 'dynesty_sample',
                 'fitting_mode', 'limb_darkening_model', 'ld_fit_method',
@@ -681,7 +684,7 @@ class MultiRetrieval(Retrieval):
             raise ValueError('fit_ttv is not supported for JWST / multi-mission fits.')
         os.makedirs(self.exo_folder, exist_ok=True)
         stage('Priors')
-        self.load_priors(self.config.archive)
+        self.load_priors(self.config.archive, self.config.fit_eccentricity)
         stage('Light curves')
         curves, filters, labels, owners = self.prepare_curves()
         self.check_placement(curves)

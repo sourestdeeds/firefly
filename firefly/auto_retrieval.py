@@ -45,6 +45,7 @@ def firefly(
         cache=True,
         auto=True,
         data_ephemeris=True,
+        fit_eccentricity=None,
         # MAST Search
         hlsp=['SPOC'],
         cadence=120,
@@ -129,6 +130,14 @@ def firefly(
         Centre the period and t0 priors on an ephemeris measured from the curves
         themselves (a mid-time each and a linear fit) when they can measure it better
         than the archive; False uses the archive's values (ADR 0015).
+    fit_eccentricity : bool, optional
+        Fits with JWST or external curves only. None (default) fixes a circular
+        orbit when the NASA archive's eccentricity is under 2.45 times its error, so
+        not a detection, and fits it otherwise (the other archives give no measured
+        error, so with them it is fitted as before); the run prints which, and why. True
+        takes the archive's eccentricity and omega priors whatever their errors,
+        False fixes a circular orbit. A priors file that already exists is used
+        as it is. TESS-only fits are not affected. See ADR 0020.
     hlsp : list of str
         TESS data providers, e.g. ['SPOC'].
     cadence : int

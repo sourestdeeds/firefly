@@ -22,6 +22,14 @@ AU = 1.495978707e11
 R_SUN = 6.957e8
 R_JUP = 71492000
 
+# An eccentricity under this many of its errors is not a detection (Lucy and Sweeney 1971, as quoted by
+# Bonomo et al., arXiv:1704.00373, Sec. 3; ADR 0020).
+ECC_SIGNIFICANCE = 2.45
+# Archives whose eccentricity error is a measurement of the value beside it. 'eu' and 'org' give none,
+# 'all' would average the errors of different analyses, and the SPEARNET tables hold Firefly's own
+# transit fits, which cannot measure e (ADR 0020).
+ECC_ERROR_ARCHIVES = ('nasa',)
+
 
 def estimate_t14(Rp, Rs, a, P):
     '''
@@ -99,11 +107,14 @@ class PriorBuilder:
     rows, read the values, fill the gaps, then make, save and print the table.
     '''
 
-    def __init__(self, exoplanet, archive='eu', fit_ttv=False, catalog=None):
+    def __init__(self, exoplanet, archive='eu', fit_ttv=False, catalog=None, fit_eccentricity=True):
         '''
         fit_ttv forces the SPEARNET archive. catalog defaults to the shared
-        one.
+        one. fit_eccentricity: see choose_orbit.
         '''
+        self.fit_eccentricity = fit_eccentricity
+        self.eccentric = False
+        self.ecc_note = ''
         self.catalog = archives.catalog if catalog is None else catalog
         self.exoplanet = exoplanet
         # TTV fits always use the SPEARNET results
@@ -192,6 +203,7 @@ class PriorBuilder:
         self.inc = s.loc['pl_orbincl']
         self.w = s.loc['pl_orblper']
         self.ecc = s.loc['pl_orbeccen']
+        self.ecc_err = s.get('pl_orbeccenerr1', np.nan)
         self.rp = s.loc['pl_radj']
         self.rs = s.loc['st_rad']
         self.z = s.loc['st_met']
@@ -246,6 +258,43 @@ class PriorBuilder:
         if (np.isnan(self.z) or self.z == 0):
             self.host_z = (0, 0.05)
 
+    def choose_orbit(self):
+        '''
+        Whether the orbit is fitted as eccentric (ADR 0020), by fit_eccentricity:
+        True keeps the archive's e and omega, False makes the orbit circular, and
+        None makes it circular when the archive's eccentricity is under
+        ECC_SIGNIFICANCE times its error. With no error to test, the archive's
+        values are kept. Sets ecc to 0 and w to 90 for a circular orbit, and
+        ecc_note to the line that says what was done and why ('' if there was
+        nothing to decide).
+        '''
+        e, error = self.ecc, self.ecc_err
+        self.eccentric = e != 0 and self.w != 90      # as the archive has it
+        if self.fit_eccentricity is True or not self.eccentric:
+            return                               # as asked, or circular already
+        if self.fit_eccentricity is False:
+            reason = 'because fit_eccentricity=False'
+        elif self.archive not in ECC_ERROR_ARCHIVES:
+            self.ecc_note = (f"Eccentricity fitted: the '{self.archive}' archive has no measured "
+                             'eccentricity error to test e against (ADR 0020).')
+            return
+        elif not error > 0:                      # missing (NaN) or zero
+            self.ecc_note = (f'Eccentricity fitted: the archive gives e = {e:.3g} with no error to test '
+                             'it against (ADR 0020).')
+            return
+        elif e >= ECC_SIGNIFICANCE * error:
+            self.ecc_note = (f"Eccentricity fitted: the archive's e = {e:.3g} +- {error:.2g} is at least "
+                             f'{ECC_SIGNIFICANCE} times its error (ADR 0020).')
+            return
+        else:
+            reason = (f"because the archive's e = {e:.3g} +- {error:.2g} is under {ECC_SIGNIFICANCE} "
+                      'times its error, so not a detection')
+        self.ecc, self.w = 0, 90
+        self.ecc_note = (f'Eccentricity fixed at 0 {reason} (ADR 0020). The uncertainties assume a '
+                         'circular orbit.')
+        if self.fit_eccentricity is None:
+            self.ecc_note += ' fit_eccentricity=True fits it.'
+
     def _w_width(self):
         '''
         Prior width on the argument of periastron; empty when it is fixed.
@@ -286,6 +335,11 @@ class PriorBuilder:
         path = f'firefly/{self.exoplanet}/{self.exoplanet} Priors.csv'
         if not os.path.exists(path):
             table.to_csv(path, index=False, header=True)
+        elif self.fit_eccentricity is not True and self.eccentric:
+            # the fit reads this file, so what choose_orbit decided does not apply
+            self.ecc_note = (f'{path} already exists and is used as it is, with its own eccentricity: '
+                             'fit_eccentricity and the significance test (ADR 0020) are not applied. '
+                             'Delete the file to have it rebuilt.')
 
     def summary(self):
         '''
@@ -318,6 +372,8 @@ class PriorBuilder:
         in_stellar_radii = a_in_stellar_radii(repack)
         if in_stellar_radii:
             say(in_stellar_radii)
+        if self.ecc_note:
+            say(self.ecc_note)
 
     def build(self, save=False):
         '''
@@ -327,6 +383,7 @@ class PriorBuilder:
         self.select()
         self.read_values()
         self.fill_missing()
+        self.choose_orbit()
         self.rows = self._fit_rows()
         if save == True:
             self.save()
@@ -336,7 +393,8 @@ class PriorBuilder:
 
 
 @quiet
-def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=False):
+def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=False,
+           fit_eccentricity=True):
     '''
     Print the priors Firefly would use for a planet, from the exoplanet archives.
 
@@ -359,6 +417,10 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
         Not used here.
     fit_ttv : bool
         Use the 'spearnet' archive whatever `archive` says.
+    fit_eccentricity : bool or None
+        True (default) keeps the archive's e and omega priors, False fixes a
+        circular orbit, None fixes it when the archive's e is not significant
+        (ADR 0020).
 
     Returns
     -------
@@ -366,7 +428,8 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
     t14, summary table), the host values as (value, uncertainty) pairs and t14 in
     minutes; for the 'nasa' archive also (ra, dec, distance, TESS magnitude).
     '''
-    builder = PriorBuilder(exoplanet, archive=archive, fit_ttv=fit_ttv)
+    builder = PriorBuilder(exoplanet, archive=archive, fit_ttv=fit_ttv,
+                           fit_eccentricity=fit_eccentricity)
     if user == True:
         builder.match_name()
     repack = builder.build(save=save)
