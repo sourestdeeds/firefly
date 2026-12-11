@@ -132,3 +132,21 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
   from the folded ephemeris. The place differs from run A's (7.32) but the verdict is the same. So A fails 2 of
   2, B converges 2 of 2, C fails 2 of 2: **on this planet the fit needs both the data ephemeris and a fixed
   eccentricity.** ADR 0020 makes the second the default.
+
+- **A third run with run B's inputs (2026-12-10; 0.22.0, which sets the same priors itself): fails.** a/R\* 11.77
+  +- 0.13, batches 11.60 and 12.24 (2.8 sigma, not flagged). So B's configuration converges in 2 of 3, not always.
+- **A likely source of that scatter: how a single-visit filter is folded.** TransitFit
+  (`retriever.py`, `_fold_lightcurves`) folds each curve with that epoch's own fitted t0 but **one period
+  averaged over all filters**. A filter with one visit cannot measure P (its posterior is about as wide as the
+  prior), so its t0 and its own P are only right as a pair. NIRISS is 119 orbits from the reference time, and
+  its P uncertainty alone, 8.7e-6 d, is about 90 s at that distance; the visit times its transit to about 4 s.
+
+  | Run | Shift predicted, 119 x (NIRISS P - folding P) | Shift measured (`fold_alignment.csv`) | a/R\* of folded batch 0 |
+  |---|---|---|---|
+  | B | -12 s | -46 s | 12.23 |
+  | B2 | -52 s | -62 s | 12.14 |
+  | third | -139 s | -127 s | 11.60 |
+
+  Batch 0 holds NIRISS (its second Rp/R\* matches the NIRISS filter's). Three runs; the prediction has the right
+  order and size but is not exact. **Not tested:** that removing the offset restores a/R\*. A cheap test is the
+  same fit with P fixed to the data ephemeris in the priors file, so every filter folds with its own period.
