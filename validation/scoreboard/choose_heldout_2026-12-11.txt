@@ -1,0 +1,96 @@
+WARNING: NoResultsWarning: Query returned no results. [astroquery.mast.discovery_portal]
+
+== A quiet hot Jupiter, no TTV flag: 110 candidates; top 4 by number of published solutions
+    pl_name  pl_orbper  sy_tmag  solutions  pl_orbeccen  pl_imppar  ttv_flag
+   TrES-2 b   2.470630 10.85400         23       0.0000    0.84293         0
+  HAT-P-2 b   5.633516  8.27468         11       0.5172    0.45700         0
+  HAT-P-3 b   2.899700 10.71640         11       0.0000    0.61500         0
+HD 189733 b   2.218576  6.84810         11       0.0000    0.66360         0
+
+== B detected eccentricity: 31 candidates; top 4 by number of published solutions
+   pl_name  pl_orbper  sy_tmag  solutions  pl_orbeccen  pl_imppar  ttv_flag
+  GJ 436 b   2.643883  8.40346         11      0.13827     0.7360         0
+ HAT-P-2 b   5.633516  8.27468         11      0.51720     0.4570         0
+    XO-3 b   3.191523  9.44100         10      0.27910     0.7301         0
+HAT-P-14 b   4.627670  9.54417          9      0.11000     0.9072         0
+
+== C grazing (b + Rp/R* > 1): 8 candidates; top 4 by number of published solutions
+     pl_name  pl_orbper  sy_tmag  solutions  pl_orbeccen  pl_imppar  ttv_flag
+    TrES-3 b   1.306186  11.7213         11        0.000     0.8400         1
+Kepler-447 b   7.794301  11.8933          7        0.123     1.0760         0
+   WASP-93 b   2.732532  10.6496          5        0.000     0.9036         0
+    K2-183 d  22.620344  12.1741          4          NaN     1.1400         0
+
+== D faint host (12 < Tmag <= 13.5): 94 candidates; top 4 by number of published solutions
+    pl_name  pl_orbper  sy_tmag  solutions  pl_orbeccen  pl_imppar  ttv_flag
+ Kepler-7 b   4.885489  12.4532         11        0.000     0.5599         0
+Kepler-12 b   4.437963  12.9614         10        0.000     0.1680         0
+Kepler-43 b   3.024095  13.4633         10        0.017     0.6508         0
+ Kepler-5 b   3.548466  12.7655         10        0.000     0.0968         0
+
+== E long period (> 10 d): 29 candidates; top 4 by number of published solutions
+     pl_name  pl_orbper  sy_tmag  solutions  pl_orbeccen  pl_imppar  ttv_flag
+    KOI-94 d  22.342989  11.7889         10       0.0220      0.055         1
+    KOI-12 b  17.855182  10.9310          8       0.3400      0.371         1
+Kepler-432 b  52.501129  11.5815          8       0.5134      0.503         0
+  HD 17156 b  21.216429   7.6353          7       0.6772      0.484         0
+
+== F small planet (< 4 Earth radii): 60 candidates; top 4 by number of published solutions
+    pl_name  pl_orbper  sy_tmag  solutions  pl_orbeccen  pl_imppar  ttv_flag
+   55 Cnc e   0.736547   5.2058         11         0.05     0.3900         0
+  HD 3167 b   0.959655   8.2491          9         0.00     0.1700         0
+Kepler-93 b   4.726740   9.4087          9         0.00     0.1765         0
+  GJ 9827 b   1.208974   9.0684          8         0.00     0.3000         0
+
+== G M-dwarf host (Teff < 3900 K): 52 candidates; top 4 by number of published solutions
+  pl_name  pl_orbper  sy_tmag  solutions  pl_orbeccen  pl_imppar  ttv_flag
+GJ 1214 b   1.580405 11.58100         16      0.00620      0.264         0
+ GJ 436 b   2.643883  8.40346         11      0.13827      0.736         0
+GJ 3470 b   3.336650 10.24790         10      0.01700      0.400         0
+ AU Mic b   8.463446  6.75500          9      0.07000      0.502         1
+
+== H ultra-short period (< 1 d): 4 candidates; top 4 by number of published solutions
+   pl_name  pl_orbper  sy_tmag  solutions  pl_orbeccen  pl_imppar  ttv_flag
+ WASP-18 b   0.941452   8.8287         12       0.0051     0.3600         1
+ WASP-19 b   0.788839  11.6044         10       0.0126     0.6671         0
+WASP-103 b   0.925542  11.7586          7       0.0000     0.1900         0
+ KELT-16 b   0.968995  11.4373          3       0.0000     0.3200         0
+
+== I puffy giant (< 0.5 g/cm3 est.): 7 candidates; top 4 by number of published solutions
+   pl_name  pl_orbper  sy_tmag  solutions  pl_orbeccen  pl_imppar  ttv_flag
+ KELT-11 b   4.736209  7.32120          6          0.0      0.404         0
+WASP-127 b   4.178062  9.62959          5          0.0      0.290         0
+ WASP-20 b   4.899645 10.24800          5          0.0      0.691         0
+ WASP-63 b   4.378080 10.43900          5          0.0      0.180         0
+
+== J TTV flag set: 118 candidates; top 4 by number of published solutions
+  pl_name  pl_orbper  sy_tmag  solutions  pl_orbeccen  pl_imppar  ttv_flag
+ WASP-4 b   1.338231  11.8295         15      0.00530     0.1840         1
+HAT-P-7 b   2.204740  10.0274         13      0.00000     0.4960         1
+ KOI-13 b   1.763588  10.2306         13      0.00064     0.2536         1
+Qatar-1 b   1.420024  11.8478         12      0.00000     0.6450         1
+
+CHOSEN BY RULE (top of each category, not already chosen):
+  A quiet hot Jupiter, no TTV flag         TrES-2 b
+  B detected eccentricity                  GJ 436 b
+  C grazing (b + Rp/R* > 1)                TrES-3 b
+  D faint host (12 < Tmag <= 13.5)         Kepler-7 b
+  E long period (> 10 d)                   KOI-94 d
+  F small planet (< 4 Earth radii)         55 Cnc e
+  G M-dwarf host (Teff < 3900 K)           GJ 1214 b
+  H ultra-short period (< 1 d)             WASP-18 b
+  I puffy giant (< 0.5 g/cm3 est.)         KELT-11 b
+  J TTV flag set                           WASP-4 b
+
+
+=== with TESS 120 s data (MAST, queried now) ===
+  A quiet hot Jupiter, no TTV flag         TrES-2 b       sectors: [14, 26, 40, 41, 54, 55, 74, 75, 80, 81, 82]
+  B detected eccentricity                  GJ 436 b       sectors: [14, 22, 49]
+  C grazing (b + Rp/R* > 1)                TrES-3 b       sectors: [14, 25, 26, 40, 52, 53, 79, 80]
+  D faint host (12 < Tmag <= 13.5)         Kepler-7 b     sectors: [14, 40, 41, 54, 55, 74, 75, 80, 81]
+  E long period (> 10 d)                   KOI-94 d       sectors: [14, 15, 41, 54, 55, 74, 75, 81, 82]
+  F small planet (< 4 Earth radii)         55 Cnc e       sectors: [1, 2, 21, 42, 44, 46, 72]
+  G M-dwarf host (Teff < 3900 K)           GJ 3470 b      sectors: [2, 42, 44, 45, 46, 71, 72]
+  H ultra-short period (< 1 d)             WASP-18 b      sectors: [1, 2, 3, 29, 30, 69, 96]
+  I puffy giant (< 0.5 g/cm3 est.)         KELT-11 b      sectors: [1, 9, 62, 89]
+  J TTV flag set                           WASP-4 b       sectors: [1, 2, 28, 29, 69, 96]

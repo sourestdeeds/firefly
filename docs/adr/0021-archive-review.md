@@ -1,6 +1,6 @@
 # 0021: Which exoplanet archives to read
 
-- Status: Proposed (review only, no code; adding or removing a source changes priors for many planets, so it is the project owner's decision)
+- Status: **Accepted** (2026-12-11, the project owner: do all three steps below, make ExoClock the default for P and t0, choose it or NASA planet by planet, and go on to the stage 2 priors). Review only: the work has its own ADRs (0023 onwards)
 - Date: 2026-12-10
 
 ## Feature
@@ -50,19 +50,56 @@ as in NASA.
 This matters because the period prior has caused real failures: the joint HAT-P-26 b fit fails with the NASA
 period and converges with one measured from the data (ADR 0014, runs A and B, two each).
 
-## Decisions (proposed, in order)
-1. **Fix what we already read**: fetch `pl_orbeccenlim` and treat an upper limit as not detected; keep
-   exoplanet.eu's eccentricity errors. Small, and it completes ADR 0020.
-2. **ExoClock for P and t0 only**, as the prior centre where it has the planet, with the data ephemeris
-   (ADR 0015) still able to override it. **Ask ExoClock about reuse terms first.**
-3. **Retire exoplanets.org**, or keep it only for `archive='org'` with a warning that it is frozen in 2019.
-4. **SWEET-Cat** when the a/R\* prior is worked on (roadmap, stage 2).
-5. TEPCat: try again from another network.
+## Decisions (the owner's, 2026-12-11) and the order of work
+The order was set with the advisor: a baseline score is recorded **before** anything changes a prior, because
+afterwards the old defaults can no longer be measured.
 
-## Acceptance test for decision 2 (written before the work)
+0. This ADR accepted (done).
+1. **Held-out set and scoreboard first (roadmap stage 1; ADR 0023).** About 10 planets chosen and dated before any
+   fit, a one-command scoreboard, the baseline run on `main` at 0.22.1 (two runs per planet, one at a time).
+2. **Fix what we already read.** Fetch `pl_orbeccenlim` and treat an upper limit as not detected (a lower limit,
+   2 planets, stays free); a cached file without the column means "no flag", never a crash. Keep exoplanet.eu's
+   eccentricity errors; they are asymmetric, so the 2.45 sigma test of ADR 0020 uses the error towards zero, and
+   the ADR says so. This touches multi-mission eccentricity only, so it can merge while the baseline runs.
+3. **Stop using exoplanets.org by default.** Removing `archive='org'` would break callers: keep it working with a
+   printed warning that its file was last changed on 20 June 2019. First check whether the closest-name matching
+   draws on its names; if so, target resolution changes and the parity difference is recorded.
+4. **ExoClock is the default source of P and t0 where it has the planet, chosen planet by planet** (ADR 0024):
+   (1) the source whose predicted-transit-time uncertainty sqrt(sigma_t0^2 + N^2 sigma_P^2) at the epoch of the
+   data is smaller wins; (2) if they disagree by more than 3 sigma, the one closer to the mid-times measured from
+   the user's own curves wins (the data ephemeris, ADR 0015), the gap having to clear 3 sigma by a margin because
+   those errors are known to be up to 2.5 times too small; (3) if they agree, the more precise. Both candidates are
+   carried with their provenance and both printed. Details that must be settled first: the choice belongs in
+   `Retrieval.centre_ephemeris`, where the data's epoch is known, not in `PriorBuilder`; NASA's `pscomppars`
+   period and t0 can come from different papers (check the reference columns), which makes its uncertainty
+   formula optimistic; and a narrow ExoClock prior can beat the data ephemeris (`use_measured_ephemeris` takes the
+   data only when its error is smaller than the archive's), so the branch taken must be logged before and after on
+   every tuning planet. The ExoClock JSON is cached with the other archives' timeout and fallback, a fake keeps the
+   tests offline, and Kokori et al. are cited in the output. **ExoClock states no licence** (checked 2026-12-10;
+   the Haiku search of 2026-12-11 found none either): the owner chose to rely on it anyway, so that is recorded here.
+5. **Stage 2 priors (ADR 0025 onwards), one ADR each, worst first.** No paper found gives a numeric width for a prior
+   on a/R*, inclination or limb darkening, so the widths come from a measured population rule: the scatter between
+   independent solutions of the same planet in the NASA `ps` table, which gives an empirical floor for a/R*, i and
+   P. Inclination is bounded by geometry (b <= 1 + Rp/R*, so cos i >= (1 + k)/(a/R*), and 90 degrees). A prior on
+   a/R* from stellar density is the riskiest (HAT-P-26 b's archive values give 11.74 against the published 12.51
+   +- 0.07, and archive host masses and radii are often themselves transit-derived, which makes the prior circular):
+   it uses only host parameters of independent provenance (SWEET-Cat, columns and terms still to be read), keeps the
+   width honest about the radius error, and HAT-P-26 b is an explicit acceptance case. Then limb darkening for TESS
+   and ground, host-star errors and the P/t0 error calibration. TEPCat is retried from another network.
+6. Then Kepler, K2 and CHEOPS.
+
+**Gates for every step:** one ADR with acceptance criteria written first, a real-data test, a mutation check, a
+parity note wherever the TESS path changes, a version bump, and acceptance only if the tuning set improves and no
+held-out planet gets worse against the baseline of step 1.
+
+## Acceptance test for decision 4 (written before the work)
 Before it becomes a default: on the tuning planets, priors from ExoClock give a period within 3 sigma of the
-data ephemeris, and no fit gets worse; and the 111 disagreeing planets are sampled (at least 10) against their
-published ephemerides to see which source is right more often. Wrong if NASA is right in most of them.
+data ephemeris, and no fit gets worse. Against published ephemerides is **not** independent (both catalogues
+ingest literature mid-times), so the test is forward prediction: for the planets where the two sources differ by
+more than 3 sigma and that have TESS sectors newer than the data in Kokori et al. (2025), time those transits with
+`fit_midtime` and score each source's residual divided by its own stated uncertainty. That tests accuracy and the
+honesty of the errors, for at least 10 planets. Wrong if NASA is closer in most of them, or if either source's
+residuals are not roughly unit-scaled; then ExoClock is not made the default and the owner is told.
 
 ## Sources
 - Read: the catalogue files and HTTP headers named above, and ExoClock's home, publications and (in part)
