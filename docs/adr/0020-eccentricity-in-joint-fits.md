@@ -1,6 +1,7 @@
 # 0020: When a fit should let the eccentricity vary
 
-- Status: Accepted (2026-12-10: the project owner chose scope (b) below)
+- Status: Accepted (2026-12-10: the project owner chose scope (b) below). **Acceptance test 5 was met in one
+  of two runs** (2026-12-11), the failed run having the same inputs as passing ones; see Verification.
 - Date: 2026-12-10
 
 ## Feature
