@@ -146,7 +146,9 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
   | B | -12 s | -46 s | 12.23 |
   | B2 | -52 s | -62 s | 12.14 |
   | third | -139 s | -127 s | 11.60 |
+  | fourth | -59 s | -63 s | 12.32 |
 
-  Batch 0 holds NIRISS (its second Rp/R\* matches the NIRISS filter's). Three runs; the prediction has the right
-  order and size but is not exact. **Not tested:** that removing the offset restores a/R\*. A cheap test is the
+  Batch 0 holds NIRISS (its second Rp/R\* matches the NIRISS filter's). Four runs; the prediction has the right
+  order and size but is not exact. The fourth was computed after the idea was formed: it passed (joint a/R\* 12.28),
+  so B's configuration converges in 3 of 4. **Not tested:** that removing the offset restores a/R\*. A cheap test is the
   same fit with P fixed to the data ephemeris in the priors file, so every filter folds with its own period.
