@@ -149,11 +149,13 @@ their own posteriors, and an archive row can mix analyses, as this one does.
 - Acceptance 4 (2026-12-10): parity 54 of 54. The rest of the suite: 380 passed and 1 failed, the test that
   lists the arguments of `priors()`; it passes with the new argument added.
 - Acceptance 5, run 1 (2026-12-10, 76 min, no traceback): **fails**. The folded batches agree (2.8 sigma, just
-  under the limit of 3) but the joint a/R\* is 11.77 +- 0.13, 5.0 sigma from the paper's 12.51; i 87.21. A second
-  run is pending.
+  under the limit of 3) but the joint a/R\* is 11.77 +- 0.13, 5.0 sigma from the paper's 12.51; i 87.21. 
+- Acceptance 5, run 2 (2026-12-11, 76 min, no traceback): **passes**. The batches agree (0.5 sigma at most) and the
+  joint a/R\* is 12.28 +- 0.14, 1.5 sigma from the paper; i 87.56 (2.2 sigma; the inclination is not part of the
+  criterion). **So acceptance 5 is met in one run of two: not reliably met.**
   - The rule did what it should: the saved priors file matches that of the hand-edited runs B and B2 value for
     value, the ground data file is identical and the curve-sampling seed is the same. So identical inputs have
-    now given 12.29, 12.22 and 11.77: **2 of 3 pass**.
+    now given 12.29, 12.22, 11.77 and 12.28: **3 of 4 pass** (with `e` free, 0 of 2).
   - As written, this test measures how reliably the fit samples as much as it measures the rule. The pass mark is
     left as it was. A likely cause of the scatter is in ADR 0014 (the JWST curve's folding offset).
 
