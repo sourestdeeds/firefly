@@ -51,6 +51,10 @@ wrappers; `discover`, `plot_epoch`, `mw`, `lc_plot`, `plot_coupled_comparison`,
 
 ## Changed on purpose
 
+Archive refresh (ADR 0024, pending the parity run): exoplanets.org is no longer refreshed with the other archives, so a case
+that records the downloads sees four archives instead of five; `archive='org'` and `'all'` download it on demand.
+The NASA download gains two columns (`pl_orbeccenerr2`, `pl_orbeccenlim`) and the exoplanet.eu table one.
+
 Folded fits (ADR 0022, version 0.22.1): the TransitFit fork combines the filters' P and t0 together and
 reports the same values, where the pinned upstream averaged them separately. This changes the TESS-only
 folded path as well (WASP-39 b TESS: a/R\* and inclination within their run-to-run scatter, the period

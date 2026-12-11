@@ -1,0 +1,4 @@
+name,orbital_period,semi_major_axis,radius,eccentricity,eccentricity_error_min,inclination,tzero_tr,star_teff,star_teff_error_max,star_radius,star_radius_error_max,star_mass,star_metallicity,star_metallicity_error_max,omega
+GJ 436 b,2.64394,0.02887,0.32519,0.1912,0.0571,85.8,2454221.61588,3684.0,55.0,0.464,0.011,0.452,-0.32,0.12,354.4
+HAT-P-17 b,10.3385308,0.0828,0.98,0.346,,89.35,2458719.47536,5246.0,,0.837,,0.857,0.0,,201.0
+HAT-P-26 b,4.234502,0.0479,0.57,0.124,0.06,87.95,2455304.6521,5079.0,88.0,0.788,0.043,0.816,-0.04,0.08,54.0

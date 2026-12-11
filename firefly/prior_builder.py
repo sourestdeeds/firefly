@@ -25,10 +25,10 @@ R_JUP = 71492000
 # An eccentricity under this many of its errors is not a detection (Lucy and Sweeney 1971, as quoted by
 # Bonomo et al., arXiv:1704.00373, Sec. 3; ADR 0020).
 ECC_SIGNIFICANCE = 2.45
-# Archives whose eccentricity error is a measurement of the value beside it. 'eu' and 'org' give none,
-# 'all' would average the errors of different analyses, and the SPEARNET tables hold Firefly's own
-# transit fits, which cannot measure e (ADR 0020).
-ECC_ERROR_ARCHIVES = ('nasa',)
+# Archives whose eccentricity error is a measurement of the value beside it. 'org' gives none (and is frozen
+# in 2019), 'all' would average the errors of different analyses, and the SPEARNET tables hold Firefly's own
+# transit fits, which cannot measure e (ADRs 0020 and 0024).
+ECC_ERROR_ARCHIVES = ('nasa', 'eu')
 
 
 def estimate_t14(Rp, Rs, a, P):
@@ -135,6 +135,8 @@ class PriorBuilder:
         c = self.catalog
         if c.nasa is None:
             c.load()
+        if self.archive in ('org', 'all'):
+            c.ensure_org()
         return [c.nasa, c.eu, c.org, c.oec, c.spearnet, c.spearnet_uncoupled]
 
     def _table(self):
@@ -203,7 +205,12 @@ class PriorBuilder:
         self.inc = s.loc['pl_orbincl']
         self.w = s.loc['pl_orblper']
         self.ecc = s.loc['pl_orbeccen']
-        self.ecc_err = s.get('pl_orbeccenerr1', np.nan)
+        # the error toward zero is the one that matters for 'is e above zero' (ADR 0024); the
+        # upper error where there is no lower one (an older cache, exoplanet.eu)
+        upper = s.get('pl_orbeccenerr1', np.nan)
+        lower = abs(s.get('pl_orbeccenerr2', np.nan))
+        self.ecc_err = lower if lower > 0 else upper
+        self.ecc_lim = s.get('pl_orbeccenlim', np.nan)     # 1 upper limit, -1 lower limit (NASA only)
         self.rp = s.loc['pl_radj']
         self.rs = s.loc['st_rad']
         self.z = s.loc['st_met']
@@ -272,8 +279,14 @@ class PriorBuilder:
         self.eccentric = e != 0 and self.w != 90      # as the archive has it
         if self.fit_eccentricity is True or not self.eccentric:
             return                               # as asked, or circular already
+        limit = self.archive == 'nasa' and self.ecc_lim in (1, -1)
         if self.fit_eccentricity is False:
             reason = 'because fit_eccentricity=False'
+        elif limit and self.ecc_lim == 1:
+            reason = 'because the archive gives it as an upper limit, so not a detection'
+        elif limit:
+            self.ecc_note = (f'Eccentricity fitted: the archive gives e = {e:.3g} as a lower limit (ADR 0024).')
+            return
         elif self.archive not in ECC_ERROR_ARCHIVES:
             self.ecc_note = (f"Eccentricity fitted: the '{self.archive}' archive has no measured "
                              'eccentricity error to test e against (ADR 0020).')
