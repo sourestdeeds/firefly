@@ -161,3 +161,16 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
     Anything between means it is part of the cause.
   - a/R\* is reported against the usual criterion, but two runs cannot show a change of pass rate: without the
     change 3 of 4 already pass.
+- **Folding test, result (2026-12-11; two runs, 76 and 81 min, no traceback): supported.**
+
+  | Run | NIRISS shift | joint a/R\* (paper 12.51 +- 0.07) | joint i (paper 87.82 +- 0.05) | 1100-1650 nm shift |
+  |---|---|---|---|---|
+  | pinned 1 | -0.4 +- 3.9 s | 12.56 +- 0.14 (0.3 sigma) | 87.86 +- 0.11 (0.4 sigma) | +50 +- 6 s |
+  | pinned 2 | -2.5 +- 3.9 s | 12.53 +- 0.14 (0.1 sigma) | 87.82 +- 0.11 (0.0 sigma) | +50 +- 7 s |
+
+  Both NIRISS shifts are within 3 sigma of zero, against 46 to 127 s without the change, so **the NIRISS offset
+  comes from folding with a period that is not the one its t0 was fitted with**. Both runs also pass the
+  convergence criteria and are closer to the paper than any earlier run (a/R\* 11.77 to 12.29, i 87.21 to
+  87.59). Two runs on one planet. **Not explained:** the HST filter is +50 s in both, so something else shifts
+  it. **This is a diagnostic, not a fix:** pinning P makes the reported period error meaningless (3e-9 d); a fix
+  has to fold consistently and still report an honest P.
