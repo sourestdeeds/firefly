@@ -66,8 +66,12 @@ Every time work begins on a new feature, before writing code:
 To add a telescope: subclass `Mission` (`fetch`, and `from_config` /
 `density_cadence` if the defaults do not fit) and add it to `MISSIONS`.
 
-`mission='tess'` (the default) takes `TessRetrieval`, which behaves as the original
-code did. Keep it that way unless a change is explicitly about TESS.
+`mission='tess'` (the default) takes `TessRetrieval`, which was built to behave as the
+original code did. **Parity with the old TESS-only pipeline is now established, so it is no
+longer a constraint (owner, 2026-12-11): TESS behaviour may change where that is an
+improvement.** Such a change still needs its ADR and evidence that it is better, is listed
+among the deliberate differences in `tests/parity/README.md` with the parity tests updated
+to match, and gets a version bump. Differences nobody intended are still bugs.
 
 ## Environment
 
