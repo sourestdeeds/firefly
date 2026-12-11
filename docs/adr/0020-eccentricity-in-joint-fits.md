@@ -154,6 +154,9 @@ their own posteriors, and an archive row can mix analyses, as this one does.
 - Acceptance 5, run 2 (2026-12-11, 76 min, no traceback): **passes**. The batches agree (0.5 sigma at most) and the
   joint a/R\* is 12.28 +- 0.14, 1.5 sigma from the paper; i 87.56 (2.2 sigma; the inclination is not part of the
   criterion). **So acceptance 5 is met in one run of two: not reliably met.**
+- Acceptance 5 with the folding fix (ADR 0022, 2026-12-11, two runs, default priors, Firefly 0.22.0 plus the TransitFit
+  fork): **met in both**: a/R\* 12.459 and 12.455 (0.3 and 0.4 sigma from the paper), batches within 0.9 sigma. Counting
+  the earlier runs, the default fit passed 1 of 2 before the fix and 2 of 2 after it.
   - The rule did what it should: the saved priors file matches that of the hand-edited runs B and B2 value for
     value, the ground data file is identical and the curve-sampling seed is the same. So identical inputs have
     now given 12.29, 12.22, 11.77 and 12.28: **3 of 4 pass** (with `e` free, 0 of 2).

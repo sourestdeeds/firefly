@@ -108,10 +108,15 @@ below were worked out on one machine and several are workarounds for it.
 ## Updating TransitFit
 
 The PyPI release (3.4.1) is no longer maintained (user, 2026-12-05). Firefly depends
-on https://github.com/SPEARNET/TransitFit, pinned to a commit in `pyproject.toml`,
-which is the only place dependencies are declared (`setup.py` is an empty shim).
-Upstream has no tags or releases, and its `setup.cfg` version is stale; the real one
-is `transitfit.__version__` (4.3.0 at commit `6bb8ce9`). To move the pin:
+on a **fork**, https://github.com/sourestdeeds/TransitFit-firefly (since 2026-12-11), pinned
+to a commit in `pyproject.toml`, which is the only place dependencies are declared (`setup.py`
+is an empty shim). The fork is SPEARNET's `6bb8ce9` plus one fix (ADR 0022: folded mode
+combines P and t0 together); branch `fix/joint-folding-ephemeris`, commit `2f38e2f`, tag
+`firefly-folding-1`, and its `MODIFICATIONS.md` is the GPL notice. If SPEARNET takes the fix,
+move the pin back to their repository. Upstream has no tags or releases, and its `setup.cfg`
+version is stale; the real one is `transitfit.__version__` (4.3.0 at commit `6bb8ce9`). To
+move the pin (the project `.venv` has no `uv`: use `.venv/bin/python -m ensurepip`, then
+`pip install --no-deps --force-reinstall "transitfit @ git+<url>@<sha>"`):
 
 1. Read the upstream diff from the old commit, especially `retriever.py`,
    `_likelihood.py`, `io.py` and `output_handler.py`.
@@ -176,6 +181,10 @@ refresh waits for it, so test drivers set `firefly.archive.ARCHIVE_FIRST_TIMEOUT
   sampling. `nlive=50` with 19 to 34 parameters gave wrong-phase TESS and joint fits,
   two identical runs even disagreeing. 400 to 800 converged. JWST-only has few
   parameters and is insensitive.
+- **Folded fits combine P and t0 together (ADR 0022).** TransitFit averaged the filters' P and, separately,
+  their t0, which can put a precisely timed single visit minutes off the folded curve; the fork combines
+  them with their correlation and reports the same values. Check each folded run's log for "combined
+  jointly from N fits"; "averaged separately" means the old method ran, with the reason.
 - **Eccentricity (ADR 0020, the owner's choice 2026-12-10).** A transit cannot measure `e`, so a fit with
   JWST or external curves fixes a circular orbit when the NASA `e` is under 2.45 times its error
   (`PriorBuilder.choose_orbit`; `fit_eccentricity` overrides). TESS-only and `priors()` by hand are unchanged.
@@ -262,8 +271,10 @@ mutation check: break the code in a few places and confirm the tests fail.
   a/r* 11.02 folded and 11.41 in `all` mode (11.44 and 11.40 alone). `MultiRetrieval` now
   switches to `all` when there are two or more filters and none has 3 curves, and checks
   every folded multi-filter run (`firefly/alignment.py`, `fold_alignment.csv`). Joint TESS +
-  JWST fits stay folded and can still leave the JWST curve about 130 s out; the check
-  warns. PRISM is not the cause of the old 10.49.
+  JWST fits stay folded; the JWST curve used to be left about 130 s out, which was the folding
+  averaging P and t0 separately and is fixed by ADR 0022 (NIRISS now within 3 s). That switch to
+  `all` was justified by the old behaviour and is worth retesting; it was not changed.
+  PRISM is not the cause of the old 10.49.
 - `batman` imports `distutils`, so Python 3.12+ may need `setuptools` installed
   (not tested).
 

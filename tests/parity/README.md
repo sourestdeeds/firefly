@@ -51,6 +51,12 @@ wrappers; `discover`, `plot_epoch`, `mw`, `lc_plot`, `plot_coupled_comparison`,
 
 ## Changed on purpose
 
+Folded fits (ADR 0022, version 0.22.1): the TransitFit fork combines the filters' P and t0 together and
+reports the same values, where the pinned upstream averaged them separately. This changes the TESS-only
+folded path as well (WASP-39 b TESS: a/R\* and inclination within their run-to-run scatter, the period
+scatter between identical runs from 0.87 to 0.45 of its error). Parity runs fake TransitFit, so no case
+here can see it; the evidence is the real runs in ADR 0022.
+
 The density figures, and the `Binned Sigma`, `Binned Sensitivity` and `Binned Observation
 Sensitivity` columns of the summary table, differ from the old code since ADR 0013 (a fixed
 10 minute bin, a fine model line, colours by epoch for small fits) and are left out of the

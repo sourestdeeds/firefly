@@ -31,10 +31,10 @@ dependencies = [
     "natsort",
     "rich",
     "tqdm",
-    # TransitFit from SPEARNET's repository (4.3.0). The PyPI release (3.4.1) is
-    # no longer maintained. Pinned to a commit: see "Updating TransitFit" in
-    # CLAUDE.md before changing it.
-    "transitfit @ git+https://github.com/SPEARNET/TransitFit.git@6bb8ce97720d4d2baa6eb9e83efb394af2af4db5",
+    # TransitFit 4.3.0 from a fork of SPEARNET's repository: their commit 6bb8ce9 plus
+    # one fix (ADR 0022). The PyPI release (3.4.1) is no longer maintained. Pinned to a
+    # commit: see "Updating TransitFit" in CLAUDE.md before changing it.
+    "transitfit @ git+https://github.com/sourestdeeds/TransitFit-firefly.git@2f38e2f49406acee4e5e5bf349b1a57805f8a965",
 ]
 
 [tool.setuptools]

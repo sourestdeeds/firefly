@@ -1,6 +1,6 @@
 # 0022: Fold with a period and t0 that were combined together
 
-- Status: Accepted (2026-12-11: the project owner chose option A, in a fork of TransitFit). Acceptance runs pending
+- Status: Accepted (2026-12-11: the project owner chose option A, in a fork of TransitFit). Acceptance criteria 1 to 4 met; 5 met for TESS and **not met for WASP-43 b HST**, whose a/R\* moved toward the published value for a reason not yet found
 - Date: 2026-12-11
 
 ## Feature
@@ -77,18 +77,48 @@ A folded multi-filter run places every filter's transit where that filter measur
 ephemeris can.
 
 ## Verification
-- Fork tests (`tests/test_joint_ephemeris.py`): exact Gaussian cases, one bounded real folded run, and a mutation
-  check (7 deliberate breakages, all caught).
-- The fork's code on the saved HAT-P-26 b runs (regression check on our own output) gives the table above.
-- The same on WASP-43 b HST, four identical runs of 2026-12-11 (one filter, three batches). The scatter of P
-  between runs over its error goes from 0.58 to **0.16**, of t0 from 0.47 to **0.14**; the P error grows from
-  5.6e-7 to 9.2e-7 d; t0 moves by -3 to -9 s.
-- **The default TESS path changes too**: the WASP-39 b TESS benchmark is a folded fit of one filter in two
-  batches (its log: "Running pre-folding retrievals", "Running batch 2 of 2"). Its zip keeps no sampler results,
-  so the effect cannot be computed offline; the acceptance runs must report its P and P error against the four
-  runs of 2026-12-11 (P 4.0552766 to 4.0552790, error about 1.2e-6, scatter 0.87 of the error).
-- Firefly's `check_fold` against the joint values: one weak filter above 3 sigma in one of four runs.
-- Not yet run: any fit with the new code.
+Code: the fork's tests (`tests/test_joint_ephemeris.py`: exact Gaussian cases, one bounded real folded run repeated
+20 times without a failure, 8 deliberate breakages all caught). Real fits, 2026-12-11, nine of them with the fork's
+commit `2f38e2f` and Firefly 0.22.0, one at a time, no traceback, every log saying "combined jointly" and none
+"averaged separately" (`~/DEV/firefly-runs/folding_fix/`; the scripts that read them are beside the earlier checks in
+`~/DEV/firefly-runs/folding_2026-12-11/`). These are regression and consistency checks against our own earlier runs
+and against published numbers, as stated per row.
+
+| Acceptance criterion | Result |
+|---|---|
+| 1. NIRISS offset within 3 sigma of zero, every run | **Met**: HAT-P-26 b -0.7 +- 3.7 s in both runs (was -46 to -127 s) |
+| 2. P error above 1e-7 d and within 3 sigma of the paper | **Met, narrowly**: error 8.7e-7 and 8.8e-7 d; P is 2.5 and 2.4 sigma from 4.234503 +- 1e-6 |
+| 3. Batches agree and a/R\* within 2 sigma, every run | **Met**: batch gaps 0.9 and 0.8 sigma; a/R\* 12.459 +- 0.135 and 12.455 +- 0.137 (0.3 and 0.4 sigma from 12.51); i 87.70 and 87.71 (1.0 and 0.9 sigma from 87.82) |
+| 4. WASP-39 b joint: NIRISS offset does not grow | **Met**: 0.5 +- 1.7 s (was 17 +- 2 s); a/R\* 11.453 +- 0.032, i 87.783 +- 0.039 |
+| 5. WASP-39 b TESS and WASP-43 b HST stay within the run-to-run scatter of 2026-12-11 | **Met for TESS, not met for HST** (below) |
+
+![The JWST offset in each run](../images/folding_jwst_offset.png)
+![The shared geometry in each run](../images/folding_geometry.png)
+![The JWST transit at ingress and egress](../images/folding_jwst_transit.png)
+
+**HAT-P-26 b**: the two fixed runs agree with each other (a/R\* 12.459 and 12.455) where four earlier identical
+runs gave 11.77 to 12.29. The unexplained +50 s of the 1100-1650 nm filter in the pinned test is gone (-10 and -7 s).
+
+**WASP-39 b TESS** (a folded fit of one filter in two batches; four new runs against the four of the variance
+study; none of these has a sampler seed): a/R\* 11.441 against 11.466 (run-to-run scatter 0.067), i 87.81 against
+87.85, Rp/R\* 0.14201 against 0.14189. Scatter over the reported error: P 0.45 (was 0.87), a/R\* 0.17 (0.23), i 0.17
+(0.21), Rp/R\* 0.25 (0.45). The P error is unchanged at 1.2e-6 d. The effect on the default TESS path is therefore small.
+
+**WASP-43 b HST** (one filter, three visits, two new runs against four): P 0.8134751 +- 9.5e-7 (was 0.8134752 +-
+5.6e-7), scatter over error 0.15 (was 0.58). **a/R\* moved from 4.504 to 4.686 and i from 80.95 to 81.53, about 3.4 and
+3.2 times the old run-to-run scatter, so the criterion "stay within it" is not met.** Both moved toward the
+published values (a/R\* 4.896 and 4.951, i 82.35 and 82.44), from about 7 sigma below to about 3.5, but the register
+notes that the published HST row is a different reduction from ours, so closer is not proof it is right.
+![WASP-43 b a/R\* in each run](../images/folding_wasp43_hst.png)
+**The cause is not explained.** Sliding the folded model along each visit separately (`per_visit.py`) shows the three
+visits were already aligned before the fix (-8 to -17 s, spread 3 to 6 s) and are slightly better after (-2 to -10 s,
+spread 7 s), so this is not the large per-visit misalignment found on HAT-P-26 b. A plausible link is the
+residual -13 s against -5 s offset acting through the fixed t0 of the folded stage; that was not tested.
+
+- Firefly's `check_fold` against the joint values: one weak filter above 3 sigma in one of four saved HAT-P-26 b runs
+  (offline).
+- Not tested: any planet with real timing variations beyond HAT-P-26 b, an eccentric planet, fits with fewer than
+  three batches per filter.
 
 ## What would make this wrong
 - A planet with real timing variations: one linear ephemeris cannot put every filter at zero. HAT-P-26 b may
