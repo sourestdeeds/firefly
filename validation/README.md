@@ -14,6 +14,13 @@ show (`docs/roadmap.md`, Phase 0).
 
 ## Results so far
 
+**Run-to-run variance, first part (0.4, 2026-12-11; four runs each, `overnight/variance_2026-12-11.md`).**
+WASP-39 b TESS: a/R\* and i scatter by about a fifth of their reported errors and agree with two published values
+to 0.3 sigma; P scatters by 0.87 of its error (fails the criterion of 0.5). WASP-43 b HST: a/R\* and i scatter by
+**as much as their reported errors** (so the real uncertainty from one run is about 1.4 times what is printed), P by
+0.58, Rp/R\* by 0.35. Its a/R\* stays about 7 sigma below the published values, the discrepancy ADR 0011 already
+records, so that is not sampler noise. Four runs make each ratio uncertain by about 40%.
+
 **Cross-instrument timing (1.2b, 2026-12-07; the curves are our fixtures, the errors are those of
 `fit_midtime`, whose calibration is not yet measured).** WASP-39 b: NIRISS +52 +- 48 s, NIRSpec G235H
 +101 +- 55 s and TESS -59 +- 16 s from a line through the other instruments. HAT-P-26 b: NIRISS -169 +-
