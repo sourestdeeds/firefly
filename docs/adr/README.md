@@ -27,6 +27,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0019](0019-pinned-status-line.md) | One status line pinned to the bottom of the terminal | Accepted | 2026-12-07 | console, runner, retrieval |
 | [0020](0020-eccentricity-in-joint-fits.md) | When a fit should let the eccentricity vary | Accepted | 2026-12-10 | prior_builder, retrieval, config |
 | [0021](0021-archive-review.md) | Which exoplanet archives to read | Proposed | 2026-12-10 | archive, prior_builder |
+| [0022](0022-joint-folding-ephemeris.md) | Fold with a period and t0 that were combined together | Proposed | 2026-12-11 | TransitFit, alignment |
 
 ## References used across ADRs
 
@@ -35,7 +36,7 @@ shown. That check does not mean the paper was read.
 
 | arXiv | Reference | SPEARNET | Checked | Cited by |
 |---|---|---|---|---|
-| [2103.12139](https://arxiv.org/abs/2103.12139) | Hayes et al., "TransitFit: combined multi-instrument exoplanet transit fitting for JWST, HST and ground-based transmission spectroscopy studies" | yes | 2026-12-05 | 0001 |
+| [2103.12139](https://arxiv.org/abs/2103.12139) | Hayes et al., "TransitFit: combined multi-instrument exoplanet transit fitting for JWST, HST and ground-based transmission spectroscopy studies" | yes | 2026-12-05 | 0001, 0022 |
 | [2604.05907](https://arxiv.org/abs/2604.05907) | A-thano et al., transit timing and transmission spectrum of WASP-43 b | yes | 2026-12-05 | 0001 |
 | [2303.03610](https://arxiv.org/abs/2303.03610) | A-thano et al., transit timing and atmosphere of HAT-P-26 b (published as [AJ 166, 2023](https://doi.org/10.3847/1538-3881/acfeea); title checked against Crossref 2026-12-06) | yes | 2026-12-05 | 0020 |
 | [2604.05570](https://arxiv.org/abs/2604.05570) | A-thano et al., transit timing and optical transmission spectrum of WASP-11 b | yes | 2026-12-05 | |
