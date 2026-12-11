@@ -44,10 +44,22 @@ reason to swap it. Some choices are hard on purpose (Kepler-7 b and KOI-94 d are
 is very bright and TESS data of long-period KOI-94 d show few transits per sector).
 
 ## What is recorded for every planet
-- Published a/R\*, inclination, Rp/R\* and P read from the raw text of the paper that gives them (the paper chosen
-  before any fit, named in the register); stated so when the paper's value is a model-dependent fit.
-- Firefly at the commit under test, `firefly('<planet name>')` with **no argument but the name** (the defaults of
-  that version), at least two runs, one at a time. For each of a/R\*, i, Rp/R\* and P: the distance from the
+- **What "published" means here, a weaker standard than for the tuning set.** Reading eleven papers' raw text first
+  would delay the baseline, so the target is the **consensus of the published solutions in NASA's `ps` table**
+  (`validation/scoreboard/consensus.py`, output `consensus_2026-12-11.csv`: for each of a/R\*, i, Rp/R\* and P the number
+  of solutions, the median, the spread (1.4826 x MAD) and the range). These are NASA's listing of each paper's
+  numbers, **not re-read from the papers**. The consensus spread is sometimes tiny from few solutions, so the
+  uncertainty used for scoring is the largest of the spread, a quarter of the range and 0.5% of the median
+  (a stated choice with no published basis), added in quadrature to the fit's error. Where the median is doubtful
+  (HAT-P-26 b's four NASA solutions have median a/R\* 13.07 against the paper's 12.51 +- 0.07) the tuning set keeps the
+  raw-text paper values already in the register. A paper is read into the register when its planet's consensus is
+  wide or a score depends on it.
+- **Settings.** Firefly's defaults are `nlive=2000` on one process, which takes hours per planet; the scoreboard uses
+  `firefly('<planet name>', nlive=800, nprocs=8)` and **every other argument at its default**, so it measures the
+  data and prior choices with the sampler held fixed (800 converged in the variance study). Whether a user's
+  default of 2000 should change is a separate question.
+- Firefly at the commit under test (0.22.1: `main` at 460bff3 with the TransitFit fork), at least two runs, one at a
+  time, with the archive tables as cached on 2026-12-10. For each of a/R\*, i, Rp/R\* and P: the distance from the
   published value in combined sigma, the scatter between runs over the reported error, and every check the run
   printed (batches, fold alignment, jitter at a limit, which ephemeris branch ran, which source gave P and t0).
 - Compute: about 45 minutes per TESS run; 14 planets (11 held out, 3 tuning) at two runs each is about 21 hours.
@@ -63,8 +75,8 @@ a fit; a planet that cannot be fitted stays in the list as a failure. If a chang
 One command writes a table per commit; it runs unattended; a failed fit is a row, not a crash.
 
 ## Verification
-Not started. Steps: read the 11 papers' raw text into the register; write the scoreboard script; run the baseline
-on `main` at 0.22.1 overnight.
+Baseline runs started 2026-12-11 (`~/DEV/firefly-runs/scoreboard/baseline_0221/`, two passes over the 14 planets, held-out
+first). Its results and the scoring script are added here when the runs are read.
 
 ## What would make this wrong
 - The category pools were set by the author, and "ranked by published solutions" favours well-studied planets, so
