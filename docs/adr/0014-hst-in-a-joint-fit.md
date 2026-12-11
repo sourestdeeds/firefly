@@ -135,23 +135,21 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
 
 - **A third run with run B's inputs (2026-12-10; 0.22.0, which sets the same priors itself): fails.** a/R\* 11.77
   +- 0.13, batches 11.60 and 12.24 (2.8 sigma, not flagged). So B's configuration converges in 2 of 3, not always.
-- **A likely source of that scatter: how a single-visit filter is folded.** TransitFit
-  (`retriever.py`, `_fold_lightcurves`) folds each curve with that epoch's own fitted t0 but **one period
-  averaged over all filters**. A filter with one visit cannot measure P (its posterior is about as wide as the
-  prior), so its t0 and its own P are only right as a pair. NIRISS is 119 orbits from the reference time, and
-  its P uncertainty alone, 8.7e-6 d, is about 90 s at that distance; the visit times its transit to about 4 s.
+- **The source of that scatter: how the filters are folded** (the first description of this, written on
+  2026-12-10, was wrong in one respect and is replaced here). TransitFit folds every curve with **one P and one
+  t0, each a separate inverse-variance mean over the filters** (`retriever.py`, `_fold_lightcurves`). A single
+  visit 119 orbits from the reference time constrains only t0 + 119 P, so the two means can miss its transit.
+  Predicted as (t0_NIRISS - t0_fold) + 119 (P_NIRISS - P_fold), against `fold_alignment.csv`:
 
-  | Run | Shift predicted, 119 x (NIRISS P - folding P) | Shift measured (`fold_alignment.csv`) | a/R\* of folded batch 0 |
+  | Run | predicted | measured | a/R\* of folded batch 0 |
   |---|---|---|---|
-  | B | -12 s | -46 s | 12.23 |
-  | B2 | -52 s | -62 s | 12.14 |
-  | third | -139 s | -127 s | 11.60 |
-  | fourth | -59 s | -63 s | 12.32 |
+  | B | -47 s | -46 s | 12.23 |
+  | B2 | -64 s | -62 s | 12.14 |
+  | third | -129 s | -127 s | 11.60 |
+  | fourth | -62 s | -63 s | 12.32 |
 
-  Batch 0 holds NIRISS (its second Rp/R\* matches the NIRISS filter's). Four runs; the prediction has the right
-  order and size but is not exact. The fourth was computed after the idea was formed: it passed (joint a/R\* 12.28),
-  so B's configuration converges in 3 of 4. **Not tested:** that removing the offset restores a/R\*. A cheap test is the
-  same fit with P fixed to the data ephemeris in the priors file, so every filter folds with its own period.
+  Batch 0 holds NIRISS. The fourth run passed (joint a/R\* 12.28), so B's configuration converges in 3 of 4.
+  The fix is ADR 0022.
 
 - **Folding test, criteria written before it ran (2026-12-11).** The same fit as the acceptance runs (0.22.0
   snapshot), with one change made by the driver after the ephemeris step: the P prior's width is set to 1e-8 d, so
@@ -169,7 +167,7 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
   | pinned 2 | -2.5 +- 3.9 s | 12.53 +- 0.14 (0.1 sigma) | 87.82 +- 0.11 (0.0 sigma) | +50 +- 7 s |
 
   Both NIRISS shifts are within 3 sigma of zero, against 46 to 127 s without the change, so **the NIRISS offset
-  comes from folding with a period that is not the one its t0 was fitted with**. Both runs also pass the
+  comes from the folding ephemeris**. Both runs also pass the
   convergence criteria and are closer to the paper than any earlier run (a/R\* 11.77 to 12.29, i 87.21 to
   87.59). Two runs on one planet. **Not explained:** the HST filter is +50 s in both, so something else shifts
   it. **This is a diagnostic, not a fix:** pinning P makes the reported period error meaningless (3e-9 d); a fix

@@ -40,9 +40,9 @@ simultaneously fit transit parameters using nested sampling retrieval.
 </p>
 
 #### Installation
-Firefly uses [TransitFit](https://github.com/SPEARNET/TransitFit) from SPEARNET's
-repository, pinned to a commit, because the TransitFit release on PyPI is no longer
-maintained. Install Firefly from a clone; this needs `git` and Python 3.10 or newer.
+Firefly uses [TransitFit](https://github.com/SPEARNET/TransitFit) from a fork of SPEARNET's
+repository, pinned to a commit (their code plus one fix to how folded fits combine the period and
+t0, ADR 0022), because the TransitFit release on PyPI is no longer maintained. Install Firefly from a clone; this needs `git` and Python 3.10 or newer.
 ```bash
 git clone https://github.com/sourestdeeds/firefly.git
 cd firefly
