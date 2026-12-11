@@ -1,6 +1,6 @@
 # 0022: Fold with a period and t0 that were combined together
 
-- Status: Proposed (2026-12-11; no code yet. Where to make the change is the project owner's choice)
+- Status: Accepted (2026-12-11: the project owner chose option A, in a fork of TransitFit). Acceptance runs pending
 - Date: 2026-12-11
 
 ## Feature
@@ -27,7 +27,8 @@ weighted means of the filters' summaries, and the NIRISS offset predicted as
 
 ## Offline test of the proposal (done, before any code)
 The saved sampler results of the four unpinned runs, combining each filter's 2 x 2 covariance of (P, t0)
-(`~/DEV/firefly-runs/folding_2026-12-11/joint_ephemeris.py`):
+(`~/DEV/firefly-runs/folding_2026-12-11/joint_ephemeris.py`; the same with the fork's code: `lib_check.py`,
+`bench_check.py` and their `.out` files there):
 
 | Run | NIRISS offset today | with the joint combination | joint P (d) |
 |---|---|---|---|
@@ -64,19 +65,36 @@ On the HAT-P-26 b all-missions fit with default priors, at least two runs:
 Wrong if 1 fails: then the separate means are not the cause, or the Gaussian approximation is too poor.
 
 ## Decisions
-None yet beyond ruling out the run-time replacement.
+- **Option A, made in a fork of TransitFit** (the owner, 2026-12-11), to be offered upstream as a pull request if
+  the owner agrees. SPEARNET/TransitFit has issues switched off, so it cannot be reported as an issue.
+- The combination is `combine_ephemeris` (`transitfit/_utils.py`). `Complete_results.csv` reports the same P and
+  t0, which before it averaged separately a second time.
+- TTV fits, a fixed P or t0, a prior that is neither uniform nor Gaussian, or any failure keep the old method;
+  the log says which ran.
 
 ## Expected behaviour
 A folded multi-filter run places every filter's transit where that filter measured it, as far as one linear
 ephemeris can.
 
 ## Verification
-Not started.
+- Fork tests (`tests/test_joint_ephemeris.py`): exact Gaussian cases, one bounded real folded run, and a mutation
+  check (7 deliberate breakages, all caught).
+- The fork's code on the saved HAT-P-26 b runs (regression check on our own output) gives the table above.
+- The same on WASP-43 b HST, four identical runs of 2026-12-11 (one filter, three batches). The scatter of P
+  between runs over its error goes from 0.58 to **0.16**, of t0 from 0.47 to **0.14**; the P error grows from
+  5.6e-7 to 9.2e-7 d; t0 moves by -3 to -9 s.
+- **The default TESS path changes too**: the WASP-39 b TESS benchmark is a folded fit of one filter in two
+  batches (its log: "Running pre-folding retrievals", "Running batch 2 of 2"). Its zip keeps no sampler results,
+  so the effect cannot be computed offline; the acceptance runs must report its P and P error against the four
+  runs of 2026-12-11 (P 4.0552766 to 4.0552790, error about 1.2e-6, scatter 0.87 of the error).
+- Firefly's `check_fold` against the joint values: one weak filter above 3 sigma in one of four runs.
+- Not yet run: any fit with the new code.
 
 ## What would make this wrong
 - A planet with real timing variations: one linear ephemeris cannot put every filter at zero. HAT-P-26 b may
   have them. A would then leave offsets that are real; B would absorb them silently.
 - A filter whose (P, t0) posterior is far from Gaussian or has several peaks.
+- Batches within a filter can share curves (overlap), which are then counted twice. The old method did the same.
 - The 1100-1650 nm offset is **not explained**: its measured transit time moves by about 70 s between runs of
   the same data, ten times its stated error, while NIRISS's moves by 0.5 s. Its curves have two batches, which
   are themselves combined by separate means, and its systematics model takes t0 and P; neither was tested.

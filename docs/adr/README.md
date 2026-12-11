@@ -27,7 +27,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0019](0019-pinned-status-line.md) | One status line pinned to the bottom of the terminal | Accepted | 2026-12-07 | console, runner, retrieval |
 | [0020](0020-eccentricity-in-joint-fits.md) | When a fit should let the eccentricity vary | Accepted | 2026-12-10 | prior_builder, retrieval, config |
 | [0021](0021-archive-review.md) | Which exoplanet archives to read | Proposed | 2026-12-10 | archive, prior_builder |
-| [0022](0022-joint-folding-ephemeris.md) | Fold with a period and t0 that were combined together | Proposed | 2026-12-11 | TransitFit, alignment |
+| [0022](0022-joint-folding-ephemeris.md) | Fold with a period and t0 that were combined together | Accepted | 2026-12-11 | TransitFit, alignment |
 
 ## References used across ADRs
 
