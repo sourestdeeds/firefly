@@ -1,5 +1,16 @@
 # Firefly: project context
 
+## The goal (owner, 2026-12-10)
+
+**Firefly should fit a planet scientifically and accurately when the user does nothing but choose
+the planet; the rest of the hard work is done for them.** It is to be achieved through verification
+against published papers, and by choosing optimal priors on the basis of what has been learned from
+fitting other planets. Prioritise work by how much it moves towards this, and judge a change by
+whether `firefly('<planet>')`, with nothing hand-edited, gets closer to published values. How to get
+there step by step is the first section of `docs/roadmap.md`.
+
+## What it is
+
 Firefly is a pipeline that fits transit light curves with
 [TransitFit](https://github.com/SPEARNET/TransitFit). It started as TESS only and
 now also fits public JWST white-light curves, alone or jointly with TESS. This file
@@ -55,8 +66,12 @@ Every time work begins on a new feature, before writing code:
 To add a telescope: subclass `Mission` (`fetch`, and `from_config` /
 `density_cadence` if the defaults do not fit) and add it to `MISSIONS`.
 
-`mission='tess'` (the default) takes `TessRetrieval`, which behaves as the original
-code did. Keep it that way unless a change is explicitly about TESS.
+`mission='tess'` (the default) takes `TessRetrieval`, which was built to behave as the
+original code did. **Parity with the old TESS-only pipeline is now established, so it is no
+longer a constraint (owner, 2026-12-11): TESS behaviour may change where that is an
+improvement.** Such a change still needs its ADR and evidence that it is better, is listed
+among the deliberate differences in `tests/parity/README.md` with the parity tests updated
+to match, and gets a version bump. Differences nobody intended are still bugs.
 
 ## Environment
 
@@ -161,6 +176,9 @@ refresh waits for it, so test drivers set `firefly.archive.ARCHIVE_FIRST_TIMEOUT
   sampling. `nlive=50` with 19 to 34 parameters gave wrong-phase TESS and joint fits,
   two identical runs even disagreeing. 400 to 800 converged. JWST-only has few
   parameters and is insensitive.
+- **Eccentricity (ADR 0020, the owner's choice 2026-12-10).** A transit cannot measure `e`, so a fit with
+  JWST or external curves fixes a circular orbit when the NASA `e` is under 2.45 times its error
+  (`PriorBuilder.choose_orbit`; `fit_eccentricity` overrides). TESS-only and `priors()` by hand are unchanged.
 - **Curve sampling.** In `MultiRetrieval`, `curve_sample` samples within each filter
   (at least one curve per filter) so a filter can never be dropped.
 - **Density plots** are per filter (`read_fitted_lc` and `density_scatter` take

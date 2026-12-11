@@ -25,6 +25,8 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0017](0017-console-stage-rules-and-warnings.md) | Stage rules, a firefly spinner and fewer warnings in the console | Accepted | 2026-12-07 | console, archive, auto_retrieval |
 | [0018](0018-console-summaries.md) | One summary line where a run printed many | Proposed | 2026-12-07 | console, archive, curves, retrieval |
 | [0019](0019-pinned-status-line.md) | One status line pinned to the bottom of the terminal | Accepted | 2026-12-07 | console, runner, retrieval |
+| [0020](0020-eccentricity-in-joint-fits.md) | When a fit should let the eccentricity vary | Accepted | 2026-12-10 | prior_builder, retrieval, config |
+| [0021](0021-archive-review.md) | Which exoplanet archives to read | Proposed | 2026-12-10 | archive, prior_builder |
 
 ## References used across ADRs
 
@@ -35,7 +37,7 @@ shown. That check does not mean the paper was read.
 |---|---|---|---|---|
 | [2103.12139](https://arxiv.org/abs/2103.12139) | Hayes et al., "TransitFit: combined multi-instrument exoplanet transit fitting for JWST, HST and ground-based transmission spectroscopy studies" | yes | 2026-12-05 | 0001 |
 | [2604.05907](https://arxiv.org/abs/2604.05907) | A-thano et al., transit timing and transmission spectrum of WASP-43 b | yes | 2026-12-05 | 0001 |
-| [2303.03610](https://arxiv.org/abs/2303.03610) | A-thano et al., transit timing and atmosphere of HAT-P-26 b (published as [AJ 166, 2023](https://doi.org/10.3847/1538-3881/acfeea); title checked against Crossref 2026-12-06) | yes | 2026-12-05 | |
+| [2303.03610](https://arxiv.org/abs/2303.03610) | A-thano et al., transit timing and atmosphere of HAT-P-26 b (published as [AJ 166, 2023](https://doi.org/10.3847/1538-3881/acfeea); title checked against Crossref 2026-12-06) | yes | 2026-12-05 | 0020 |
 | [2604.05570](https://arxiv.org/abs/2604.05570) | A-thano et al., transit timing and optical transmission spectrum of WASP-11 b | yes | 2026-12-05 | |
 | [1001.2010](https://arxiv.org/abs/1001.2010) | Winn, "Transits and Occultations" | no | 2026-12-06 | 0003 |
 | [astro-ph/0206228](https://arxiv.org/abs/astro-ph/0206228) | Seager and Mallen-Ornelas, "On the Unique Solution of Planet and Star Parameters from an Extrasolar Planet Transit Light Curve" | no | 2026-12-06 | 0003 |
@@ -44,3 +46,11 @@ shown. That check does not mean the paper was read.
 | [1511.07796](https://arxiv.org/abs/1511.07796) | Tsiaras et al., A new approach to analysing HST spatial scans: the transmission spectrum of HD 209458 b (id, title and first author checked against the arXiv API; the method section read from the raw text 2026-12-07) | no | 2026-12-07 | 0012 |
 | [0804.4475](https://arxiv.org/abs/0804.4475) | Winn et al., The Transit Light Curve Project. IX. Evidence for a Smaller Radius of the Exoplanet XO-3b (id, title and first author checked against the arXiv API; raw text read 2026-12-07: Eq. 2 defines the beta of ADR 0013) | no | 2026-12-07 | 0013 |
 | [1805.00029](https://arxiv.org/abs/1805.00029) | Kreidberg et al., Global Climate and Atmospheric Composition of the Ultra-Hot Jupiter WASP-103b from HST and Spitzer Phase Curve Observations (AJ 156, 17; id and title checked against the arXiv API; Sec. III.2.1 read from the raw text 2026-12-07) | no | 2026-12-07 | 0011 |
+| [1010.1008](https://arxiv.org/abs/1010.1008) | Hartman et al., HAT-P-26b: A Low-Density Neptune-Mass Planet Transiting a K Star | no | 2026-12-10 | 0020 |
+| [1312.2954](https://arxiv.org/abs/1312.2954) | Knutson et al., Friends of Hot Jupiters I: A Radial Velocity Search for Massive, Long-Period Companions to Close-In Gas Giant Planets | no | 2026-12-10 | 0020 |
+| [1908.00014](https://arxiv.org/abs/1908.00014) | Wallack et al., Investigating Trends in Atmospheric Compositions of Cool Gas Giant Planets Using Spitzer Secondary Eclipses | no | 2026-12-10 | 0020 |
+| [1704.00373](https://arxiv.org/abs/1704.00373) | Bonomo et al., The GAPS Programme with HARPS-N@TNG XIV (eccentricities of 231 transiting giant planets) | no | 2026-12-10 | 0020 |
+| [1105.3179](https://arxiv.org/abs/1105.3179) | Anderson et al., WASP-44b, WASP-45b and WASP-46b: three short-period, transiting extrasolar planets | no | 2026-12-10 | 0020 |
+| [1203.5537](https://arxiv.org/abs/1203.5537) | Dawson & Johnson, The Photoeccentric Effect and Proto-Hot Jupiters I | no | 2026-12-10 | 0020 |
+| [1505.02814](https://arxiv.org/abs/1505.02814) | Van Eylen & Albrecht, Eccentricity from transit photometry | no | 2026-12-10 | 0020 |
+| [2511.14407](https://arxiv.org/abs/2511.14407) | Kokori et al., ExoClock Project IV: A homogeneous catalogue of 620 updated exoplanet ephemerides (id and title checked; not read) | no | 2026-12-10 | 0021 |

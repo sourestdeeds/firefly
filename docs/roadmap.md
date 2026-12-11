@@ -1,8 +1,85 @@
-# Roadmap, from the review of 2026-12-07
+# Roadmap
+
+## The goal, and how we get there (2026-12-10)
+
+**Goal (owner):** choosing a planet is all a user has to do; Firefly does the rest, accurately, checked
+against published papers, with priors chosen from what fitting other planets has taught us.
+
+**Where we are.** `firefly('<planet>')` works for TESS. It is checked on a handful of planets, mostly with one
+unseeded run each, so we cannot yet say how often it is right. Most prior widths are arbitrary (table below),
+and the one default we have examined closely, the eccentricity, was wrong for the case we tested it on
+(ADR 0020). Using several missions still needs the user to ask for them and, for HST, to reduce the data.
+
+### The loop
+Every improvement goes round this once. It is deliberately slow to accept a change.
+
+1. **Score.** Fit every benchmark planet with `firefly('<planet>', ...)` and nothing hand-edited, at least
+   twice each. For a/R\*, i, Rp/R\* and P record the distance from the published value in combined sigma, the
+   run-to-run scatter, and whether the run's own checks fired (batches, fold, jitter at a limit).
+2. **Take the worst failure** and find its cause by changing one thing at a time.
+3. **Propose one general rule**, with an ADR: what the papers say, and an acceptance test written first.
+   A rule is about a kind of planet or data, never a patch for one name.
+4. **Check it without real data** where possible: inject known values and see that they come back with
+   honest errors (0.5 below).
+5. **Re-score the tuning planets, then the held-out planets.** Accept only if the tuning set improves and no
+   held-out planet gets worse.
+6. **Record** the score with the commit, so the next round has something to beat.
+
+### Rules that keep it honest
+- **Tune and test on different planets.** WASP-39 b, WASP-43 b and HAT-P-26 b have shaped the code, so they
+  are the tuning set. A held-out set is chosen and written down **before** it is ever fitted. Without this,
+  "learned from other planets" means fitted to three planets.
+- **Learn rules from populations, never a planet's own earlier fit.** The SPEARNET tables are Firefly's own
+  output, and using their eccentricity errors as measurements would have been circular (ADR 0020).
+- **Compare with independent data.** A published value from other data, or a different kind of observation:
+  the Spitzer eclipse time showed the failed e = 0.5 fits were impossible when their own statistics did not.
+- **Every default prints what it chose and why**, and can be overridden. "Done for you" must not mean hidden.
+
+### Stages
+Each stage ends with a measurable statement. The numbers are proposals for the owner to change.
+
+| Stage | Work | Done when |
+|---|---|---|
+| 1. A scoreboard | The tuning set scripted and scored (0.6), run-to-run scatter measured (0.4); a held-out set of about 10 planets chosen to include one without timing variations, one with a detected eccentricity, a grazing orbit, a faint host and a long period, each with published values in the register | One command produces the table; we know the scatter of every number in it |
+| 2. Priors that come from measurements | Replace each arbitrary width with a rule, one ADR each, worst first (table below) | Every prior's width traces to a published error or a stated population rule; no tuning planet gets worse |
+| 3. A fit that judges itself | The diagnostics report in every run (0.1), calibrated thresholds (0.3), a plain verdict: trust, caution or do not use, with the reason | On injected failures it says "do not use" at the false-alarm and miss rates fixed in 0.3 |
+| 4. A fit that repairs itself | When a check fails, one automatic, announced retry chosen by the cause (for example folded to `all`, ADR 0010 already does this ahead of the fit) | Fewer held-out failures than stage 3, with no silent change of any setting |
+| 5. All the data without asking | Find every usable TESS, JWST and HST observation for the planet and choose the settings, nlive and processes included | `firefly('<planet>')` alone uses them; on the held-out set at least 9 of 10 agree with published a/R\*, i and Rp/R\* within 2 sigma |
+
+### Priors still to be justified
+What `PriorBuilder` and `FitConfig` do today.
+
+| Prior | Today | Likely basis for a rule |
+|---|---|---|
+| e, omega | **done for multi-mission fits** (ADR 0020); TESS-only still half the value | the same rule on TESS, once scored; upper-limit flag |
+| inclination | Gaussian, 20% of the value (88.6 +- 17.7 degrees for HAT-P-26 b) | the archive's error, with a floor; a geometric limit at 90 |
+| a | Gaussian, 20% of the value | stellar density: Kepler's third law from the host's mass and radius, which also constrains e |
+| Rp/R\* | uniform, 0.5 to 1.5 times | probably adequate; check on grazing orbits |
+| P, t0 | measured from the data when possible (ADR 0015); else P x 1e-3 or the archive error | calibrate the mid-time errors, which came out up to 2.5 times too small (`validation/`) |
+| limb darkening | LDTk, uncertainty times 10 for JWST and HST | the TransitFit paper; not examined for TESS and ground |
+| host star | 5% on temperature, radius and log g | the archive's errors |
+
+**Next, in order:** finish ADR 0020's checks; the archive review (the upper-limit flag, missing errors, other
+archives); stage 1; the inclination and a priors. **After the archive and prior work** (the owner, 2026-12-11):
+support for Kepler, K2 and CHEOPS light curves (not started, no ADR yet; it belongs to stage 5, all data
+automatically).
+
+**TESS improvements, now that parity no longer binds (the owner, 2026-12-11).** None is started; each needs
+an ADR, and its change is listed as a deliberate difference in `tests/parity/README.md`.
+
+| Change | Why | Done when |
+|---|---|---|
+| Apply the eccentricity rule (ADR 0020) to TESS-only fits | A transit cannot measure `e` whichever telescope saw it | The TESS fits of the tuning set stay within their errors or move towards the published values |
+| Fit a noise term per TESS curve (`error_scaling`; item 2.5 below) | The other paths have one; without it the TESS errors ignore extra scatter | The TESS fits keep their values within their errors, and the change in the errors is reported |
+| Narrow the TESS detrending limits from +-1000 | On flux normalised to 1 the polynomial can run away into a steep line | No fit of the tuning set has a coefficient at the new limits, and none gets worse |
+
+---
+
+# The plan from the review of 2026-12-07
 
 Follows `docs/review-2026-12-07.md` (read its findings F1 to F10 first). It replaces the roadmap of
 2026-12-06 (`docs/roadmap-2026-12-06.md`, whose PRs 1 to 4 are done) and the plan in
-`docs/future-work.md` (its open items are carried below). **Nothing here is started.** Every duration is an
+`docs/future-work.md` (its open items are carried below). The status table says what has been done. Every duration is an
 estimate; every compute time is from runs we measured: WASP-39 b TESS-only 49.7 min, WASP-43 b HST (three
 visits) 21.8 min, HAT-P-26 b ground-only 222 min folded and 345 min `all`, the all-missions fit 167 min (folded;
 `all` on 19 curves would be slower). **Fits must run one at a time**: concurrent runs interfered with each
@@ -18,8 +95,8 @@ that does not meet it is reported as it is, not re-tuned.
 | 1b per-instrument offsets | **done, inconclusive** | WASP-39 b: JWST later than TESS by 1 to 2 minutes at 1 to 2 sigma; HAT-P-26 b: the opposite sign, with errors as large as the offsets and the TTVs of F11 (`validation/`) |
 | 2 batch-consistency check | **done** | flags the saved run: a/R\* 8.7, i 17 and eccentricity 6 sigma between its batches (`firefly/alignment.py`, in `check_fold`) |
 | 3 reference register | **v1 done** (75 entries from raw text, including Kreidberg 2018, Winn and the Tsiaras method); Kreidberg 2014's geometry not found in its text | three corrections to our ADRs (review F1) |
-| 4 all-missions rerun | run A **done**: eccentricity fixed at 0 (one change) does **not** fix it: batches 7.06 against 11.93 in a/R\* (20 sigma). Run B (A plus the data ephemeris) **converges**: batches 12.23 and 12.45, joint a/R\* 12.29 (+0.26, -0.15) and i 87.59 (+0.19, -0.13), within about 1 sigma of the paper's. **Run C (the default pipeline, eccentricity free, data ephemeris on; 2026-12-07; one run, unseeded) did NOT converge, against the criteria written before it ran** (batches agree within 3 sigma; joint a/R\* within 2 sigma of the paper's 12.51 +- 0.07): the folded batches disagree in a/R\* (9.07 and 10.94, 3.9 sigma), inclination (84.43 and 87.02, 7.6 sigma) and eccentricity (0.50 and 0.18, 10.5 sigma), and the joint value is a/R\* 9.10 +- 0.07, i 84.58, ecc 0.49 (its prior is 0.12 +- 0.06, so the data push eccentricity out by about 6 prior sigma). **So the data ephemeris alone does not fix the default pipeline on this case; with eccentricity fixed at 0 it did (run B).** Free eccentricity matters together with the period here; whether to fix, narrow or otherwise treat the eccentricity prior in multi-mission fits is the project owner's decision (ADR 0014). **Repeats (overnight 2026-12-08): B2 converged again (a/R\* 12.22) and C2 failed again in the same place (a/R\* 9.30, ecc 0.50, batches 3.2, 6.2 and 6.1 sigma apart): with two runs each the contrast is repeatable and the C solution is a reproducible degenerate mode, not noise.** **Next**: a **repeat of run A** (not run: the budget ran out) (if it fails again and B converges again the contrast is real; one run each cannot say). The single-batch, `all` and no-HST ablations drop in priority, they are not cancelled | the batch and shift checks worked inside the run |
-| 5 variance study | not started: waits for run A to finish (fits run one at a time) | |
+| 4 all-missions rerun | run A **done**: eccentricity fixed at 0 (one change) does **not** fix it: batches 7.06 against 11.93 in a/R\* (20 sigma). Run B (A plus the data ephemeris) **converges**: batches 12.23 and 12.45, joint a/R\* 12.29 (+0.26, -0.15) and i 87.59 (+0.19, -0.13), within about 1 sigma of the paper's. **Run C (the default pipeline, eccentricity free, data ephemeris on; 2026-12-07; one run, unseeded) did NOT converge, against the criteria written before it ran** (batches agree within 3 sigma; joint a/R\* within 2 sigma of the paper's 12.51 +- 0.07): the folded batches disagree in a/R\* (9.07 and 10.94, 3.9 sigma), inclination (84.43 and 87.02, 7.6 sigma) and eccentricity (0.50 and 0.18, 10.5 sigma), and the joint value is a/R\* 9.10 +- 0.07, i 84.58, ecc 0.49 (its prior is 0.12 +- 0.06, so the data push eccentricity out by about 6 prior sigma). **So the data ephemeris alone does not fix the default pipeline on this case; with eccentricity fixed at 0 it did (run B).** Free eccentricity matters together with the period here; whether to fix, narrow or otherwise treat the eccentricity prior in multi-mission fits is the project owner's decision (ADR 0014). **Repeats (overnight 2026-12-08): B2 converged again (a/R\* 12.22) and C2 failed again in the same place (a/R\* 9.30, ecc 0.50, batches 3.2, 6.2 and 6.1 sigma apart): with two runs each the contrast is repeatable and the C solution is a reproducible degenerate mode, not noise.** **Next**: a **repeat of run A** (not run: the budget ran out) (if it fails again and B converges again the contrast is real; one run each cannot say). **A2 (2026-12-10) failed again (a/R\* 9.75): A fails 2 of 2, B converges 2 of 2, so the fit needs the data ephemeris and a fixed eccentricity; the owner chose the rule of ADR 0020.** The single-batch, `all` and no-HST ablations drop in priority, they are not cancelled | the batch and shift checks worked inside the run |
+| 5 variance study | **first part done 2026-12-11**, four runs each (`validation/overnight/variance_2026-12-11.md`): WASP-39 b TESS geometry is stable (scatter 0.2 of the error), P not (0.87); WASP-43 b HST a/R\* and i scatter by as much as their errors. Not done: a fifth run, HAT-P-26 b ground, the nlive ladder. First finding: HAT-P-26 b all missions with identical inputs gave a/R\* 12.29, 12.22, 11.77 and 12.28; the cause is the folding of the single NIRISS visit, confirmed by pinning P (two runs: a/R\* 12.56 and 12.53, ADR 0014). **Next: a real fix**, with its own ADR | |
 
 ## The first five actions (cheap and decisive first)
 1. **Check Iraclis' BJD_TDB against astropy** (1.2a, minutes) and **measure each instrument's timing

@@ -391,6 +391,12 @@ the archive's priors. The same check of a folded run now also slides each filter
 along the folded model, and warns about a filter more than 3 sigma and 60 s from it (NIRISS, which
 is timed to seconds, would otherwise pass for hundreds of seconds). Not yet checked in a real fit
 with the new priors.
+- Eccentricity (version 0.22, ADR 0020): a transit light curve alone cannot measure it, so a fit
+with JWST or your own curves now fixes a circular orbit when the NASA Archive's eccentricity is
+under 2.45 times its error, which means it was not detected, and prints a line saying so (the other
+archives give no measured error, so nothing changes with them). The
+uncertainties then assume a circular orbit. `fit_eccentricity=True` takes the archive's eccentricity
+priors as before and `False` always fixes a circular orbit. TESS-only fits are unchanged.
 - With `nprocs` above 1, start Python with `OPENBLAS_NUM_THREADS=1`,
 `MKL_NUM_THREADS=1` and `OMP_NUM_THREADS=1`.
 Otherwise the TransitFit worker processes can sit idle indefinitely.

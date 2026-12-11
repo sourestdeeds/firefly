@@ -20,6 +20,7 @@ class FitConfig:
     cache: bool = True
     auto: bool = True
     data_ephemeris: bool = True
+    fit_eccentricity: bool = None
     # MAST search
     hlsp: list = field(default_factory=lambda: ['SPOC'])
     cadence: int = 120
@@ -82,7 +83,16 @@ class FitConfig:
         return any(e.get('systematics') == 'wfc3' for e in entries)
 
     def resolve(self):
-        '''Fill in the defaults that depend on the missions.'''
+        '''
+        Fill in the defaults that depend on the missions.
+
+        Raises
+        ------
+        ValueError
+            If fit_eccentricity is not None, True or False.
+        '''
+        if not any(self.fit_eccentricity is v for v in (None, True, False)):
+            raise ValueError(f'fit_eccentricity must be None, True or False, not {self.fit_eccentricity!r}.')
         hst = self.has_wfc3()
         if self.detrending_limits is None:
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission
@@ -94,6 +104,9 @@ class FitConfig:
             if self.ldtk_uncertainty_multiplier is not None or self.error_scaling is not None:
                 print('ldtk_uncertainty_multiplier and error_scaling only apply '
                       "when the mission includes 'jwst'; ignoring them.")
+            if self.fit_eccentricity is not None:
+                print('fit_eccentricity only applies to fits with JWST or external curves; '
+                      'a TESS-only fit takes the eccentricity from the archive, as before.')
         else:
             if self.ldtk_uncertainty_multiplier is None:
                 # the TransitFit paper inflates it for JWST and HST only

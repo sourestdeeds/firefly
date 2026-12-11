@@ -125,3 +125,52 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
   inclination. The repeat of A (eccentricity fixed, data ephemeris off) was not run (the budget ran out).
 - Not verified: any all-missions result as a measurement; a fit without HST for comparison; a run
   in `all` mode; other planets.
+
+- **Repeat of run A (A2, 2026-12-10; 0.21.0 snapshot, 80.5 min, no traceback): fails again.** Eccentricity
+  fixed, data ephemeris off. The folded batches disagree in a/R\* (9.37 and 12.18, 10.9 sigma) and inclination
+  (85.34 and 87.66, 10.7 sigma); joint a/R\* 9.75 +- 0.09, 24.6 sigma from the paper; NIRISS is 282 s (39 sigma)
+  from the folded ephemeris. The place differs from run A's (7.32) but the verdict is the same. So A fails 2 of
+  2, B converges 2 of 2, C fails 2 of 2: **on this planet the fit needs both the data ephemeris and a fixed
+  eccentricity.** ADR 0020 makes the second the default.
+
+- **A third run with run B's inputs (2026-12-10; 0.22.0, which sets the same priors itself): fails.** a/R\* 11.77
+  +- 0.13, batches 11.60 and 12.24 (2.8 sigma, not flagged). So B's configuration converges in 2 of 3, not always.
+- **A likely source of that scatter: how a single-visit filter is folded.** TransitFit
+  (`retriever.py`, `_fold_lightcurves`) folds each curve with that epoch's own fitted t0 but **one period
+  averaged over all filters**. A filter with one visit cannot measure P (its posterior is about as wide as the
+  prior), so its t0 and its own P are only right as a pair. NIRISS is 119 orbits from the reference time, and
+  its P uncertainty alone, 8.7e-6 d, is about 90 s at that distance; the visit times its transit to about 4 s.
+
+  | Run | Shift predicted, 119 x (NIRISS P - folding P) | Shift measured (`fold_alignment.csv`) | a/R\* of folded batch 0 |
+  |---|---|---|---|
+  | B | -12 s | -46 s | 12.23 |
+  | B2 | -52 s | -62 s | 12.14 |
+  | third | -139 s | -127 s | 11.60 |
+  | fourth | -59 s | -63 s | 12.32 |
+
+  Batch 0 holds NIRISS (its second Rp/R\* matches the NIRISS filter's). Four runs; the prediction has the right
+  order and size but is not exact. The fourth was computed after the idea was formed: it passed (joint a/R\* 12.28),
+  so B's configuration converges in 3 of 4. **Not tested:** that removing the offset restores a/R\*. A cheap test is the
+  same fit with P fixed to the data ephemeris in the priors file, so every filter folds with its own period.
+
+- **Folding test, criteria written before it ran (2026-12-11).** The same fit as the acceptance runs (0.22.0
+  snapshot), with one change made by the driver after the ephemeris step: the P prior's width is set to 1e-8 d, so
+  every filter's own period equals the folding period. t0 and everything else are untouched. Two runs.
+  - The idea is **supported** if the NIRISS shift in `fold_alignment.csv` is within 3 sigma of zero (about 12 s) in
+    both runs; it is **wrong** if either run shows 46 s or more, the smallest shift seen without the change.
+    Anything between means it is part of the cause.
+  - a/R\* is reported against the usual criterion, but two runs cannot show a change of pass rate: without the
+    change 3 of 4 already pass.
+- **Folding test, result (2026-12-11; two runs, 76 and 81 min, no traceback): supported.**
+
+  | Run | NIRISS shift | joint a/R\* (paper 12.51 +- 0.07) | joint i (paper 87.82 +- 0.05) | 1100-1650 nm shift |
+  |---|---|---|---|---|
+  | pinned 1 | -0.4 +- 3.9 s | 12.56 +- 0.14 (0.3 sigma) | 87.86 +- 0.11 (0.4 sigma) | +50 +- 6 s |
+  | pinned 2 | -2.5 +- 3.9 s | 12.53 +- 0.14 (0.1 sigma) | 87.82 +- 0.11 (0.0 sigma) | +50 +- 7 s |
+
+  Both NIRISS shifts are within 3 sigma of zero, against 46 to 127 s without the change, so **the NIRISS offset
+  comes from folding with a period that is not the one its t0 was fitted with**. Both runs also pass the
+  convergence criteria and are closer to the paper than any earlier run (a/R\* 11.77 to 12.29, i 87.21 to
+  87.59). Two runs on one planet. **Not explained:** the HST filter is +50 s in both, so something else shifts
+  it. **This is a diagnostic, not a fix:** pinning P makes the reported period error meaningless (3e-9 d); a fix
+  has to fold consistently and still report an honest P.
