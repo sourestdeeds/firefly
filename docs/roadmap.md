@@ -64,6 +64,15 @@ archives); stage 1; the inclination and a priors. **After the archive and prior 
 support for Kepler, K2 and CHEOPS light curves (not started, no ADR yet; it belongs to stage 5, all data
 automatically).
 
+**TESS improvements, now that parity no longer binds (the owner, 2026-12-11).** None is started; each needs
+an ADR, and its change is listed as a deliberate difference in `tests/parity/README.md`.
+
+| Change | Why | Done when |
+|---|---|---|
+| Apply the eccentricity rule (ADR 0020) to TESS-only fits | A transit cannot measure `e` whichever telescope saw it | The TESS fits of the tuning set stay within their errors or move towards the published values |
+| Fit a noise term per TESS curve (`error_scaling`; item 2.5 below) | The other paths have one; without it the TESS errors ignore extra scatter | The TESS fits keep their values within their errors, and the change in the errors is reported |
+| Narrow the TESS detrending limits from +-1000 | On flux normalised to 1 the polynomial can run away into a steep line | No fit of the tuning set has a coefficient at the new limits, and none gets worse |
+
 ---
 
 # The plan from the review of 2026-12-07
