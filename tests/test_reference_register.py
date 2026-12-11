@@ -59,3 +59,12 @@ def test_the_six_nirisss_pipelines_span_the_range_the_readme_quotes():
     rp = REGISTER[REGISTER.index.str.match(r'fein_.*_rp$')].value
     assert (round(a.min(), 2), round(a.max(), 2)) == (11.37, 11.42)
     assert (round(rp.min(), 4), round(rp.max(), 4)) == (0.1451, 0.146)
+
+
+def test_the_wasp127b_numbers_of_the_tests_are_table_3_of_hayes_et_al():
+    t = module('test_wasp127b')
+    assert t.CHEN_P == (REGISTER.loc['hayes_t3_chen_P', 'value'], REGISTER.loc['hayes_t3_chen_P', 'error_plus'])
+    assert t.CHEN_T0 == (REGISTER.loc['hayes_t3_chen_t0', 'value'], REGISTER.loc['hayes_t3_chen_t0', 'error_plus'])
+    assert t.CHEN_INC == REGISTER.loc['hayes_t3_chen_i', 'value']
+    assert t.CHEN_A == REGISTER.loc['hayes_t3_chen_a', 'value']
+    assert t.RP == REGISTER.loc['hayes_t3_cpl_rp_i', 'value']
