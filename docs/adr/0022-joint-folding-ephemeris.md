@@ -92,9 +92,9 @@ and against published numbers, as stated per row.
 | 4. WASP-39 b joint: NIRISS offset does not grow | **Met**: 0.5 +- 1.7 s (was 17 +- 2 s); a/R\* 11.453 +- 0.032, i 87.783 +- 0.039 |
 | 5. WASP-39 b TESS and WASP-43 b HST stay within the run-to-run scatter of 2026-12-11 | **Met for TESS, not met for HST** (below) |
 
-![The JWST offset in each run](../images/folding_jwst_offset.png)
-![The shared geometry in each run](../images/folding_geometry.png)
-![The JWST transit at ingress and egress](../images/folding_jwst_transit.png)
+![The JWST offset in each run](../images/folding_jwst_offset.webp)
+![The shared geometry in each run](../images/folding_geometry.webp)
+![The JWST transit at ingress and egress](../images/folding_jwst_transit.webp)
 
 **HAT-P-26 b**: the two fixed runs agree with each other (a/R\* 12.459 and 12.455) where four earlier identical
 runs gave 11.77 to 12.29. The unexplained +50 s of the 1100-1650 nm filter in the pinned test is gone (-10 and -7 s).
@@ -109,7 +109,7 @@ study; none of these has a sampler seed): a/R\* 11.441 against 11.466 (run-to-ru
 3.2 times the old run-to-run scatter, so the criterion "stay within it" is not met.** Both moved toward the
 published values (a/R\* 4.896 and 4.951, i 82.35 and 82.44), from about 7 sigma below to about 3.5, but the register
 notes that the published HST row is a different reduction from ours, so closer is not proof it is right.
-![WASP-43 b a/R\* in each run](../images/folding_wasp43_hst.png)
+![WASP-43 b a/R\* in each run](../images/folding_wasp43_hst.webp)
 **The cause is not explained.** Sliding the folded model along each visit separately (`per_visit.py`) shows the three
 visits were already aligned before the fix (-8 to -17 s, spread 3 to 6 s) and are slightly better after (-2 to -10 s,
 spread 7 s), so this is not the large per-visit misalignment found on HAT-P-26 b. A plausible link is the
