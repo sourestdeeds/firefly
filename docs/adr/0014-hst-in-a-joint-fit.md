@@ -152,3 +152,12 @@ entries>)` runs. A fit whose period prior lets a visit drift prints the warning 
   order and size but is not exact. The fourth was computed after the idea was formed: it passed (joint a/R\* 12.28),
   so B's configuration converges in 3 of 4. **Not tested:** that removing the offset restores a/R\*. A cheap test is the
   same fit with P fixed to the data ephemeris in the priors file, so every filter folds with its own period.
+
+- **Folding test, criteria written before it ran (2026-12-11).** The same fit as the acceptance runs (0.22.0
+  snapshot), with one change made by the driver after the ephemeris step: the P prior's width is set to 1e-8 d, so
+  every filter's own period equals the folding period. t0 and everything else are untouched. Two runs.
+  - The idea is **supported** if the NIRISS shift in `fold_alignment.csv` is within 3 sigma of zero (about 12 s) in
+    both runs; it is **wrong** if either run shows 46 s or more, the smallest shift seen without the change.
+    Anything between means it is part of the cause.
+  - a/R\* is reported against the usual criterion, but two runs cannot show a change of pass rate: without the
+    change 3 of 4 already pass.

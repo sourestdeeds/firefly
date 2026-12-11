@@ -60,7 +60,9 @@ What `PriorBuilder` and `FitConfig` do today.
 | host star | 5% on temperature, radius and log g | the archive's errors |
 
 **Next, in order:** finish ADR 0020's checks; the archive review (the upper-limit flag, missing errors, other
-archives); stage 1; the inclination and a priors.
+archives); stage 1; the inclination and a priors. **After the archive and prior work** (the owner, 2026-12-11):
+support for Kepler, K2 and CHEOPS light curves (not started, no ADR yet; it belongs to stage 5, all data
+automatically).
 
 ---
 
