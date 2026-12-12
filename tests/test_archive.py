@@ -27,13 +27,14 @@ def test_refresh_pairs_names_with_the_right_links_once_each(monkeypatch):
     calls = _record(monkeypatch)
     A.catalog.refresh()
     names = [name for name, _ in calls]
-    assert sorted(names) == ['eu', 'kep', 'nasa', 'oec']      # exoplanets.org is not refreshed (ADR 0024)
+    assert sorted(names) == ['eu', 'exoclock', 'kep', 'nasa', 'oec']      # exoplanets.org is not refreshed (ADR 0024)
     links = _by_name(calls)
     assert 'exoplanet.eu' in links['eu']
     assert 'k2pandc' in links['kep']
     assert 'exoplanetarchive' in links['nasa']
     assert 'OpenExoplanetCatalogue' in links['oec']
     assert 'pl_orbeccenlim' in links['nasa'] and 'pl_orbeccenerr2' in links['nasa']
+    assert 'exoclock.space' in links['exoclock']
 
 
 def test_tic_works_without_the_pipeline_having_loaded_the_archives(monkeypatch):

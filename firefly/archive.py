@@ -7,7 +7,9 @@ time they are used, so they can be changed at run time.
 @author: Stephen Charles
 """
 import io
+import json
 import os
+import re
 import threading
 import time
 from datetime import datetime, timedelta
@@ -45,6 +47,7 @@ EU_URL = 'http://exoplanet.eu/catalog/csv'
 OEC_URL = ('https://raw.githubusercontent.com/OpenExoplanetCatalogue/'
            'oec_tables/master/comma_separated/open_exoplanet_catalogue.txt')
 ORG_URL = 'http://exoplanets.org/csv-files/exoplanets.csv'
+EXOCLOCK_URL = 'https://www.exoclock.space/database/planets_json'
 K2_URL = _NASA_TAP + '*+from+k2pandc&format=csv'
 ORG_FROZEN = ('exoplanets.org: its file was last changed on 20 June 2019, so its values are frozen. '
               "It is downloaded only because archive='org' or 'all' asked for it (ADR 0024).")
@@ -90,6 +93,11 @@ def _fetch_csv(url, timeout=ARCHIVE_TIMEOUT, sock_timeout=15):
         If the download takes longer than `timeout` seconds in total.
     Network errors from urlopen (URLError, socket.timeout) are not caught.
     '''
+    return read_csv(io.BytesIO(_download(url, timeout, sock_timeout)))
+
+
+def _download(url, timeout, sock_timeout):
+    '''The bytes at `url`, with the hard overall deadline described in _fetch_csv.'''
     start = time.monotonic()
     chunks = []
     # urlopen's timeout is per socket operation, so also enforce a deadline.
@@ -102,7 +110,39 @@ def _fetch_csv(url, timeout=ARCHIVE_TIMEOUT, sock_timeout=15):
             chunks.append(chunk)
             if time.monotonic() - start > timeout:
                 raise TimeoutError(f'Download exceeded {timeout}s')
-    return read_csv(io.BytesIO(b''.join(chunks)))
+    return b''.join(chunks)
+
+
+def planet_key(name):
+    '''A planet name reduced to lower-case letters, digits and dots: ExoClock writes TrES-2b where NASA writes TrES-2 b.'''
+    return re.sub(r'[^a-z0-9.]', '', str(name).lower())
+
+
+EXOCLOCK_COLUMNS = ['pl_name', 'key', 't0', 't0_err', 'P', 'P_err', 'ref']
+
+
+def _fetch_exoclock(url, timeout=ARCHIVE_TIMEOUT, sock_timeout=15):
+    '''
+    ExoClock's planet table (its `planets_json`) as a DataFrame with the columns EXOCLOCK_COLUMNS:
+    the name, the name's key, the ephemeris (mid-time and period in BJD_TDB and days, with their
+    errors) and the reference of that ephemeris ('OSF.IO' is the ExoClock IV catalogue). Planets
+    without a positive period or an error are left out (ADR 0025).
+    '''
+    return exoclock_frame(json.loads(_download(url, timeout, sock_timeout)))
+
+
+def exoclock_frame(planets):
+    '''The EXOCLOCK_COLUMNS table of the parsed json `planets` (a dict of planet entries).'''
+    rows = []
+    for v in planets.values():
+        try:
+            t0, P = float(v['ephem_mid_time']), float(v['ephem_period'])
+            e_t0, e_P = abs(float(v['ephem_mid_time_e1'])), abs(float(v['ephem_period_e1']))
+        except (KeyError, TypeError, ValueError):
+            continue
+        if P > 0 and t0 > 0 and e_P > 0 and e_t0 > 0:
+            rows.append([v['name'], planet_key(v['name']), t0, e_t0, P, e_P, v.get('ephem_parameters_ref', '')])
+    return DataFrame(rows, columns=EXOCLOCK_COLUMNS)
 
 
 
@@ -156,6 +196,7 @@ class ArchiveCatalog:
         self.eu = None
         self.oec = None
         self.org = None
+        self.exoclock = None
         self._org_ready = False
         self.spearnet = None
         self.spearnet_uncoupled = None
@@ -183,12 +224,13 @@ class ArchiveCatalog:
                 return 'current', ''
         try:
             with waiting(f'Downloading the {name.upper()} archive'):
+                fetch = _fetch_exoclock if name == 'exoclock' else _fetch_csv
                 if cached:
                     # A stale copy is a cheap fallback, so give up quickly.
-                    df = _fetch_csv(download_link, ARCHIVE_TIMEOUT, 15)
+                    df = fetch(download_link, ARCHIVE_TIMEOUT, 15)
                 else:
                     # Nothing to fall back on: be patient (exoplanet.eu is very slow).
-                    df = _fetch_csv(download_link, ARCHIVE_FIRST_TIMEOUT, 120)
+                    df = fetch(download_link, ARCHIVE_FIRST_TIMEOUT, 120)
             tmp = f'{csv}.tmp'
             df.to_csv(tmp, index=False, compression='gzip')
             os.replace(tmp, csv)
@@ -203,7 +245,8 @@ class ArchiveCatalog:
         changed on 20 June 2019, so it is downloaded only when archive='org' or 'all' asks for it
         (`ensure_org`, ADR 0024).
         '''
-        return [('nasa', NASA_URL), ('kep', K2_URL), ('eu', EU_URL), ('oec', OEC_URL)]
+        return [('nasa', NASA_URL), ('kep', K2_URL), ('eu', EU_URL), ('oec', OEC_URL),
+                ('exoclock', EXOCLOCK_URL)]
 
     def ensure_org(self):
         '''
@@ -256,6 +299,24 @@ class ArchiveCatalog:
         self.nasa['archive'] = 'NASA'
         self.oec = self._tag(self._read_oec('firefly/data/oec.csv.gz'), blank, 'OEC')
         self.org = self._tag(self._read_org('firefly/data/org.csv.gz'), blank, 'ORG')
+        self.exoclock = self._read_exoclock('firefly/data/exoclock.csv.gz')
+
+    @staticmethod
+    def _read_exoclock(path):
+        '''
+        The cached ExoClock table, EXOCLOCK_COLUMNS (empty if it is unavailable: NASA's ephemeris is then used, ADR 0025).
+        '''
+        try:
+            return read_csv(path, usecols=EXOCLOCK_COLUMNS)
+        except (FileNotFoundError, ValueError):
+            return DataFrame(columns=EXOCLOCK_COLUMNS)
+
+    def exoclock_row(self, planet):
+        '''ExoClock's entry for `planet` (a dict with t0, t0_err, P, P_err and ref), or None if it has none.'''
+        if self.exoclock is None or not len(self.exoclock):
+            return None
+        hit = self.exoclock[self.exoclock['key'] == planet_key(planet)]
+        return None if hit.empty else hit.iloc[0].to_dict()
 
     @staticmethod
     def _tag(df, blank, archive):

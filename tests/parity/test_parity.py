@@ -112,7 +112,8 @@ def _without_mode_folder(files):
             text = text.replace("and/or 'jwst' and/or 'external'.", "and/or 'jwst'.")
         if name.endswith('variables.txt'):
             text = '\n'.join(l for l in text.split('\n')
-                             if l not in ('seed=None', 'data_ephemeris=False', 'fit_eccentricity=None'))
+                             if l not in ('seed=None', 'data_ephemeris=False', 'fit_eccentricity=None',
+                                          'ephemeris_source=auto'))
         if name.endswith('.csv'):
             text = _without_new_columns(text)
         return text
@@ -156,6 +157,7 @@ def test_the_new_output_that_parity_ignores_is_really_there():
     assert 'seed=None' in variables.split('\n')
     assert 'data_ephemeris=False' in variables.split('\n')          # ADR 0015
     assert 'fit_eccentricity=None' in variables.split('\n')         # ADR 0020
+    assert 'ephemeris_source=auto' in variables.split('\n')       # ADR 0025
     summary = next(v for k, v in out.items() if k.endswith('data/spear.csv'))
     assert 'a_rs_lower' in summary.split('\n')[0].split(',')
     # the density figures that parity ignores are still written (ADR 0013)
