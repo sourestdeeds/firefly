@@ -1,6 +1,6 @@
 # 0025: ExoClock as the default source of P and t0, chosen planet by planet
 
-- Status: Proposed (2026-12-12). The owner decided on 2026-12-11 that ExoClock is the default; the forward test below decides how, and whether the choice rule is worth having
+- Status: Proposed (2026-12-12). The owner decided on 2026-12-11 that ExoClock is the default. **The forward test has run: rule 1 passed, rule 2 failed, so the recommendation is ExoClock for every planet it has, with NASA as the fallback and no per-planet rule** (results below); implementation and the effect on fits are not done
 - Date: 2026-12-12
 
 ## Feature
@@ -53,7 +53,7 @@ Wrong if the forward test cannot be run on at least 40 transits of at least 25 p
 are within a factor 3 of the residuals.
 
 ## Decisions
-- ExoClock first, per the owner. Not decided yet: the choice rule and the margin in rule 2 (they follow from the test).
+- **ExoClock for every planet it has, NASA as the fallback; no per-planet rule** (the forward test, rule 2). Its errors are inflated by the measured factor 2.05 where an uncertainty is used (the prior widths); NASA's by 5.2 when it is the fallback. The data ephemeris of ADR 0015 can still override either, as now.
 - The ExoClock JSON is cached like the other archives (same timeout and fallback) and a copy with its date is kept for
   every scored run; a fake keeps the unit tests offline.
 - The choice is made in `Retrieval.centre_ephemeris`, where the data's epoch is known, not in `PriorBuilder`; both
@@ -67,7 +67,43 @@ are within a factor 3 of the residuals.
 Each run prints which source gave P and t0 and why, with both predictions; NASA is the fallback.
 
 ## Verification
-Not started. The scripts for the candidate list are in `validation/exoclock/`.
+**The forward test (2026-12-12; scripts and output in `validation/exoclock/`, written before any scoring).** 11,928
+transits predicted inside 668 SPOC 120 s sector files from 2024 on, timed with Firefly's `fit_midtime`; 4,341 transits of
+339 planets could be timed (the rest had no data at the predicted time, no detectable transit, or sat at a sector edge).
+Independent data: both ephemerides predate 2024 and the TESS data are newer than both. The scoring covers **318 planets
+and 3,944 transits without the TTV flag**, far above the minimum fixed beforehand (25 planets, 40 transits).
+
+| Policy (planets without the TTV flag) | Mean absolute residual per planet | Median |
+|---|---|---|
+| A: always NASA | 35.5 min | 7.3 min |
+| B: always ExoClock | **6.9 min** | **1.7 min** |
+| C: the owner's per-planet rule | 6.8 min | 1.7 min |
+| D: the data's own line (only 43 planets have enough other sectors) | 3.1 min | 1.3 min |
+
+- **Rule 1 passes.** On the 48 planets where the two sources disagree by more than 3 sigma at the transit, ExoClock is
+  closer on **96%** (95% bootstrap interval 90% to 100%; the threshold was 60%). Mean absolute residual there: NASA
+  106.7 min, ExoClock 27.6 min.
+- **The ExoClock advantage is not confined to disagreements.** Over all 318 planets ExoClock is closer on 85% (269);
+  on the 270 planets where the sources never disagree by more than 3 sigma it is still closer on 83% (3.2 min against
+  22.9 min).
+- **Error calibration: the second condition of rule 1 is missed narrowly.** The residuals over the stated errors have a
+  root-mean-square of **2.05 for ExoClock (needed 2.0)** and **5.17 for NASA** (14.0 and 3.7 on the disagreeing
+  transits). So ExoClock's stated errors are about twice too small and NASA's about five times, as the rule anticipated
+  (the combined formula for NASA is optimistic where its period and t0 come from different papers: 126 planets). By the
+  rule ExoClock's errors are inflated by 2.05 before use; the same is measured here for NASA (x5.2) for when it is the
+  fallback. Within 1, 2 and 3 stated sigma: ExoClock 64%, 91%, 97%; NASA 48%, 76%, 87%.
+- **Rule 2 fails.** The owner's per-planet rule scores 27.25 min against 27.59 min for always-ExoClock on the disagreeing
+  planets: a difference of -0.34 +- 0.63 min (bootstrap), not larger than its error. It is not kept: the default is
+  the better fixed policy, ExoClock. (The rule's second part, comparing with the data's own timings, needs other
+  transits of the planet, which a user's fit often lacks.)
+- **TTV-flagged planets (21 planets, 397 transits), scored separately:** ExoClock still wins (17.2 min against 87.9 min),
+  and the per-planet rule is worse than always-ExoClock (30.2 min).
+- **Exceptions:** NASA is closer by more than 2 minutes on 8 of the 318 planets; the only large one is TOI-640 b (NASA
+  0.9 min, ExoClock 29.3 min). The others are within a few minutes.
+- **Not yet done:** implementing the source choice; the effect on fits (the scoreboard planets whose priors change are
+  re-run, ADR 0023's rule); using ExoClock's errors (inflated) for the prior widths; the 16 planets without a NASA error
+  are handled by decision 3 (4 of them are in the scored set, 33 transits); a real fit of a planet whose period the
+  catalogues disagree on (GJ 436 b's own run reported its data period 18 sigma from NASA's).
 
 ## What would make this wrong
 - ExoClock's live values may include data after 2023 for the planets with a literature reference (not the 620); only the
