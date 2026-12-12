@@ -56,15 +56,30 @@ are within a factor 3 of the residuals.
 - **ExoClock is the default for every planet it has, NASA the fallback, and a per-planet rule stays as a guard (the owner, 2026-12-12).** Rule 2 as pre-registered failed (the rule as first written, smaller stated error wins, was not better than always-ExoClock), but the owner's reason lies outside what the test could measure: archives may not be maintained, so either source could go stale. The rule is therefore kept in the **guarded form**: use ExoClock unless (a) the two sources disagree by more than 3 sigma, their stated errors inflated by the measured factors 2.05 (ExoClock) and 5.17 (NASA), **and** (b) the timings the data themselves give favour NASA by more than 3 standard errors of their mean offset. Where an uncertainty is used (the prior widths) it is inflated by the measured factor. The data ephemeris of ADR 0015 can still override either, as now. The forward test is to be re-run when TESS has added a year of sectors or an archive changes (`validation/exoclock/`, about 2 hours), and the default reconsidered if NASA overtakes ExoClock.
 - The ExoClock JSON is cached like the other archives (same timeout and fallback) and a copy with its date is kept for
   every scored run; a fake keeps the unit tests offline.
-- The choice is made in `Retrieval.centre_ephemeris`, where the data's epoch is known, not in `PriorBuilder`; both
-  candidates and their sources are printed. Interaction to log: a narrow ExoClock period can beat the data ephemeris
-  (`use_measured_ephemeris` adopts the data only when its error beats the archive's), so the branch taken is recorded
-  before and after on the tuning planets.
+- **Where it happens (corrected after review).** The default is set when the priors are built (`PriorBuilder`, through
+  `firefly/ephemeris_source.py`), because `self.t0` and `self.P` also place the transits when the curves are cut. The
+  guard runs later in `Retrieval.centre_ephemeris`, where the data's timings exist, and only changes the priors.
+  **Limit:** the curves are cut around the default's transit times, so a badly stale ExoClock could leave the curves
+  without the transit that NASA's time predicts; the guard then has nothing to time and keeps ExoClock (NASA has the same
+  weakness today).
+- **The period prior's width** is the chosen ExoClock error times 2.05 (at least 1e-7 d); the old widening to the gap
+  between NASA's and the chosen period is not applied to ExoClock (it would undo the choice for the planets where the
+  two disagree). NASA's own width is unchanged: its measured factor 5.17 is a separate behaviour change for planets ExoClock
+  does not cover, to be scored on its own. The centre of the P prior is set with the choice (it was left at the archive's).
+- **The data ephemeris still decides when it can:** it replaces the prior's centre when its period error is smaller than
+  the (inflated) archive width, as in ADR 0015. ExoClock's smaller errors make the archive win that comparison more often;
+  on the 43 forward-test planets with at least three sectors the data's own line and ExoClock were equal (3.1 and 4.05
+  minutes, the data line closer on 53%), and most users have one or two sectors. The sampler fits P either way.
+- Interaction to log: the branch taken (which source, whether the data replaced it) is printed; HAT-P-26 b all missions
+  is to be refitted, because its convergence has depended on the period prior (ADR 0014).
+- `firefly(ephemeris_source=...)`: `'auto'` (default), `'exoclock'` (never switches) or `'nasa'` (the earlier behaviour);
+  only for `archive='nasa'`, not for `fit_ttv` or edited priors.
 - ExoClock also carries a/R\*, inclination and Rp/R\* with a literature reference (`transit_parameters_ref`): a source
   for the stage 2 priors (ADR 0026 onwards), not used here.
 
 ## Expected behaviour
-Each run prints which source gave P and t0 and why, with both predictions; NASA is the fallback.
+Each run prints which source gave P and t0, citing Kokori et al., and, when both archives have the planet, whether they
+agree at the data and which branch the guard took; NASA is the fallback when ExoClock has no entry or is unavailable.
 
 ## Verification
 **The forward test (2026-12-12; scripts and output in `validation/exoclock/`, written before any scoring).** 11,928
@@ -102,7 +117,12 @@ and 3,944 transits without the TTV flag**, far above the minimum fixed beforehan
   and the per-planet rule is worse than always-ExoClock (30.2 min).
 - **Exceptions:** NASA is closer by more than 2 minutes on 8 of the 318 planets; the only large one is TOI-640 b (NASA
   0.9 min, ExoClock 29.3 min). The others are within a few minutes.
-- **Not yet done:** implementing the source choice; the effect on fits (the scoreboard planets whose priors change are
+- **The code (2026-12-12):** `firefly/ephemeris_source.py`, the ExoClock download and cache in `archive.py`, the default in
+  `PriorBuilder`, the guard and the period width in `Retrieval`. `tests/test_ephemeris_source.py` (26 tests) on real ExoClock
+  and NASA entries and the real WASP-43 b TESS curves (one test makes ExoClock stale by 3 hours, a simulation, and the
+  real curves pull the choice to NASA); 15 of 15 deliberate breakages caught. Parity and the full suite were not run (the
+  baseline of ADR 0023 holds the machine).
+- **Not yet done:** the effect on fits (the scoreboard planets whose priors change are
   re-run, ADR 0023's rule); using ExoClock's errors (inflated) for the prior widths; the 16 planets without a NASA error
   are handled by decision 3 (4 of them are in the scored set, 33 transits); a real fit of a planet whose period the
   catalogues disagree on (GJ 436 b's own run reported its data period 18 sigma from NASA's).
