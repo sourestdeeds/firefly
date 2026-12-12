@@ -21,6 +21,7 @@ class FitConfig:
     auto: bool = True
     data_ephemeris: bool = True
     fit_eccentricity: bool = None
+    ephemeris_source: str = 'auto'
     # MAST search
     hlsp: list = field(default_factory=lambda: ['SPOC'])
     cadence: int = 120
@@ -89,10 +90,13 @@ class FitConfig:
         Raises
         ------
         ValueError
-            If fit_eccentricity is not None, True or False.
+            If fit_eccentricity is not None, True or False, or ephemeris_source is not 'auto', 'exoclock'
+            or 'nasa'.
         '''
         if not any(self.fit_eccentricity is v for v in (None, True, False)):
             raise ValueError(f'fit_eccentricity must be None, True or False, not {self.fit_eccentricity!r}.')
+        if self.ephemeris_source not in ('auto', 'exoclock', 'nasa'):
+            raise ValueError(f"ephemeris_source must be 'auto', 'exoclock' or 'nasa', not {self.ephemeris_source!r}.")
         hst = self.has_wfc3()
         if self.detrending_limits is None:
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission

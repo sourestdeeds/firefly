@@ -46,6 +46,7 @@ def firefly(
         auto=True,
         data_ephemeris=True,
         fit_eccentricity=None,
+        ephemeris_source='auto',
         # MAST Search
         hlsp=['SPOC'],
         cadence=120,
@@ -138,6 +139,12 @@ def firefly(
         takes the archive's eccentricity and omega priors whatever their errors,
         False fixes a circular orbit. A priors file that already exists is used
         as it is. TESS-only fits are not affected. See ADR 0020.
+    ephemeris_source : {'auto', 'exoclock', 'nasa'}
+        Whose period and mid-time the priors start from (NASA archive only). 'auto' (default) uses ExoClock's
+        ephemeris where it has the planet (Kokori et al. 2025, arXiv:2511.14407), which was closer to TESS transits
+        from 2024 on than NASA's for 85% of 318 planets, and keeps NASA's only when the planet's own timings favour
+        it and the two disagree beyond 3 sigma. 'exoclock' never switches, 'nasa' is the earlier behaviour. The run
+        prints which source it used and why. The data ephemeris (data_ephemeris) can still replace either. See ADR 0025.
     hlsp : list of str
         TESS data providers, e.g. ['SPOC'].
     cadence : int

@@ -29,7 +29,8 @@ from .console import (curve_table, pinned_paused, plural, progress, say, sector_
 from .alignment import (batch_gaps, batches_disagree, fold_alignment, folded_batches, folded_shifts,
                         late_filters, misaligned)
 from .curves import CurveSet
-from .ephemeris import data_ephemeris, shape_from_priors
+from . import ephemeris_source
+from .ephemeris import data_ephemeris, fit_midtime, shape_from_priors
 from .missions import MISSIONS, FilterSet, TessMission
 from .missions.tess import FILTER_PATH, write_filter_path
 from .paths import DATA_DIR
@@ -121,9 +122,15 @@ class Retrieval(ABC):
         '''
         result = priors(self.exoplanet, archive=archive, save=True, user=False,
                         auto=self.config.auto, fit_ttv=self.config.fit_ttv,
-                        fit_eccentricity=fit_eccentricity)
+                        fit_eccentricity=fit_eccentricity, ephemeris=self.config.ephemeris_source)
         (self.host_T, self.host_z, self.host_r, self.host_logg,
          self.t0, self.P, self.t14, repack) = result[:8]
+        # the ephemerides the priors may start from (ADR 0025); None where the archive is not NASA's
+        self.ephemerides = None
+        if archive == 'nasa' and not self.config.fit_ttv:
+            self.ephemerides = ephemeris_source.candidates(
+                self.exoplanet, archives.catalog, self.config.ephemeris_source)[:2]
+        self._chosen_ephemeris = None
         return repack
 
     def centre_ephemeris(self, pr, curves):
@@ -145,6 +152,11 @@ class Retrieval(ABC):
         curves cannot measure it.
         '''
         tmean = np.mean([read_csv(path).Time.mean() for path in curves.paths])
+        chosen = self.choose_ephemeris(pr, curves, tmean)
+        self._chosen_ephemeris = chosen
+        if chosen is not None and (chosen.t0, chosen.P) != (self.t0, self.P):
+            self.t0, self.P = chosen.t0, chosen.P
+            pr.loc[pr['Parameter'] == 'P', 'Input_A'] = chosen.P
         orbits = round((tmean - self.t0) / self.P)
         t0_ref = self.t0 + orbits * self.P
         pr.loc[pr['Parameter'] == 't0', 'Input_A'] = t0_ref
@@ -170,6 +182,71 @@ class Retrieval(ABC):
         if sigma_P is not None and not self.config.tess_only:
             self.warn_if_period_can_drift(curves, t0_ref, sigma_P)
         return pr
+
+    def choose_ephemeris(self, pr, curves, tmean):
+        '''
+        The ephemeris the priors start from (ADR 0025): ExoClock's, or NASA's if the two disagree beyond 3
+        (inflated) sigma at the data and the timings of the planet's own curves favour NASA by the margin.
+        `tmean` is the mean time of the curves. Returns an Ephemeris, or None when the archive is not NASA's or has
+        no ephemeris. Never raises: a failure keeps the default and says so.
+        '''
+        ephemerides = getattr(self, 'ephemerides', None)
+        if not ephemerides or ephemerides[0] is None:
+            return None
+        default, other = ephemerides
+        if other is None:
+            return default
+        try:
+            differ, gap, sigma = ephemeris_source.disagree(default, other, tmean)
+            if not differ:
+                say(f'  {other.source} predicts the transit {gap:.1f} min from {default.source} at the data '
+                    f'({sigma:.1f} sigma, errors inflated): {default.source} kept.')
+                return default
+            timings = self.guard_timings(pr, curves, default, other)
+            chosen, info = ephemeris_source.choose(default, other, timings)
+            offsets = (f"offsets of the data from {default.source} {info['offset_default_min']:+.1f} and from "
+                       f"{other.source} {info['offset_other_min']:+.1f} min (+-{info['se_min']:.1f})") \
+                if 'se_min' in info else ''
+            say(f'  {other.source} and {default.source} differ by {gap:.0f} min at the data ({sigma:.1f} sigma, '
+                f"errors inflated); {info['timed']} curves timed. {info['branch'].capitalize()}"
+                f"{': ' + offsets if offsets else ''}. {chosen.source} used.")
+            return chosen
+        except Exception as e:
+            print(f'Could not compare the ephemerides ({e!r}); {default.source} is used.')
+            return default
+
+    def guard_timings(self, pr, curves, default, other):
+        '''
+        The mid-time of each curve, timed with a scan wide enough to find the transit near either archive's
+        prediction (as the forward test of ADR 0025 did), as a list of (mid-time, error). Curves that cannot be
+        timed are left out; WFC3 curves are never timed.
+        '''
+        rp, a, inc = shape_from_priors(pr, self.host_r[0])
+        wfc3 = getattr(self, 'extra_models', {}).get('wfc3')
+        timings = []
+        for path in curves.paths:
+            if wfc3 is not None and curves.meta.get(path, {}).get('detrending') == wfc3[0]:
+                continue
+            d = read_csv(path)
+            err = [c for c in d.columns if c.lower().startswith('flux') and 'err' in c.lower()][0]
+            t, f, e = d.Time.values, d.Flux.values, d[err].values
+            mid = float(np.median(t))
+            pa, pb = default.nearest(mid)[0], other.nearest(mid)[0]
+            gap = abs(pa - pb) * 1440
+            if gap > ephemeris_source.MAX_GAP_DAYS * 1440:
+                continue
+            centre = 0.5 * (pa + pb)
+            w = np.abs(t - centre) < (2.5 * self.t14 + gap / 2) / 1440
+            if w.sum() < 50:
+                continue
+            first = fit_midtime(t[w], f[w], e[w], centre, max(self.t14, gap / 2 + self.t14), default.P, rp, a, inc)
+            if isinstance(first, str):
+                continue
+            w2 = np.abs(t - first.time) < 2.5 * self.t14 / 1440
+            second = fit_midtime(t[w2], f[w2], e[w2], first.time, self.t14, default.P, rp, a, inc)
+            if not isinstance(second, str):
+                timings.append((second.time, second.error))
+        return timings
 
     def measure_ephemeris(self, pr, curves):
         '''
@@ -233,7 +310,8 @@ class Retrieval(ABC):
         if not measured.ok:
             return t0_ref, archive_width
         f = measured.fit
-        better = archive_width is None or f.P_error < archive_width
+        better = (archive_width is None or f.P_error < archive_width
+                  or ephemeris_source.DATA_PERIOD_RULE == 'always')
         if archive_width is not None:
             gap = f.P - self.P
             sigma = np.hypot(f.P_error, archive_width)
@@ -288,6 +366,17 @@ class Retrieval(ABC):
         NASA value it was sized for. Returns the width in days, or None if the
         period was fixed.
         '''
+        chosen = getattr(self, '_chosen_ephemeris', None)
+        row = pr['Parameter'] == 'P'
+        if chosen is not None and chosen.source == 'ExoClock':
+            # ExoClock's stated error, inflated by what the forward test measured (ADR 0025); no widening to NASA's
+            # period, which is the less accurate of the two
+            sigma_P = max(chosen.period_width(), 1e-7)
+            pr['Input_B'] = pr['Input_B'].astype(object)
+            pr.loc[row, ['Distribution', 'Input_B']] = ['gaussian', sigma_P]
+            self._period_note = (f'P sigma {sigma_P:.2e} d (ExoClock uncertainty x{chosen.inflation:.2f}, '
+                                 'as measured in ADR 0025)')
+            return sigma_P
         # The TESS-style P prior (sigma = P * 1e-3) allows ~0.5 d of phase drift
         # over a multi-year baseline, so a joint fit lands each dataset at a
         # different phase. Constrain P with the archive's own uncertainty, or fix
@@ -586,7 +675,7 @@ class TessRetrieval(Retrieval):
         write_variables(f'{self.exo_folder}/variables.txt', [
             ('target', self.exoplanet), ('archive', self.archive),
             *[(name, getattr(c, name)) for name in [
-                'hlsp', 'curve_sample', 'seed', 'data_ephemeris', 'fit_eccentricity', 'clean', 'cache', 'cutoff',
+                'hlsp', 'curve_sample', 'seed', 'data_ephemeris', 'fit_eccentricity', 'ephemeris_source', 'clean', 'cache', 'cutoff',
                 'window',
                 'nlive', 'fit_ttv', 'detrending_list', 'dynesty_sample',
                 'fitting_mode', 'limb_darkening_model', 'ld_fit_method',

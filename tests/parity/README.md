@@ -51,9 +51,11 @@ wrappers; `discover`, `plot_epoch`, `mw`, `lc_plot`, `plot_coupled_comparison`,
 
 ## Changed on purpose
 
-Archive refresh (ADR 0024, pending the parity run): exoplanets.org is no longer refreshed with the other archives, so a case
-that records the downloads sees four archives instead of five; `archive='org'` and `'all'` download it on demand.
-The NASA download gains two columns (`pl_orbeccenerr2`, `pl_orbeccenlim`) and the exoplanet.eu table one.
+Archive refresh (ADRs 0024 and 0025, pending the parity run): exoplanets.org is no longer refreshed with the other archives and
+ExoClock is, so a case that records the downloads sees `exoclock` where it saw `org`; `archive='org'` and `'all'` download
+exoplanets.org on demand. The NASA download gains two columns (`pl_orbeccenerr2`, `pl_orbeccenlim`) and the exoplanet.eu
+table one. ExoClock's ephemeris is the default for the NASA archive (ADR 0025), but parity fakes every server and its
+fixtures hold no ExoClock table, so the NASA values are used and the numbers are unchanged.
 
 Folded fits (ADR 0022, version 0.22.1): the TransitFit fork combines the filters' P and t0 together and
 reports the same values, where the pinned upstream averaged them separately. This changes the TESS-only
