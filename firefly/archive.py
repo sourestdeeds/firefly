@@ -38,7 +38,7 @@ NASA_URL = (
     'st_tefferr1,st_raderr1,st_meterr1,st_loggerr1,'
     'pl_orbincl,pl_orblper,ra,dec,glat,glon,sy_dist,sy_plx,sy_tmag,'
     'pl_orbpererr1,pl_tranmiderr1,pl_orbsmaxerr1,pl_radjerr1,pl_orbinclerr1,'
-    'pl_orblpererr1,pl_orbeccenerr1'
+    'pl_orblpererr1,pl_orbeccenerr1,pl_orbeccenerr2,pl_orbeccenlim'
     '+from+pscomppars&format=csv')
 NASA_FULL_URL = _NASA_TAP + '*+from+ps&format=csv'
 EU_URL = 'http://exoplanet.eu/catalog/csv'
@@ -46,10 +46,12 @@ OEC_URL = ('https://raw.githubusercontent.com/OpenExoplanetCatalogue/'
            'oec_tables/master/comma_separated/open_exoplanet_catalogue.txt')
 ORG_URL = 'http://exoplanets.org/csv-files/exoplanets.csv'
 K2_URL = _NASA_TAP + '*+from+k2pandc&format=csv'
+ORG_FROZEN = ('exoplanets.org: its file was last changed on 20 June 2019, so its values are frozen. '
+              "It is downloaded only because archive='org' or 'all' asked for it (ADR 0024).")
 
 # Column names every loaded archive is mapped to
 EU_COLUMNS = ['pl_name', 'pl_radj', 'pl_orbper', 'pl_orbsmax',
-              'pl_orbeccen', 'pl_orbincl', 'pl_orblper', 'pl_tranmid', 'st_met',
+              'pl_orbeccen', 'pl_orbeccenerr2', 'pl_orbincl', 'pl_orblper', 'pl_tranmid', 'st_met',
               'st_meterr1', 'st_mass', 'st_rad',
               'st_raderr1', 'st_teff', 'st_tefferr1']
 OEC_COLUMNS = ['pl_name', 'pl_radj', 'pl_orbper', 'pl_orbsmax',
@@ -154,6 +156,7 @@ class ArchiveCatalog:
         self.eu = None
         self.oec = None
         self.org = None
+        self._org_ready = False
         self.spearnet = None
         self.spearnet_uncoupled = None
 
@@ -195,9 +198,27 @@ class ArchiveCatalog:
 
     @staticmethod
     def sources():
-        '''(name, url) of every archive that is cached.'''
-        return [('nasa', NASA_URL), ('kep', K2_URL), ('eu', EU_URL),
-                ('oec', OEC_URL), ('org', ORG_URL)]
+        '''
+        (name, url) of every archive that is refreshed. exoplanets.org is not: its file was last
+        changed on 20 June 2019, so it is downloaded only when archive='org' or 'all' asks for it
+        (`ensure_org`, ADR 0024).
+        '''
+        return [('nasa', NASA_URL), ('kep', K2_URL), ('eu', EU_URL), ('oec', OEC_URL)]
+
+    def ensure_org(self):
+        '''
+        Download exoplanets.org (once per session) because archive='org' or 'all' asked for it, say
+        that its file is frozen in 2019, and load it. Does nothing if it was done already.
+        '''
+        if self._org_ready:
+            return
+        self._org_ready = True
+        os.makedirs('firefly/data', exist_ok=True)
+        status, error = self.refresh_one(ORG_URL, 'org')
+        say(ORG_FROZEN + (f' It could not be refreshed ({error}); the cached copy is used.' if error else ''))
+        if self.nasa is not None:
+            blank = DataFrame(columns=self.nasa.columns.tolist())
+            self.org = self._tag(self._read_org('firefly/data/org.csv.gz'), blank, 'ORG')
 
     def refresh(self):
         '''
@@ -274,7 +295,7 @@ class ArchiveCatalog:
         EU_COLUMNS (empty if nothing could be read).
         '''
         columns = ['orbital_period', 'semi_major_axis', 'radius',
-                   'eccentricity', 'inclination', 'tzero_tr', 'star_teff',
+                   'eccentricity', 'eccentricity_error_min', 'inclination', 'tzero_tr', 'star_teff',
                    'star_teff_error_max', 'star_radius',
                    'star_radius_error_max', 'star_mass',
                    'star_metallicity', 'star_metallicity_error_max', 'omega']
