@@ -1,0 +1,30 @@
+4341 timed transits of 339 planets in 642 sectors
+
+=== all planets without the TTV flag: 318 planets, 3944 transits
+  policy A: planets  318  mean |residual| per planet    35.54 min  median    7.32 min
+  policy B: planets  318  mean |residual| per planet     6.86 min  median    1.69 min
+  policy C: planets  318  mean |residual| per planet     6.80 min  median    1.69 min
+  policy D: planets   43  mean |residual| per planet     3.14 min  median    1.30 min
+  exo : residual / stated error: rms    2.05  within 1/2/3 sigma: 0.64 0.91 0.97
+  nasa: residual / stated error: rms    5.17  within 1/2/3 sigma: 0.48 0.76 0.87
+
+=== transits where the two sources disagree by more than 3 sigma: 48 planets, 502 transits
+  policy A: planets   48  mean |residual| per planet   106.69 min  median   26.33 min
+  policy B: planets   48  mean |residual| per planet    27.59 min  median    1.22 min
+  policy C: planets   48  mean |residual| per planet    27.25 min  median    1.16 min
+  policy D: planets    7  mean |residual| per planet     3.96 min  median    1.14 min
+  exo : residual / stated error: rms    3.66  within 1/2/3 sigma: 0.53 0.84 0.91
+  nasa: residual / stated error: rms   13.99  within 1/2/3 sigma: 0.01 0.02 0.07
+
+=== planets with the TTV flag (scored separately): 21 planets, 397 transits
+  policy A: planets   21  mean |residual| per planet    87.90 min  median   19.16 min
+  policy B: planets   21  mean |residual| per planet    17.22 min  median    3.62 min
+  policy C: planets   21  mean |residual| per planet    30.23 min  median    3.62 min
+  policy D: planets    6  mean |residual| per planet     4.60 min  median    2.00 min
+  exo : residual / stated error: rms    2.17  within 1/2/3 sigma: 0.50 0.76 0.90
+  nasa: residual / stated error: rms    3.38  within 1/2/3 sigma: 0.70 0.83 0.87
+
+=== decision rules of ADR 0025 (planets without the TTV flag)
+rule 1: ExoClock closer on 96% of 48 disagreeing planets (needs >= 60%); rms of its z = 2.05 (needs <= 2); NASA rms z = 5.17
+rule 2: owner rule 27.25 min vs best fixed policy (B) 27.59 min; difference -0.34 +- 0.63 (bootstrap) -> kept only if it is smaller by more than the error
+coverage of the test: 318 planets, 3944 transits (ADR 0025 is wrong below 25 planets and 40 transits)
