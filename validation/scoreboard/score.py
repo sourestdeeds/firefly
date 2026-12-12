@@ -7,7 +7,7 @@ For each planet and each of a/R*, i, Rp/R* and P: the fit's value and error from
 consensus of the published solutions in NASA's ps table, or the paper's value for the tuning set where the register
 has one), the distance in combined sigma, and the scatter between runs over the reported error. The uncertainty of
 the target is the largest of the consensus spread, a quarter of its range and 0.5% of the median (ADR 0023: a stated
-choice, not a published one). It also lists what the run printed about its own checks. Read-only: it runs no fit.
+choice, not a published one); for the period the spread and 1e-6 of the median (revised 2026-12-12, see ADR 0023). It also lists what the run printed about its own checks. Read-only: it runs no fit.
 """
 import csv
 import glob
@@ -51,13 +51,18 @@ def results(folder):
 def target(planet, label, table):
     if planet in PAPER and label in PAPER[planet]:
         return PAPER[planet][label], 'paper'
+    col = 'inc' if label == 'i' else label           # the consensus table's name for the inclination
     row = table[table.planet == planet]
-    if row.empty or pd.isna(row.iloc[0][f'{label} median']):
+    if row.empty or pd.isna(row.iloc[0][f'{col} median']):
         return None, ''
     r = row.iloc[0]
-    med = float(r[f'{label} median'])
-    lo, hi = (float(x) for x in str(r[f'{label} min..max']).split('..'))
-    return (med, max(float(r[f'{label} spread']), (hi - lo) / 4, 0.005 * abs(med))), 'NASA consensus'
+    med = float(r[f'{col} median'])
+    lo, hi = (float(x) for x in str(r[f'{col} min..max']).split('..'))
+    if label == 'P':
+        # revised 2026-12-12: a period is known far better than the other three, and 0.5% of it (the floor below)
+        # made every period distance 0.0; the spread of the published periods and 1e-6 of the value instead
+        return (med, max(float(r[f'{col} spread']), 1e-6 * abs(med))), 'NASA consensus'
+    return (med, max(float(r[f'{col} spread']), (hi - lo) / 4, 0.005 * abs(med))), 'NASA consensus'
 
 
 def main(folder, consensus):
@@ -74,6 +79,8 @@ def main(folder, consensus):
         for n, d in sorted(items):
             log = (d / 'log.txt')
             text = log.read_text(errors='replace') if log.exists() else ''
+            # the dynesty notice about the slice option is printed by every run and means nothing
+            text = '\n'.join(l for l in text.splitlines() if 'Specifying slice option' not in l)
             hits = {f: text.count(f) for f in FLAGS if text.count(f)}
             if not results(d):
                 notes.append(f'- {planet} run {n}: **no result** ({"traceback in the log" if "Traceback" in text else "not finished or failed"})')

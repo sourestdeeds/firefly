@@ -62,7 +62,9 @@ is very bright and TESS data of long-period KOI-94 d show few transits per secto
   time, with the archive tables as cached on 2026-12-10. For each of a/R\*, i, Rp/R\* and P: the distance from the
   published value in combined sigma, the scatter between runs over the reported error, and every check the run
   printed (batches, fold alignment, jitter at a limit, which ephemeris branch ran, which source gave P and t0).
-- Compute: about 45 minutes per TESS run; 14 planets (11 held out, 3 tuning) at two runs each is about 21 hours.
+- Compute: **measured, not the 45 minutes first assumed.** Cost follows the number of TESS curves (batches): TrES-2 b (95
+  curves) 2.2 h, GJ 436 b 0.8 h, TrES-3 b 2.6 h, Kepler-7 b 2.3 h, KOI-94 d 1.4 h, 55 Cnc e 0.5 h, GJ 3470 b 2.2 h,
+  WASP-18 b (224 curves) several hours. The first pass over the 14 planets takes about 25 hours, the baseline about 50.
 
 ## Acceptance rule for every later change (written before any is made)
 A change is **accepted** only if (a) on the tuning set no parameter's mean distance from the published value gets
@@ -70,6 +72,13 @@ worse by more than the baseline's run-to-run scatter and the sum of distances im
 no planet gets worse in any parameter by more than one combined sigma **and** more than the baseline's scatter,
 and no planet that was fitted before now fails. The held-out list is never changed, added to or removed from after
 a fit; a planet that cannot be fitted stays in the list as a failure. If a change is wrong it is reverted, not the list.
+
+## Revision of 2026-12-12 (made after the first seven results were read, before any prior was changed)
+The period target used the same floor as the others, 0.5% of the median, which is about 0.01 d: every period distance
+was 0.0 whatever the fit gave, so a period could never fail. For the period the uncertainty of the target is now the
+spread of the published periods or 1e-6 of the median, whichever is larger. The scoring script also no longer counts the
+dynesty slice-option notice, printed by every run, as something the run reported. The planet list and the other three
+parameters' targets are unchanged. With the revised period target the first seven runs are 0.0 to 0.8 sigma on it.
 
 ## Expected behaviour
 One command writes a table per commit; it runs unattended; a failed fit is a row, not a crash.

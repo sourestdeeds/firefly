@@ -83,3 +83,31 @@ knut_w,HAT-P-26 b omega of the star (deg) from radial velocities,46,33,71,arXiv:
 wall_phase,"HAT-P-26 b secondary eclipse phase, 4.5 micron row",0.5011,0.0007,0.0009,arXiv:1908.00014 (Wallack et al. 2019),Table 3,raw,ADR 0020,read from the layout-preserving text of the PDF
 wall_ecosw,"HAT-P-26 b e cos omega from the eclipse time, 4.5 micron row",0.0017,0.0011,0.0011,arXiv:1908.00014 (Wallack et al. 2019),Table 3,raw,ADR 0020,low-eccentricity approximation
 bonomo_ls,Lucy-Sweeney: an eccentricity is significant at 95% when e >= 2.45 sigma_e,2.45,,,arXiv:1704.00373 (Bonomo et al. 2017),Sec. 3,raw,ADR 0020,"quoted by Bonomo et al. from Lucy and Sweeney 1971, which was not read"
+hayes_t3_chen_P,"WASP-127 b P (d), Chen et al. (2018) column",4.17807015,5.7e-07,5.7e-07,arXiv:2103.12139 (Hayes et al.),Table 3,raw,tests/test_wasp127b.py,
+hayes_t3_chen_t0,"WASP-127 b t0 (BJD_TDB), Chen et al. (2018) column",2457248.741276,6.8e-05,6.8e-05,arXiv:2103.12139 (Hayes et al.),Table 3,raw,tests/test_wasp127b.py,
+hayes_t3_chen_i,"WASP-127 b inclination (deg), Chen et al. (2018) column",87.88,0.32,0.32,arXiv:2103.12139 (Hayes et al.),Table 3,raw,tests/test_wasp127b.py,
+hayes_t3_chen_a,"WASP-127 b a/R*, Chen et al. (2018) column",7.846,0.089,0.089,arXiv:2103.12139 (Hayes et al.),Table 3,raw,tests/test_wasp127b.py,
+hayes_t3_skaf_P,"WASP-127 b P (d), Skaf et al. (2020) column",4.1780619,1.3e-06,1.3e-06,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_skaf_t0,"WASP-127 b t0 (BJD_TDB), Skaf et al. (2020) column",2458238.943367,5.5e-05,5.5e-05,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_skaf_i,"WASP-127 b inclination (deg), Skaf et al. (2020) column",88.2,1.1,1.1,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,"a/R* is Chen et al.'s, adopted directly"
+hayes_t3_cpl_P,"WASP-127 b P (d), SPEARNET TransitFit, coupled LDC",4.1780626,1.9e-06,2.6e-06,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,the paper's own fit of the six curves
+hayes_t3_cpl_t0,"WASP-127 b t0 (BJD_TDB), SPEARNET TransitFit, coupled LDC",2457800.24581,0.00016,0.00018,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,scaled to the time span of the data
+hayes_t3_cpl_i,"WASP-127 b inclination (deg), SPEARNET TransitFit, coupled LDC",89.64,0.24,0.2,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_cpl_a,"WASP-127 b a/R*, SPEARNET TransitFit, coupled LDC",7.837,0.026,0.016,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_cpl_rp_u,"WASP-127 b Rp/R* u' band, coupled LDC",0.1277,0.001,0.0017,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_cpl_rp_r,"WASP-127 b Rp/R* r' band, coupled LDC",0.1047,0.0005,0.0003,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_cpl_rp_R,"WASP-127 b Rp/R* R band, coupled LDC",0.0983,0.001,0.0011,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_cpl_rp_i,"WASP-127 b Rp/R* i' band, coupled LDC",0.1007,0.0005,0.0004,arXiv:2103.12139 (Hayes et al.),Table 3,raw,tests/test_wasp127b.py,the depth used for the fixed transit shape
+hayes_t3_ind_P,"WASP-127 b P (d), SPEARNET TransitFit, independent LDC",4.1780667,1.5e-06,1.9e-06,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_ind_t0,"WASP-127 b t0 (BJD_TDB), SPEARNET TransitFit, independent LDC",2457800.24543,0.00021,9e-05,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_ind_i,"WASP-127 b inclination (deg), SPEARNET TransitFit, independent LDC",86.36,0.28,0.12,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,differs from the coupled fit by 3.3 deg: the paper's own result depends on the limb-darkening mode
+hayes_t3_ind_a,"WASP-127 b a/R*, SPEARNET TransitFit, independent LDC",7.333,0.117,0.051,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_ind_rp_u,"WASP-127 b Rp/R* u' band, independent LDC",0.138,0.0014,0.0018,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_ind_rp_r,"WASP-127 b Rp/R* r' band, independent LDC",0.1127,0.0003,0.001,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_ind_rp_R,"WASP-127 b Rp/R* R band, independent LDC",0.105,0.0017,0.0009,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_t3_ind_rp_i,"WASP-127 b Rp/R* i' band, independent LDC",0.1065,0.0008,0.0004,arXiv:2103.12139 (Hayes et al.),Table 3,raw,,
+hayes_s31_teff,"WASP-127 host Teff (K), Lam et al. (2017) as adopted in Sec. 3.1",5620,85,85,arXiv:2103.12139 (Hayes et al.),Sec. 3.1,raw,,
+hayes_s31_rstar,"WASP-127 host radius (Rsun), Lam et al. (2017) as adopted in Sec. 3.1",1.39,0.03,0.03,arXiv:2103.12139 (Hayes et al.),Sec. 3.1,raw,,
+hayes_s31_mstar,"WASP-127 host mass (Msun), Lam et al. (2017) as adopted in Sec. 3.1",1.08,0.03,0.03,arXiv:2103.12139 (Hayes et al.),Sec. 3.1,raw,,
+hayes_s31_logg,"WASP-127 host log g (cgs), Lam et al. (2017) as adopted in Sec. 3.1",4.18,0.01,0.01,arXiv:2103.12139 (Hayes et al.),Sec. 3.1,raw,,
+hayes_s31_feh,"WASP-127 host [Fe/H], Lam et al. (2017) as adopted in Sec. 3.1",-0.18,0.06,0.06,arXiv:2103.12139 (Hayes et al.),Sec. 3.1,raw,,

@@ -57,14 +57,14 @@ afterwards the old defaults can no longer be measured.
 0. This ADR accepted (done).
 1. **Held-out set and scoreboard first (roadmap stage 1; ADR 0023).** About 10 planets chosen and dated before any
    fit, a one-command scoreboard, the baseline run on `main` at 0.22.1 (two runs per planet, one at a time).
-2. **Fix what we already read.** Fetch `pl_orbeccenlim` and treat an upper limit as not detected (a lower limit,
+2. **Fix what we already read (ADR 0024).** Fetch `pl_orbeccenlim` and treat an upper limit as not detected (a lower limit,
    2 planets, stays free); a cached file without the column means "no flag", never a crash. Keep exoplanet.eu's
    eccentricity errors; they are asymmetric, so the 2.45 sigma test of ADR 0020 uses the error towards zero, and
    the ADR says so. This touches multi-mission eccentricity only, so it can merge while the baseline runs.
-3. **Stop using exoplanets.org by default.** Removing `archive='org'` would break callers: keep it working with a
+3. **Stop using exoplanets.org by default (ADR 0024).** Removing `archive='org'` would break callers: keep it working with a
    printed warning that its file was last changed on 20 June 2019. First check whether the closest-name matching
    draws on its names; if so, target resolution changes and the parity difference is recorded.
-4. **ExoClock is the default source of P and t0 where it has the planet, chosen planet by planet** (ADR 0024):
+4. **ExoClock is the default source of P and t0 where it has the planet, chosen planet by planet** (ADR 0025):
    (1) the source whose predicted-transit-time uncertainty sqrt(sigma_t0^2 + N^2 sigma_P^2) at the epoch of the
    data is smaller wins; (2) if they disagree by more than 3 sigma, the one closer to the mid-times measured from
    the user's own curves wins (the data ephemeris, ADR 0015), the gap having to clear 3 sigma by a margin because
@@ -77,7 +77,7 @@ afterwards the old defaults can no longer be measured.
    every tuning planet. The ExoClock JSON is cached with the other archives' timeout and fallback, a fake keeps the
    tests offline, and Kokori et al. are cited in the output. **ExoClock states no licence** (checked 2026-12-10;
    the Haiku search of 2026-12-11 found none either): the owner chose to rely on it anyway, so that is recorded here.
-5. **Stage 2 priors (ADR 0025 onwards), one ADR each, worst first.** No paper found gives a numeric width for a prior
+5. **Stage 2 priors (ADR 0026 onwards), one ADR each, worst first.** No paper found gives a numeric width for a prior
    on a/R*, inclination or limb darkening, so the widths come from a measured population rule: the scatter between
    independent solutions of the same planet in the NASA `ps` table, which gives an empirical floor for a/R*, i and
    P. Inclination is bounded by geometry (b <= 1 + Rp/R*, so cos i >= (1 + k)/(a/R*), and 90 degrees). A prior on
