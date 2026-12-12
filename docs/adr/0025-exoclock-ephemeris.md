@@ -70,6 +70,9 @@ are within a factor 3 of the residuals.
   the (inflated) archive width, as in ADR 0015. ExoClock's smaller errors make the archive win that comparison more often;
   on the 43 forward-test planets with at least three sectors the data's own line and ExoClock were equal (3.1 and 4.05
   minutes, the data line closer on 53%), and most users have one or two sectors. The sampler fits P either way.
+- **Decided by the owner (2026-12-12): option A**, today's comparison (the data replace the centre only when their period
+  error is smaller than the archive's inflated width); option B (the data win whenever at least 3 epochs are timed) stays
+  available as `ephemeris_source.DATA_PERIOD_RULE = 'always'` for the dry run to show.
 - Interaction to log: the branch taken (which source, whether the data replaced it) is printed; HAT-P-26 b all missions
   is to be refitted, because its convergence has depended on the period prior (ADR 0014).
 - `firefly(ephemeris_source=...)`: `'auto'` (default), `'exoclock'` (never switches) or `'nasa'` (the earlier behaviour);
