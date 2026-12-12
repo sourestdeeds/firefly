@@ -1,0 +1,7 @@
+transits where the guarded rule picks NASA on the data as they are: 0 of 4341
+no TTV flag, all           n=318  NASA   35.54  ExoClock    6.86  old rule    6.80  guarded    6.86 min
+no TTV flag, disagreeing   n= 48  NASA  106.69  ExoClock   27.59  old rule   27.25  guarded   27.59 min
+TTV flag                   n= 21  NASA   87.90  ExoClock   17.22  old rule   30.23  guarded   17.22 min
+ExoClock stale by 15 min on 25 planets: stale {'d_exo': 14.9, 'd_nasa': 1.64, 'd_G': 13.73} switched on 10%; others {'d_exo': 7.33, 'd_nasa': 38.43, 'd_G': 7.33} false switches 0.0%
+ExoClock stale by 40 min on 25 planets: stale {'d_exo': 40.08, 'd_nasa': 1.68, 'd_G': 22.51} switched on 44%; others {'d_exo': 7.31, 'd_nasa': 38.43, 'd_G': 7.31} false switches 0.0%
+ExoClock stale by 120 min on 25 planets: stale {'d_exo': 120.17, 'd_nasa': 1.67, 'd_G': 15.87} switched on 83%; others {'d_exo': 7.31, 'd_nasa': 38.43, 'd_G': 7.31} false switches 0.0%
