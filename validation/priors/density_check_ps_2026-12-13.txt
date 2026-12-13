@@ -1,0 +1,44 @@
+40428 rows of ps; 3103 published a/R* values from a paper other than the default one, 1063 planets; 388 of them equal what NASA computes from the row's own a and R* (circular signature)
+
+all pairs: 3103 pairs, 1063 planets
+  A default a/R*               n= 3103  median   6.6%  68%  12.8%  90%  38.7%  95%  60.1%   median ratio 0.996
+  B density, default host      n= 3103  median   6.6%  68%  13.0%  90%  39.5%  95%  59.2%   median ratio 0.996
+  C density, independent host  n= 2859  median   6.8%  68%  14.1%  90%  42.3%  95%  58.5%   median ratio 0.999
+
+non-circular targets: 2715 pairs, 979 planets
+  A default a/R*               n= 2715  median   8.0%  68%  14.8%  90%  42.2%  95%  66.4%   median ratio 0.995
+  B density, default host      n= 2715  median   8.1%  68%  15.0%  90%  42.8%  95%  62.7%   median ratio 0.995
+  C density, independent host  n= 2474  median   8.4%  68%  16.7%  90%  44.9%  95%  62.4%   median ratio 0.997
+
+non-circular targets with a published a/R* of at least 3 papers other than the default (a planet counted once through its median): 1947 pairs, 426 planets
+  A default a/R*               n= 1947  median   9.9%  68%  18.1%  90%  50.0%  95%  70.8%   median ratio 0.984
+  B density, default host      n= 1947  median   9.9%  68%  17.7%  90%  48.8%  95%  68.3%   median ratio 0.982
+  C density, independent host  n= 1938  median   9.7%  68%  19.1%  90%  47.8%  95%  66.8%   median ratio 0.991
+
+one value per planet (median of its non-circular targets): 979 pairs, 979 planets
+  A default a/R*               n=  979  median   5.6%  68%  11.0%  90%  31.9%  95%  53.5%   median ratio 0.998
+  B density, default host      n=  979  median   5.6%  68%  11.0%  90%  32.2%  95%  52.1%   median ratio 0.998
+  C density, independent host  n=  794  median   6.4%  68%  12.7%  90%  35.3%  95%  52.6%   median ratio 0.997
+
+the 14 scoreboard planets: published a/R* (median of non-circular other papers), then A, B, C and their ratio to it
+            target       A       B       C    n    A/t    B/t    C/t
+pl_name                                                             
+WASP-39 b   11.380  11.056  11.056  10.971  4.0  0.972  0.972  0.964
+WASP-43 b    4.864   5.089   5.097   4.193  8.0  1.046  1.048  0.862
+HAT-P-26 b     NaN     NaN     NaN     NaN  NaN    NaN    NaN    NaN
+TrES-2 b       NaN     NaN     NaN     NaN  NaN    NaN    NaN    NaN
+GJ 436 b    14.540  13.753  13.749  14.147  5.0  0.946  0.946  0.973
+TrES-3 b     5.960   5.919   5.917   6.012  6.0  0.993  0.993  1.009
+Kepler-7 b   7.392   6.636   6.826   6.771  7.0  0.898  0.923  0.916
+KOI-94 d    27.296  23.823  23.828  25.765  9.0  0.873  0.873  0.944
+55 Cnc e     3.518   3.521   3.521   3.520  4.0  1.001  1.001  1.001
+GJ 3470 b   13.900  13.955  13.980  14.903  5.0  1.004  1.006  1.072
+WASP-18 b    3.570   3.300   3.340   3.562  3.0  0.924  0.935  0.998
+KELT-11 b    4.980   4.980   4.982   4.925  3.0  1.000  1.000  0.989
+WASP-4 b     5.430   5.331   5.408   5.477  5.0  0.982  0.996  1.009
+WASP-127 b   7.950   7.808   8.051   8.058  3.0  0.982  1.013  1.014
+
+Share of the non-circular targets that lie within a given distance of predictor A (the prior centre now); the current prior is a Gaussian of 20% of the value
+  all non-circular pairs: within 5%: 39%, within 10%: 57%, within 15%: 68%, within 20%: 74%, within 30%: 83%, within 40%: 89%, within 60%: 94%
+  one value per planet: within 5%: 48%, within 10%: 65%, within 15%: 76%, within 20%: 82%, within 30%: 89%, within 40%: 93%, within 60%: 96%
+  one value per planet, a/R* of at least 3: within 5%: 47%, within 10%: 65%, within 15%: 76%, within 20%: 82%, within 30%: 89%, within 40%: 93%, within 60%: 96%
