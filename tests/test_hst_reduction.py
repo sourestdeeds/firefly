@@ -195,7 +195,8 @@ def fake_iraclis(monkeypatch, write=True, fail=False):
     class Module:
         @staticmethod
         def process_visit(parameters_file=None):
-            calls.append((parameters_file, os.getcwd(), os.environ.get('MPLBACKEND')))
+            import matplotlib.pyplot as plt
+            calls.append((parameters_file, os.getcwd(), plt.get_backend()))
             print('Iraclis 1.5.4')                        # Iraclis prints a lot: it must go to the log
             if fail:
                 raise RuntimeError('no calibration files')
@@ -216,11 +217,13 @@ def test_the_run_reduces_in_process_in_the_work_directory_and_writes_the_curve(t
     calls = fake_iraclis(monkeypatch)
     work = tmp_path / 'WASP-43 b HST'                      # a space: only the relative folder reaches Iraclis
     work.mkdir()
+    import matplotlib.pyplot as plt
+    plt.switch_backend('svg')                                # pyplot is already loaded, as it is in a Firefly run
     here = os.getcwd()
     run_iraclis(str(work), 'iccz30')
     (params, cwd, backend), = calls
-    assert params == 'params_iccz30.txt' and Path(cwd).resolve() == work.resolve() and backend == 'Agg'
-    assert os.getcwd() == here and os.environ.get('MPLBACKEND') != 'Agg'          # both put back
+    assert params == 'params_iccz30.txt' and Path(cwd).resolve() == work.resolve() and backend.lower() == 'agg'
+    assert os.getcwd() == here and plt.get_backend().lower() == 'svg'          # both put back
     assert (work / 'params_iccz30.txt').read_text().split()[1] == 'visit_iccz30'
     assert 'Iraclis 1.5.4' in (work / 'iraclis_iccz30.log').read_text() and capsys.readouterr().out == ''
     out = pd.read_csv(work / 'iccz30.csv')

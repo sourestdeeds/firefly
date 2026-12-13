@@ -35,6 +35,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0029](0029-one-pipeline.md) | One pipeline: TessRetrieval folded into MultiRetrieval | Proposed | 2026-12-13 | retrieval, config |
 | [0030](0030-detrending-limits.md) | The limits on the detrending coefficients | Proposed (future plan) | 2026-12-13 | config, retrieval |
 | [0031](0031-test-campaign.md) | A test campaign for the features added in 2026-12 | Proposed (future plan) | 2026-12-13 | validation |
+| [0032](0032-hst-as-a-mission.md) | HST as a mission: visits found, reduced and cached by `HstMission`; WFC3 leaves external entries | Proposed | 2026-12-13 | missions, config, retrieval, hst |
 
 ## References used across ADRs
 

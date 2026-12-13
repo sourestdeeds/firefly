@@ -284,9 +284,11 @@ def run_iraclis(workdir, visit):
     with open(os.path.join(workdir, params), 'w') as f:
         f.write(parameters_text(folder))
     log = os.path.join(workdir, f'iraclis_{visit}.log')
+    import matplotlib.pyplot as plt
     here = os.getcwd()
-    backend = os.environ.get('MPLBACKEND')
-    os.environ['MPLBACKEND'] = 'Agg'
+    backend = plt.get_backend()
+    # pyplot is imported (by Firefly) before this runs, so the MPLBACKEND variable would come too late: switch the live backend, which closes open figures
+    plt.switch_backend('Agg')
     try:
         os.chdir(workdir)
         with open(log, 'w') as out, contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
@@ -296,10 +298,7 @@ def run_iraclis(workdir, visit):
         raise ValueError(f'Iraclis failed on {visit} ({type(e).__name__}: {e}); see {log}.')
     finally:
         os.chdir(here)
-        if backend is None:
-            os.environ.pop('MPLBACKEND', None)
-        else:
-            os.environ['MPLBACKEND'] = backend
+        plt.switch_backend(backend)
 
 
 def assemble(workdir, visits, name='wfc3'):
