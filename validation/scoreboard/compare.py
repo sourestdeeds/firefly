@@ -8,6 +8,9 @@ The folders are the ones `score.py` reads (<Planet_Name>_<n> run folders). Sever
 the new distance minus the old, in the combined sigma of the target and the new error: negative is closer to the target. A value is flagged
 WORSE when it moved by more than 1 sigma, the ADR's criterion for a held-out planet apart from the baseline's own scatter, which is not
 known for a single baseline run (the one-run baseline of 2026-12-13); read the flag as "look at this", not as a verdict.
+
+A second table gives the impact parameter b of the fitted a/R* and inclination and says "grazing" or "NO TRANSIT": the distance in sigma rewards wide
+errors, so a fit that does not describe a transit can sit within 2 sigma (the 55 Cnc e, KELT-11 b and WASP-127 b baselines of 2026-12-13).
 """
 import math
 import re
@@ -45,6 +48,19 @@ def compare(old, new, tgt):
                 worse=bool(moved > WORSE))
 
 
+def impact_parameter(a_over_rstar, inc):
+    '''b = a/R* cos i (a circular orbit) from the fitted values, in degrees for `inc`. An indicative number: it combines two posterior
+    means, not the posterior of b. A transit needs b < 1 + k; **b above 1 - k is grazing**, and with b above 1 + k there is no transit at all.'''
+    return a_over_rstar * math.cos(math.radians(inc))
+
+
+def validity(a_over_rstar, inc, k):
+    '''"NO TRANSIT" if the fitted values give b above 1 + k, "grazing" if above 1 - k, else "". The distance in sigma cannot see this:
+    a fit with huge errors can be within 2 sigma of the target and not describe a transit.'''
+    b = impact_parameter(a_over_rstar, inc)
+    return 'NO TRANSIT' if b > 1 + k else 'grazing' if b > 1 - k else ''
+
+
 def folder_results(folder):
     '''{planet: {parameter key: (mean value, mean error)}} over the finished runs of a scoreboard folder.'''
     runs = defaultdict(list)
@@ -76,6 +92,15 @@ def main(old_folder, new_folder, consensus=HERE / 'consensus_2026-12-11.csv'):
             lines.append(f"| {planet} | {label} | {c['old'][0]:.6g} +- {c['old'][1]:.2g} | {c['new'][0]:.6g} +- {c['new'][1]:.2g} | "
                          f"{'none' if not tgt else f'{tgt[0]:.6g} +- {tgt[1]:.2g}'} | {c['d_old']:.1f} | {c['d_new']:.1f} | "
                          f"{c['moved']:+.2f} | {c['error_ratio']:.2f} | {'WORSE' if c['worse'] else ''} |")
+    lines += ['', '| planet | b target | b old | b new | k new | validity old | validity new |', '|---|---|---|---|---|---|---|']
+    for planet in sorted(set(old) & set(new)):
+        o, n = old[planet], new[planet]
+        if not all(key in d for d in (o, n) for key in ('a/r*', 'inc', 'rp/r*')):
+            continue
+        ta, ti = score.target(planet, 'a/R*', table)[0], score.target(planet, 'i', table)[0]
+        bt = f'{impact_parameter(ta[0], ti[0]):.2f}' if ta and ti else 'none'
+        lines.append(f"| {planet} | {bt} | {impact_parameter(o['a/r*'][0], o['inc'][0]):.2f} | {impact_parameter(n['a/r*'][0], n['inc'][0]):.2f} | "
+                     f"{n['rp/r*'][0]:.3f} | {validity(o['a/r*'][0], o['inc'][0], o['rp/r*'][0])} | {validity(n['a/r*'][0], n['inc'][0], n['rp/r*'][0])} |")
     print('\n'.join(lines))
     print(f'\n{flagged} values flagged WORSE (moved away from the target by more than {WORSE:g} sigma). Planets only in one folder: '
           f"{sorted(set(old) ^ set(new)) or 'none'}.")
