@@ -10,10 +10,10 @@ import os
 
 from pandas import DataFrame
 
-from ..hst import WFC3_LIMITS, WFC3_SHARING, Wfc3Systematics, orbit_index, trim_visit
-from ..hst_reduction import GRISM, MAX_ORBITS, iraclis_version, read_visits, reduce_visits
-from .base import Mission, scatter
-from .external import JD_RANGE
+from ..base import Mission, scatter
+from ..external import JD_RANGE
+from .reduction import GRISM, MAX_ORBITS, iraclis_version, read_visits, reduce_visits
+from .systematics import WFC3_LIMITS, WFC3_SHARING, Wfc3Systematics, orbit_index, trim_visit
 
 DOCS = 'docs/adr/0032-hst-as-a-mission.md'
 

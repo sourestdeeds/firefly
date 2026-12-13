@@ -12,8 +12,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly import hst_reduction
-from firefly.hst_reduction import (MAX_ORBITS, cache_folder, check_download, choose_files, dedicated, export_light_curve,
+from firefly.missions.hst import reduction as hst_reduction
+from firefly.missions.hst.reduction import (MAX_ORBITS, cache_folder, check_download, choose_files, dedicated, export_light_curve,
                                    parameters_text, read_visits, reduce_visits, run_iraclis, select_visits)
 
 FIX = Path(__file__).parent / 'fixtures'

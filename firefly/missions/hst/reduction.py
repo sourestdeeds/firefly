@@ -15,7 +15,7 @@ import pickle
 
 import numpy as np
 
-from .hst import orbit_index
+from .systematics import orbit_index
 
 MJD = 2400000.5
 # Visits are named by the first six characters of the exposures' obs_id (iccz30)
@@ -175,8 +175,8 @@ def find_visits(exoplanet, archive='nasa', visits=None):
     from astroquery.mast import Observations
     from rich import print
 
-    from .missions.jwst import _host_name
-    from .prior_builder import PriorBuilder
+    from ...prior_builder import PriorBuilder
+    from ..jwst import _host_name
 
     builder = PriorBuilder(exoplanet, archive=archive)
     builder.match_name()

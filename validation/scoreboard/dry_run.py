@@ -51,18 +51,29 @@ def digest_text(text):
     return hashlib.sha1(text.encode()).hexdigest()
 
 
+def state(obj):
+    '''The contents of a model object as text: its attributes, an array by its dtype, shape and bytes. It does not depend on the
+    module the class is defined in, so moving a class between modules is not a change of the fit.'''
+    import numpy as np
+    parts = []
+    for key, value in sorted(vars(obj).items()):
+        if isinstance(value, np.ndarray):
+            value = (str(value.dtype), value.shape, value.tobytes().hex())
+        parts.append(f'{key}={value!r}')
+    return ';'.join(parts)
+
+
 def describe_models(models, limits):
     '''
     The detrending models TransitFit would be given, as JSON-able text: a model is a list such as
     ['nth order', 2] or ['custom', callable, 1-based indices...]. A callable is named by its class and a hash of its
-    pickle (for the WFC3 model that is its tables of scan directions and orbit starts, so a visit routed to the wrong
+    contents (`state`; for the WFC3 model that is its tables of scan directions and orbit starts, so a visit routed to the wrong
     table shows). `limits` is the list of limits, one per model. Returns {'models': [...], 'limits': [...]}.
     '''
-    import pickle
     out = []
     for model in models:
         out.append([x if isinstance(x, (str, int, float, list, tuple, type(None)))
-                    else f'{type(x).__name__}:{digest_text(repr(pickle.dumps(x)))}' for x in model])
+                    else f'{type(x).__name__}:{digest_text(state(x))}' for x in model])
     return {'models': out, 'limits': [list(l) for l in limits]}
 
 

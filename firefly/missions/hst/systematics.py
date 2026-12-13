@@ -10,6 +10,8 @@ of the visit and t_orb the time since the start of the exposure's HST orbit, bot
 """
 import numpy as np
 
+from ..systematics import TableSystematics
+
 # TransitFit takes one [low, high] pair for all the coefficients of a model (its Retriever
 # rejects a pair each), so the five coefficients are fitted as q in [-1, 1] and mapped
 # linearly (ADR 0011): uniform priors stay uniform and a and b stay non-negative, so
@@ -20,8 +22,6 @@ S_SCALE, A_SCALE, B_SCALE = 0.1, 500., 10.
 # a filter and within an epoch. Any coefficient left out of a list is shared by every curve,
 # so all five are listed: each visit has its own ramps and scan offset.
 WFC3_SHARING = [list(range(1, 6))] * 3
-# Times that differ by less than this (days, about 9 ms) are the same exposure
-TIME_TOLERANCE = 1e-7
 
 
 def coefficients(q):
@@ -74,7 +74,7 @@ def visit_structure(time):
     return time - (time[0] if len(time) else 0.), time - start[orbit], usable(time)
 
 
-class Wfc3Systematics:
+class Wfc3Systematics(TableSystematics):
     '''
     TransitFit's custom detrending function for WFC3 visits: Eq. 29, divided out of
     the flux.
@@ -83,15 +83,15 @@ class Wfc3Systematics:
     maps q to the paper's) and compares the returned flux with the transit model. The
     time in the visit and in the orbit and the scan direction of each exposure are not
     in the curve, so they are looked up by time in a table filled with `add` from the
-    whole visit, before any exposures are dropped. It is a class so that it pickles
+    whole visit, before any exposures are dropped (the table and the lookup are
+    `TableSystematics`, shared with other missions' models). It is a class so that it pickles
     for `nprocs > 1`.
 
     TransitFit divides the flux but not its error by the model, so the errors are off
     by the factor F_sys, within about 0.2% for the coefficients of the real visit.
     '''
 
-    def __init__(self):
-        self._table = np.empty((0, 4))      # time, scan, t_visit, t_orb
+    columns = ('scan', 't_visit', 't_orb')
 
     def add(self, time, scan):
         '''
@@ -114,29 +114,8 @@ class Wfc3Systematics:
         if (np.diff(time) <= 0).any():
             raise ValueError('the times of a visit must be increasing.')
         t_visit, t_orb, keep = visit_structure(time)
-        both = np.vstack([self._table, np.column_stack([time, scan, t_visit, t_orb])])
-        self._table = both[np.argsort(both[:, 0], kind='stable')]
+        self.record(time, scan=scan, t_visit=t_visit, t_orb=t_orb)
         return keep
-
-    def lookup(self, time):
-        '''
-        The recorded (scan, t_visit, t_orb) arrays of `time` (days). Raises
-        ValueError, naming how many, if any time is not one that `add` recorded: a
-        wrong guess would be silent, so there is no interpolating.
-        '''
-        time = np.asarray(time, float)
-        have = self._table[:, 0]
-        if not len(have):
-            raise ValueError('no visits have been recorded.')
-        n = len(have)
-        i = np.searchsorted(have, time)
-        lo, hi = np.clip(i - 1, 0, n - 1), np.clip(i, 0, n - 1)
-        near = np.where(np.abs(have[lo] - time) <= np.abs(have[hi] - time), lo, hi)
-        bad = np.abs(have[near] - time) > TIME_TOLERANCE
-        if bad.any():
-            raise ValueError(f'{int(bad.sum())} of {len(time)} times were not recorded '
-                             'with add(); the curve is not one that was added.')
-        return self._table[near, 1], self._table[near, 2], self._table[near, 3]
 
     @staticmethod
     def systematics(t_visit, t_orb, scan, s, v1, v2, a, b):

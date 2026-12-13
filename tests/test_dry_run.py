@@ -153,3 +153,19 @@ def test_the_models_their_limits_and_the_multiplier_are_compared(dry, tmp_path):
     assert lines[0].endswith('CHANGED') and any(l.startswith('  models:') for l in lines)
     limits = dict(fit, limits=[[-1, 1], [-2, 2]])
     assert any(l.startswith('  limits:') for l in dry.compare(a, state(dry, tmp_path / 'e', 'p', fit=limits)))
+
+
+def test_a_model_is_described_by_its_contents_not_by_the_module_of_its_class(dry):
+    """ADR 0032 moved the WFC3 model between modules: that must not look like a change of the fit."""
+    import types
+
+    def make(module, table):
+        cls = type('Scan', (), {'__module__': module})
+        obj = cls()
+        obj._table = table
+        return obj
+    import numpy as np
+    one = dry.describe_models([['custom', make('firefly.hst', np.arange(4.).reshape(2, 2)), 1]], [[-1, 1]])
+    two = dry.describe_models([['custom', make('firefly.missions.hst.systematics', np.arange(4.).reshape(2, 2)), 1]], [[-1, 1]])
+    other = dry.describe_models([['custom', make('firefly.hst', np.arange(4.).reshape(2, 2) + 1), 1]], [[-1, 1]])
+    assert one == two and one != other

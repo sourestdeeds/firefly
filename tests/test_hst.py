@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly.hst import (Wfc3Systematics, WFC3_SHARING, coefficients, orbit_index, usable,
+from firefly.missions.hst.systematics import (Wfc3Systematics, WFC3_SHARING, coefficients, orbit_index, usable,
                          visit_structure)
 
 FIX = Path(__file__).parent / 'fixtures' / 'wfc3_visit'
@@ -244,7 +244,7 @@ def fake_reduction(tmp_path, monkeypatch, visits=(0,), scan=None, short=False, r
     of the visit end to end (a longer visit, as a phase curve is)."""
     import json
 
-    from firefly.missions import hst
+    from firefly.missions.hst import mission as hst
     w = pd.read_csv(FIX / 'wasp43b_iccz30_white.csv')
     if short:
         w = w[orbit_index(w.Time.values) == 0]
