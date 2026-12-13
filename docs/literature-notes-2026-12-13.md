@@ -52,3 +52,40 @@ OpenAlex lists 11 works citing the TransitFit paper and Semantic Scholar 6 (ADS 
 - Integration time stretches ingress and egress, so **b is overestimated and a/R\* and the stellar density are biased**; "the integration time should be included when we generate our model light-curves rather than attempting ad-hoc corrections" (l. 326-333).
 - The number of sub-samples is **not a fixed sub-step**: it is chosen so that the model's maximum systematic error is below the observational uncertainty; for a trapezoid the error at a contact point is delta x I / (tau x 6 (N-1)^2), delta the depth, tau the ingress duration, I the integration time (Eq. 33), and for Kepler-5 b N = 5 (m = 2) is enough for 130 ppm errors.
 - **This overturned ADR 0028's rule** (sub-steps of at most 2 minutes, from a sentence in Yang et al.). Measured against a 200-point reference (the worst of 25 phasings): Kepler-7 b 361 ppm at N = 1, **39 ppm at N = 14**, 7 ppm at N = 60, against errors of 87 ppm per point; **TrES-2 b 109 ppm at N = 14, more than its 80 ppm error**; K2-237 b 127 ppm at N = 14 against 300 ppm. The error falls as 1/N^2, so the factor needed depends on the transit (depth, ingress) and the noise, as Kipping says. ADR 0028 now chooses it from that criterion.
+
+---
+
+# Second pass (2026-12-13, evening): seven skimming agents, then the advisor
+
+Seven Haiku agents each skimmed the papers for one topic, with questions taken from the design decisions of the open ADRs; the first run hit arXiv's rate limit (HTTP 429, seven agents at once), so the helper
+`/tmp/kkc/lit/fetch_paper.py` (one request at a time, 4 s apart, cached) was written and the partial reports re-run through it. Every quoted passage that decides something was re-read in the extracted text by me
+(eccentricity, CHEOPS, detrending, geometry, limb darkening, K2). Each id below was verified by the helper (the arXiv API), except where said. The sections of the papers were then reviewed by the advisor, who found
+three mistakes of mine, corrected here.
+
+## What the papers support, contradict or leave open, by decision
+| Decision (ADR) | Verdict | Evidence |
+|---|---|---|
+| e = 0 unless e > 2.45 sigma (0020) | **supported** | Bonomo et al. 1704.00373 (l. 427-431): "an eccentricity should be considered significant at a level of 95% if e >= 2.45 sigma_e", from Lucy & Sweeney 1971 (not read); they also use a Bayes factor of 20 (about 3 sigma) for 2 to 3.5 sigma cases. e = 0 as a population expectation for short-period giants: Bonomo, Kipping 1306.4982. **Partial:** for an upper limit the papers report bounds or use a noise-floored prior (Dawson & Johnson 1203.5537), they do not fix e = 0; no paper quantifies the bias on Rp/R\* or b for small e (the density bias is a factor g^3, Dawson, Winn). |
+| ExoClock default; error x2.05 (0025) | **supported (the inflation), open (the NASA comparison)** | ExoClock II (2110.13863) "STD that is double what is expected from gaussian uncertainties"; ExoClock III, IV and Ivshina & Winn 2202.03401 scale or add noise terms. No paper compares with NASA's default ephemeris. Not independent for TESS before 2024. |
+| Narrow inclination prior (0026) | **not supported or contradicted: silent** | No paper argues for the width of an i prior; uniform b or cos i is the usual choice (Sandford & Kipping 1710.07293: b uniform on [0, 2], grazing included). The b-k-density degeneracy that makes narrow i insufficient is named there and in Seager (astro-ph/0206228). |
+| a/R\* prior from density (0027) | **partial** | Density priors are standard but 5 to 20% precise (Sandford 5%, Seager 10 to 20%, Van Eylen 6.7%); Firefly's 20% on a/R\* is about 60% on the density. |
+| Kepler PDCSAP (0028) | **supported as a design goal** | Stumpe et al. 1203.1382: "preserving planet transits"; not measured for long transits. |
+| K2 PDCSAP (0028) | **contradicted** | Aigrain et al. 1603.09167: "the pdc correction alone is not sufficient for K2"; K2SFF and EVEREST preserve transits. `mission='k2'` is experimental with a printed warning. |
+| Exposure smearing, criterion from the error (0028) | **supported** | Kipping 1004.3741. |
+| CHEOPS reader (0028) | **partial** | Three apertures (22.5, 25, 30 px) confirmed; per-band Rp/R\* and LD with a shared geometry in joint TESS+CHEOPS fits (Garai 2506.20432); error underestimate 1.2 to 1.3 (Barros 2201.03328, Maxted); flags, the TT scale and the response-table source not in any paper read; roll-angle trends strong for WASP-103 b (Barros), weak for KELT-7 b (Garai). |
+| No published detrending-coefficient bounds (0030) | **confirmed** | Gibson 1109.3251, Kipping & Bakos 1006.5680, Smith 1203.1383: none states a bound; the closest is Smith's empirical prior from the sample of fitted coefficients. No order selection by BIC in the papers read. |
+| LDTk multiplier 1 for TESS (config) | **doubtful** | Patel & Espinoza 2203.05661: empirical-minus-PHOENIX offsets of about -0.1 (u1) and +0.2 (u2) in TESS, worse for PHOENIX; LDTk's own errors are about 0.007 and 0.004. At x1 the LD is nearly fixed (Espinoza & Jordan 1503.07020: up to 3% bias in Rp/R\*); the TransitFit paper used x10 for TESS. No paper justifies 10. A noise (jitter) term for TESS: Patel needed a couple of hundred ppm in sectors 1, 4, 7, 8 and 27 to 34 (uncorrected PDC systematics). |
+
+## Corrections of my earlier statements
+1. **Kipping & Bakos on Kepler PDC (retracted).** "Not recommended for scientific use" (1006.5680, l. 113-116) refers to the DR5 release of 2010, before the PDC-MAP pipeline of Stumpe and Smith (2012) that the MAST products use; their own correction (237 ppm rms) did no better than PDC (230.5 ppm).
+2. **55 Cnc e and the screening of ADR 0026.** The baseline fit is b = 1.26 (above 1 + k = 1.02): not a transit. The 3 degree arm is b = 1.09, also not a transit. KELT-11 b (b = 2.63) and WASP-127 b (1.65) are the same in the baseline. The distance in sigma rewards wide errors, so "within 2 sigma" overstated the baseline;
+   the statement that the narrow prior "fails criterion 1" is withdrawn; `compare.py` now reports b.
+3. **"The density remedy is already present" (ADR 0027):** overstated. Firefly's a/R\* prior is about 60% on the density; the literature's density priors are 5 to 20%.
+4. **A mistake in the briefs:** two of the agents were pointed at /tmp/kkc/pap for files that were in /tmp/kkc; one did not find them and re-fetched, which cost nothing but time.
+
+## Still open after the second pass
+- Espinoza 2018 (joint sampling of impact parameters and limb darkening): not found (the title searched was wrong; search "joint sampling impact parameters transit depths").
+- Source of the pycheops response table, the EVENT flag digits and the TT scale of BJD_TIME: the pycheops source and the CHEOPS Observers Manual, not yet read.
+- Bourque et al. (ExoCTK) and Grant & Wakeford (ExoTiC-LD), the stated basis of the TransitFit paper's x10: not searched.
+- Any TESS PDCSAP paper giving the size of residual trends on hour timescales: not found.
+- Lucy & Sweeney 1971 (not on arXiv): not read.
