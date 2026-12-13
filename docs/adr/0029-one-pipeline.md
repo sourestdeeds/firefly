@@ -54,6 +54,18 @@ Step by step, because most of the table is a behaviour change:
   decided on its evidence, before or after step 5; until then the one pipeline keeps the TESS value for a TESS-only run.
 - **Rejected:** a rewrite in one go (nothing would show which change moved a result); keeping `TessRetrieval` as a thin subclass with its own defaults forever (the duplication returns).
 
+## Progress
+- **Step 1 done (2026-12-13, draft PR, stacked on #49):** `Retrieval.cut_curves` is the one place curve files are cut into epochs; the TESS-only path now takes
+  its curves through `TessMission.fetch` like every mission, and keeps `normalised=False` (see the table). Dry run of the 14 scoreboard planets against the 0.22.1
+  snapshot: **0 of 14 differ** (priors, cut-curve hashes and fitting mode). Tests: `tests/test_one_pipeline.py` (4; four deliberate breaks caught) and the full suite
+  (381 passed, the two heavy HST fits excluded). The dry run does not see the sampler or the console, and the console of a TESS-only run was not compared line by line.
+
+- **Step 2 done (2026-12-13, stacked on step 1):** one `Retrieval.adapt_priors(curves, n_filters=1)`; `priors_locked()` is the only thing the two pipelines still differ on
+  (TESS-only: TTV fit, `auto=False` or priors the user was asked to edit; multi-mission: never). Dry run: **0 of 14 differ**. 4 new tests (six deliberate breaks, five caught
+  by the tests; the sixth was a docstring). **Found while doing it:** CLAUDE.md says `auto=False` keeps the user's edited priors for both pipelines, but `MultiRetrieval`
+  never waits for an edit and never skipped the adaptation, so for a multi-mission run `auto=False` has no effect. Not changed here (it is a behaviour change: whether the
+  one pipeline waits for the user to edit the priors is still to be decided).
+
 ## Expected behaviour
 For a user: nothing changes until a step says so. For the code: `retrieval.py` loses about 200 lines of duplicated pipeline and one class.
 
