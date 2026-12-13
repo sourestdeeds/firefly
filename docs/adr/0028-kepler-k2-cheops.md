@@ -182,8 +182,10 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
 - Filter files: found by reading them as TransitFit does (`read_csv(sep=None)`), a long comment as the header made the
   delimiter sniffer find three columns (pandas with `comment='#'` hid it). The header is now the TESS one and the sources
   are in `firefly/data/Filters/README.md`; a test reads every filter file the TransitFit way.
-- Not built: a version bump (0.22.1 now; #40 and #42 also claim the next numbers); the limb darkening with LDTk for the
-  Kepler and CHEOPS profiles has not been run (it downloads stellar spectra).
+- Not built: a version bump (0.22.1 now; #40 and #42 also claim the next numbers).
+- LDTk accepts both profiles (2026-12-13, 66 MB of spectra downloaded to a scratch cache): for the Kepler-7 host values the
+  dry run printed (5933 K, log g 3.98, [Fe/H] 0.11) it gives quadratic u1, u2 = 0.519, 0.162 (+-0.007, 0.004) in the Kepler
+  band and 0.523, 0.157 in the CHEOPS band. Sanity only: no published table was read to compare them with.
 - No fit of a real planet has been run (the ADR 0023 baseline is running), so the acceptance test above is **not met or
   failed: not yet tested**.
 - Tests: `tests/test_kepler.py`, 16 tests on two real FITS fixtures, the smearing and a real TransitFit folded fit; deliberate
