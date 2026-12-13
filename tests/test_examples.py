@@ -22,7 +22,7 @@ CALLED = ('firefly', 'reduce_hst', 'priors', 'mast', 'oc', 'oc_fold')
 
 
 def test_every_example_is_here():
-    assert [p.name[:2] for p in SCRIPTS] == ['01', '02', '03', '04', '05', '06', '07', '08']
+    assert [p.name[:2] for p in SCRIPTS] == ['01', '02', '03', '04', '05', '06', '07']
 
 
 @pytest.mark.parametrize('path', SCRIPTS, ids=lambda p: p.name)
@@ -123,21 +123,12 @@ def test_the_hst_example_fits_what_reduce_hst_returns_and_needs_the_interpreter(
         runpy.run_path(str(EXAMPLES / '06_hst_wfc3.py'), run_name='__main__')
 
 
-def test_the_spearnet_example_ships_its_data(recorded):
-    runpy.run_path(str(EXAMPLES / '07_spearnet.py'), run_name='__main__')
-    (_, args, kwargs), = [c for c in recorded if c[0] == 'firefly']
-    entries = kwargs['external_curves']
-    assert Path(entries[0]['path']).is_file()
-    assert ExternalMission('HAT-P-26 b', 'unused', entries).entries[0]['detrended'] is True
-    assert [c[2].get('archive') for c in recorded if c[0] == 'priors'] == ['spearnet', 'nasa']
-
-
 def test_the_all_mission_example_joins_hst_to_the_other_data(recorded, tmp_path):
     """reduce_hst's json holds paths relative to itself, so the example has to resolve them
     (load_entries) before it adds the ground entry; a plain concatenation of the raw dicts
     would point at files that are not there."""
     folder = tmp_path / 'hst'
-    runpy.run_path(str(EXAMPLES / '08_every_mission.py'), run_name='__main__')
+    runpy.run_path(str(EXAMPLES / '07_every_mission.py'), run_name='__main__')
     (_, _, kwargs), = [c for c in recorded if c[0] == 'firefly']
     assert kwargs['mission'] == ['tess', 'jwst', 'external'] and 'fit_ttv' not in kwargs
     ground, hst = kwargs['external_curves']
