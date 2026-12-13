@@ -58,6 +58,18 @@ not wider than Firefly's 20%. Three planets with windows chosen by hand with the
 - **So the test is a joint geometry test:** narrow i together with a tighter a/R\* (or a prior on b with a density prior), not i alone. ADR 0027's "no change" concerned the centre of the a/R\* prior and the width as a fraction of published scatter; it did not test whether a tighter width is better. The next arms: i at max(3 x error, 3 degrees) with a/R\* at 5% (about 15% on the density), and the same with 10%; scored with b and the validity flag.
 - **Not found:** any paper that argues for the width of a prior on i, and Espinoza 2018 (searched by a wrong title). SPEARNET's own windows (above) are the only published practice.
 
+## Screening result (2026-12-13; four fits, one run each, `inclination_prior='scatter'` against the baseline of ADR 0023, frozen snapshots, nlive 800)
+| Planet | a/R\* (baseline to 3 deg) | i | error ratio (a/R\*, i, Rp/R\*) | moved (sigma) | b target, baseline, 3 deg | time |
+|---|---|---|---|---|---|---|
+| WASP-39 b | 11.50 to 11.40 | 87.86 to 87.78 | 0.98, 0.97, 0.97 | -0.27, -0.19, +0.03 | 0.45, 0.43, 0.44 | 0.78 h to 0.82 h |
+| GJ 436 b | 13.93 to 13.83 | 86.57 to 86.52 | 1.06, 1.05, 0.98 | +0.14, +0.11, +0.03 | 0.80, 0.83, 0.84 | 0.83 h to 0.78 h |
+| KOI-94 d | 24.55 to 24.42 | 88.94 to 88.92 | 0.93, 0.96, 0.94 | +0.06, +0.03, -0.11 | 0.05, 0.46, 0.46 | 1.35 h to 1.26 h |
+| 55 Cnc e | 3.67 to 5.38 | 70.0 to 78.3 | 0.68, 0.16, 1.01 | +3.9, -3.1, +0.02 | 0.33, **1.26, 1.09** (no transit in both) | 0.52 h to 1.94 h |
+- **Three of four planets do not change**: the transit constrains the geometry, so the prior is irrelevant (errors within 7%, no value moved by more than 0.3 sigma, time unchanged). **Criterion 2 (a reason to do it) is not met** on those three: no posterior shrinks and no run is faster.
+- **55 Cnc e (TESS depth 0.03%, k 0.014 to 0.023)** is the only planet where the prior matters, and it matters by making a fit that describes no transit more precise (errors on i 0.16 times, on a/R\* 0.68 times) and four times slower. Both arms have b above 1 + k; the consensus is b 0.33.
+- **Verdict (proposed, by the ADR's own rule "if nothing improves, the prior is left alone"): keep the default at 'wide'; keep 'scatter' as a switch.** The problem the screening found is the b-k-density ridge of low-signal planets (Sandford & Kipping), for which a narrower inclination is not the remedy; see the next section.
+- Caveats: one run each; no scatter; 4 planets, 3 of them well constrained by their data; the held-out pass was not run, and is not worth running on this evidence.
+
 ## Acceptance test (written before any fit)
 **Proposal:** Gaussian centred on the archive's inclination with width max(3 x the archive's stated error, 3 degrees), still
 clipped at 90; planets with no stated error use 3 degrees. Alternatives scored: 2 degrees and 5 degrees. The inclination is
