@@ -115,7 +115,8 @@ class FitConfig:
                       'a TESS-only fit takes the eccentricity from the archive, as before.')
         else:
             if self.ldtk_uncertainty_multiplier is None:
-                # the TransitFit paper inflates it for JWST and HST only
+                # the TransitFit paper used 10 for all five of its systems, ground-based and TESS included
+                # (docs/literature-notes-2026-12-13.md); the 10 here only for JWST and HST is Firefly's choice
                 self.ldtk_uncertainty_multiplier = 10. if 'jwst' in self.missions or hst \
                     else 1.
             if self.error_scaling is None:
