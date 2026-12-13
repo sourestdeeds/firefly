@@ -22,7 +22,7 @@ CALLED = ('firefly', 'reduce_hst', 'priors', 'mast', 'oc', 'oc_fold')
 
 
 def test_every_example_is_here():
-    assert [p.name[:2] for p in SCRIPTS] == ['01', '02', '03', '04', '05', '06', '07']
+    assert [p.name[:2] for p in SCRIPTS] == ['01', '02', '03', '04', '05', '06', '07', '08', '09']
 
 
 @pytest.mark.parametrize('path', SCRIPTS, ids=lambda p: p.name)
