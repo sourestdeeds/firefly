@@ -34,10 +34,8 @@ What this is and is not:
 Needs the network. Output: firefly/HAT-P-26 b TESS+JWST+EXTERNAL <date>.zip. Run time: not
 timed.
 
-Run:  IRACLIS_PYTHON=~/iraclis-env/bin/python python examples/07_every_mission.py
+Run:  python examples/07_every_mission.py
 """
-import os
-import sys
 from pathlib import Path
 
 from _setup import start
@@ -47,9 +45,6 @@ BANDS = {c: [400 + 100 * i, 500 + 100 * i] for i, c in enumerate('grizRI')}     
 
 if __name__ == '__main__':
     start('07_every_mission')
-    iraclis = os.environ.get('IRACLIS_PYTHON') or (sys.argv[1] if len(sys.argv) > 1 else None)
-    if not iraclis:
-        sys.exit('Give the Iraclis interpreter: IRACLIS_PYTHON=... or as the first argument.')
     from firefly import firefly, reduce_hst
     from firefly.missions.external import load_entries
 
@@ -58,6 +53,6 @@ if __name__ == '__main__':
         columns=dict(time='BJD', flux='NFlux', error='e_NFlux', epoch='Epoch', filter='Filter'),
         filters=BANDS)]
     # reduce_hst writes a json whose file names are relative to it; load_entries resolves them
-    hst = load_entries(reduce_hst('hatp26b', iraclis))
+    hst = load_entries(reduce_hst('hatp26b'))
     firefly('hatp26b', mission=['tess', 'jwst', 'external'], jwst_instruments=['NIRISS'],
             external_curves=ground + hst, seed=1, nlive=800, nprocs=8)

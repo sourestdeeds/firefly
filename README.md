@@ -501,16 +501,16 @@ reverse scans are fitted 0.2% higher). Things to know:
 
 `reduce_hst` finds a planet's WFC3/IR G141 transit visits on MAST, downloads them, reduces
 them and writes the external-curves file for the fit above (version 0.15, ADR 0012). The
-reduction is Iraclis, which Firefly does not depend on: install it in an environment of your
-own (`pip install iraclis`, Python 3.12 worked) and pass that interpreter. Firefly fetches
-the calibration files Iraclis needs itself over verified TLS (about 530 MB, once) and runs it
-with the network closed, because Iraclis' own downloader falls back to turning certificate
-checking off. A visit is about 200 MB and takes about 5 minutes.
+reduction is Iraclis, a dependency of Firefly that runs in the same process (version 0.24; before
+that it was run in a separate interpreter with the network closed, ADR 0012). The first time,
+Iraclis fetches its calibration files (about 530 MB) into your home folder with its own
+downloader. A visit is about 200 MB and takes about 5 minutes. The output below is from the
+earlier isolated run.
 
 ```python
 from firefly import firefly, reduce_hst
 
-path = reduce_hst('wasp43b', '/path/to/iraclis-env/bin/python', visits=['iccz30', 'iccz31', 'iccz32'])
+path = reduce_hst('wasp43b', visits=['iccz30', 'iccz31', 'iccz32'])
 firefly('wasp43b', mission='external', external_curves=path, nlive=800)
 ```
 
@@ -549,7 +549,7 @@ arguments as before.
 | `mast(target)` | List the TESS products on MAST |
 | `tess(...)`, `tess_candidate(...)`, `gen_tess(...)` | Build the lists of TESS targets |
 | `oc(...)`, `oc_fold(...)` | O-C plots and periodograms for TTV fits |
-| `reduce_hst(target, iraclis_python)` | Download and reduce a planet's HST WFC3 visits for an external-curves fit |
+| `reduce_hst(target)` | Download and reduce a planet's HST WFC3 visits for an external-curves fit |
 
 The lower level pieces, for building new features on, are:
 
