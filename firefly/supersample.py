@@ -14,35 +14,78 @@ import json
 import os
 import sys
 from contextlib import contextmanager
-from math import ceil
 
 import batman
 
 ENV = 'FIREFLY_EXPOSURES'
 
-# Each sub-exposure is at most this long (days): Yang et al. state that a 2 minute cadence adds no
-# parameter uncertainty to TESS curves.
-SUB_STEP = 2 / 1440
+# The factor is chosen by Kipping's criterion (arXiv:1004.3741, Sec. 3.3): the model's own error from integrating a
+# finite number of sub-exposures must be below the observational uncertainty; here below FRACTION of it, at the worst
+# of several phasings of the points against the transit. The error falls as 1/N^2 and depends on the depth, the
+# ingress duration and the exposure, so the factor depends on the transit, not only on the exposure.
+# An exposure no longer than this is never smeared (TESS 120 s, Kepler short cadence, JWST): the model error is far below the noise there.
+MIN_EXPOSURE = 2 / 1440
+FRACTION = 0.5
+LADDER = (1, 3, 5, 7, 9, 11, 15, 21, 31, 41, 61, 81, 101)
+REFERENCE = 400                   # sub-exposures of the model the others are compared with
+PHASES = 13                       # offsets of the sampling grid against the transit that are tried
+DEFAULT = (0.45, 0.2)             # quadratic limb darkening used for the estimate when none is given
+FALLBACK = 15                     # used if the transit cannot be set up (an unusual prior); a statement is printed
 
 _curves = []            # the light curves of the model being built, for the proxy to look up by identity
 
 
+def required_factor(exposure, cadence, period, k, a_over_rstar, inc, sigma, u=DEFAULT, fraction=FRACTION):
+    '''
+    The smallest batman supersample factor on LADDER whose model differs from a REFERENCE-sub-exposure model by at
+    most `fraction` x `sigma` at every point, for the worst of PHASES placements of a grid of points every `cadence`
+    days, each integrated over `exposure` days. The transit is a circular orbit of period `period` (d) with radius
+    ratio `k`, a/R* `a_over_rstar`, inclination `inc` (degrees) and quadratic limb darkening `u`; `sigma` is the
+    flux error of one point relative to the flux. Returns an int (the last rung if none is good enough).
+    '''
+    import numpy as np
+    p = batman.TransitParams()
+    p.t0, p.per, p.rp, p.a, p.inc, p.ecc, p.w, p.limb_dark, p.u = 0., period, k, a_over_rstar, inc, 0., 90., 'quadratic', list(u)
+    half = 0.75 * period / (np.pi * a_over_rstar) * (1 + k) + exposure          # a little more than the transit
+    base = np.arange(-half, half, cadence)
+    worst = {n: 0. for n in LADDER}
+    for shift in np.linspace(0, cadence, PHASES, endpoint=False):
+        t = base + shift
+        reference = batman.TransitModel(p, t, supersample_factor=REFERENCE, exp_time=exposure).light_curve(p)
+        for n in LADDER:
+            model = batman.TransitModel(p, t, supersample_factor=n, exp_time=exposure if n > 1 else 0.).light_curve(p) \
+                if n > 1 else batman.TransitModel(p, t).light_curve(p)
+            worst[n] = max(worst[n], float(np.abs(model - reference).max()))
+    for n in LADDER:
+        if worst[n] <= fraction * sigma:
+            return n
+    return LADDER[-1]
+
+
 def factor_for(exposure):
     '''
-    The batman supersample factor for an exposure in days: 1 (no smearing) if it is no longer than
-    SUB_STEP, else enough sub-steps that each is at most SUB_STEP. Returns an int.
+    The factor when nothing is known of the transit: FALLBACK for an exposure that matters, 1 for none. Only the
+    default of `settings()` and a stand-in for tests; a run uses `required_factor`.
     '''
-    if not exposure or exposure <= SUB_STEP * (1 + 1e-6):
-        return 1
-    return ceil(exposure / SUB_STEP - 1e-6)
+    return FALLBACK if exposure and exposure > MIN_EXPOSURE else 1
+
+
+def settings():
+    '''{TransitFit filter index: (exposure in days, supersample factor)} for this run, read from the environment.'''
+    try:
+        raw = json.loads(os.environ.get(ENV, '{}'))
+    except ValueError:
+        return {}
+    out = {}
+    for key, value in raw.items():
+        exposure, n = (value, None) if not isinstance(value, (list, tuple)) else value
+        out[int(key)] = (float(exposure), int(n) if n else factor_for(float(exposure)))
+    return out
 
 
 def exposures():
-    '''{TransitFit filter index: exposure in days} for this run, read from the environment.'''
-    try:
-        return {int(k): float(v) for k, v in json.loads(os.environ.get(ENV, '{}')).items()}
-    except ValueError:
-        return {}
+    '''{TransitFit filter index: exposure in days} for this run (see settings).'''
+    return {k: v[0] for k, v in settings().items()}
 
 
 class _Batman:
@@ -57,12 +100,12 @@ class _Batman:
         batman.TransitModel, integrated over the exposure of the filter that owns the curve whose
         times are `t` (found by identity among the curves being built). Other curves are unchanged.
         '''
-        exposure = None
+        exposure, n = None, 1
         for lc in _curves:
             if lc is not None and lc.times is t:
-                exposure = exposures().get(lc.filter_idx)
+                exposure, n = settings().get(lc.filter_idx, (None, 1))
                 break
-        n = factor_for(exposure)
+        n = n if exposure else 1
         if n > 1 and 'supersample_factor' not in kwargs and not args[3:]:
             kwargs.update(supersample_factor=n, exp_time=exposure)
         return batman.TransitModel(params, t, *args, **kwargs)

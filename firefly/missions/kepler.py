@@ -140,7 +140,7 @@ class _KeplerFamily(Mission):
         if self.exposure is not None and abs(self.exposure - exposure) > 1e-7:
             raise ValueError(f'{self.label} files with different exposures ({self.exposure}, {exposure} d) '
                              'cannot share one filter.')
-        self.exposure = exposure if exposure > supersample.SUB_STEP else None
+        self.exposure = exposure if exposure > supersample.MIN_EXPOSURE else None
 
     def save(self, frame, name):
         '''Write `frame` as <run folder>/<name>/<name>.csv and return the absolute path.'''

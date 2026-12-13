@@ -172,7 +172,7 @@ def test_a_mission_records_its_exposure_and_refuses_two_of_them(tmp_path):
 def test_factors():
     assert supersample.factor_for(None) == 1
     assert supersample.factor_for(120 / 86400) == 1             # a 2 minute exposure is left as it is
-    assert supersample.factor_for(EXPOSURE) == 14               # 27.1 minutes in sub-steps of at most 2 minutes
+    assert supersample.factor_for(EXPOSURE) == supersample.FALLBACK       # the fallback when the transit is not known
 
 
 class Curve:
@@ -195,7 +195,7 @@ def test_only_the_filters_that_are_given_an_exposure_are_smeared_and_all_is_rest
     t_long = np.arange(-0.15, 0.15, 1765.5 / 86400)
     t_other = np.arange(-0.15, 0.15, 1765.5 / 86400)               # same cadence, but another filter
     plain = batman.TransitModel(p, t_long).light_curve(p)
-    with supersample.supersampled({0: EXPOSURE}) as patched:
+    with supersample.supersampled({0: (EXPOSURE, 14)}) as patched:
         assert patched >= 1
         supersample._curves[:] = [Curve(t_long, 0), Curve(t_other, 1)]
         smeared_model = lk.batman.TransitModel(p, t_long)
@@ -215,7 +215,7 @@ def test_only_the_filters_that_are_given_an_exposure_are_smeared_and_all_is_rest
 def test_the_patch_is_undone_when_the_block_raises():
     import transitfit._likelihood as lk
     with pytest.raises(RuntimeError):
-        with supersample.supersampled({0: EXPOSURE}):
+        with supersample.supersampled({0: (EXPOSURE, 14)}):
             raise RuntimeError
     assert lk.batman is batman and 'FIREFLY_EXPOSURES' not in os.environ
 
@@ -230,7 +230,7 @@ def test_a_spawned_worker_gets_the_wrapper_and_the_exposures():
     code = ('import pickle, sys, os; f = pickle.loads(bytes.fromhex(sys.argv[1])); '
             'import transitfit.retriever as r; import firefly.supersample as s; '
             'print(f.__module__, f.__name__, r._run_batch is s.ORIGINAL_RUN_BATCH, s.exposures())')
-    with supersample.supersampled({0: EXPOSURE}):
+    with supersample.supersampled({0: (EXPOSURE, 14)}):
         env = dict(os.environ)
         blob = pickle.dumps(supersample.run_batch).hex()
     out = subprocess.run([sys.executable, '-I', '-c', code, blob], capture_output=True, text=True, env=env,
@@ -285,7 +285,7 @@ def test_a_real_transitfit_folded_fit_smears_every_model_including_the_folded_cu
 
     synthetic(tmp_path, smear=True)
     np.random.seed(1)
-    with supersample.supersampled({0: EXPOSURE}):
+    with supersample.supersampled({0: (EXPOSURE, 14)}):
         monkeypatch.setattr(supersample, 'batman', Spy())       # after the patch, which compares with the real module
         run_retrieval(str(tmp_path / 'data.csv'), str(tmp_path / 'priors.csv'), str(tmp_path / 'filters.csv'),
                       host_r=(1.0, 0.01), fitting_mode='folded', ld_fit_method='independent', normalise=True,
@@ -334,3 +334,92 @@ def test_every_filter_file_reads_as_two_columns_the_way_transitfit_reads_it(name
         profile = pd.read_csv(Path(kep.DATA_DIR) / 'Filters' / f'{name}_filter.csv', sep=None, dtype=float).values.T
     assert profile.shape[0] == 2 and np.isfinite(profile).all()
     assert np.all(np.diff(profile[0]) > 0) and 0 < profile[1].max() <= 1.01
+
+
+# --- the number of sub-exposures follows the transit (Kipping, arXiv:1004.3741) ---------------------------------
+
+KEPLER7B_TRANSIT = dict(period=4.8855, k=0.0807, a_over_rstar=6.64, inc=85.2)      # the dry-run priors of Kepler-7 b
+TRES2B_TRANSIT = dict(period=2.4706, k=0.125, a_over_rstar=7.94, inc=83.97)         # NASA consensus, a deep short-ingress transit
+
+
+def model_error(n, transit, exposure, cadence, shift):
+    """The independent check: the worst difference from a 400 sub-exposure model, at one phasing."""
+    import numpy as np
+    p = batman.TransitParams()
+    p.t0, p.per, p.rp, p.a, p.inc, p.ecc, p.w, p.limb_dark, p.u = 0., transit['period'], transit['k'], transit['a_over_rstar'], \
+        transit['inc'], 0., 90., 'quadratic', [0.45, 0.2]
+    t = np.arange(-0.3, 0.3, cadence) + shift
+    ref = batman.TransitModel(p, t, supersample_factor=400, exp_time=exposure).light_curve(p)
+    model = batman.TransitModel(p, t, supersample_factor=n, exp_time=exposure).light_curve(p) if n > 1 \
+        else batman.TransitModel(p, t).light_curve(p)
+    return np.abs(model - ref).max()
+
+
+def test_the_factor_meets_the_criterion_and_the_rung_below_does_not_always():
+    n = supersample.required_factor(EXPOSURE, 0.0204336, sigma=87e-6, **KEPLER7B_TRANSIT)
+    assert 9 <= n <= 21                                              # 39 ppm at 14 sub-exposures against half of 87 ppm
+    worst = max(model_error(n, KEPLER7B_TRANSIT, EXPOSURE, 0.0204336, s) for s in (0, 0.004, 0.009, 0.014))
+    assert worst <= 0.5 * 87e-6 * 1.5        # the function tried 13 phasings, this checks four of them, with some slack
+    below = supersample.LADDER[supersample.LADDER.index(n) - 1]
+    assert max(model_error(below, KEPLER7B_TRANSIT, EXPOSURE, 0.0204336, s)
+               for s in [i * 0.0204336 / 13 for i in range(13)]) > 0.5 * 87e-6
+
+
+def test_a_deeper_sharper_transit_needs_more_sub_exposures_and_a_noisier_curve_fewer():
+    kepler7 = supersample.required_factor(EXPOSURE, 0.0204336, sigma=87e-6, **KEPLER7B_TRANSIT)
+    tres2 = supersample.required_factor(EXPOSURE, 0.0204336, sigma=80e-6, **TRES2B_TRANSIT)
+    noisy = supersample.required_factor(EXPOSURE, 0.0204336, sigma=300e-6, **TRES2B_TRANSIT)
+    assert tres2 > kepler7 and noisy < tres2
+    assert tres2 == 41 and kepler7 == 15                              # 109 ppm at 14 for TrES-2 b is more than its 80 ppm error; one phasing alone gives 31
+
+
+def test_a_short_exposure_needs_no_smearing():
+    assert supersample.required_factor(120 / 86400, 120 / 86400, sigma=200e-6, **KEPLER7B_TRANSIT) == 1
+
+
+def test_the_settings_travel_with_the_factor(monkeypatch):
+    with supersample.supersampled({0: (EXPOSURE, 21), 1: EXPOSURE}):
+        assert supersample.settings()[0] == (EXPOSURE, 21)
+        assert supersample.settings()[1] == (EXPOSURE, supersample.FALLBACK)     # an exposure alone gets the fallback
+    assert supersample.settings() == {}
+
+
+def retrieval_with_priors(tmp_path, a_au=0.06067, k_low=0.0424, k_high=0.1272, inc=85.161):
+    from types import SimpleNamespace
+    from firefly.config import FitConfig
+    from firefly.retrieval import MultiRetrieval
+    rows = [['P', 'gaussian', 4.8854892, 0.0049, None], ['t0', 'gaussian', 2454967.2769, 0.007, None],
+            ['a', 'gaussian', a_au, a_au * 0.2, None], ['inc', 'gaussian', inc, 17.0, None], ['rp', 'uniform', k_low, k_high, 0]]
+    pd.DataFrame(rows, columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']).to_csv(tmp_path / 'priors.csv', index=False)
+    retrieval = MultiRetrieval('Kepler-7 b', FitConfig(mission='kepler'))
+    retrieval.priors_csv = str(tmp_path / 'priors.csv')
+    retrieval.host_r = (1.966, 0.1)
+    with fits.open(FIX / KEPLER7B['file']) as hdul:
+        kep.lightcurve_frame(hdul).to_csv(tmp_path / 'curve.csv', index=False)
+    return retrieval, SimpleNamespace(curves=[(str(tmp_path / 'curve.csv'), 0)])
+
+
+def test_the_run_chooses_the_factor_from_its_priors_and_its_curves(tmp_path):
+    retrieval, curves = retrieval_with_priors(tmp_path)
+    mission = KeplerMission('Kepler-7 b', str(tmp_path))
+    mission.exposure = EXPOSURE
+    (exposure, n), = retrieval.smearing_factors([mission], curves).values()
+    assert exposure == EXPOSURE and 7 <= n <= 41
+    # the same planet with a three times larger noise needs fewer sub-exposures, and a mission with no exposure none
+    noisy = tmp_path / 'noisy'
+    noisy.mkdir()
+    retrieval2, curves2 = retrieval_with_priors(noisy)
+    frame = pd.read_csv(noisy / 'curve.csv')
+    frame['Flux err'] *= 6
+    frame.to_csv(noisy / 'curve.csv', index=False)
+    assert retrieval2.smearing_factors([mission], curves2)[0][1] < n
+    assert retrieval.smearing_factors([KeplerMission('x', str(tmp_path))], curves) == {}
+
+
+def test_a_transit_that_cannot_be_set_up_falls_back_and_says_so(tmp_path, capsys):
+    retrieval, curves = retrieval_with_priors(tmp_path)
+    retrieval.host_r = (0., 0.)                                      # a/R* would be infinite
+    mission = KeplerMission('Kepler-7 b', str(tmp_path))
+    mission.exposure = EXPOSURE
+    assert retrieval.smearing_factors([mission], curves)[0] == (EXPOSURE, supersample.FALLBACK)
+    assert 'Could not set up the transit' in capsys.readouterr().out

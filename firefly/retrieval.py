@@ -31,11 +31,13 @@ from .alignment import (batch_gaps, batches_disagree, fold_alignment, folded_bat
 from .curves import CurveSet
 from .ephemeris import data_ephemeris, shape_from_priors
 from .missions import MISSIONS, FilterSet, TessMission
-from .supersample import supersampled
+from .supersample import FALLBACK, required_factor, supersampled
 from .missions.tess import FILTER_PATH, write_filter_path
 from .paths import DATA_DIR
 from .prior_builder import priors
 from .results import FitResults, append_summary
+
+AU_IN_SOLAR_RADII = 215.032       # 1 AU in solar radii (IAU nominal, 1.495978707e11 m / 6.957e8 m)
 
 LDTK_CACHE = 'firefly/data/ldtk'
 
@@ -679,10 +681,38 @@ class MultiRetrieval(Retrieval):
         if not self.filter_exposures:
             return super().fit(filter_file)
         with supersampled(self.filter_exposures) as patched:
-            say('Long cadence curves are integrated over their exposure '
-                f'({", ".join(f"filter {i}: {e * 1440:.1f} min" for i, e in self.filter_exposures.items())}; '
-                f'{patched} TransitFit modules).')
+            say('Long cadence curves are integrated over their exposure: ' +
+                '; '.join(f'filter {i}: {e * 1440:.1f} min in {n} sub-exposures'
+                          for i, (e, n) in self.filter_exposures.items()) + f' ({patched} TransitFit modules).')
             return super().fit(filter_file)
+
+    def smearing_factors(self, owners, curves):
+        '''
+        {filter index: (exposure in days, supersample factor)} for the filters whose mission names an exposure that matters
+        (ADR 0028). The factor is chosen by Kipping's criterion (supersample.required_factor) from the transit the priors
+        describe and from the noise of the filter's curves, which is read here, so it follows the planet. If the transit
+        cannot be set up the fallback factor is used and the run says so. `owners` is the list of Missions per filter
+        and `curves` the CurveSet.
+        '''
+        out = {}
+        for i, mission in enumerate(owners):
+            if not mission.exposure:
+                continue
+            try:
+                pr = read_csv(self.priors_csv).set_index('Parameter')
+                rp = pr[(pr.index == 'rp') & (pr['Filter'].astype(float) == i)].iloc[0]
+                k = (float(rp['Input_A']) + float(rp['Input_B'])) / 2
+                a_rs = float(pr.loc['a', 'Input_A']) * AU_IN_SOLAR_RADII / self.host_r[0]
+                files = [path for path, f in curves.curves if f == i]
+                rel = np.concatenate([(lambda d: d.iloc[:, 2] / d.iloc[:, 1])(read_csv(path)) for path in files[:20]])
+                step = float(np.median(np.diff(np.sort(np.concatenate([read_csv(path).iloc[:, 0] for path in files[:20]])))))
+                n = required_factor(mission.exposure, step, float(pr.loc['P', 'Input_A']), k,
+                                    a_rs, float(pr.loc['inc', 'Input_A']), float(np.median(rel)))
+            except Exception as e:
+                n = FALLBACK
+                say(f'Could not set up the transit to choose the number of sub-exposures ({e!r}); using {n}.')
+            out[i] = (mission.exposure, n)
+        return out
 
     def run(self):
         '''
@@ -702,7 +732,6 @@ class MultiRetrieval(Retrieval):
         self.load_priors(self.config.archive, self.config.fit_eccentricity)
         stage('Light curves')
         curves, filters, labels, owners = self.prepare_curves()
-        self.filter_exposures = {i: m.exposure for i, m in enumerate(owners) if m.exposure}
         self.check_placement(curves)
         self.choose_fitting_mode(curves)
         self.write_fitting_mode()
@@ -710,6 +739,7 @@ class MultiRetrieval(Retrieval):
         DataFrame(filters, columns=['filter_idx', 'low_wl', 'high_wl']
                   ).to_csv(self.filter_csv, index=False)
         self.adapt_priors(curves, len(filters))
+        self.filter_exposures = self.smearing_factors(owners, curves)
         os.makedirs(LDTK_CACHE, exist_ok=True)
         _clean_ldtk_cache(LDTK_CACHE)
         self.check_threads()
