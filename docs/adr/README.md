@@ -29,6 +29,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0021](0021-archive-review.md) | Which exoplanet archives to read | Accepted | 2026-12-10 | archive, prior_builder |
 | [0022](0022-joint-folding-ephemeris.md) | Fold with a period and t0 that were combined together | Accepted | 2026-12-11 | TransitFit, alignment |
 | [0023](0023-scoreboard-and-held-out-planets.md) | The scoreboard and the held-out planets | Accepted | 2026-12-11 | validation/scoreboard |
+| [0028](0028-kepler-k2-cheops.md) | Kepler, K2 and CHEOPS light curves | Proposed | 2026-12-13 | missions |
 
 ## References used across ADRs
 
@@ -56,3 +57,10 @@ shown. That check does not mean the paper was read.
 | [1203.5537](https://arxiv.org/abs/1203.5537) | Dawson & Johnson, The Photoeccentric Effect and Proto-Hot Jupiters I | no | 2026-12-10 | 0020 |
 | [1505.02814](https://arxiv.org/abs/1505.02814) | Van Eylen & Albrecht, Eccentricity from transit photometry | no | 2026-12-10 | 0020 |
 | [2511.14407](https://arxiv.org/abs/2511.14407) | Kokori et al., ExoClock Project IV: A homogeneous catalogue of 620 updated exoplanet ephemerides (id and title checked; not read) | no | 2026-12-10 | 0021 |
+| [1001.0268](https://arxiv.org/abs/1001.0268) | Koch et al., Kepler Mission Design, Realized Photometric Performance, and Early Science (passbands and cadences read) | no | 2026-12-13 | 0028 |
+| [1402.5163](https://arxiv.org/abs/1402.5163) | Howell et al., The K2 Mission: Characterization and Early Results (cadences and pointing read) | no | 2026-12-13 | 0028 |
+| [1408.3853](https://arxiv.org/abs/1408.3853) | Vanderburg & Johnson, A Technique for Extracting Highly Precise Photometry for the Two-Wheeled Kepler Mission (arclength section read) | no | 2026-12-13 | 0028 |
+| [2009.11633](https://arxiv.org/abs/2009.11633) | Benz et al., The CHEOPS mission (partly read) | no | 2026-12-13 | 0028 |
+| [2111.08828](https://arxiv.org/abs/2111.08828) | Maxted et al., Analysis of Early Science observations with CHEOPS using pycheops (Sec. 2.1 and 2.4 read) | no | 2026-12-13 | 0028 |
+| [2409.07865](https://arxiv.org/abs/2409.07865) | Yang et al., K2-237 b (K2 and TESS timings; detrending and 30-minute cadence passages read) | yes | 2026-12-13 | 0028 |
+| [1004.3741](https://arxiv.org/abs/1004.3741) | Kipping, Binning is sinning: morphological light-curve distortions due to finite integration time (title checked; not read) | no | 2026-12-13 | 0028 |

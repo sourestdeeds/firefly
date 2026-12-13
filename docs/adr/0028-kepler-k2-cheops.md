@@ -1,0 +1,108 @@
+# 0028: Kepler, K2 and CHEOPS light curves
+
+- Status: **Proposed** (2026-12-13; written at the owner's request, who asked on 2026-12-11 for these missions after the archive and prior work, and on 2026-12-13 for this ADR). Nothing is built.
+- Date: 2026-12-13
+
+## Feature
+`firefly('<planet>', mission=['kepler'])`, `'k2'` and `'cheops'`, alone or together with TESS and JWST, fetching
+public light curves with nothing hand-edited, in line with the goal in CLAUDE.md. Each is a `Mission` subclass
+registered in `MISSIONS` (`firefly/missions/base.py`), so the retrieval, folding and plotting code is shared.
+Today the `kep` archive (K2 names) is downloaded and nothing reads it.
+
+## Scientific basis
+Checked against the arXiv API on 2026-12-13 (id, title, first author). "Read" means the PDF text was extracted
+and the passage named below was read; no summarising tool was used.
+
+| arXiv | Paper | What it supports here | Read |
+|---|---|---|---|
+| 1001.0268 | Koch et al., Kepler Mission Design, Realized Photometric Performance, and Early Science | Kepler response above 5% only from 423 to 897 nm (bandpass section and Fig. 1); long cadence 1765.80 s (270 integrations), short cadence 58.86 s (instrument table) | those passages |
+| 1402.5163 | Howell et al., The K2 Mission | K2 takes 30-minute and 1-minute cadences; roll drift corrected every 12 h, thruster momentum dumps every two days (the origin of the K2 pointing systematics) | those passages |
+| 1408.3853 | Vanderburg & Johnson, a technique for two-wheeled Kepler photometry | Systematics in K2 depend on the star's position on the detector, parametrised by arclength; the method behind the K2SFF products | arclength section only |
+| 2009.11633 | Benz et al., The CHEOPS mission | Instrument description; nominal wavelength 750 nm; one scattered-light example on a roll angle range | partly |
+| 2111.08828 | Maxted et al., pycheops | CHEOPS data are archived at DACE and fetched with python-dace-client (public data for general users); trends in count rate depend on roll angle, background, temperature and position; CHEOPS is nadir-locked so the field rotates once per orbit | Sec. 2.1 and 2.4 |
+
+**SPEARNET-group evidence for K2: Yang et al., 2409.07865** (K2-237 b; Kerins, Awiphan, A-thano among the
+authors). It fits K2 and TESS timings with its own MCMC, **not TransitFit** (which is why an arXiv search for
+"TransitFit" cannot find it). Read (Sec. 2.2): outlier clipping at 5 times the local MAD (11 points TESS, 5
+points K2); a Gaussian-process detrending and a linear one; K2 curves with no ingress or egress dropped
+because of the 30-minute sampling; and the statement that 30-minute cadence "could induce extra
+uncertainties to some transit parameters, e.g., transit depth (Kipping 2010)" while timings are not much
+affected. Which K2 product they used was not found in the text read. No SPEARNET paper fitting Kepler or
+CHEOPS data was found. TransitFit's own paper (2103.12139) takes any filter file, which is what is used here.
+**Kipping 2010, arXiv:1004.3741** (title checked against the arXiv API: "Binning is sinning: morphological
+light-curve distortions due to finite integration time"): the standard reference for the smearing; **not read**.
+**Not read:** the Kepler pipeline and PDC papers (1203.1382, 1203.1383, 1001.0258; ids checked, texts not
+opened), EVEREST (1607.00524), the CHEOPS bandpass itself (no response curve was obtained; the figure 330 to
+1100 nm is from memory and must not be used until a file is found), and whether K2 uses the Kepler response
+unchanged (assumed because it is the same detector; not stated in the text read). The choices below on
+detrending and error handling have **no published support for TransitFit** and are marked as such.
+
+## Acceptance test (written before the work)
+Right: the project goal applied to these data. Three scoreboard planets are in the Kepler field (TrES-2 b,
+Kepler-7 b, KOI-94 d) and KELT-11 b has a published CHEOPS transit (Benz et al., 2009.11633, which also drops
+exposures in a roll-angle range with scattered moonlight). For each, adding the new mission to the fit with
+nothing edited finishes with no traceback, keeps every folded panel at phase 0, and moves a/R\*, inclination and
+Rp/R\* no further from the published values than that planet's baseline fit (ADR 0023, one run each). Which
+of these MAST and DACE actually serve is to be probed first.
+Wrong: any of those off by more than 3 sigma with a fitted jitter pinned at its limit, or a filter dropped
+silently. An unreachable archive must produce a clear message, not a hang or a bare traceback.
+No fit is run while the baseline queue (ADR 0023) is running; until then only the offline tests below apply.
+
+## Decisions (proposed)
+1. **Kepler and K2: MAST through astroquery**, light curve files (PDCSAP flux, quality flag 0), one filter
+   `Kepler` with the 423 to 897 nm response as a filter file like `TESS_filter.csv`. Rejected: pixel-level
+   reductions (out of scope).
+1a. **Exposure smearing (found by checking the installed TransitFit, 2026-12-13).** TransitFit builds
+   `batman.TransitModel(params, times)` in `_likelihood.py` (line 77) and `io.py` with **no supersampling or
+   exposure time**, so a 30-minute Kepler or K2 long-cadence point is modelled as an instant. By Yang et al. and
+   Kipping 2010 that biases depth and shape (so Rp/R\*, a/R\* and inclination), not the mid-time. Options: (a)
+   short cadence only (58.86 s, Koch; only some targets have it); (b) long cadence with supersampling added to
+   the TransitFit fork (sourestdeeds/TransitFit-firefly) or to Firefly's call; (c) long cadence as is, with
+   a stated bias. **Open: not decided; (c) is rejected for anything but timing.** Needs a test on a planet
+   with both cadences (the same transits at both, compare the fits).
+2. **K2 uses a systematics-corrected product, not raw SAP.** Which product (K2SFF 1408.3853, EVEREST) is open:
+   to be decided by what MAST serves for the chosen planets. No published test of TransitFit on either.
+2a. **Time reference.** Read `BJDREFI` and `BJDREFF` from each FITS header; do not hardcode the Kepler offset.
+3. **CHEOPS through DACE** (`python-dace-client`), public data only. It is an optional dependency: if it is
+   missing or the archive is unreachable the mission raises a clear message. Adding it as a dependency needs the
+   owner's say. Detrending: TransitFit's polynomial in time only at first; roll-angle terms
+   (Maxted, Sec. 2.4) are left out of this ADR and listed as the first thing to add if fits show roll residuals.
+4. **One filter per instrument**, as in CLAUDE.md. `density_cadence` is the median step, which differs by 10x
+   from TESS, and the plots stay per filter (missions are never pooled).
+5. **Joint fits** with TESS and JWST are Firefly's own extension (no precedent), as stated for TESS plus JWST.
+6. Fixed-period and eccentricity rules follow ADR 0020 and 0025 unchanged. Kepler and K2 add nothing to the
+   rule that a transit cannot measure `e`.
+
+7. **Config defaults (`firefly/config.py`).** Kepler or K2 alone goes through `MultiRetrieval`; as it stands that
+   would take the mission-dependent defaults written for TESS or JWST. The detrending limits (TESS +-1000 runs
+   away), `error_scaling` and the LDTk multiplier need an explicit rule for these missions; the signature test
+   in `tests/test_interface.py` will fail until it is added. Not yet decided.
+8. **Curve count.** A Kepler planet can have hundreds of epochs (WASP-18 b, 224 curves, took 7.5 h). A cap or
+   sampling rule is needed; `curve_sample` already keeps one per filter. Not yet decided.
+
+## Probe results (2026-12-13)
+- MAST by planet name returns nothing for Kepler (`target_name='Kepler-7'`, `'TrES-2'`, `'KOI-94'`: 0 rows). By
+  `target_name='kplr<KIC, 9 digits>'` with `project='Kepler'`, `dataproduct_type='timeseries'` it returns
+  rows (5 each for the three KIC numbers tried; provenance `Kepler` and `KEPSEISMIC`, so the product must be
+  filtered by provenance). **The three KIC numbers were typed from memory, and that they belong to these
+  planets is not verified**: the KIC must come from an archive column (the NASA tables carry one) before any
+  code relies on it. K2 (EPIC names, `ktwo`) was not probed.
+- DACE (`dace.unige.ch`) answers with HTTP 200 from here. `dace-query` 3.0.2 downloads from PyPI; nothing was
+  installed and no CHEOPS query has been made. Whether a given public CHEOPS light curve can be fetched without
+  a login is not yet known.
+
+## Expected behaviour
+`mission='kepler'` (or `'k2'`, `'cheops'`) fetches, splits epochs, and fits with `error_scaling` on. If a planet
+has no data in that mission, the run says so and the other missions go ahead. Kepler and K2 curves are many
+and short-cadence: `curve_sample` keeps at least one curve per filter.
+
+## Verification
+Planned: a small real-data fixture per mission with a README entry (source, licence, what was done, the paper),
+tests of the filter file, quality masking, epoch splitting and the no-data and no-client messages, then mutation
+checks. These are regression checks on parsing, not on the fit. The fit check against published values is the
+acceptance test above and needs independent data; it has not been run.
+
+## What would make this wrong
+(1) a MAST or DACE product whose time system is not BJD(TDB) in the units assumed (check BKJD offset
+2454833 and the CHEOPS BJD column against a published mid-time); (2) K2 systematics leaving a trend that the
+low-order polynomial cannot remove; (3) the CHEOPS band differing from whatever file is used. None tested yet.
