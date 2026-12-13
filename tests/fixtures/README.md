@@ -23,6 +23,7 @@ not that the numbers are true.
 
 | Path | What it is | Source | Tied to |
 |---|---|---|---|
+| `archives/{nasa,eu,oec,org,kep}.csv.gz` | small samples of the five archive tables, written for the old parity tests by `tests/parity/make_fixtures.py` (removed on 2026-12-13; it is in git history, the commit before this one) | the archives as cached when they were made; not independent of Firefly's own reading of them | `tests/test_bugfixes.py` (a regression check that the loaders still read them) |
 | `wasp39b_jwst/*.csv` | two white-light curves (NIRISS/SOSS, NIRSpec G235H), 537 and 727 points | public JWST products from MAST **as read and normalised by Firefly** (`Time` BJD_TDB, `Flux`, `Flux err`) | the JWST mission and the multi-visit fit (ADR 0010) |
 | `wasp43b_tess/transit_*.csv` and `expected_tmid.csv` | four single-transit TESS 120 s SPOC curves **cut by Firefly**, and the mid-times TransitFit 4.3.0 fitted to them | public TESS data from MAST; the mid-times are from our own `fit_ttv=True` run of 2026-12-06 (reference-epoch t0 plus epoch number times the fixed period 0.8134742296) | the linear ephemeris of A-thano et al., arXiv:2604.05907 (Eq. 3: T0 2457423.44976, P 0.81347406) |
 | `transitfit_output/<run>/output_parameters/` | real TransitFit 4.3.0 result files (`Complete_results.csv`, `results_with_asymmetric_errors.csv`, `filter_N_summary.csv`) of five runs of 2026-12-06 | our own runs; the folder name says which | the result readers and the fold-alignment check (ADRs 0008 and 0010) |
