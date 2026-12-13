@@ -29,6 +29,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0021](0021-archive-review.md) | Which exoplanet archives to read | Accepted | 2026-12-10 | archive, prior_builder |
 | [0022](0022-joint-folding-ephemeris.md) | Fold with a period and t0 that were combined together | Accepted | 2026-12-11 | TransitFit, alignment |
 | [0023](0023-scoreboard-and-held-out-planets.md) | The scoreboard and the held-out planets | Accepted | 2026-12-11 | validation/scoreboard |
+| [0027](0027-a-prior-from-stellar-density.md) | Should the prior on a/R\* come from the stellar density? | Proposed (recommends no change) | 2026-12-13 | prior_builder, validation/priors |
 
 ## References used across ADRs
 
