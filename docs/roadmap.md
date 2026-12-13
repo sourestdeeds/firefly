@@ -53,7 +53,7 @@ What `PriorBuilder` and `FitConfig` do today.
 |---|---|---|
 | e, omega | **done for multi-mission fits** (ADR 0020); TESS-only still half the value | the same rule on TESS, once scored; upper-limit flag |
 | inclination | Gaussian, 20% of the value (88.6 +- 17.7 degrees for HAT-P-26 b) | the archive's error, with a floor; a geometric limit at 90 |
-| a | Gaussian, 20% of the value | stellar density: Kepler's third law from the host's mass and radius, which also constrains e |
+| a | Gaussian, 20% of the value | **examined (ADR 0027, proposed): no change.** The density gives what the archive's a already carries (it is Kepler's third law on the same host values), and an independent host's density is no closer to other papers' fits (median 8.4% against 8.0%) |
 | Rp/R\* | uniform, 0.5 to 1.5 times | probably adequate; check on grazing orbits |
 | P, t0 | measured from the data when possible (ADR 0015); else P x 1e-3 or the archive error | calibrate the mid-time errors, which came out up to 2.5 times too small (`validation/`) |
 | limb darkening | LDTk, uncertainty times 10 for JWST and HST | the TransitFit paper; not examined for TESS and ground |
