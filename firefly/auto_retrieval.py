@@ -163,7 +163,9 @@ def firefly(
         Processes for TransitFit. Limit BLAS threads (OPENBLAS_NUM_THREADS=1 and
         OMP_NUM_THREADS=1) before starting Python if above 1.
     mission : str or list
-        'tess', 'kepler', 'k2', 'jwst', 'external' or a list such as ['tess', 'jwst'].
+        'tess', 'kepler', 'k2', 'cheops', 'jwst', 'external' or a list such as ['tess', 'jwst'].
+        'cheops' takes the public visits from the DACE archive (needs dace-query; BJD in TT, the
+        pipeline's default aperture, the newest version of each visit).
         'kepler' and 'k2' take the public light curves from MAST (PDCSAP flux, quality
         0; Kepler uses short cadence where a quarter has it) and model the 30 minute
         points as integrated over their exposure (ADR 0028). With JWST,

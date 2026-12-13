@@ -2,10 +2,11 @@
 The telescopes Firefly can fit. Register new ones here.
 """
 from .base import FilterSet, Mission
+from .cheops import CheopsMission
 from .external import ExternalMission
 from .jwst import JwstMission
 from .kepler import K2Mission, KeplerMission
 from .tess import TessMission
 
 # Missions are fetched in this order, whatever order the user names them in
-MISSIONS = {m.name: m for m in (TessMission, KeplerMission, K2Mission, JwstMission, ExternalMission)}
+MISSIONS = {m.name: m for m in (TessMission, JwstMission, KeplerMission, K2Mission, CheopsMission, ExternalMission)}

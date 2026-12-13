@@ -104,7 +104,8 @@ def test_paths_in_a_json_file_are_relative_to_that_file(tmp_path):
 
 
 def test_external_is_registered_last_so_the_other_missions_keep_their_filters():
-    assert list(MISSIONS) == ['tess', 'jwst', 'external']
+    # new missions go between JWST and external, so that TESS and JWST keep the filter indices they had
+    assert list(MISSIONS) == ['tess', 'jwst', 'kepler', 'k2', 'cheops', 'external']
 
 
 # --- the pipeline around it -------------------------------------------------

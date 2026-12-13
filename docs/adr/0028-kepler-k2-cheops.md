@@ -1,6 +1,6 @@
 # 0028: Kepler, K2 and CHEOPS light curves
 
-- Status: **Proposed** (2026-12-13; written at the owner's request, who asked on 2026-12-11 for these missions after the archive and prior work, and on 2026-12-13 for the ADR and then for the code that is scientifically required). Kepler and K2 and the exposure smearing are built on this branch; CHEOPS is not (see "Built so far").
+- Status: **Proposed** (2026-12-13; written at the owner's request, who asked on 2026-12-11 for these missions after the archive and prior work, and on 2026-12-13 for the ADR and then for the code that is scientifically required). Kepler, K2, CHEOPS and the exposure smearing are built on this branch (see "Built so far"); no fit has been run.
 - Date: 2026-12-13
 
 ## Feature
@@ -63,9 +63,8 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
 2. **K2 uses a systematics-corrected product, not raw SAP.** Which product (K2SFF 1408.3853, EVEREST) is open:
    to be decided by what MAST serves for the chosen planets. No published test of TransitFit on either.
 2a. **Time reference.** Read `BJDREFI` and `BJDREFF` from each FITS header; do not hardcode the Kepler offset.
-3. **CHEOPS through DACE** (`python-dace-client`), public data only. It is an optional dependency: if it is
-   missing or the archive is unreachable the mission raises a clear message. Adding it as a dependency needs the
-   owner's say. Detrending: TransitFit's polynomial in time only at first; roll-angle terms
+3. **CHEOPS through DACE** (`dace-query`), public data only, now a dependency (the owner agreed 2026-12-13); if the
+   package is missing the mission says what to install. Detrending: TransitFit's polynomial in time only at first; roll-angle terms
    (Maxted, Sec. 2.4) are left out of this ADR and listed as the first thing to add if fits show roll residuals.
 4. **One filter per instrument**, as in CLAUDE.md. `density_cadence` is the median step, which differs by 10x
    from TESS, and the plots stay per filter (missions are never pooled).
@@ -131,10 +130,26 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
   data near a predicted transit), 29,837 points in one filter, fitting mode folded; K2-237 b: 2 campaigns, 22 curves,
   1,373 points, folded. So Kepler-7 b is a fit as large as WASP-18 b (224 curves, 7.5 h) with every point 14 times
   dearer: **decision 8 (a curve cap) is needed before a Kepler planet is fitted by default**; nothing is chosen.
-- Not built: CHEOPS (DACE's `query_database` did not answer within 150 s, twice, and then within 420 s, on 2026-12-13, so there
-  is nothing real to write a reader against; the CHEOPS filter file is shipped but unused); the config rules of decision 7
-  (Kepler and K2 take the multi-mission defaults, detrending limits +-1 and `error_scaling` on, which are right for flux
-  normalised to 1); a version bump (0.22.1 now; #40 and #42 also claim the next numbers).
+- **CHEOPS built (`firefly/missions/cheops.py`), with the owner's go-ahead to add `dace-query` (now in `pyproject.toml`).**
+  DACE answered on retry: the earlier failure to answer (three calls, up to 420 s) was an outage of the service, or of
+  `dace-query`'s own calls, which set no timeout, so the mission now wraps them in a 120 s socket timeout and retries.
+  (An earlier remark here that the 503 of `obs-webapp` showed the server down was wrong: CHEOPS uses `cheops-webapp-pg`.)
+  What a real KELT-11 b run showed: a 10 arcsec position search finds 28 rows, 14 visits in two versions each (V0200 and
+  V0300), so the newest of each is used; the by-name search would miss one programme, whose catalogue name is `KELT-11b`.
+  The data reduction pipeline's light curve in the default aperture is fetched as a FITS table: BJD_TIME in TT
+  (`TIMESYS TT`; the file's own `BJDREF` is absent, the column is a full BJD), FLUX in electrons, 30 s sampling (two 15 s
+  exposures), so no smearing is needed. The `obj_date_bjd_vect` that `Cheops.get_lightcurve` returns is BJD - 2400000, a
+  different column. Points are kept with pycheops' default flag limits (SAA, temperature, Moon and Sun 0, Earth at most 1,
+  cosmic ray at most 2; Maxted et al.). Run through `prepare_curves` (no fit): of KELT-11 b's 14 visits, 13 are eclipse or
+  phase curve visits (phase 0.5) and are cut away; the reference transit gives 1 curve of 1,512 points, in 1 filter.
+  **Roll-angle detrending is not included**: in that one visit, regressing the out-of-transit flux on time and on sin and
+  cos of the roll angle (up to 3 harmonics) changes the scatter from 308 to 305 ppm with amplitudes of 10 to 50 ppm, so the
+  terms would add free parameters and no information; a fainter target may differ, and one visit is not enough to say
+  more. The errors are photon noise only (160 ppm against 308 ppm scatter), which `error_scaling` (on) absorbs. Not
+  done: the contamination by neighbours (2.6e-5 for KELT-11) is not subtracted. A single curve in a one-curve fit takes the
+  `folded` mode that the config gives; **that has not been run for CHEOPS alone**.
+- Not built: the config rules of decision 7 (Kepler, K2 and CHEOPS take the multi-mission defaults, detrending limits +-1 and
+  `error_scaling` on, right for flux normalised to 1); a version bump (0.22.1 now; #40 and #42 also claim the next numbers).
 - No fit of a real planet has been run (the ADR 0023 baseline is running), so the acceptance test above is **not met or
   failed: not yet tested**.
 - Tests: `tests/test_kepler.py`, 16 tests on two real FITS fixtures, the smearing and a real TransitFit folded fit; deliberate

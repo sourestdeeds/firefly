@@ -24,7 +24,7 @@ from .. import archive
 from ..console import say, waiting
 from .. import supersample
 from ..paths import DATA_DIR
-from .base import Mission
+from .base import Mission, archive_position
 
 MAST_FILE = 'https://mast.stsci.edu/api/v0.1/Download/file/?uri='
 RADIUS = 0.003          # deg, the cone searched around the archive position
@@ -101,15 +101,7 @@ class _KeplerFamily(Mission):
 
     def position(self):
         '''(ra, dec) in degrees of the planet's host, from the NASA archive unless given.'''
-        if self.ra is not None and self.dec is not None:
-            return self.ra, self.dec
-        if archive.catalog.nasa is None:
-            archive.catalog.load()
-        rows = archive.catalog.nasa[archive.catalog.nasa['pl_name'] == self.exoplanet]
-        rows = rows.dropna(subset=['ra', 'dec'])
-        if not len(rows):
-            raise KeyError(f'{self.exoplanet} has no position in the NASA archive; pass ra and dec.')
-        return float(rows['ra'].iloc[-1]), float(rows['dec'].iloc[-1])
+        return archive_position(self.exoplanet, self.ra, self.dec)
 
     def search(self):
         '''
