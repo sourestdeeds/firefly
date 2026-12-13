@@ -52,6 +52,13 @@ Pass: the test suite and a two-planet smoke run pass in each; the failures are w
 
 **G. Cross-checks of the physics** the new features claim: the data ephemeris against ExoClock on planets observed before and after 2024; the Kepler transit times against the NASA ephemeris (done for two fixtures, to repeat on whole planets); the smearing against a short-cadence fit of the same transits (Kepler-7 b has 6 short-cadence quarters): the long-cadence fit with smearing must agree with the short-cadence one within their errors; CHEOPS against Benz et al.'s k = 0.0463 +- 0.0003 for KELT-11 b (their model has a Gaussian process and ours does not, so a disagreement is expected and to be quantified).
 
+**H. The limb-darkening uncertainty multiplier** (added 2026-12-13 after reading the TransitFit paper and Patel & Espinoza 2022). The paper used a multiplier of 10 on the LDTk uncertainty for all five of its systems, TESS and ground included; Firefly uses 1 for TESS, ground, Kepler and CHEOPS. LDTk's
+own errors are +-0.007 and +-0.004 for a Kepler-7 host, while Patel finds empirical-minus-PHOENIX offsets of about 0.1 and 0.2 in the TESS band: at a multiplier of 1 the limb darkening is nearly fixed (15 to 50 sigma from the empirical values), the case Espinoza & Jordan say biases Rp/R\* by up to 3%; at 10 it is 1.5 to 3 sigma. Arms: 1 (now), 10 (the paper), and independent LD (no LDTk), on WASP-39 b,
+WASP-43 b, TrES-2 b and KOI-94 d, scored with b and the validity flag as well as the distance in sigma. It couples with the geometry (the b-k-density ridge), so it is read together with ADR 0026's joint geometry test. No paper justifies 10 itself.
+
+**Score with b (added 2026-12-13).** The distance in sigma rewards wide errors: the baselines of 55 Cnc e (b 1.26), KELT-11 b (2.63) and WASP-127 b (1.65) describe no transit (b above 1 + k) and are within 2 sigma of their targets. Every scoring in this campaign reports b and the validity flag of `compare.py`
+(`NO TRANSIT`, `grazing`) beside the distance, and the exit criteria count a fit with `NO TRANSIT` as a failure whatever its sigma. The baseline's 39 of 56 within 1 sigma and 54 within 2 therefore overstate the TESS-only pipeline by at least those three planets.
+
 ## Schedule (about four weeks, one machine, one fit at a time; the hours are the earlier measurements and PENDING where there are none)
 | Week | Work | Machine hours |
 |---|---|---|
@@ -64,7 +71,7 @@ Total about 150 to 200 hours of fitting, so four weeks if the machine is used mo
 
 ## Exit criteria (pre-registered)
 - No open bug of the kinds "wrong result" or "crash on a documented use"; the others are listed with their severity.
-- A, on the final snapshot, is **no worse than the baseline of 2026-12-13**: of the 56 values of the 14 planets, 39 were within 1 sigma and 54 within 2 (two beyond: KELT-11 b i, WASP-43 b a/R\*, the latter against a target to be re-chosen); the campaign's total must be at least that, by the same targets.
+- A, on the final snapshot, is **no worse than the baseline of 2026-12-13, and has no `NO TRANSIT` fit among the 14 planets (the baseline has three)**: of the 56 values of the 14 planets, 39 were within 1 sigma and 54 within 2 (two beyond: KELT-11 b i, WASP-43 b a/R\*, the latter against a target to be re-chosen); the campaign's total must be at least that, by the same targets.
 - Every feature in the Feature section has at least one real run that exercised it and a recorded result; the ones that cannot be exercised (no planet has the data) are named.
 - The scatter of C is measured and the "no worse than the scatter" rules are re-scored with it.
 - A short report states what was run, what was found, what was fixed, and what is still unverified.
