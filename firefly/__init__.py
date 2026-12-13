@@ -33,4 +33,4 @@ from .archive import tess, tess_candidate, gen_tess
 from .prior_builder import priors
 from .plotting import oc, oc_fold
 from .discovery import mast
-from .missions.hst.reduction import reduce_hst
+from .missions.hst_reduction import reduce_hst

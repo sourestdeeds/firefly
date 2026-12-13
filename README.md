@@ -491,7 +491,7 @@ reverse scans are fitted 0.2% higher). Things to know:
   Each is one run with an unseeded sampler, and the default (eccentricity free) has not been rerun. Compare the shared a/R\* and inclination with each filter's own
   fit before using them.
 - The fitted detrending coefficients in the results tables are `q`, five numbers per visit
-  in [-1, 1] that map to the model's s, v1, v2, a and b (`firefly.missions.hst.systematics.coefficients`).
+  in [-1, 1] that map to the model's s, v1, v2, a and b (`firefly.missions.hst_systematics.coefficients`).
 - With three or more visits TransitFit fits in `folded` mode as the paper did; with fewer
   the fit is `all` (ADR 0010).
 - A narrower band gives noisier geometry: one 21 nm bin of the same visits (the paper's

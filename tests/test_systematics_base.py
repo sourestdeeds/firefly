@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from firefly.missions.hst.systematics import Wfc3Systematics
+from firefly.missions.hst_systematics import Wfc3Systematics
 from firefly.missions.systematics import TableSystematics
 
 

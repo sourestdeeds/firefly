@@ -15,7 +15,8 @@ import pickle
 
 import numpy as np
 
-from .systematics import orbit_index
+from .hst_systematics import orbit_index
+from .reduction import Reduction
 
 MJD = 2400000.5
 # Visits are named by the first six characters of the exposures' obs_id (iccz30)
@@ -175,8 +176,8 @@ def find_visits(exoplanet, archive='nasa', visits=None):
     from astroquery.mast import Observations
     from rich import print
 
-    from ...prior_builder import PriorBuilder
-    from ..jwst import _host_name
+    from ..prior_builder import PriorBuilder
+    from .jwst import _host_name
 
     builder = PriorBuilder(exoplanet, archive=archive)
     builder.match_name()
@@ -320,8 +321,7 @@ def cache_folder(name):
     directory like the archive tables and outside any run folder, which is zipped and may be deleted (ADR 0032).
     Another Iraclis version gets its own folder, so a reduction is never reused across versions.
     '''
-    return os.path.abspath(os.path.join('firefly', 'data', 'hst', name.replace(' ', '_'),
-                                        f'iraclis-{iraclis_version()}'))
+    return IraclisReduction.cache_folder(name)
 
 
 def dedicated(kept, left_out, limit=MAX_ORBITS):
@@ -356,6 +356,44 @@ def read_visits(folder, visits):
     return out
 
 
+class IraclisReduction(Reduction):
+    '''The WFC3/IR G141 transit visits of a planet, reduced with Iraclis (ADR 0012, 0032). The units are visits.'''
+
+    kind = 'hst'
+    tool = 'iraclis'
+
+    @classmethod
+    def tool_version(cls):
+        '''The installed Iraclis version (see iraclis_version).'''
+        return iraclis_version()
+
+    def find(self):
+        '''The visits on MAST (find_visits); the proposal of each is kept for the download.'''
+        name, kept, self.proposals = find_visits(self.exoplanet, archive=self.archive, visits=self.units)
+        return name, kept
+
+    def unit_name(self, unit):
+        return unit['visit']
+
+    def empty_message(self, name):
+        return f'No {GRISM} visit of {name} holds a whole transit.'
+
+    def fetch(self, workdir, unit):
+        '''Download the visit unless its raw folder is filled, then check the number of files (check_download).'''
+        from rich import print
+        visit = unit['visit']
+        raw = os.path.join(workdir, f'visit_{visit}', 'raw_data')
+        if not os.path.isdir(raw) or not os.listdir(raw):
+            print(f'{visit}: {download_visit(workdir, visit, self.proposals[visit])} files downloaded')
+        check_download(workdir, visit, unit['exposures'])
+
+    def reduce(self, workdir, unit):
+        '''Reduce the visit in this process (run_iraclis).'''
+        from rich import print
+        print(f"{unit['visit']}: reducing")
+        run_iraclis(workdir, unit['visit'])
+
+
 def reduce_visits(exoplanet, archive='nasa', visits=None, folder=None):
     '''
     Find, download and reduce a planet's WFC3/IR G141 transit visits, skipping what is already in the cache folder.
@@ -364,24 +402,7 @@ def reduce_visits(exoplanet, archive='nasa', visits=None, folder=None):
     example ['iccz30']) names them instead (any number of orbits), and `folder` is the cache (default `cache_folder`).
     Returns (name, folder, visit names, MAST visit dicts). Raises ValueError if no visit holds a whole transit.
     '''
-    from rich import print
-    name, kept, proposals = find_visits(exoplanet, archive=archive, visits=visits)
-    if not kept:
-        raise ValueError(f'No {GRISM} visit of {name} holds a whole transit.')
-    workdir = os.path.abspath(folder or cache_folder(name))
-    os.makedirs(workdir, exist_ok=True)
-    for v in kept:
-        visit = v['visit']
-        if os.path.exists(os.path.join(workdir, f'{visit}.csv')):
-            print(f'{visit}: already reduced')
-            continue
-        raw = os.path.join(workdir, f'visit_{visit}', 'raw_data')
-        if not os.path.isdir(raw) or not os.listdir(raw):
-            print(f'{visit}: {download_visit(workdir, visit, proposals[visit])} files downloaded')
-        check_download(workdir, visit, v['exposures'])
-        print(f'{visit}: reducing')
-        run_iraclis(workdir, visit)
-    return name, workdir, [v['visit'] for v in kept], kept
+    return IraclisReduction(exoplanet, archive, visits).run(folder)
 
 
 def reduce_hst(exoplanet, folder=None, archive='nasa', visits=None):

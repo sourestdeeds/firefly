@@ -10,7 +10,7 @@ of the visit and t_orb the time since the start of the exposure's HST orbit, bot
 """
 import numpy as np
 
-from ..systematics import TableSystematics
+from .systematics import TableSystematics
 
 # TransitFit takes one [low, high] pair for all the coefficients of a model (its Retriever
 # rejects a pair each), so the five coefficients are fitted as q in [-1, 1] and mapped
