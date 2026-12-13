@@ -77,6 +77,32 @@ def describe_models(models, limits):
     return {'models': out, 'limits': [list(l) for l in limits]}
 
 
+def read_filters(path):
+    '''
+    The filter file TransitFit would be given, as a list of [index, low, high] rows of text. A filter profile given by a
+    path (TESS) is reduced to its file name, so that the folder a run happens in is not a difference. The bands are what
+    TransitFit uses for limb darkening, so a band that changed is a change of the fit (ADR 0032).
+    '''
+    import os
+
+    import pandas as pd
+    table = pd.read_csv(path, dtype=str).fillna('')
+    return [[os.path.basename(c) if os.sep in c else c for c in row] for row in table.values.tolist()]
+
+
+def capture_fit(retrieval, filter_file):
+    '''
+    What the stopped fit call was about to give TransitFit besides the priors and the curves (ADR 0032): the detrending
+    models and limits, the filter bands, the limb-darkening multiplier and the error scaling. `retrieval` is the
+    Retrieval whose fit was replaced and `filter_file` the path it was given. Returns a dict for read_state's `fit`.
+    '''
+    models, limits = retrieval.detrending_models() if hasattr(retrieval, 'detrending_models') \
+        else (retrieval.config.detrending_list, retrieval.config.detrending_limits)
+    return dict(describe_models(models, limits), filters=read_filters(filter_file),
+                ldtk_uncertainty_multiplier=retrieval.config.ldtk_uncertainty_multiplier,
+                error_scaling=retrieval.config.error_scaling)
+
+
 def read_state(planet, workdir, log_text, fit=None):
     '''
     What the pipeline left in `workdir` (the run folder firefly/<planet>/) once it stopped before TransitFit:
@@ -123,12 +149,7 @@ def child(args):
     taken = {}
 
     def stop(self, filter_file):
-        # what TransitFit would be given besides the priors and the curves (ADR 0032)
-        models, limits = self.detrending_models() if hasattr(self, 'detrending_models') \
-            else (self.config.detrending_list, self.config.detrending_limits)
-        taken.update(describe_models(models, limits),
-                     ldtk_uncertainty_multiplier=self.config.ldtk_uncertainty_multiplier,
-                     error_scaling=self.config.error_scaling)
+        taken.update(capture_fit(self, filter_file))
         raise Stop
 
     archive.ARCHIVE_FIRST_TIMEOUT = 5

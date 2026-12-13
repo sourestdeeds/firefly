@@ -169,3 +169,34 @@ def test_a_model_is_described_by_its_contents_not_by_the_module_of_its_class(dry
     two = dry.describe_models([['custom', make('firefly.missions.hst.systematics', np.arange(4.).reshape(2, 2)), 1]], [[-1, 1]])
     other = dry.describe_models([['custom', make('firefly.hst', np.arange(4.).reshape(2, 2) + 1), 1]], [[-1, 1]])
     assert one == two and one != other
+
+
+def test_the_filter_bands_are_read_and_a_changed_band_is_a_change(dry, tmp_path):
+    """ADR 0032: the dry run could not see the band of a filter, which is the one place the HST mission and the old
+    external route reach TransitFit differently."""
+    path = tmp_path / 'filters.csv'
+    path.write_text('filter_idx,low_wl,high_wl\n0,/some/where/firefly/data/Filters/TESS_filter.csv,\n1,1135.0,1158.0\n')
+    rows = dry.read_filters(path)
+    assert rows == [['0', 'TESS_filter.csv', ''], ['1', '1135.0', '1158.0']]      # the folder of a path is not a difference
+    path.write_text('filter_idx,low_wl,high_wl\n0,/else/Filters/TESS_filter.csv,\n1,1100.0,1650.0\n')
+    other = dry.read_filters(path)
+    fit = dict(dry.describe_models([['nth order', 2]], [[-1, 1]]), filters=rows)
+    a = state(dry, tmp_path / 'a', 'p', fit=fit)
+    lines = dry.compare(a, state(dry, tmp_path / 'b', 'p', fit=dict(fit, filters=other)))
+    assert lines[0].endswith('CHANGED') and any(l.startswith('  filters:') and '1135.0' in l and '1650.0' in l for l in lines)
+    assert dry.compare(a, state(dry, tmp_path / 'c', 'p', fit=dict(fit, filters=[list(r) for r in rows])))[0].endswith('same inputs')
+
+
+def test_the_stopped_fit_is_captured_with_its_models_bands_and_settings(dry, tmp_path):
+    """The call stop() makes in the subprocess, with a stand-in retrieval: the filter file is part of what is captured."""
+    from types import SimpleNamespace
+    path = tmp_path / 'filters.csv'
+    path.write_text('filter_idx,low_wl,high_wl\n0,1135.0,1158.0\n')
+    retrieval = SimpleNamespace(detrending_models=lambda: ([['nth order', 2], ['custom', Scan([1])]], [[-1, 1], [-1, 1]]),
+                                config=SimpleNamespace(ldtk_uncertainty_multiplier=10., error_scaling=True))
+    got = dry.capture_fit(retrieval, path)
+    assert got['filters'] == [['0', '1135.0', '1158.0']] and got['ldtk_uncertainty_multiplier'] == 10.
+    assert got['error_scaling'] is True and got['limits'] == [[-1, 1], [-1, 1]] and len(got['models']) == 2
+    tess = SimpleNamespace(config=SimpleNamespace(detrending_list=[['nth order', 2]], detrending_limits=[[-1000, 1000]],
+                                                  ldtk_uncertainty_multiplier=None, error_scaling=None))
+    assert dry.capture_fit(tess, path)['models'] == [['nth order', 2]]          # a TESS-only retrieval has no detrending_models
