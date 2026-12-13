@@ -53,7 +53,7 @@ What `PriorBuilder` and `FitConfig` do today.
 |---|---|---|
 | e, omega | **done for multi-mission fits** (ADR 0020); TESS-only still half the value | the same rule on TESS, once scored; upper-limit flag |
 | inclination | Gaussian, 20% of the value (88.6 +- 17.7 degrees for HAT-P-26 b) | the archive's error, with a floor; a geometric limit at 90 |
-| a | Gaussian, 20% of the value | stellar density: Kepler's third law from the host's mass and radius, which also constrains e |
+| a | Gaussian, 20% of the value | **examined (ADR 0027, proposed): no change.** The density gives what the archive's a already carries (it is Kepler's third law on the same host values), and an independent host's density is no closer to other papers' fits (median 8.4% against 8.0%) |
 | Rp/R\* | uniform, 0.5 to 1.5 times | probably adequate; check on grazing orbits |
 | P, t0 | measured from the data when possible (ADR 0015); else P x 1e-3 or the archive error | calibrate the mid-time errors, which came out up to 2.5 times too small (`validation/`) |
 | limb darkening | LDTk, uncertainty times 10 for JWST and HST | **the TransitFit paper used 10 for all five of its systems, TESS and ground included** (`docs/literature-notes-2026-12-13.md`); not yet tested whether 10 changes a TESS or ground fit |
@@ -64,8 +64,11 @@ archives); stage 1; the inclination and a priors. **After the archive and prior 
 support for Kepler, K2 and CHEOPS light curves (not started, no ADR yet; it belongs to stage 5, all data
 automatically).
 
-**TESS improvements, now that parity no longer binds (the owner, 2026-12-11).** None is started; each needs
-an ADR, and its change is listed as a deliberate difference in `tests/parity/README.md`.
+**Planned (2026-12-13):** ADR 0030 (the limits on the detrending coefficients: the baseline shows coefficients at the +-1000 limit in 4 of 13 TESS runs) and ADR 0031 (a four-week test campaign over every recent feature) are written as future plans; neither is started.
+
+**TESS improvements, now that parity no longer binds (the owner, 2026-12-11; the parity tests were removed
+2026-12-13).** None is started; each needs an ADR and a version bump, and the planned end state is one pipeline
+(ADR 0029: `TessRetrieval` folded into `MultiRetrieval`).
 
 | Change | Why | Done when |
 |---|---|---|
@@ -145,8 +148,7 @@ gives the scatter we need); an automatic rerun when `check_fold` fires (hours, a
 
 ## Phase 3: engineering that protects the science
 What happens when the pinned TransitFit commit must move (its compatibility test, 5 tests, is the only
-guard); Python 3.12; the Iraclis licence; golden dated outputs in place of parity, retiring parity when the
-old code stops being a useful reference; every fixture labelled independent or regression in the register;
+guard); Python 3.12; the Iraclis licence; golden dated outputs (parity was retired on 2026-12-13); every fixture labelled independent or regression in the register;
 which tests need the network.
 
 ## How decisions are made from now on

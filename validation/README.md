@@ -11,6 +11,8 @@ show (`docs/roadmap.md`, Phase 0).
 | `estimator_montecarlo.py` | Detection, mid-time error calibration and the period check of the data ephemeris on synthetic curves (roadmap 0.5, tier A) | `estimator_montecarlo_2026-12-07.txt` |
 | `overnight/run_overnight_queue.py`, `overnight/summarise.py` | The queue run on 2026-12-07 to 08 (one job at a time, a frozen snapshot of the code): an end-to-end run of the real `firefly()` on a terminal, repeats of runs B and C, the archive product count. The paths in them are the author's machine's | `overnight/summary_2026-12-08.md` |
 | `timing_audit.py` | Each instrument's mid-times against a line fitted to the other instruments' (roadmap 1.2b) | `timing_audit_2026-12-07.txt` |
+| `scoreboard/dry_run.py` | The inputs a fit would be given (priors, ephemeris lines, cut curves, fitting mode, with hashes), for the 14 scoreboard planets, **without fitting**; `--compare` says which planets two versions of the code give different inputs, so only those are refitted | `dry.json` per planet in the folder given |
+| `scoreboard/compare.py` | Two scoreboard folders side by side: value, error, distance from the target, how far it moved, how the error changed, and a WORSE flag for a move of more than 1 sigma away (the baseline of one run has no scatter, so the flag is a prompt to look) | a markdown table on stdout |
 
 ## Results so far
 

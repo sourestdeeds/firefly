@@ -19,7 +19,7 @@ from firefly.results import FitResults
 from firefly.retrieval import MultiRetrieval, TessRetrieval
 from firefly.runner import FireflyRun
 
-FIXTURES = Path(__file__).parent / 'parity' / 'fixtures'
+FIXTURES = Path(__file__).parent / 'fixtures' / 'archives'
 
 
 @pytest.fixture
