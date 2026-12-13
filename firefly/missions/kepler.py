@@ -22,6 +22,7 @@ from pandas import DataFrame
 
 from .. import archive
 from ..console import say, waiting
+from .. import supersample
 from ..paths import DATA_DIR
 from .base import Mission
 
@@ -45,6 +46,18 @@ def _get(url, attempts=5):
             print(f'Download attempt {attempt + 1}/{attempts} failed for {url}: {last}')
             time.sleep(5 * (attempt + 1))
     raise RuntimeError(f'Could not download {url}: {last}')
+
+
+def exposure_days(hdul):
+    '''
+    The time the detector collected light for each point of a Kepler or K2 file, in days: INT_TIME
+    (one integration, s) times NUM_FRM (integrations summed), from the file's own header. About 0.92
+    of the cadence, the rest being readout (the header's DEADC). Raises ValueError if either is missing.
+    '''
+    head = hdul[1].header
+    if 'INT_TIME' not in head or 'NUM_FRM' not in head:
+        raise ValueError('The light curve header has no INT_TIME and NUM_FRM, so its exposure is unknown.')
+    return float(head['INT_TIME']) * int(head['NUM_FRM']) / 86400.
 
 
 def lightcurve_frame(hdul, flux='PDCSAP_FLUX'):
@@ -126,6 +139,17 @@ class _KeplerFamily(Mission):
         nearest = found.loc[found['separation'].idxmin(), 'target_name']
         return found[found['target_name'] == nearest].reset_index(drop=True)
 
+    def note_exposure(self, hdul):
+        '''
+        Record the exposure of this file as the mission's, if it needs smearing. Raises ValueError if
+        two files of one filter disagree, which TransitFit could not model.
+        '''
+        exposure = exposure_days(hdul)
+        if self.exposure is not None and abs(self.exposure - exposure) > 1e-7:
+            raise ValueError(f'{self.label} files with different exposures ({self.exposure}, {exposure} d) '
+                             'cannot share one filter.')
+        self.exposure = exposure if exposure > supersample.SUB_STEP else None
+
     def save(self, frame, name):
         '''Write `frame` as <run folder>/<name>/<name>.csv and return the absolute path.'''
         folder = f'{self.exo_folder}/mastDownload/{name}'
@@ -141,26 +165,27 @@ class _KeplerFamily(Mission):
 
 class KeplerMission(_KeplerFamily):
     '''
-    Kepler light curves, one filter. For each quarter the short cadence (about 59 s) file is used
-    if there is one, otherwise the long cadence (about 29.4 min) one, so no transit is counted
-    twice. Long cadence curves need the exposure smearing of firefly/supersample.py.
+    Kepler light curves, one filter, all of one cadence: long (about 29.4 min, every quarter, the
+    default) or short (about 59 s, only the quarters that have it). Mixing them would put two exposures
+    in one TransitFit filter. Long cadence is modelled as integrated over its exposure, taken from each
+    file's header as INT_TIME times NUM_FRM (firefly/supersample.py).
     '''
     name = 'kepler'
     label = 'Kepler'
     project = 'Kepler'
     provenance = 'Kepler'
 
-    def __init__(self, exoplanet, exo_folder, ra=None, dec=None, cadence='auto'):
-        '''cadence is "auto" (short where it exists), "short" or "long".'''
+    def __init__(self, exoplanet, exo_folder, ra=None, dec=None, cadence='long'):
+        '''cadence is "long" or "short".'''
         super().__init__(exoplanet, exo_folder, ra, dec)
-        if cadence not in ('auto', 'short', 'long'):
-            raise ValueError("kepler_cadence must be 'auto', 'short' or 'long'.")
+        if cadence not in ('short', 'long'):
+            raise ValueError("kepler_cadence must be 'short' or 'long'.")
         self.cadence = cadence
 
     @classmethod
     def from_config(cls, exoplanet, exo_folder, config):
         '''Built from the run settings: only `kepler_cadence` is used.'''
-        return cls(exoplanet, exo_folder, cadence=getattr(config, 'kepler_cadence', 'auto'))
+        return cls(exoplanet, exo_folder, cadence=getattr(config, 'kepler_cadence', 'long'))
 
     def density_cadence(self, files):
         '''The median step of the fitted curves, as for any mission (long and short can mix).'''
@@ -168,18 +193,17 @@ class KeplerMission(_KeplerFamily):
 
     def quarters(self, members):
         '''
-        {quarter: (member name, cadence)} chosen from a tar file's FITS member names, by the
-        cadence setting. `members` is a dict of name -> FITS bytes; the quarter comes from the file.
+        {quarter: (member name, cadence)} for the files of the chosen cadence. `members` is a dict of
+        name -> FITS bytes; the quarter comes from the file's header.
         '''
         picked = {}
         for fname, blob in members.items():
             kind = 'short' if fname.endswith('_slc.fits') else 'long' if fname.endswith('_llc.fits') else None
-            if kind is None or self.cadence not in ('auto', kind):
+            if kind != self.cadence:
                 continue
             with fits.open(io.BytesIO(blob)) as hdul:
                 q = hdul[0].header['QUARTER']
-            if q not in picked or kind == 'short':
-                picked[q] = (fname, kind)
+            picked[q] = (fname, kind)
         return picked
 
     def fetch(self, filters):
@@ -203,6 +227,7 @@ class KeplerMission(_KeplerFamily):
             fname, kind = chosen[q]
             with fits.open(io.BytesIO(members[fname])) as hdul:
                 frame = lightcurve_frame(hdul)
+                self.note_exposure(hdul)
             yield idx, self.save(frame, f'kepler_q{q:02d}_{kind}')
 
 
@@ -229,4 +254,5 @@ class K2Mission(_KeplerFamily):
             with fits.open(io.BytesIO(_get(MAST_FILE + row['dataURL']))) as hdul:
                 campaign = hdul[0].header.get('CAMPAIGN', row['obs_id'])
                 frame = lightcurve_frame(hdul)
+                self.note_exposure(hdul)
             yield idx, self.save(frame, f'k2_c{campaign}')

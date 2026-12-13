@@ -82,14 +82,13 @@ def make_members(tmp_path):
     return blobs
 
 
-def test_short_cadence_replaces_long_in_the_same_quarter(tmp_path):
+def test_one_cadence_per_fit_so_that_a_filter_has_one_exposure(tmp_path):
     members = make_members(tmp_path)
-    picked = KeplerMission('Kepler-7 b', str(tmp_path)).quarters(members)
-    assert picked == {2: ('kplr1_slc.fits', 'short'), 3: ('kplr2_llc.fits', 'long')}
-    assert KeplerMission('x', str(tmp_path), cadence='long').quarters(members) == \
-        {2: ('kplr1_llc.fits', 'long'), 3: ('kplr2_llc.fits', 'long')}
+    assert KeplerMission('Kepler-7 b', str(tmp_path)).quarters(members) == \
+        {2: ('kplr1_llc.fits', 'long'), 3: ('kplr2_llc.fits', 'long')}           # long is the default
+    assert KeplerMission('x', str(tmp_path), cadence='short').quarters(members) == {2: ('kplr1_slc.fits', 'short')}
     with pytest.raises(ValueError):
-        KeplerMission('x', str(tmp_path), cadence='fast')
+        KeplerMission('x', str(tmp_path), cadence='auto')
 
 
 def fake_search(mission, urls):
@@ -111,7 +110,7 @@ def test_fetch_yields_one_csv_per_quarter_with_the_filter_registered(tmp_path, m
     monkeypatch.setattr(kep, '_get', lambda url, attempts=5: buf.getvalue())
     filters = FilterSet()
     out = list(mission.fetch(filters))
-    assert [Path(c).name for _, c in out] == ['kepler_q02_short.csv', 'kepler_q03_long.csv']
+    assert [Path(c).name for _, c in out] == ['kepler_q02_long.csv', 'kepler_q03_long.csv']
     assert all(Path(c).is_file() and str(tmp_path) in c for _, c in out)
     assert not (tmp_path.parent / 'escape').exists()
     assert filters.labels == ['Kepler'] and filters.rows[0][1].endswith('Filters/Kepler_filter.csv')
@@ -145,12 +144,40 @@ def test_the_filter_files_cover_the_published_bands():
 
 # --- exposure smearing ---------------------------------------------------------------------------------------
 
+EXPOSURE = 0.018811         # d: INT_TIME 6.0198 s times NUM_FRM 270, the header of the fixtures
+EPOCHS = 8
+
+
+def test_the_exposure_is_read_from_the_header():
+    with fits.open(FIX / KEPLER7B['file']) as hdul:
+        assert kep.exposure_days(hdul) == pytest.approx(EXPOSURE, rel=1e-4)
+        del hdul[1].header['NUM_FRM']
+        with pytest.raises(ValueError, match='exposure'):
+            kep.exposure_days(hdul)
+
+
+def test_a_mission_records_its_exposure_and_refuses_two_of_them(tmp_path):
+    mission = K2Mission('K2-237 b', str(tmp_path))
+    with fits.open(FIX / K2237B['file']) as hdul:
+        mission.note_exposure(hdul)
+        assert mission.exposure == pytest.approx(EXPOSURE, rel=1e-4)
+        hdul[1].header['NUM_FRM'] = 9                                  # a short cadence file
+        with pytest.raises(ValueError, match='cannot share one filter'):
+            mission.note_exposure(hdul)
+        short = KeplerMission('x', str(tmp_path), cadence='short')
+        short.note_exposure(hdul)
+        assert short.exposure is None                                 # 54 s: nothing to smear
+
+
 def test_factors():
-    assert supersample.factor_for(120 / 86400) == 1             # TESS: untouched
-    assert supersample.factor_for(58.9 / 86400) == 1            # Kepler short cadence
-    assert supersample.factor_for(1765.5 / 86400) == 15         # long cadence: 2 minute sub-steps
-    assert supersample.exposure_of([0., 0.02, 0.04]) == pytest.approx(0.02)
-    assert supersample.exposure_of([1.]) == 0.
+    assert supersample.factor_for(None) == 1
+    assert supersample.factor_for(120 / 86400) == 1             # a 2 minute exposure is left as it is
+    assert supersample.factor_for(EXPOSURE) == 14               # 27.1 minutes in sub-steps of at most 2 minutes
+
+
+class Curve:
+    def __init__(self, times, filter_idx):
+        self.times, self.filter_idx = times, filter_idx
 
 
 def transit():
@@ -160,27 +187,115 @@ def transit():
     return p
 
 
-def test_long_cadence_models_are_smeared_only_inside_the_block_and_restored():
+def test_only_the_filters_that_are_given_an_exposure_are_smeared_and_all_is_restored():
     import transitfit._likelihood as lk
-    p = transit()
-    t = np.arange(-0.15, 0.15, 1765.5 / 86400)
-    plain = batman.TransitModel(p, t).light_curve(p)
-    with supersample.supersampled() as patched:
+    import transitfit.retriever as retriever
+    original_init, original_run = lk.LikelihoodCalculator.__init__, retriever._run_batch
+    p = transition = transit()
+    t_long = np.arange(-0.15, 0.15, 1765.5 / 86400)
+    t_other = np.arange(-0.15, 0.15, 1765.5 / 86400)               # same cadence, but another filter
+    plain = batman.TransitModel(p, t_long).light_curve(p)
+    with supersample.supersampled({0: EXPOSURE}) as patched:
         assert patched >= 1
-        model = lk.batman.TransitModel(p, t)
-        smeared = model.light_curve(p)
-        short = lk.batman.TransitModel(p, np.arange(-0.15, 0.15, 120 / 86400))
-        assert model.supersample_factor == 15 and short.supersample_factor == 1
-    assert lk.batman is batman
-    assert np.abs(plain - smeared).max() > 5e-4                 # larger than Kepler's noise on a bright star
-    # the same answer as batman's own supersampling, so the patch adds nothing of its own
-    direct = batman.TransitModel(p, t, supersample_factor=15, exp_time=1765.5 / 86400).light_curve(p)
-    assert np.allclose(smeared, direct)
+        supersample._curves[:] = [Curve(t_long, 0), Curve(t_other, 1)]
+        smeared_model = lk.batman.TransitModel(p, t_long)
+        other_model = lk.batman.TransitModel(p, t_other)
+        unknown = lk.batman.TransitModel(p, np.copy(t_long))       # not one of the curves: left alone
+        assert smeared_model.supersample_factor == 14 and smeared_model.exp_time == pytest.approx(EXPOSURE)
+        assert other_model.supersample_factor == 1 and unknown.supersample_factor == 1
+        assert retriever._run_batch is supersample.run_batch
+    assert lk.batman is batman and retriever._run_batch is original_run
+    assert lk.LikelihoodCalculator.__init__ is original_init and 'FIREFLY_EXPOSURES' not in os.environ
+    smeared = smeared_model.light_curve(p)
+    assert np.abs(plain - smeared).max() > 5e-4                    # larger than Kepler's noise on a bright star
+    direct = batman.TransitModel(p, t_long, supersample_factor=14, exp_time=EXPOSURE).light_curve(p)
+    assert np.allclose(smeared, direct)                            # the patch adds nothing of its own
 
 
-def test_the_block_restores_transitfit_when_it_raises():
+def test_the_patch_is_undone_when_the_block_raises():
     import transitfit._likelihood as lk
     with pytest.raises(RuntimeError):
-        with supersample.supersampled():
+        with supersample.supersampled({0: EXPOSURE}):
             raise RuntimeError
-    assert lk.batman is batman
+    assert lk.batman is batman and 'FIREFLY_EXPOSURES' not in os.environ
+
+
+def test_a_spawned_worker_gets_the_wrapper_and_the_exposures():
+    # TransitFit runs its batches in a multiprocessing pool, and macOS spawns workers that import
+    # TransitFit afresh, so a patch made in this process cannot reach them: the wrapper must be importable
+    # by name and the exposures must travel in the environment.
+    import pickle
+    import subprocess
+    import sys
+    code = ('import pickle, sys, os; f = pickle.loads(bytes.fromhex(sys.argv[1])); '
+            'import transitfit.retriever as r; import firefly.supersample as s; '
+            'print(f.__module__, f.__name__, r._run_batch is s.ORIGINAL_RUN_BATCH, s.exposures())')
+    with supersample.supersampled({0: EXPOSURE}):
+        env = dict(os.environ)
+        blob = pickle.dumps(supersample.run_batch).hex()
+    out = subprocess.run([sys.executable, '-I', '-c', code, blob], capture_output=True, text=True, env=env,
+                         check=True).stdout.split()
+    assert out[:3] == ['firefly.supersample', 'run_batch', 'True'] and 'EXPOSURE' not in out
+    assert out[3].startswith('{0:')
+
+
+def synthetic(root, smear, seed=3):
+    """Three epochs of a transit sampled every 29.4 minutes, with the exposure smeared into each point."""
+    rng = np.random.default_rng(seed)
+    rows = []
+    for epoch in range(EPOCHS):
+        t0 = 100. + epoch * 2.2
+        time = np.arange(t0 - 0.3, t0 + 0.3, 1765.5 / 86400)
+        m = batman.TransitParams()
+        m.t0, m.per, m.rp, m.a, m.inc, m.ecc, m.w = t0, 2.2, 0.1, 7., 88., 0., 90.
+        m.limb_dark, m.u = 'quadratic', [0.4, 0.2]
+        flux = batman.TransitModel(m, time, supersample_factor=14 if smear else 1,
+                                   exp_time=EXPOSURE if smear else 0.).light_curve(m)
+        flux = flux + rng.normal(0, 1e-4, time.size)
+        path = root / f'curve{epoch}.csv'
+        pd.DataFrame({'Time': time, 'Flux': flux, 'Flux_err': 1e-4}).to_csv(path, index=False)
+        rows.append([str(path), 0, 0, epoch, 0])
+    pd.DataFrame(rows, columns=['Path', 'Telescope', 'Filter', 'Epochs', 'Detrending']).to_csv(root / 'data.csv', index=False)
+    pd.DataFrame([['P', 'fixed', 2.2, '', ''], ['t0', 'gaussian', 100., 7e-3, ''],
+                  ['a', 'gaussian', 7. / 215.032, 7. / 215.032 * 0.2, ''], ['inc', 'gaussian', 86., 4., ''],
+                  ['w', 'fixed', 90, '', ''], ['ecc', 'fixed', 0, '', ''], ['rp', 'uniform', 0.05, 0.15, 0]],
+                 columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']).to_csv(root / 'priors.csv', index=False)
+    pd.DataFrame([[0, 423, 897]], columns=['filter_idx', 'low_wl', 'high_wl']).to_csv(root / 'filters.csv', index=False)
+
+
+def test_a_real_transitfit_folded_fit_smears_every_model_including_the_folded_curve(tmp_path, monkeypatch):
+    # Real TransitFit 4.3.0, folded mode, one filter: the case the advisor flagged for ADR 0028. Each epoch is
+    # fitted alone and then the epochs are folded into one curve whose time step is no longer the cadence, so
+    # the exposure has to come from the filter. A spy records every model TransitFit builds.
+    # Whether the fitted values are right is NOT tested here: with 8 short epochs, free limb darkening and
+    # nlive 400 the fit does not pin them down (a first attempt gave a/R* 7.9 to 9.4 for a true 7.0 with and
+    # without the smearing); that is for real planets, with the scoreboard.
+    from transitfit import run_retrieval
+    monkeypatch.chdir(tmp_path)
+    seen = []
+
+    class Spy:
+        def __getattr__(self, name):
+            return getattr(batman, name)
+
+        @staticmethod
+        def TransitModel(params, t, *args, **kwargs):
+            seen.append((len(t), kwargs.get('supersample_factor', 1), kwargs.get('exp_time')))
+            return batman.TransitModel(params, t, *args, **kwargs)
+
+    synthetic(tmp_path, smear=True)
+    np.random.seed(1)
+    with supersample.supersampled({0: EXPOSURE}):
+        monkeypatch.setattr(supersample, 'batman', Spy())       # after the patch, which compares with the real module
+        run_retrieval(str(tmp_path / 'data.csv'), str(tmp_path / 'priors.csv'), str(tmp_path / 'filters.csv'),
+                      host_r=(1.0, 0.01), fitting_mode='folded', ld_fit_method='independent', normalise=True,
+                      detrend=True, detrending_list=[['nth order', 1]], detrending_limits=[[-1, 1]],
+                      nlive=50, walks=10, slices=3, dynesty_sample='rslice', plot=False,
+                      results_output_folder='out', final_lightcurve_folder='curves', plot_folder='plots')
+    # 1000 points is the dense grid TransitFit draws for its plots; it is not a curve and is left as it is
+    curves = [(n, f, e) for n, f, e in seen if n != 1000]
+    lengths = sorted({n for n, _, _ in curves})
+    assert lengths == [30, 8 * 30]                                    # each epoch alone, and the folded curve
+    assert {f for _, f, _ in curves} == {14}                          # every one of them smeared
+    assert all(e == pytest.approx(EXPOSURE) for _, _, e in curves)
+    assert {f for n, f, _ in seen if n == 1000} == {1}

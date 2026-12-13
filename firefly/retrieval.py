@@ -656,6 +656,7 @@ class MultiRetrieval(Retrieval):
         self.missions = config.missions
         self.filter_csv = f'{self.exo_folder}/filters.csv'
         self.extra_models = {}      # key -> (index, TransitFit model, limits)
+        self.filter_exposures = {}  # final filter index -> exposure (days) of the filters to smear
 
     def transitfit_options(self):
         '''
@@ -675,10 +676,12 @@ class MultiRetrieval(Retrieval):
         Run TransitFit as the base class does. With Kepler or K2 in the fit, the long cadence
         curves are modelled as integrated over their exposure (firefly/supersample.py, ADR 0028).
         '''
-        if not {'kepler', 'k2'} & set(self.missions):
+        if not self.filter_exposures:
             return super().fit(filter_file)
-        with supersampled() as patched:
-            say(f'Kepler/K2 long cadence curves are integrated over their exposure ({patched} TransitFit modules).')
+        with supersampled(self.filter_exposures) as patched:
+            say('Long cadence curves are integrated over their exposure '
+                f'({", ".join(f"filter {i}: {e * 1440:.1f} min" for i, e in self.filter_exposures.items())}; '
+                f'{patched} TransitFit modules).')
             return super().fit(filter_file)
 
     def run(self):
@@ -699,6 +702,7 @@ class MultiRetrieval(Retrieval):
         self.load_priors(self.config.archive, self.config.fit_eccentricity)
         stage('Light curves')
         curves, filters, labels, owners = self.prepare_curves()
+        self.filter_exposures = {i: m.exposure for i, m in enumerate(owners) if m.exposure}
         self.check_placement(curves)
         self.choose_fitting_mode(curves)
         self.write_fitting_mode()

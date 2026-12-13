@@ -68,6 +68,12 @@ class Mission(ABC):
 
     name = None     # as given in firefly(mission=...)
 
+    # The exposure of one point in days, if it is long enough to smear the transit (Kepler and K2 long
+    # cadence), set by the mission from its files; None means treat points as instants.
+    # firefly/supersample.py integrates the model over it. All of a mission's curves share one filter
+    # and so one exposure.
+    exposure = None
+
     def __init__(self, exoplanet, exo_folder):
         '''exo_folder is where downloads for this run belong.'''
         self.exoplanet = exoplanet

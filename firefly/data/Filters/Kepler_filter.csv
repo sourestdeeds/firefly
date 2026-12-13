@@ -1,4 +1,4 @@
-# Wavelength (nm), lambda Transmission
+# Kepler response (Wavelength nm, Transmission), the table shipped with pycheops 1.1.27 (GPL-3.0); its own source is not stated there. Above 5% of maximum from 415 to 890 nm; Koch et al. arXiv:1001.0268 give 423 to 897 nm. Used for K2 too (assumed).
 300.0, 0.0
 305.0, 0.0
 310.0, 0.0

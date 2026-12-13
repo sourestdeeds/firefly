@@ -104,19 +104,43 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
   package**). Checked against Koch: the Kepler table is above 5% of its maximum from 415 to 890 nm on a 5 nm grid,
   against 423 to 897 nm in the paper, so it agrees to one or two grid steps. The CHEOPS table is above 5% from 365
   to 1015 nm; no published number was read to compare it with. K2 uses the Kepler file (same detector; assumed).
-- `firefly/supersample.py` (decision 1a, route b done in Firefly, not the fork): while TransitFit runs, `batman`
-  in its modules is replaced by a proxy that gives curves with a median step of 10 minutes or more a supersample
-  factor so that every sub-step is at most 2 minutes (the cadence Yang et al. say adds no parameter uncertainty).
-  TESS (120 s), Kepler short cadence and JWST are untouched, so the parity tests are unaffected. The models are
-  built in the parent process (`retriever.py` line 451) and reach the workers finished. **Not yet shown with a
-  real parallel fit**: no fit was run, because the ADR 0023 baseline is using the machine. The fork was not used
-  because this session cannot write to it.
-- Not built: CHEOPS (DACE's `query_database` did not answer within 150 s, twice, on 2026-12-13, so there is nothing
-  real to write a reader against); the config rules of decision 7 (Kepler and K2 take the multi-mission defaults,
-  detrending limits +-1 and `error_scaling` on, which are right for flux normalised to 1); the curve cap of
-  decision 8 (`curve_sample` is available); a version bump (0.22.1 now; #40 and #42 also claim the next numbers).
-- Tests: `tests/test_kepler.py`, 12 tests on two real FITS fixtures and the smearing; seven deliberate breaks of the
-  code (reference time, quality mask, cadence choice, K2 filter, sub-step, threshold, restore) were each caught.
+- `firefly/supersample.py` (decision 1a, route b done in Firefly, not the fork): while TransitFit runs, `batman` in its
+  modules is replaced by a proxy that integrates a model over the exposure of its filter (supersample factor so every
+  sub-step is at most 2 minutes, the cadence Yang et al. say adds no parameter uncertainty: 14 for the Kepler exposure).
+  **The exposure belongs to the filter, not to the times.** The first version inferred it from the median time step,
+  which the advisor pointed out is a few seconds once TransitFit folds a filter's epochs. The mission reads the exposure
+  from the file header (INT_TIME x NUM_FRM = 6.0198 s x 270 = 1625 s = 0.01881 d, 92% of the 1765.5 s cadence;
+  DEADC 0.9206 in the same header agrees) and `MultiRetrieval` passes `{filter: exposure}` for the filters whose
+  mission has one. TESS, JWST, external and short cadence curves have none and are untouched, so the parity tests are
+  unaffected. TransitFit builds the models in the likelihood and, again, when it writes the fitted curve that Firefly's
+  density plots read, so both are matched to their curves; the dense 1000-point grid it draws for plots is left as it is.
+  **Workers:** TransitFit runs batches in a `multiprocessing` pool and each worker builds its own likelihood; macOS
+  spawns workers that import TransitFit unpatched, so a patch made in the parent would be lost without warning. The
+  patch therefore replaces `retriever._run_batch` with `firefly.supersample.run_batch`, which is picklable by name,
+  imports in the worker and applies the patch there; the exposures travel in the environment variable
+  `FIREFLY_EXPOSURES`. Shown with a real TransitFit 4.3.0 folded fit (`n_procs=1`): every epoch model (30 points) and
+  every folded model (240 points) is built with factor 14, none without. **Not shown:** a parallel (`n_procs>1`) fit
+  end to end; the pickling by name and the environment travel are tested in a fresh interpreter only. Not run on the
+  fork the baseline uses (`sourestdeeds/TransitFit-firefly`, with `_joint_P_t0`): the worktree venv has the pinned
+  upstream commit. The fork was not touched because this session cannot write to it.
+- **Cadence:** Kepler takes one cadence per fit, `long` (every quarter; the default) or `short` (the quarters that have
+  it), so a filter never mixes two exposures; `note_exposure` refuses files that disagree. A fit with both Kepler and
+  K2 gets **two filters on the same bandpass** (so Rp/R\* and limb darkening are not shared between them): a choice
+  made to keep the K2 and Kepler curves apart; it has no published support.
+- **Dry run through `prepare_curves` (no fit), 2026-12-13:** Kepler-7 b: 18 quarters, 296 epochs cut, 267 kept (29 had no
+  data near a predicted transit), 29,837 points in one filter, fitting mode folded; K2-237 b: 2 campaigns, 22 curves,
+  1,373 points, folded. So Kepler-7 b is a fit as large as WASP-18 b (224 curves, 7.5 h) with every point 14 times
+  dearer: **decision 8 (a curve cap) is needed before a Kepler planet is fitted by default**; nothing is chosen.
+- Not built: CHEOPS (DACE's `query_database` did not answer within 150 s, twice, and then within 420 s, on 2026-12-13, so there
+  is nothing real to write a reader against; the CHEOPS filter file is shipped but unused); the config rules of decision 7
+  (Kepler and K2 take the multi-mission defaults, detrending limits +-1 and `error_scaling` on, which are right for flux
+  normalised to 1); a version bump (0.22.1 now; #40 and #42 also claim the next numbers).
+- No fit of a real planet has been run (the ADR 0023 baseline is running), so the acceptance test above is **not met or
+  failed: not yet tested**.
+- Tests: `tests/test_kepler.py`, 16 tests on two real FITS fixtures, the smearing and a real TransitFit folded fit; deliberate
+  breaks of the code (reference time, quality mask, cadence choice, K2 filter, sub-step, header exposure, the lookup of a curve's
+  filter, the worker wrapper, the exposure being switched off) were each caught. The checks of the independent time system:
+  the dip of each fixture is within 15 minutes of the NASA archive ephemeris (2 and 8 minutes found).
 
 ## Expected behaviour
 `mission='kepler'` (or `'k2'`, `'cheops'`) fetches, splits epochs, and fits with `error_scaling` on. If a planet
