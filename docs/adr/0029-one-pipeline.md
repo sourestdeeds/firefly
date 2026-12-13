@@ -54,6 +54,12 @@ Step by step, because most of the table is a behaviour change:
   decided on its evidence, before or after step 5; until then the one pipeline keeps the TESS value for a TESS-only run.
 - **Rejected:** a rewrite in one go (nothing would show which change moved a result); keeping `TessRetrieval` as a thin subclass with its own defaults forever (the duplication returns).
 
+## Progress
+- **Step 1 done (2026-12-13, draft PR, stacked on #49):** `Retrieval.cut_curves` is the one place curve files are cut into epochs; the TESS-only path now takes
+  its curves through `TessMission.fetch` like every mission, and keeps `normalised=False` (see the table). Dry run of the 14 scoreboard planets against the 0.22.1
+  snapshot: **0 of 14 differ** (priors, cut-curve hashes and fitting mode). Tests: `tests/test_one_pipeline.py` (4; four deliberate breaks caught) and the full suite
+  (381 passed, the two heavy HST fits excluded). The dry run does not see the sampler or the console, and the console of a TESS-only run was not compared line by line.
+
 ## Expected behaviour
 For a user: nothing changes until a step says so. For the code: `retrieval.py` loses about 200 lines of duplicated pipeline and one class.
 

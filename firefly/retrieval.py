@@ -6,6 +6,7 @@ includes another mission. run() returns the name of the zip written to firefly/.
 """
 import glob
 import json
+from contextlib import nullcontext
 import os
 import random
 import re
@@ -328,6 +329,27 @@ class Retrieval(ABC):
         '''
         return self.config.detrending_list, self.config.detrending_limits
 
+    def cut_curves(self, curves, pairs, normalised, info=None, title=None):
+        '''
+        Cut light curve files into single epochs and add them to `curves`: the step that
+        TESS-only and multi-mission runs share (ADR 0029, step 1).
+
+        `pairs` is an iterable of (filter index, csv path), a list or a generator that
+        downloads as it goes. `normalised` divides each epoch by its median (the
+        multi-mission path does; the TESS-only path leaves that to TransitFit). `info` is
+        None or a function of the csv path giving the extra facts of its curve, as
+        Mission.curve_info does. With a `title`, one line shows the file being cut.
+        Returns nothing.
+        '''
+        total = len(pairs) if hasattr(pairs, '__len__') else None
+        with progress(title) if title else nullcontext(lambda text: None) as tick:
+            for i, (idx, csv) in enumerate(pairs):
+                label = sector_of(csv)
+                curves.split(csv, idx, normalised=normalised, label=label, **(info(csv) if info else {}))
+                if title:
+                    tick(f'{i + 1}' + (f' of {total}' if total else '') +
+                         f', {label or os.path.basename(csv)}: {len(curves)} epochs so far')
+
     def curve_set(self):
         '''Returns an empty CurveSet using this run's ephemeris and window.'''
         return CurveSet(self.t0, self.P, self.t14,
@@ -484,13 +506,9 @@ class TessRetrieval(Retrieval):
         c = self.config
         mission = TessMission(self.exoplanet, self.exo_folder, cache=c.cache,
                               hlsp=c.hlsp, cadence=c.cadence, bitmask=c.bitmask)
-        csvs, _ = mission.download()
+        pairs = list(mission.fetch(FilterSet()))
         curves = self.curve_set()
-        with progress('Cutting the light curves into epochs') as tick:
-            for i, csv in enumerate(csvs):
-                label = sector_of(csv)
-                curves.split(csv, label=label)
-                tick(f'{i + 1} of {len(csvs)}, {label or os.path.basename(csv)}: {len(curves)} epochs so far')
+        self.cut_curves(curves, pairs, normalised=False, title='Cutting the light curves into epochs')
         if curves.cut_summary():
             say(curves.cut_summary())
         n = len(curves)
@@ -729,8 +747,8 @@ class MultiRetrieval(Retrieval):
                 os.makedirs(self.exo_folder, exist_ok=True)
                 with open(f'{self.exo_folder}/{mission.name}_settings.json', 'w') as f:
                     json.dump(mission.settings(), f, indent=1, default=str)
-            for idx, csv in mission.fetch(filter_set):
-                curves.split(csv, idx, normalised=True, label=sector_of(csv), **self.curve_info(mission, csv))
+            self.cut_curves(curves, mission.fetch(filter_set), normalised=True,
+                            info=lambda csv, mission=mission: self.curve_info(mission, csv))
             for idx, csv in mission.presplit(filter_set):
                 curves.add(csv, idx, normalised=True, **self.curve_info(mission, csv))
         if curves.cut_summary():
