@@ -1,0 +1,20 @@
+36530 solution rows; 17233 with an inclination; 4467 planets
+
+3165 planets with at least 3 published inclinations
+    bin  planets  median_scatter  p75  p90  p95  median_range  p90_range
+   0-80       59             0.0  0.0 1.30 2.32         10.32      23.71
+  80-85      185             0.0  0.0 0.33 1.57          3.64       9.03
+  85-88      507             0.0  0.0 0.39 1.02          2.29       6.57
+88-89.5     1369             0.0  0.0 0.07 0.38          1.49       6.50
+89.5-90     1045             0.0  0.0 0.00 0.05          1.14       4.61
+
+all planets with at least 3 solutions: scatter (1.4826 x MAD) median 0.00, 75% 0.00, 90% 0.07, 95% 0.37 deg
+
+solutions with a stated error: 2452; |difference from the other solutions| / stated error: median 0.60, rms 18.4, within 1/2/3 sigma 0.62 0.76 0.83
+  solutions whose stated error is under 0.1 deg: 330; their median |difference| from the others is 0.12 deg
+
+current prior width (20% of the value): median 17.9 deg; the 95th percentile of real scatter is 0.37 deg: the prior is 48x wider
+
+geometric bound i >= arccos((1+k)/(a/R*)): 15838 solutions with i, a/R* and Rp/R*; 99 (0.6%) lie below it by more than 0.05 deg (inconsistent solutions)
+  the bound against the published inclination: median gap (i - i_min) 1.6 deg, 10% 0.4, 90% 5.4
+  planets for which the bound alone excludes more than half of the current prior [88-17.7, 90]: share with i_min > 80 deg: 91%
