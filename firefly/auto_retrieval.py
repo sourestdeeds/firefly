@@ -82,6 +82,8 @@ def firefly(
         mission='tess',
         jwst_instruments=None,
         kepler_cadence='long',
+        inclination_prior='wide',
+        a_prior_width=0.2,
         ldtk_uncertainty_multiplier=None,
         error_scaling=None,
         external_curves=None,
@@ -179,6 +181,14 @@ def firefly(
         'long' (about 29.4 minutes, every quarter; modelled as integrated over its
         exposure) or 'short' (about 1 minute, only the quarters that have it) for
         mission 'kepler'. One cadence per fit, so that a filter has one exposure.
+    a_prior_width : float
+        Width of the Gaussian prior on the semi-major axis, as a fraction of the archive value: 0.2 (default) is the original rule. The host's density goes
+        as the cube of a/R*, so a smaller width is a tighter density prior (ADR 0026).
+    inclination_prior : {'wide', 'scatter'}
+        Width of the Gaussian prior on the inclination: 'wide' is 20% of the archive value (the
+        original rule, 17.7 degrees for HAT-P-26 b); 'scatter' is the larger of three times the
+        archive's error and 3 degrees, from the scatter between published solutions (ADR 0026).
+        A run says if the fitted inclination ends more than two widths from the archive value.
     jwst_instruments : list of str, optional
         Restrict JWST data, e.g. ['NIRISS'].
     ldtk_uncertainty_multiplier : float, optional

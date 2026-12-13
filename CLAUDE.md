@@ -45,15 +45,15 @@ Every time work begins on a new feature, before writing code:
 | `firefly/hst.py` | WFC3 spatial-scan systematics (Eq. 29 of the TransitFit paper) as a picklable TransitFit custom detrending model, `Wfc3Systematics`, plus the orbit trimming (ADR 0011). Used through an external entry with `systematics: 'wfc3'`. |
 | `firefly/hst_reduction.py` | `reduce_hst`: finds a planet's WFC3/IR G141 transit visits on MAST, fetches the calibration files over verified TLS, runs the user's own Iraclis in a subprocess with the network closed, and writes an `external_curves` json (ADR 0012). Iraclis is never imported or a dependency. `_iraclis_export.py` is run by Iraclis' interpreter to write the csv. |
 | `firefly/ephemeris.py` | An ephemeris from the curves themselves (ADR 0015): a mid-time per curve with a fixed shape, a robust weighted linear fit, `shape_from_priors`. `Retrieval.centre_ephemeris` uses it for the P and t0 priors (`data_ephemeris=False` gives the archive's). `firefly/binning.py` has the binning and beta shared with the density plot. `firefly/alignment.py` also has `folded_shifts` for `check_fold`. |
-| `firefly/console.py` | How a run looks in a terminal: `stage()` rules, the `waiting()` firefly spinner (drawn only on a terminal, so logs and parity output do not change; `NO_COLOR` and `FIREFLY_PLAIN` turn it off) and `quiet_known_warnings()`, which leaves out four harmless third-party warnings. |
-| `examples/` | One script per mode and mission (TESS, TTV, JWST, joint, ground, HST, SPEARNET, every kind at once), each with its own work directory outside the repo (`_setup.py`); `tests/test_examples.py` checks them without a fit. |
+| `firefly/console.py` | How a run looks in a terminal: `stage()` rules, the `waiting()` firefly spinner (drawn only on a terminal, so logs do not change; `NO_COLOR` and `FIREFLY_PLAIN` turn it off) and `quiet_known_warnings()`, which leaves out four harmless third-party warnings. |
+| `examples/` | One script per mode and mission (TESS, TTV, JWST, joint, ground, HST, every kind at once), each with its own work directory outside the repo (`_setup.py`); `tests/test_examples.py` checks them without a fit. |
 | `firefly/alignment.py` | After a folded fit: `fold_alignment` compares each filter's own fit with the ephemeris it was folded with, `misaligned` words the warnings (ADR 0010). |
 | `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `ExternalMission`, `FilterSet`, and the `MISSIONS` registry. |
 | `firefly/archive.py` | `ArchiveCatalog` (shared instance `catalog`), download settings, target lists. |
 | `firefly/prior_builder.py` | `PriorBuilder` and `priors()`. |
 | `firefly/plotting/` | `density.py`, `timing.py` (O-C), `style.py`. |
 | `firefly/discovery.py` | `mast`. |
-| `legacy/firefly_legacy.tar.gz` | The pre-rewrite code (commit `0a05075`, without `data/`), for the parity tests only. Not supported. |
+| `legacy/` | The pre-rewrite driver scripts (`main.py`, `run.py`, `runray.py`, a notebook). Not supported. The archived pre-rewrite package and the parity harness were removed on 2026-12-13; they are in git history (`docs/legacy-differences.md`). |
 | `docs/adr/` | Architecture decision records and their index. |
 | `docs/oop-rewrite-plan.md` | The rewrite plan. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations, next steps. |
@@ -67,11 +67,14 @@ To add a telescope: subclass `Mission` (`fetch`, and `from_config` /
 `density_cadence` if the defaults do not fit) and add it to `MISSIONS`.
 
 `mission='tess'` (the default) takes `TessRetrieval`, which was built to behave as the
-original code did. **Parity with the old TESS-only pipeline is now established, so it is no
-longer a constraint (owner, 2026-12-11): TESS behaviour may change where that is an
-improvement.** Such a change still needs its ADR and evidence that it is better, is listed
-among the deliberate differences in `tests/parity/README.md` with the parity tests updated
-to match, and gets a version bump. Differences nobody intended are still bugs.
+original code did. **Parity with the old TESS-only pipeline is not a constraint (owner,
+2026-12-11), and the parity tests and the archived old code were removed on 2026-12-13:
+TESS behaviour may change where that is an improvement.** Such a change needs its ADR and
+evidence that it is better (the scoreboard of ADR 0023, real-data tests), and a version bump.
+The record of what already differs from the old code is `docs/legacy-differences.md`.
+Differences nobody intended are still bugs. **The aim is one pipeline, not two (owner,
+2026-12-13): `TessRetrieval` is to be folded into `MultiRetrieval` so that TESS-only is just
+the one-mission case and no code is duplicated** (ADR 0029).
 
 ## Environment
 
@@ -196,11 +199,11 @@ refresh waits for it, so test drivers set `firefly.archive.ARCHIVE_FIRST_TIMEOUT
 
 ## Tests
 
-`tests/parity/` runs the archived legacy code and the current code on the same cases,
-with TransitFit and every server faked, and compares everything produced. Read its
-README for what it cannot verify, the deliberate differences and the bugs found.
-Only cases that go through the public interface are compared. `tests/test_units.py` covers
-the internals, and `tests/test_interface.py` keeps `FitConfig` and the driver scripts in step.
+There is no parity test (removed 2026-12-13: it compared against the archived pre-rewrite code and
+would have held back the TESS pipeline). What guards a change is: `tests/test_units.py` for the internals,
+`tests/test_interface.py` to keep `FitConfig` and the driver scripts in step, the real-data tests below,
+and the dated scoreboard of ADR 0023 for fits (`validation/scoreboard/`, with `dry_run.py` to find which
+planets a change touches).
 
 `tests/test_archive.py` covers the archive helpers (name/link pairing, every archive
 fetched once, `_tic()` working standalone) with no network.

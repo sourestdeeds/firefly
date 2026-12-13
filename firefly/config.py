@@ -57,6 +57,8 @@ class FitConfig:
     mission: object = 'tess'
     jwst_instruments: list = None
     kepler_cadence: str = 'long'
+    inclination_prior: str = 'wide'
+    a_prior_width: float = 0.2
     ldtk_uncertainty_multiplier: float = None
     error_scaling: bool = None
     external_curves: object = None
@@ -96,6 +98,10 @@ class FitConfig:
             raise ValueError(f'fit_eccentricity must be None, True or False, not {self.fit_eccentricity!r}.')
         if self.kepler_cadence not in ('long', 'short'):
             raise ValueError(f"kepler_cadence must be 'long' or 'short', not {self.kepler_cadence!r}.")
+        if self.inclination_prior not in ('wide', 'scatter'):
+            raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {self.inclination_prior!r}.")
+        if not (isinstance(self.a_prior_width, (int, float)) and 0 < self.a_prior_width <= 1):
+            raise ValueError(f'a_prior_width must be a fraction of a in (0, 1], not {self.a_prior_width!r}.')
         hst = self.has_wfc3()
         if self.detrending_limits is None:
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission
@@ -112,7 +118,8 @@ class FitConfig:
                       'a TESS-only fit takes the eccentricity from the archive, as before.')
         else:
             if self.ldtk_uncertainty_multiplier is None:
-                # the TransitFit paper inflates it for JWST and HST only
+                # the TransitFit paper used 10 for all five of its systems, ground-based and TESS included
+                # (docs/literature-notes-2026-12-13.md); the 10 here only for JWST and HST is Firefly's choice
                 self.ldtk_uncertainty_multiplier = 10. if 'jwst' in self.missions or hst \
                     else 1.
             if self.error_scaling is None:

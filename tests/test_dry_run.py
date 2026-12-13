@@ -1,0 +1,119 @@
+"""
+The dry-run script (validation/scoreboard/dry_run.py): the reading of a stopped run and the comparison of two. The
+pipeline itself is not run here (it needs MAST); it was run for WASP-39 b on 2026-12-13 and the result is in the PR.
+"""
+import importlib.util
+import json
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+SCRIPT = Path(__file__).resolve().parents[1] / 'validation' / 'scoreboard' / 'dry_run.py'
+
+
+@pytest.fixture(scope='module')
+def dry():
+    spec = importlib.util.spec_from_file_location('dry_run', SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def make_run(root, planet='HAT-P-26 b', inc_width=17.7, extra_curve=False, log='Ephemeris from the data (3 of 4 curves)',
+             flux=0.99, mode='folded'):
+    """A run folder as the pipeline leaves it when it stops before TransitFit, from the real shape of its files."""
+    folder = root / 'firefly' / planet
+    folder.mkdir(parents=True)
+    pd.DataFrame([['P', 'gaussian', 4.2345, 0.0042, None], ['inc', 'gaussian', 88.6, inc_width, None],
+                  ['rp', 'uniform', 0.05, 0.15, 0]],
+                 columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']).to_csv(
+        folder / f'{planet} Priors.csv', index=False)
+    paths = []
+    for i in range(3 + extra_curve):
+        path = folder / f'c{i}.csv'
+        pd.DataFrame({'Time': [1., 2., 3.], 'Flux': [1., flux - i / 1e4, 1.], 'Flux err': .001}).to_csv(path, index=False)
+        paths.append(str(path))
+    pd.DataFrame({'Path': paths, 'Telescope': 0, 'Filter': 0, 'Epochs': range(len(paths)), 'Detrending': 0}).to_csv(
+        folder / 'data_paths.csv', index=False)
+    (folder / 'fitting_mode.json').write_text(json.dumps({'requested': 'folded', 'used': mode}))
+    return root, log
+
+
+def state(dry, tmp_path, name, **kwargs):
+    root, log = make_run(tmp_path / name, **kwargs)
+    out = dry.read_state('HAT-P-26 b', root, log)
+    folder = tmp_path / 'dry' / name
+    folder.mkdir(parents=True)
+    (folder / 'dry.json').write_text(json.dumps(out))
+    return tmp_path / 'dry'
+
+
+def test_the_state_of_a_stopped_run(dry, tmp_path):
+    root, log = make_run(tmp_path)
+    s = dry.read_state('HAT-P-26 b', root, log)
+    assert s['n_curves'] == 3 and s['n_points'] == 9 and s['filters'] == [0] and s['fitting_mode'] == 'folded'
+    assert s['ephemeris_lines'] == ['Ephemeris from the data (3 of 4 curves)']
+    assert [r[0] for r in s['priors']] == ['P', 'inc', 'rp']
+    assert len(s['priors_hash']) == len(s['curves_hash']) == 40
+    with pytest.raises(FileNotFoundError):
+        dry.read_state('Other b', root, '')
+
+
+def test_same_inputs_are_not_changed(dry, tmp_path):
+    a = state(dry, tmp_path / 'a', 'p')
+    b = state(dry, tmp_path / 'b', 'p')
+    lines = dry.compare(a, b)
+    assert lines == ['HAT-P-26 b: same inputs', '0 of 1 planets differ and need a refit.']
+
+
+def test_a_changed_prior_is_named_with_its_old_and_new_values(dry, tmp_path):
+    a = state(dry, tmp_path / 'a', 'p')
+    b = state(dry, tmp_path / 'b', 'p', inc_width=3.0)
+    lines = dry.compare(a, b)
+    assert lines[0] == 'HAT-P-26 b: CHANGED'
+    assert "inc: ['gaussian', '88.6', '17.7'] -> ['gaussian', '88.6', '3.0']" in lines[1]
+    assert not any('P:' in l or 'rp' in l for l in lines)
+    assert lines[-1] == '1 of 1 planets differ and need a refit.'
+
+
+def test_a_changed_cut_or_mode_or_ephemeris_is_changed_too(dry, tmp_path):
+    a = state(dry, tmp_path / 'a', 'p')
+    lines = dry.compare(a, state(dry, tmp_path / 'b', 'p', extra_curve=True))
+    assert lines[0].endswith('CHANGED') and any('3 curves / 9 points -> 4 / 12' in l for l in lines)
+    lines = dry.compare(a, state(dry, tmp_path / 'c', 'p', log='No data ephemeris: too few curves'))
+    assert any('ephemeris lines' in l for l in lines)
+
+
+def test_a_filter_row_is_named_by_its_filter(dry):
+    assert dry.row_name(['rp', 'uniform', '0.05', '0.15', '0']) == 'rp filter 0'
+    assert dry.row_name(['inc', 'gaussian', '88', '3', float('nan')]) == 'inc'
+    assert dry.row_name(['inc', 'gaussian', '88', '3', 'nan']) == 'inc'
+
+
+def test_a_planet_in_one_folder_only_is_listed_as_changed(dry, tmp_path):
+    a = state(dry, tmp_path / 'a', 'p')
+    empty = tmp_path / 'empty'
+    empty.mkdir()
+    lines = dry.compare(a, empty)
+    assert lines[0] == 'HAT-P-26 b: only in first folder' and lines[-1].startswith('1 of 1')
+
+
+def test_a_curve_cut_differently_with_the_same_count_is_changed(dry, tmp_path):
+    a = state(dry, tmp_path / 'a', 'p')
+    lines = dry.compare(a, state(dry, tmp_path / 'b', 'p', flux=0.98))
+    assert lines[0] == 'HAT-P-26 b: CHANGED' and 'the cut or the sampling changed' in lines[1]
+
+
+def test_a_changed_fitting_mode_is_changed(dry, tmp_path):
+    a = state(dry, tmp_path / 'a', 'p')
+    lines = dry.compare(a, state(dry, tmp_path / 'b', 'p', mode='all'))
+    assert lines[1] == '  fitting mode: folded -> all'
+
+
+def test_the_digest_follows_the_contents_and_the_order(dry, tmp_path):
+    one, two = tmp_path / 'one', tmp_path / 'two'
+    one.write_text('a')
+    two.write_text('b')
+    assert dry.digest([one, two]) != dry.digest([two, one]) != dry.digest([one])
+    assert dry.digest([one]) == dry.digest([one])
