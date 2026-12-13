@@ -10,7 +10,7 @@ about 0.7% (ADR 0028); fitting all of them is hours. The 30 minute points are mo
 exposure with a number of sub-exposures chosen from the transit and the noise (Kipping, arXiv:1004.3741): about 41
 for TrES-2 b, so each model is dearer than for TESS. kepler_cadence='short' (1 minute, only the quarters that
 have it) needs no smearing. K2 works the same way with mission='k2' but is experimental (the Kepler team's PDC
-product is not sufficient for K2, Aigrain et al. 2016) and no example is given.
+product is not sufficient for K2, Aigrain et al. 2016): see example 10.
 
 Not yet run end to end as a fit: the pieces were checked on real MAST files and the time system against the NASA
 ephemeris (tests/test_kepler.py), but the first real fit is still to be done (ADR 0031). Read the folded plot and
