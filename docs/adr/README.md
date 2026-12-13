@@ -29,7 +29,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0021](0021-archive-review.md) | Which exoplanet archives to read | Accepted | 2026-12-10 | archive, prior_builder |
 | [0022](0022-joint-folding-ephemeris.md) | Fold with a period and t0 that were combined together | Accepted | 2026-12-11 | TransitFit, alignment |
 | [0023](0023-scoreboard-and-held-out-planets.md) | The scoreboard and the held-out planets | Accepted | 2026-12-11 | validation/scoreboard |
-| [0028](0028-kepler-k2-cheops.md) | Kepler, K2 and CHEOPS light curves | Proposed | 2026-12-13 | missions |
+| [0028](0028-kepler-k2-cheops.md) | Kepler, K2 and CHEOPS light curves | Proposed (Kepler and K2 built, CHEOPS not) | 2026-12-13 | missions |
 
 ## References used across ADRs
 

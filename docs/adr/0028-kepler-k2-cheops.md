@@ -1,6 +1,6 @@
 # 0028: Kepler, K2 and CHEOPS light curves
 
-- Status: **Proposed** (2026-12-13; written at the owner's request, who asked on 2026-12-11 for these missions after the archive and prior work, and on 2026-12-13 for this ADR). Nothing is built.
+- Status: **Proposed** (2026-12-13; written at the owner's request, who asked on 2026-12-11 for these missions after the archive and prior work, and on 2026-12-13 for the ADR and then for the code that is scientifically required). Kepler and K2 and the exposure smearing are built on this branch; CHEOPS is not (see "Built so far").
 - Date: 2026-12-13
 
 ## Feature
@@ -90,6 +90,33 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
 - DACE (`dace.unige.ch`) answers with HTTP 200 from here. `dace-query` 3.0.2 downloads from PyPI; nothing was
   installed and no CHEOPS query has been made. Whether a given public CHEOPS light curve can be fetched without
   a login is not yet known.
+
+## Built so far (2026-12-13)
+- `firefly/missions/kepler.py`: `KeplerMission` and `K2Mission`. MAST search by the archive's position (a cone of
+  0.003 deg, nearest target of the mission's own provenance, so neighbours and the HLSPs that sit nearer are not
+  picked). Kepler: the target's tar, one file per quarter, short cadence where it exists else long; K2: the Kepler
+  team's PDCSAP file per campaign. Time is TIME + BJDREFI + BJDREFF from the file's header; points with SAP_QUALITY
+  other than 0 or a non-finite value are dropped. Live check: Kepler-7 b gave 18 quarters (6 short cadence) and K2-237 b
+  2 campaigns; folded on the archive ephemeris the transit sits within half a 0.005-phase bin of phase 0. The tar
+  members are read in memory and never extracted by path.
+- Filters: `firefly/data/Filters/Kepler_filter.csv` and `CHEOPS_filter.csv`, written from the response table that
+  ships with pycheops 1.1.27 (GPL-3.0, the same licence as Firefly; **the table's own source is not stated in the
+  package**). Checked against Koch: the Kepler table is above 5% of its maximum from 415 to 890 nm on a 5 nm grid,
+  against 423 to 897 nm in the paper, so it agrees to one or two grid steps. The CHEOPS table is above 5% from 365
+  to 1015 nm; no published number was read to compare it with. K2 uses the Kepler file (same detector; assumed).
+- `firefly/supersample.py` (decision 1a, route b done in Firefly, not the fork): while TransitFit runs, `batman`
+  in its modules is replaced by a proxy that gives curves with a median step of 10 minutes or more a supersample
+  factor so that every sub-step is at most 2 minutes (the cadence Yang et al. say adds no parameter uncertainty).
+  TESS (120 s), Kepler short cadence and JWST are untouched, so the parity tests are unaffected. The models are
+  built in the parent process (`retriever.py` line 451) and reach the workers finished. **Not yet shown with a
+  real parallel fit**: no fit was run, because the ADR 0023 baseline is using the machine. The fork was not used
+  because this session cannot write to it.
+- Not built: CHEOPS (DACE's `query_database` did not answer within 150 s, twice, on 2026-12-13, so there is nothing
+  real to write a reader against); the config rules of decision 7 (Kepler and K2 take the multi-mission defaults,
+  detrending limits +-1 and `error_scaling` on, which are right for flux normalised to 1); the curve cap of
+  decision 8 (`curve_sample` is available); a version bump (0.22.1 now; #40 and #42 also claim the next numbers).
+- Tests: `tests/test_kepler.py`, 12 tests on two real FITS fixtures and the smearing; seven deliberate breaks of the
+  code (reference time, quality mask, cadence choice, K2 filter, sub-step, threshold, restore) were each caught.
 
 ## Expected behaviour
 `mission='kepler'` (or `'k2'`, `'cheops'`) fetches, splits epochs, and fits with `error_scaling` on. If a planet

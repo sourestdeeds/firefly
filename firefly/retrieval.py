@@ -31,6 +31,7 @@ from .alignment import (batch_gaps, batches_disagree, fold_alignment, folded_bat
 from .curves import CurveSet
 from .ephemeris import data_ephemeris, shape_from_priors
 from .missions import MISSIONS, FilterSet, TessMission
+from .supersample import supersampled
 from .missions.tess import FILTER_PATH, write_filter_path
 from .paths import DATA_DIR
 from .prior_builder import priors
@@ -668,6 +669,17 @@ class MultiRetrieval(Retrieval):
             ldtk_uncertainty_multiplier=self.config.ldtk_uncertainty_multiplier,
             error_scaling=scale,
             error_scaling_limits=[1e-7, 1e-2] if scale else None)
+
+    def fit(self, filter_file):
+        '''
+        Run TransitFit as the base class does. With Kepler or K2 in the fit, the long cadence
+        curves are modelled as integrated over their exposure (firefly/supersample.py, ADR 0028).
+        '''
+        if not {'kepler', 'k2'} & set(self.missions):
+            return super().fit(filter_file)
+        with supersampled() as patched:
+            say(f'Kepler/K2 long cadence curves are integrated over their exposure ({patched} TransitFit modules).')
+            return super().fit(filter_file)
 
     def run(self):
         '''

@@ -163,7 +163,10 @@ def firefly(
         Processes for TransitFit. Limit BLAS threads (OPENBLAS_NUM_THREADS=1 and
         OMP_NUM_THREADS=1) before starting Python if above 1.
     mission : str or list
-        'tess', 'jwst', 'external' or a list such as ['tess', 'jwst']. With JWST,
+        'tess', 'kepler', 'k2', 'jwst', 'external' or a list such as ['tess', 'jwst'].
+        'kepler' and 'k2' take the public light curves from MAST (PDCSAP flux, quality
+        0; Kepler uses short cadence where a quarter has it) and model the 30 minute
+        points as integrated over their exposure (ADR 0028). With JWST,
         public white-light curves are used, each instrument mode is its own
         filter, and P, t0, a and inc are shared. JWST fitting is experimental:
         flux errors are estimated and fit_ttv is not supported. 'external' fits

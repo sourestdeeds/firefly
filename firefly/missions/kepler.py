@@ -1,0 +1,232 @@
+"""
+Kepler and K2 light curves from MAST (ADR 0028).
+
+Kepler: one tar file per target holds the long cadence (`llc`) and short cadence (`slc`) FITS files
+of every quarter. K2: one FITS file per campaign. Both give PDCSAP flux, which is quality masked,
+turned into BJD(TDB) with the reference time in each file's own header, and written as the usual
+Time, Flux, Flux err csv, one folder per quarter or campaign. Long cadence curves are modelled as
+integrated over their exposure (firefly/supersample.py).
+"""
+import io
+import os
+import tarfile
+import time
+
+import numpy as np
+import requests
+from astropy import units as u
+from astropy.coordinates import SkyCoord
+from astropy.io import fits
+from astroquery.mast import Observations as obs
+from pandas import DataFrame
+
+from .. import archive
+from ..console import say, waiting
+from ..paths import DATA_DIR
+from .base import Mission
+
+MAST_FILE = 'https://mast.stsci.edu/api/v0.1/Download/file/?uri='
+RADIUS = 0.003          # deg, the cone searched around the archive position
+
+
+def _get(url, attempts=5):
+    '''
+    The bytes at a url, with bounded retries. Raises RuntimeError with the last error if every
+    attempt fails.
+    '''
+    last = None
+    for attempt in range(attempts):
+        try:
+            r = requests.get(url, timeout=(10, 600))
+            r.raise_for_status()
+            return r.content
+        except Exception as e:
+            last = e
+            print(f'Download attempt {attempt + 1}/{attempts} failed for {url}: {last}')
+            time.sleep(5 * (attempt + 1))
+    raise RuntimeError(f'Could not download {url}: {last}')
+
+
+def lightcurve_frame(hdul, flux='PDCSAP_FLUX'):
+    '''
+    The usable points of one Kepler or K2 light curve FITS file (an astropy HDUList) as a
+    DataFrame with Time (BJD, TDB), Flux and Flux err.
+
+    The time is TIME plus BJDREFI plus BJDREFF read from the file's own header, never an assumed
+    offset. Points are dropped if SAP_QUALITY is not 0, or the time, flux or error is not finite.
+    Raises ValueError if the header has no reference time or the flux column is missing.
+    '''
+    head = hdul[1].header
+    if 'BJDREFI' not in head:
+        raise ValueError('The light curve has no BJDREFI in its header, so its time system is unknown.')
+    ref = head['BJDREFI'] + head.get('BJDREFF', 0.)
+    data = hdul[1].data
+    if flux not in data.columns.names:
+        raise ValueError(f'The light curve has no {flux} column.')
+    frame = DataFrame({'Time': np.asarray(data['TIME'], float) + ref,
+                       'Flux': np.asarray(data[flux], float),
+                       'Flux err': np.asarray(data[flux + '_ERR'], float),
+                       'quality': np.asarray(data['SAP_QUALITY'], dtype=np.int64)})
+    keep = (frame['quality'] == 0) & np.isfinite(frame[['Time', 'Flux', 'Flux err']]).all(axis=1)
+    return frame[keep].drop(columns='quality').reset_index(drop=True)
+
+
+class _KeplerFamily(Mission):
+    '''What Kepler and K2 share: the position search and the csv writing.'''
+
+    label = None            # filter label
+    project = None          # MAST project
+    provenance = None       # the MAST provenance of the mission's own light curves (not HLSPs)
+    response = 'Kepler'     # which transmission file; K2 uses the Kepler detector
+    attempts = 5
+
+    def __init__(self, exoplanet, exo_folder, ra=None, dec=None):
+        '''ra and dec (deg) override the archive position of the planet.'''
+        super().__init__(exoplanet, exo_folder)
+        self.ra = ra
+        self.dec = dec
+
+    def position(self):
+        '''(ra, dec) in degrees of the planet's host, from the NASA archive unless given.'''
+        if self.ra is not None and self.dec is not None:
+            return self.ra, self.dec
+        if archive.catalog.nasa is None:
+            archive.catalog.load()
+        rows = archive.catalog.nasa[archive.catalog.nasa['pl_name'] == self.exoplanet]
+        rows = rows.dropna(subset=['ra', 'dec'])
+        if not len(rows):
+            raise KeyError(f'{self.exoplanet} has no position in the NASA archive; pass ra and dec.')
+        return float(rows['ra'].iloc[-1]), float(rows['dec'].iloc[-1])
+
+    def search(self):
+        '''
+        The MAST time series of this mission nearest to the planet's host, as a DataFrame (empty if
+        there are none). Only the nearest target is kept, since the cone can hold neighbours.
+        '''
+        ra, dec = self.position()
+        for attempt in range(self.attempts):
+            try:
+                with waiting(f'Asking MAST for the {self.label} light curves'):
+                    table = obs.query_criteria(coordinates=SkyCoord(ra * u.deg, dec * u.deg),
+                                               radius=f'{RADIUS} deg', project=self.project,
+                                               dataproduct_type='timeseries')
+                break
+            except Exception as e:
+                if attempt == self.attempts - 1:
+                    raise
+                print(f'MAST query attempt {attempt + 1}/{self.attempts} failed: {e}')
+                time.sleep(5 * (attempt + 1))
+        found = table.to_pandas()
+        found = found[found['provenance_name'] == self.provenance].reset_index(drop=True)
+        if not len(found):
+            return found
+        sep = SkyCoord(found['s_ra'].values * u.deg, found['s_dec'].values * u.deg).separation(
+            SkyCoord(ra * u.deg, dec * u.deg)).arcsec
+        found['separation'] = sep
+        nearest = found.loc[found['separation'].idxmin(), 'target_name']
+        return found[found['target_name'] == nearest].reset_index(drop=True)
+
+    def save(self, frame, name):
+        '''Write `frame` as <run folder>/<name>/<name>.csv and return the absolute path.'''
+        folder = f'{self.exo_folder}/mastDownload/{name}'
+        os.makedirs(folder, exist_ok=True)
+        csv = f'{folder}/{name}.csv'
+        frame.to_csv(csv, index=False, na_rep='nan')
+        return f'{os.getcwd()}/{csv}'
+
+    def filter_file(self):
+        '''Path of this mission's transmission curve.'''
+        return f'{DATA_DIR}/Filters/{self.response}_filter.csv'
+
+
+class KeplerMission(_KeplerFamily):
+    '''
+    Kepler light curves, one filter. For each quarter the short cadence (about 59 s) file is used
+    if there is one, otherwise the long cadence (about 29.4 min) one, so no transit is counted
+    twice. Long cadence curves need the exposure smearing of firefly/supersample.py.
+    '''
+    name = 'kepler'
+    label = 'Kepler'
+    project = 'Kepler'
+    provenance = 'Kepler'
+
+    def __init__(self, exoplanet, exo_folder, ra=None, dec=None, cadence='auto'):
+        '''cadence is "auto" (short where it exists), "short" or "long".'''
+        super().__init__(exoplanet, exo_folder, ra, dec)
+        if cadence not in ('auto', 'short', 'long'):
+            raise ValueError("kepler_cadence must be 'auto', 'short' or 'long'.")
+        self.cadence = cadence
+
+    @classmethod
+    def from_config(cls, exoplanet, exo_folder, config):
+        '''Built from the run settings: only `kepler_cadence` is used.'''
+        return cls(exoplanet, exo_folder, cadence=getattr(config, 'kepler_cadence', 'auto'))
+
+    def density_cadence(self, files):
+        '''The median step of the fitted curves, as for any mission (long and short can mix).'''
+        return super().density_cadence(files)
+
+    def quarters(self, members):
+        '''
+        {quarter: (member name, cadence)} chosen from a tar file's FITS member names, by the
+        cadence setting. `members` is a dict of name -> FITS bytes; the quarter comes from the file.
+        '''
+        picked = {}
+        for fname, blob in members.items():
+            kind = 'short' if fname.endswith('_slc.fits') else 'long' if fname.endswith('_llc.fits') else None
+            if kind is None or self.cadence not in ('auto', kind):
+                continue
+            with fits.open(io.BytesIO(blob)) as hdul:
+                q = hdul[0].header['QUARTER']
+            if q not in picked or kind == 'short':
+                picked[q] = (fname, kind)
+        return picked
+
+    def fetch(self, filters):
+        '''Register the Kepler filter and yield (filter index, csv path) per quarter.'''
+        idx = filters.add(self.label, self.filter_file(), '', self.label, self)
+        found = self.search()
+        tars = found[found['dataURL'].str.endswith('.tar')]
+        if not len(tars):
+            say(f'MAST has no Kepler light curves for {self.exoplanet}.')
+            return
+        members = {}
+        for url in tars['dataURL']:
+            with tarfile.open(fileobj=io.BytesIO(_get(url))) as tar:
+                for m in tar.getmembers():
+                    if m.isfile() and m.name.endswith(('_llc.fits', '_slc.fits')):
+                        members[os.path.basename(m.name)] = tar.extractfile(m).read()
+        chosen = self.quarters(members)
+        say(f'Kepler: {len(chosen)} quarters of {found["target_name"].iloc[0]} '
+            f'({sum(k == "short" for _, k in chosen.values())} short cadence).')
+        for q in sorted(chosen):
+            fname, kind = chosen[q]
+            with fits.open(io.BytesIO(members[fname])) as hdul:
+                frame = lightcurve_frame(hdul)
+            yield idx, self.save(frame, f'kepler_q{q:02d}_{kind}')
+
+
+class K2Mission(_KeplerFamily):
+    '''
+    K2 light curves (the Kepler team's PDCSAP product, one file per campaign), one filter. The
+    30 minute cadence needs the exposure smearing of firefly/supersample.py. The community
+    products (K2SFF, EVEREST) are listed in the ADR as open and are not used.
+    '''
+    name = 'k2'
+    label = 'K2'
+    project = 'K2'
+    provenance = 'K2'
+
+    def fetch(self, filters):
+        '''Register the K2 filter and yield (filter index, csv path) per campaign.'''
+        idx = filters.add(self.label, self.filter_file(), '', self.label, self)
+        found = self.search()
+        if not len(found):
+            say(f'MAST has no K2 light curves for {self.exoplanet}.')
+            return
+        say(f'K2: {len(found)} campaigns of {found["target_name"].iloc[0]}.')
+        for _, row in found.iterrows():
+            with fits.open(io.BytesIO(_get(MAST_FILE + row['dataURL']))) as hdul:
+                campaign = hdul[0].header.get('CAMPAIGN', row['obs_id'])
+                frame = lightcurve_frame(hdul)
+            yield idx, self.save(frame, f'k2_c{campaign}')
