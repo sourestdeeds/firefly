@@ -1,0 +1,81 @@
+# 0026: The width of the prior on the inclination
+
+- Status: Proposed (2026-12-12). The population analysis is done; no code, no fit
+- Date: 2026-12-12
+
+## Feature
+Every fit starts from a Gaussian prior on the inclination centred on the archive's value with a width of **20% of the
+value** (`PriorBuilder._fit_rows`: `['inc', 'gaussian', i, i * 2e-1, '']`), 17.7 degrees for HAT-P-26 b. That width has no
+source: it was an arbitrary choice (roadmap, "Priors still to be justified"). A prior that wide lets the sampler explore
+geometries the data and the published solutions rule out, which costs sampling effort and leaves the a/R\*, inclination and
+impact-parameter degeneracy open, and the failure analyses of ADR 0014 involved exactly those parameters. The goal is a width
+that traces to a measurement.
+
+## Scientific basis
+The literature search (Haiku agent, 2026-12-11; `~/DEV/firefly-runs/archive_prior_research/sources_2026-12-11.md`) found **no paper
+that recommends a numeric width for a prior on the inclination or a/R\***; Winn (arXiv:1001.2010, read through ar5iv by the
+agent: the relations, not widths) gives the geometry: b = (a cos i / R\*) (1 - e^2) / (1 + e sin omega), so a transit needs
+b <= 1 + Rp/R\*, i.e. i >= arccos((1 + k) / (a/R\*)) for a circular orbit, and cos i is uniform for a randomly placed
+observer. So the width comes from a population measurement, as the roadmap's rules require: where independent published
+solutions of the same planet fall relative to the archive's value (NASA `ps`, queried 2026-12-12).
+
+## Facts measured (`validation/priors/`, output files beside the scripts)
+17,233 published inclinations (not above 90 degrees) for 4,467 planets. Many rows repeat one paper's value, so each
+distinct value counts once. With the archive's **default solution as the centre** and 1,813 pairs against a different published
+value for 833 planets, the distance |other - default| is:
+
+| Default inclination | Pairs | Median | 68% | 90% | 95% | 99% |
+|---|---|---|---|---|---|---|
+| below 80 | 47 | 1.60 | 3.50 | 9.18 | 11.42 | 27.61 |
+| 80 to 85 | 241 | 0.60 | 1.50 | 4.55 | 5.79 | 9.91 |
+| 85 to 88 | 448 | 0.69 | 1.30 | 2.85 | 3.68 | 7.25 |
+| 88 to 89.5 | 690 | 0.50 | 0.87 | 1.83 | 3.19 | 13.88 |
+| 89.5 to 90 | 387 | 0.26 | 0.54 | 2.00 | 3.84 | 8.23 |
+| all | 1,813 | 0.50 | 0.97 | 2.77 | 4.40 | 10.98 |
+
+- **The stated errors are too small to use alone:** another paper's value lies within 1, 2 and 3 of the default solution's
+  stated errors for 39%, 59% and 71% of the pairs (median 1.42 errors).
+- Width = max(k x stated error, floor) contains this share of the other solutions: (3 x error, 2 deg) 91.0%; **(3 x error, 3 deg)
+  94.9%** with a median width of 3 degrees; (3 x error, 1 deg) 83.4%; (1 x error, 3 deg) 92.7%.
+- **The current prior** (17.9 degrees at the median planet) contains 99.7% of them within one sigma: about six times wider than
+  needed for 95%.
+- **The geometric bound** i >= arccos((1 + k)/(a/R\*)) is satisfied by 99.4% of 15,838 published solutions (99 lie below it
+  by more than 0.05 degrees: inconsistent solutions). For 91% of planets the bound is above 80 degrees. TransitFit's Gaussian
+  prior is clipped at 90 degrees but has no lower truncation, so the bound cannot be imposed as a cut; it is reported.
+
+## Acceptance test (written before any fit)
+**Proposal:** Gaussian centred on the archive's inclination with width max(3 x the archive's stated error, 3 degrees), still
+clipped at 90; planets with no stated error use 3 degrees. Alternatives scored: 2 degrees and 5 degrees. The inclination is
+always fitted, never fixed.
+1. **No fit gets worse** by the rule of ADR 0023: on the tuning set no parameter's mean distance from the published value
+   gets worse by more than the baseline's run-to-run scatter (the sum of distances must improve); on the held-out set no
+   planet gets worse in any parameter by more than one combined sigma **and** more than the baseline's scatter, and none fails
+   that fitted before.
+2. **The reason to do it must show:** the posterior width of a/R\*, inclination or Rp/R\* shrinks, or the sampling time falls,
+   on at least a third of the planets without any parameter moving beyond its scatter. If nothing improves, the prior is
+   left alone: a defensible width that changes nothing is not worth a default change.
+3. **A planet whose archive inclination is far from the data is reported:** where the fitted inclination lies more than 2
+   widths from the prior's centre, the run says so (the prior was too narrow for this planet).
+Wrong if the 3 degree floor contains fewer than 90% of independent solutions on a different sample (the two halves of the
+planets are compared), or if any held-out planet's fit is pulled to the prior's edge.
+
+## Decisions
+None yet beyond the proposal. The cost of the evidence is the point: the prior changes for every planet, so "refit only what
+changed" saves nothing; a screening pass on the cheapest planets (55 Cnc e, GJ 436 b, KOI-94 d, WASP-39 b) comes before any
+held-out pass.
+
+## Expected behaviour
+The priors table shows the inclination width and the run prints where it came from.
+
+## Verification
+Not started. The population analysis is offline and reads no fit.
+
+## What would make this wrong
+- The archive's default solution is itself one paper's value: a planet with only one published inclination has no scatter to
+  measure, and the floor is then a population number, not that planet's.
+- Many published values descend from each other (catalogues quote papers), so independence is partial.
+- A narrower prior can pull a poorly constrained fit toward a wrong archive value; the held-out set and criterion 3 are the checks.
+
+## Sources
+Read: NASA Exoplanet Archive `ps` table (queried 2026-12-12), the ADRs and roadmap named. Not read: Winn (2010) beyond the
+agent's report of its relations; Seager and Mallen-Ornelas (2003), Kipping (2014) (arXiv ids checked only).
