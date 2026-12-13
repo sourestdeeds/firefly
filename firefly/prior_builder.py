@@ -104,6 +104,7 @@ def a_in_stellar_radii(repack):
 INCLINATION_FLOOR = 3.     # degrees
 INCLINATION_ERRORS = 3.    # times the archive's stated error
 INCLINATION_PRIORS = ('wide', 'scatter')
+A_WIDTH = 0.2                # the Gaussian width of the prior on a, as a fraction of its value (the original rule, no source)
 
 
 def inclination_width(error):
@@ -142,7 +143,7 @@ class PriorBuilder:
     '''
 
     def __init__(self, exoplanet, archive='eu', fit_ttv=False, catalog=None, fit_eccentricity=True,
-                 inclination_prior='wide'):
+                 inclination_prior='wide', a_prior_width=A_WIDTH):
         '''
         fit_ttv forces the SPEARNET archive. catalog defaults to the shared
         one. fit_eccentricity: see choose_orbit. inclination_prior is 'wide' (20% of the value) or 'scatter'
@@ -150,7 +151,10 @@ class PriorBuilder:
         '''
         if inclination_prior not in INCLINATION_PRIORS:
             raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {inclination_prior!r}.")
+        if not (isinstance(a_prior_width, (int, float)) and 0 < a_prior_width <= 1):
+            raise ValueError(f'a_prior_width must be a fraction of a in (0, 1], not {a_prior_width!r}.')
         self.inclination_prior = inclination_prior
+        self.a_prior_width = float(a_prior_width)
         self.fit_eccentricity = fit_eccentricity
         self.eccentric = False
         self.ecc_note = ''
@@ -377,7 +381,7 @@ class PriorBuilder:
             ['P', 'fixed' if spearnet else 'gaussian', P,
              '' if spearnet else P * 1e-3, ''],
             ['t0', 'gaussian', self.t0, 7e-3, ''],
-            ['a', 'gaussian', a, a * 2e-1, ''],
+            ['a', 'gaussian', a, a * self.a_prior_width, ''],
             ['inc', 'gaussian', i, self._inc_width(), ''],
             ['w', 'fixed' if circular else 'gaussian',
              90 if ecc == 0 else w, self._w_width(), ''],
@@ -433,6 +437,8 @@ class PriorBuilder:
             say(in_stellar_radii)
         if self.ecc_note:
             say(self.ecc_note)
+        if self.a_prior_width != A_WIDTH:
+            say(f'a prior width {self.a_prior_width:.0%} of its value (default {A_WIDTH:.0%}): about {3 * self.a_prior_width:.0%} on the stellar density.')
         if self.inclination_prior == 'scatter':
             say(f'Inclination prior width {self._inc_width():.2f} degrees (ADR 0026): {self._inc_source()}.')
 
@@ -455,7 +461,7 @@ class PriorBuilder:
 
 @quiet
 def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=False,
-           fit_eccentricity=True, inclination_prior='wide'):
+           fit_eccentricity=True, inclination_prior='wide', a_prior_width=A_WIDTH):
     '''
     Print the priors Firefly would use for a planet, from the exoplanet archives.
 
@@ -482,6 +488,9 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
         True (default) keeps the archive's e and omega priors, False fixes a
         circular orbit, None fixes it when the archive's e is not significant
         (ADR 0020).
+    a_prior_width : float
+        The Gaussian width of the prior on the semi-major axis as a fraction of the archive value (default 0.2). The density of the host goes as
+        the cube of a/R*, so 0.05 is about 15% on the density (ADR 0026, second reading).
     inclination_prior : {'wide', 'scatter'}
         'wide' (default) is a Gaussian 20% of the value wide. 'scatter' is the
         larger of three times the archive's error and 3 degrees (ADR 0026).
@@ -493,7 +502,8 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
     minutes; for the 'nasa' archive also (ra, dec, distance, TESS magnitude).
     '''
     builder = PriorBuilder(exoplanet, archive=archive, fit_ttv=fit_ttv,
-                           fit_eccentricity=fit_eccentricity, inclination_prior=inclination_prior)
+                           fit_eccentricity=fit_eccentricity, inclination_prior=inclination_prior,
+                           a_prior_width=a_prior_width)
     if user == True:
         builder.match_name()
     repack = builder.build(save=save)

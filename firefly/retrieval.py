@@ -122,7 +122,8 @@ class Retrieval(ABC):
         result = priors(self.exoplanet, archive=archive, save=True, user=False,
                         auto=self.config.auto, fit_ttv=self.config.fit_ttv,
                         fit_eccentricity=fit_eccentricity,
-                        inclination_prior=self.config.inclination_prior)
+                        inclination_prior=self.config.inclination_prior,
+                        a_prior_width=self.config.a_prior_width)
         (self.host_T, self.host_z, self.host_r, self.host_logg,
          self.t0, self.P, self.t14, repack) = result[:8]
         return repack

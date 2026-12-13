@@ -149,6 +149,41 @@ def test_the_run_passes_the_setting_to_the_priors(monkeypatch):
         return ((5000, 1), (0, 1), (1, 1), (4.5, 1), 2450000., 3., 120., 'table')
 
     monkeypatch.setattr(retrieval, 'priors', fake_priors)
-    fake = SimpleNamespace(exoplanet='X b', config=SimpleNamespace(auto=True, fit_ttv=False, inclination_prior='scatter'))
+    fake = SimpleNamespace(exoplanet='X b', config=SimpleNamespace(auto=True, fit_ttv=False, inclination_prior='scatter', a_prior_width=0.2))
     assert Retrieval.load_priors(fake, 'nasa', False) == 'table'
     assert seen['inclination_prior'] == 'scatter' and seen['fit_eccentricity'] is False
+
+
+# --- the width of the prior on a (ADR 0026, second reading) --------------------------------------------
+
+@pytest.mark.parametrize('fraction', [0.05, 0.1, 0.2])
+def test_the_width_of_the_a_prior_is_a_fraction_of_a(fraction, capsys):
+    b = PriorBuilder('HAT-P-26 b', archive='nasa', catalog=catalog(ECC), a_prior_width=fraction)
+    summary = b.build().set_index('Parameter').loc['a']
+    assert summary['Input B'] == pytest.approx(summary['Input A'] * fraction)
+    b.report(b.summary())
+    out = capsys.readouterr().out
+    assert ('about' in out and 'stellar density' in out) == (fraction != 0.2)
+    assert ('about %.0f%% on the stellar density' % (300 * fraction) in out) == (fraction != 0.2)
+
+
+@pytest.mark.parametrize('bad', [0, -0.1, 1.5, None, 'wide'])
+def test_a_bad_a_width_is_refused(bad):
+    with pytest.raises(ValueError, match='a_prior_width'):
+        PriorBuilder('HAT-P-26 b', archive='nasa', catalog=catalog(ECC), a_prior_width=bad)
+    with pytest.raises(ValueError, match='a_prior_width'):
+        FitConfig(a_prior_width=bad).resolve()
+
+
+def test_the_a_width_reaches_priors_by_hand_and_the_run(monkeypatch):
+    from firefly import retrieval
+    from firefly.retrieval import Retrieval
+    monkeypatch.setattr(archive, 'catalog', catalog(ECC))
+    a = priors('HAT-P-26 b', archive='nasa', user=False, a_prior_width=0.05)[7].set_index('Parameter').loc['a']
+    assert a['Input B'] == pytest.approx(a['Input A'] * 0.05)
+    assert FitConfig().a_prior_width == 0.2
+    seen = {}
+    monkeypatch.setattr(retrieval, 'priors', lambda exoplanet, **kw: seen.update(kw) or ((5000, 1), (0, 1), (1, 1), (4.5, 1), 2450000., 3., 120., 'table'))
+    fake = SimpleNamespace(exoplanet='X b', config=SimpleNamespace(auto=True, fit_ttv=False, inclination_prior='wide', a_prior_width=0.1))
+    Retrieval.load_priors(fake, 'nasa', False)
+    assert seen['a_prior_width'] == 0.1

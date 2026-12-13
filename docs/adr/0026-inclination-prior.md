@@ -70,6 +70,16 @@ not wider than Firefly's 20%. Three planets with windows chosen by hand with the
 - **Verdict (proposed, by the ADR's own rule "if nothing improves, the prior is left alone"): keep the default at 'wide'; keep 'scatter' as a switch.** The problem the screening found is the b-k-density ridge of low-signal planets (Sandford & Kipping), for which a narrower inclination is not the remedy; see the next section.
 - Caveats: one run each; no scatter; 4 planets, 3 of them well constrained by their data; the held-out pass was not run, and is not worth running on this evidence.
 
+## The next test: a tighter prior on a/R\* with the narrow inclination (pre-registered 2026-12-13, before any fit)
+`firefly(..., inclination_prior='scatter', a_prior_width=0.05)` (new argument: the Gaussian width of the prior on a as a fraction of its value, default 0.2). 5% on a/R\* is about 15% on the stellar density, the range the literature's density priors reach (5 to 20%).
+Arm **A5** (5%) first, one run each, the same frozen snapshot and settings as the screening: **KELT-11 b, 55 Cnc e and WASP-127 b** (the three baselines with b above 1 + k: b 2.63, 1.26, 1.65) and **WASP-39 b** (control, a valid transit that did not change).
+Arm **A10** (10%, about 30% on the density) only for a planet that fails A5's criterion 1 or 2.
+**Right:** (1) on the three low-signal planets the fit describes a transit (`compare.py`: no NO TRANSIT, and b not above 1 - k unless the consensus b is); (2) their Rp/R\*, the one parameter these priors do not set, is within 2 combined sigma of the consensus (baseline: KELT-11 b 0.3, 55 Cnc e 0.8, WASP-127 b 1.6 sigma); (3) the control does not move by more than 1 sigma in any parameter from its baseline and its time is not more than twice the baseline's;
+(4) no run takes more than twice its baseline time (55 Cnc e's 3 degree run took 3.7 times and is the case to watch).
+**Wrong:** a planet still has NO TRANSIT, or its Rp/R\* moves beyond 2 sigma from the consensus, or the control moves.
+**A caveat that decides what the test can show:** the archive's a for these planets is itself a density-derived value (ADR 0027: it is Kepler's third law on the host's mass and radius), and the consensus targets of the scoreboard are the published values of the same planets; with a 5% prior the fit will return nearly the archive geometry, so its a/R\* and i
+agreeing with the targets proves nothing. The test shows whether a valid transit and a correct Rp/R\* come out, and what the cost is; it does not show that the data measure the geometry. If A5 passes, the accuracy question moves to the held-out planets of ADR 0023, scored with b and the validity flag.
+
 ## Acceptance test (written before any fit)
 **Proposal:** Gaussian centred on the archive's inclination with width max(3 x the archive's stated error, 3 degrees), still
 clipped at 90; planets with no stated error use 3 degrees. Alternatives scored: 2 degrees and 5 degrees. The inclination is
