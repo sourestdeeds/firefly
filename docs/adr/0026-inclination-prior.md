@@ -50,6 +50,14 @@ inclination uniform 86 to 90, a/R\* uniform 11 to 14; all with e fixed at 0 and 
 inclination, so the proposed width (3 x the error, at least 3 degrees) lies inside the range these authors chose, and the current 17 degrees far outside it; on a/R\* their windows (8%, 13%, 20%) are
 not wider than Firefly's 20%. Three planets with windows chosen by hand with the literature value in hand are not a population measurement.
 
+## Second reading (2026-12-13, after the first screening fit and a literature skim; `docs/literature-notes-2026-12-13.md`)
+- **The 55 Cnc e result was mis-read.** The baseline fit (a/R\* 3.67, i 70.0, k 0.023) has b = 3.67 cos(70.0) = **1.26, above 1 + k: it is not a transit**, and the consensus has b = 0.33. It "passed" at 0.2 sigma only because its errors were huge
+  (+-0.65, +-8.7). The 3 degree arm (5.38, 78.3, k 0.014) has b = 1.09, also above 1 + k, but with errors of +-0.44 and +-1.4 and a/R\* moved 4.2 sigma away from the target. Both arms describe no transit; the narrow prior did not create the grazing solution, it
+  made it precise. KELT-11 b (b 2.63) and WASP-127 b (1.65) in the baseline are the same. The distance in sigma cannot see this, so `compare.py` now gives b and names a fit "NO TRANSIT" or "grazing". The "criterion 1 fails" reading of the screening is withdrawn: it is "this planet's TESS transit does not constrain the geometry".
+- **The literature names this degeneracy** (Sandford & Kipping 1710.07293: a larger Rp/R\*, a smaller b and a lower stellar density all lengthen the transit; Seager 2002: for noisy data b is underestimated and the density overestimated) and its remedy is a density prior (5 to 20% precise in Sandford, Seager, Van Eylen). Firefly's a/R\* prior is 20%, which is about **60% on the density** (density goes as (a/R\*)^3), three to ten times looser. A narrow inclination alone moves the fit along the ridge.
+- **So the test is a joint geometry test:** narrow i together with a tighter a/R\* (or a prior on b with a density prior), not i alone. ADR 0027's "no change" concerned the centre of the a/R\* prior and the width as a fraction of published scatter; it did not test whether a tighter width is better. The next arms: i at max(3 x error, 3 degrees) with a/R\* at 5% (about 15% on the density), and the same with 10%; scored with b and the validity flag.
+- **Not found:** any paper that argues for the width of a prior on i, and Espinoza 2018 (searched by a wrong title). SPEARNET's own windows (above) are the only published practice.
+
 ## Acceptance test (written before any fit)
 **Proposal:** Gaussian centred on the archive's inclination with width max(3 x the archive's stated error, 3 degrees), still
 clipped at 90; planets with no stated error use 3 degrees. Alternatives scored: 2 degrees and 5 degrees. The inclination is
