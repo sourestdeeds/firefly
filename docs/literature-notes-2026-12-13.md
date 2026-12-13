@@ -58,8 +58,8 @@ OpenAlex lists 11 works citing the TransitFit paper and Semantic Scholar 6 (ADS 
 # Second pass (2026-12-13, evening): seven skimming agents, then the advisor
 
 Seven Haiku agents each skimmed the papers for one topic, with questions taken from the design decisions of the open ADRs; the first run hit arXiv's rate limit (HTTP 429, seven agents at once), so the helper
-`/tmp/kkc/lit/fetch_paper.py` (one request at a time, 4 s apart, cached) was written and the partial reports re-run through it. Every quoted passage that decides something was re-read in the extracted text by me
-(eccentricity, CHEOPS, detrending, geometry, limb darkening, K2). Each id below was verified by the helper (the arXiv API), except where said. The sections of the papers were then reviewed by the advisor, who found
+`/tmp/kkc/lit/fetch_paper.py` (one request at a time, 4 s apart, cached) was written and the partial reports re-run through it. The passages that carry the main verdicts were re-read in the extracted text by me (Bonomo and Dawson on eccentricity; Maxted and Benz on CHEOPS;
+Seager, Sandford, Patel, LDTk, Kipping & Bakos, Smith, K2SC and K2SFF). **Not re-read:** the quotes from Garai, Barros, Oddo, Hoyer, ExoClock II and III, Ivshina & Winn, Gibson, Pont and Stumpe, which stand on the agents' reports. Each id below was verified by the helper (the arXiv API), except where said. The sections of the papers were then reviewed by the advisor, who found
 three mistakes of mine, corrected here.
 
 ## What the papers support, contradict or leave open, by decision
