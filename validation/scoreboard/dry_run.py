@@ -51,11 +51,27 @@ def digest_text(text):
     return hashlib.sha1(text.encode()).hexdigest()
 
 
-def read_state(planet, workdir, log_text):
+def describe_models(models, limits):
+    '''
+    The detrending models TransitFit would be given, as JSON-able text: a model is a list such as
+    ['nth order', 2] or ['custom', callable, 1-based indices...]. A callable is named by its class and a hash of its
+    pickle (for the WFC3 model that is its tables of scan directions and orbit starts, so a visit routed to the wrong
+    table shows). `limits` is the list of limits, one per model. Returns {'models': [...], 'limits': [...]}.
+    '''
+    import pickle
+    out = []
+    for model in models:
+        out.append([x if isinstance(x, (str, int, float, list, tuple, type(None)))
+                    else f'{type(x).__name__}:{digest_text(repr(pickle.dumps(x)))}' for x in model])
+    return {'models': out, 'limits': [list(l) for l in limits]}
+
+
+def read_state(planet, workdir, log_text, fit=None):
     '''
     What the pipeline left in `workdir` (the run folder firefly/<planet>/) once it stopped before TransitFit:
-    a dict that is written to dry.json. `log_text` is the console output of the run. Raises FileNotFoundError if
-    the priors or data files are missing, which means the run stopped earlier.
+    a dict that is written to dry.json. `log_text` is the console output of the run and `fit` what the stopped
+    fit call was about to give TransitFit (from describe_models, with the limb-darkening multiplier), or None. Raises
+    FileNotFoundError if the priors or data files are missing, which means the run stopped earlier.
     '''
     import pandas as pd
     folder = Path(workdir) / 'firefly' / planet
@@ -73,6 +89,9 @@ def read_state(planet, workdir, log_text):
         'n_curves': len(curves), 'n_points': points,
         'curves_hash': digest(curves),
         'filters': sorted({int(f) for f in data['Filter']}),
+        # the model each curve is routed to; a curve sent to the wrong one changes nothing else we hash
+        'detrending_column': [int(d) for d in data['Detrending']] if 'Detrending' in data else None,
+        'fit': fit,
         'fitting_mode': json.loads(mode_file.read_text())['used'] if mode_file.exists() else None,
         'ephemeris_lines': [m.group(1).strip() for m in EPHEMERIS.finditer(log_text)],
     }
@@ -90,7 +109,15 @@ def child(args):
     class Stop(BaseException):
         pass
 
+    taken = {}
+
     def stop(self, filter_file):
+        # what TransitFit would be given besides the priors and the curves (ADR 0032)
+        models, limits = self.detrending_models() if hasattr(self, 'detrending_models') \
+            else (self.config.detrending_list, self.config.detrending_limits)
+        taken.update(describe_models(models, limits),
+                     ldtk_uncertainty_multiplier=self.config.ldtk_uncertainty_multiplier,
+                     error_scaling=self.config.error_scaling)
         raise Stop
 
     archive.ARCHIVE_FIRST_TIMEOUT = 5
@@ -102,7 +129,8 @@ def child(args):
     except Stop:
         pass
     import transitfit
-    state = read_state(args.planet, os.getcwd(), Path('dry.log').read_text() if Path('dry.log').exists() else '')
+    state = read_state(args.planet, os.getcwd(), Path('dry.log').read_text() if Path('dry.log').exists() else '',
+                       fit=taken or None)
     state.update(firefly_version=firefly.__version__, firefly_file=firefly.__file__, kwargs=json.loads(args.kwargs),
                  transitfit_version=transitfit.__version__,
                  transitfit_has_folding_fix=hasattr(__import__('transitfit.retriever', fromlist=['x']).Retriever,
@@ -187,6 +215,12 @@ def compare(a, b):
         if x['curves_hash'] != y['curves_hash'] or x['n_curves'] != y['n_curves']:
             notes.append(f"  curves: {x['n_curves']} curves / {x['n_points']} points -> {y['n_curves']} / {y['n_points']}"
                          ' (the cut or the sampling changed)')
+        if x.get('detrending_column') != y.get('detrending_column'):
+            notes.append(f"  detrending column: {x.get('detrending_column')} -> {y.get('detrending_column')}")
+        if x.get('fit') != y.get('fit'):
+            for key in sorted(set(x.get('fit') or {}) | set(y.get('fit') or {})):
+                if (x.get('fit') or {}).get(key) != (y.get('fit') or {}).get(key):
+                    notes.append(f"  {key}: {(x.get('fit') or {}).get(key)} -> {(y.get('fit') or {}).get(key)}")
         if x['fitting_mode'] != y['fitting_mode']:
             notes.append(f"  fitting mode: {x['fitting_mode']} -> {y['fitting_mode']}")
         if x['ephemeris_lines'] != y['ephemeris_lines']:

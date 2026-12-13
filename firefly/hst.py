@@ -156,3 +156,28 @@ class Wfc3Systematics:
         scan, t_visit, t_orb = self.lookup(lightcurve.times)
         return lightcurve.flux / self.systematics(
             t_visit, t_orb, scan, *coefficients((q0, q1, q2, q3, q4)))
+
+
+def trim_visit(model, time, flux, error, scan, where):
+    '''
+    One whole visit, trimmed as the paper trimmed it (ADR 0011): the visit is recorded with `model` (a
+    Wfc3Systematics) first, so that its scan directions and orbit structure are known for every exposure, and then
+    the first orbit and the first exposure of each later orbit are dropped. `time`, `flux`, `error` and `scan` are
+    equal-length arrays of the whole visit and `where` names it in an error. Returns (dict of time, flux and error of
+    the exposures kept, number dropped).
+
+    Raises
+    ------
+    ValueError
+        If a scan value is not 1 or -1, the times do not increase, or nothing is left once the first orbit is dropped
+        (a visit needs two orbits). The message starts with `where`.
+    '''
+    try:
+        keep = model.add(time, scan)
+    except ValueError as e:
+        raise ValueError(f'{where}: {e}')
+    if not keep.any():
+        raise ValueError(f'{where}: no exposures are left after dropping the first orbit and the first exposure of '
+                         'each later orbit; the visit needs at least two orbits.')
+    arrays = dict(time=np.asarray(time), flux=np.asarray(flux), error=np.asarray(error))
+    return {k: v[keep] for k, v in arrays.items()}, int((~keep).sum())

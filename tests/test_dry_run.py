@@ -40,9 +40,14 @@ def make_run(root, planet='HAT-P-26 b', inc_width=17.7, extra_curve=False, log='
     return root, log
 
 
-def state(dry, tmp_path, name, **kwargs):
+def state(dry, tmp_path, name, fit=None, column=None, **kwargs):
     root, log = make_run(tmp_path / name, **kwargs)
-    out = dry.read_state('HAT-P-26 b', root, log)
+    if column is not None:          # route the curves to other detrending models
+        path = root / 'firefly' / 'HAT-P-26 b' / 'data_paths.csv'
+        data = pd.read_csv(path)
+        data['Detrending'] = column
+        data.to_csv(path, index=False)
+    out = dry.read_state('HAT-P-26 b', root, log, fit=fit)
     folder = tmp_path / 'dry' / name
     folder.mkdir(parents=True)
     (folder / 'dry.json').write_text(json.dumps(out))
@@ -117,3 +122,34 @@ def test_the_digest_follows_the_contents_and_the_order(dry, tmp_path):
     two.write_text('b')
     assert dry.digest([one, two]) != dry.digest([two, one]) != dry.digest([one])
     assert dry.digest([one]) == dry.digest([one])
+
+
+class Scan:
+    """A stand-in for a custom detrending model that holds data (the WFC3 scan tables)."""
+
+    def __init__(self, table):
+        self.table = table
+
+
+def test_a_curve_routed_to_another_model_is_changed(dry, tmp_path):
+    # ADR 0032: the curves' hash cannot see which model a curve is given
+    a = state(dry, tmp_path / 'a', 'p', column=1)
+    lines = dry.compare(a, state(dry, tmp_path / 'b', 'p', column=0))
+    assert lines[0] == 'HAT-P-26 b: CHANGED' and 'detrending column: [1, 1, 1] -> [0, 0, 0]' in lines[1]
+    assert dry.compare(a, state(dry, tmp_path / 'c', 'p', column=1))[0].endswith('same inputs')
+
+
+def test_the_models_their_limits_and_the_multiplier_are_compared(dry, tmp_path):
+    models = [['nth order', 2], ['custom', Scan([1, 2]), 1, 2]]
+    fit = dict(dry.describe_models(models, [[-1, 1], [-1, 1]]), ldtk_uncertainty_multiplier=10., error_scaling=True)
+    a = state(dry, tmp_path / 'a', 'p', fit=fit)
+    same = dict(dry.describe_models(models, [[-1, 1], [-1, 1]]), ldtk_uncertainty_multiplier=10., error_scaling=True)
+    assert dry.compare(a, state(dry, tmp_path / 'b', 'p', fit=same))[0].endswith('same inputs')
+    other = dict(fit, ldtk_uncertainty_multiplier=1.)
+    assert 'ldtk_uncertainty_multiplier: 10.0 -> 1.0' in dry.compare(a, state(dry, tmp_path / 'c', 'p', fit=other))[1]
+    wrong_table = dict(dry.describe_models([['nth order', 2], ['custom', Scan([1, 3]), 1, 2]],
+                                           [[-1, 1], [-1, 1]]), ldtk_uncertainty_multiplier=10., error_scaling=True)
+    lines = dry.compare(a, state(dry, tmp_path / 'd', 'p', fit=wrong_table))
+    assert lines[0].endswith('CHANGED') and any(l.startswith('  models:') for l in lines)
+    limits = dict(fit, limits=[[-1, 1], [-2, 2]])
+    assert any(l.startswith('  limits:') for l in dry.compare(a, state(dry, tmp_path / 'e', 'p', fit=limits)))

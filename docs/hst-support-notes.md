@@ -21,6 +21,7 @@ Estimates are not measurements. What is done, and what is left for a working HST
 | **1. The HST systematics model (Eq. 29) as a TransitFit detrending model** | **Done** (ADR 0011, 0.14.0). Validated on the three WASP-43 b primary-transit visits reduced with Iraclis: depth agrees with the paper and Kreidberg et al., a/R* and i are lower (4.53 against 4.95) |
 | **2. How HST visits share an ephemeris with other data** | **Decided twice**: first HST was fitted alone (ADR 0011); superseded by ADR 0014, which lets HST join other missions with the shared ephemeris every multi-mission fit uses and a warning when the period prior can move a visit by a quarter of a transit |
 | 3. Automatic MAST to light curve | **Done** (ADR 0012, 0.15.0): `reduce_hst` drives the user's own Iraclis in a contained subprocess, so the licence question does not block it |
+| 4. HST as a mission | **Built, acceptance test pending** (ADR 0032): `mission='hst'` finds, reduces (Iraclis in process since 0.24) and caches the visits, and owns the Eq. 29 model; WFC3 is no longer an external entry |
 
 Steps 1 and 2 are done: a working HST fit from curves the user supplies. The reduction for
 the validation used Iraclis 1.5.4 from PyPI in a fresh Python 3.12 environment, with the

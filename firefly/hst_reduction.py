@@ -1,5 +1,5 @@
 """
-Finding and reducing WFC3/IR G141 transit visits from MAST (ADR 0012, revised 2026-12-13).
+Finding and reducing WFC3/IR G141 transit visits from MAST (ADR 0012, revised 2026-12-13; used by the HST mission, ADR 0032).
 
 Iraclis (Tsiaras et al.) is a dependency and runs in this process: Firefly writes its parameter file,
 calls `iraclis.process_visit`, and reads the white-light curve it extracts. Iraclis fetches its own
@@ -21,6 +21,8 @@ MJD = 2400000.5
 # Visits are named by the first six characters of the exposures' obs_id (iccz30)
 VISIT_CHARS = 6
 GRISM = 'G141'
+# The longest visit chosen automatically (ADR 0032). ADR 0011 validated Eq. 29 on four orbits; five is a margin, not a result
+MAX_ORBITS = 5
 
 
 def visit_name(obs_id):
@@ -186,7 +188,9 @@ def find_visits(exoplanet, archive='nasa', visits=None):
         raise ValueError(f'MAST has no WFC3/IR {GRISM} observations of {name}.')
     table = result['obs_id', 'filters', 't_min', 't_max', 'proposal_id'].to_pandas()
     kept, left_out = select_visits(table, builder.t0, builder.P, builder.t14)
-    if visits is not None:
+    if visits is None:
+        kept, left_out = dedicated(kept, left_out)
+    else:
         have = {v['visit']: v for v in kept}
         names = table['obs_id'].map(visit_name)
         missing = [v for v in visits if v not in set(names)]
@@ -301,67 +305,71 @@ def run_iraclis(workdir, visit):
         plt.switch_backend(backend)
 
 
-def assemble(workdir, visits, name='wfc3'):
+def iraclis_version():
+    '''The installed Iraclis version (it keys the cache). Raises ImportError, saying how to install it, if there is none.'''
+    from importlib.metadata import PackageNotFoundError, version
+    try:
+        return version('iraclis')
+    except PackageNotFoundError:
+        raise ImportError('Iraclis is not installed; it is a dependency of Firefly: pip install iraclis.')
+
+
+def cache_folder(name):
     '''
-    Join the per-visit csv files into workdir/visits.csv (a Visit column numbers them in
-    the order given) and write workdir/external_curves.json, one entry with
-    systematics 'wfc3' (ADR 0009, 0011). The band is Iraclis' white-light band, which
-    has to be the same for every visit. Returns the path of the json.
+    Where a planet's downloads and reductions are kept: firefly/data/hst/<planet>/iraclis-<version>, under the working
+    directory like the archive tables and outside any run folder, which is zipped and may be deleted (ADR 0032).
+    Another Iraclis version gets its own folder, so a reduction is never reused across versions.
     '''
-    from pandas import concat, read_csv
-    frames, bands = [], set()
-    for i, visit in enumerate(visits):
-        frame = read_csv(os.path.join(workdir, f'{visit}.csv'))
-        frames.append(frame.assign(Visit=i))
-        band = json.load(open(os.path.join(workdir, f'{visit}.json')))
-        bands.add((band['lower'], band['upper']))
-    if len(bands) != 1:
-        raise ValueError(f'the visits were reduced in different bands: {sorted(bands)}')
-    (lower, upper), = bands
-    concat(frames).to_csv(os.path.join(workdir, 'visits.csv'), index=False)
-    entry = dict(path='visits.csv', format='csv', time_system='BJD_TDB', systematics='wfc3',
-                 name=name, filter=[lower / 10, upper / 10],
-                 columns=dict(time='Time', flux='Flux', error='Flux_err', epoch='Visit',
-                              scan='ScanDirection'))
-    path = os.path.join(workdir, 'external_curves.json')
-    with open(path, 'w') as f:
-        json.dump([entry], f, indent=1)
-    return path
+    return os.path.abspath(os.path.join('firefly', 'data', 'hst', name.replace(' ', '_'),
+                                        f'iraclis-{iraclis_version()}'))
 
 
-def reduce_hst(exoplanet, folder=None, archive='nasa', visits=None):
+def dedicated(kept, left_out, limit=MAX_ORBITS):
     '''
-    Find, download and reduce a planet's WFC3/IR G141 transit visits, ready to fit.
+    The visits of `select_visits` that are dedicated transit visits: at most `limit` orbits. Eq. 29 was validated on
+    four-orbit visits only (ADR 0011); a longer one is a phase curve, which has a slope and variations it has no term for.
+    `kept` and `left_out` are what select_visits returned. Returns (kept, left_out) with the long visits moved across,
+    each with its reason.
+    '''
+    short = [v for v in kept if v['orbits'] <= limit]
+    long = [(v['visit'], f"{v['orbits']} orbits, not a dedicated transit visit (Eq. 29 was validated on four); "
+                         'name it in hst_visits to use it') for v in kept if v['orbits'] > limit]
+    return short, left_out + long
 
-        >>> path = reduce_hst('wasp43b')
-        >>> firefly('wasp43b', mission='external', external_curves=path)
 
-    Iraclis is a dependency and runs in this process. The first time, it fetches its calibration files
-    into your home folder (about 530 MB, by its own downloader); each visit is about 200 MB and takes
-    about 20 minutes for three visits.
+def read_visits(folder, visits):
+    '''
+    The reduced visits in `folder`, in the order of `visits` (names). Returns a list of dicts with the visit, `data` (a
+    DataFrame of Time in BJD_TDB, Flux, Flux_err and ScanDirection) and `band`, Iraclis' white-light band in nm as
+    (low, high). Raises ValueError if the visits were reduced in different bands.
+    '''
+    from pandas import read_csv
+    out = []
+    for visit in visits:
+        with open(os.path.join(folder, f'{visit}.json')) as f:
+            band = json.load(f)
+        out.append(dict(visit=visit, data=read_csv(os.path.join(folder, f'{visit}.csv')),
+                        band=(band['lower'] / 10, band['upper'] / 10)))
+    bands = {v['band'] for v in out}
+    if len(bands) > 1:
+        raise ValueError(f'the visits were reduced in different bands (nm): {sorted(bands)}')
+    return out
 
-    Parameters
-    ----------
-    exoplanet : str
-        Planet name, matched to the archive as in firefly().
-    folder : str
-        Where the visits and curves go; default firefly/<planet> HST.
-    archive : str
-        The archive for the ephemeris that selects the visits.
-    visits : list of str
-        Use these visits (for example ['iccz30', 'iccz31']) instead of choosing.
 
-    Returns
-    -------
-    The path of the external curves json, to pass to firefly(mission='external', ...).
+def reduce_visits(exoplanet, archive='nasa', visits=None, folder=None):
+    '''
+    Find, download and reduce a planet's WFC3/IR G141 transit visits, skipping what is already in the cache folder.
+
+    `exoplanet` is matched to the archive as in firefly(), `archive` gives the ephemeris that selects the visits, `visits` (for
+    example ['iccz30']) names them instead (any number of orbits), and `folder` is the cache (default `cache_folder`).
+    Returns (name, folder, visit names, MAST visit dicts). Raises ValueError if no visit holds a whole transit.
     '''
     from rich import print
     name, kept, proposals = find_visits(exoplanet, archive=archive, visits=visits)
     if not kept:
         raise ValueError(f'No {GRISM} visit of {name} holds a whole transit.')
-    workdir = os.path.abspath(folder or os.path.join('firefly', f'{name} HST'))
+    workdir = os.path.abspath(folder or cache_folder(name))
     os.makedirs(workdir, exist_ok=True)
-    names = [v['visit'] for v in kept]
     for v in kept:
         visit = v['visit']
         if os.path.exists(os.path.join(workdir, f'{visit}.csv')):
@@ -373,4 +381,32 @@ def reduce_hst(exoplanet, folder=None, archive='nasa', visits=None):
         check_download(workdir, visit, v['exposures'])
         print(f'{visit}: reducing')
         run_iraclis(workdir, visit)
-    return assemble(workdir, names)
+    return name, workdir, [v['visit'] for v in kept], kept
+
+
+def reduce_hst(exoplanet, folder=None, archive='nasa', visits=None):
+    '''
+    Find, download and reduce a planet's WFC3/IR G141 transit visits without fitting them.
+
+        >>> reduce_hst('wasp43b')
+
+    `firefly('wasp43b', mission='hst')` does this itself, with the same cache, so this is only for reducing ahead of
+    time. Iraclis is a dependency and runs in this process. The first time, it fetches its calibration files into your
+    home folder (about 530 MB, by its own downloader); each visit is about 200 MB and three take about 20 minutes.
+
+    Parameters
+    ----------
+    exoplanet : str
+        Planet name, matched to the archive as in firefly().
+    folder : str
+        Where the visits and curves go; default firefly/data/hst/<planet>/iraclis-<version>.
+    archive : str
+        The archive for the ephemeris that selects the visits.
+    visits : list of str
+        Use these visits (for example ['iccz30', 'iccz31']) instead of choosing.
+
+    Returns
+    -------
+    The folder holding <visit>.csv (Time, Flux, Flux_err, ScanDirection) and <visit>.json (the band) for each visit.
+    '''
+    return reduce_visits(exoplanet, archive=archive, visits=visits, folder=folder)[1]

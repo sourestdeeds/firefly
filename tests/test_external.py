@@ -104,7 +104,7 @@ def test_paths_in_a_json_file_are_relative_to_that_file(tmp_path):
 
 
 def test_external_is_registered_last_so_the_other_missions_keep_their_filters():
-    assert list(MISSIONS) == ['tess', 'jwst', 'external']
+    assert list(MISSIONS) == ['tess', 'jwst', 'hst', 'external']
 
 
 # --- the pipeline around it -------------------------------------------------
@@ -261,16 +261,15 @@ def test_the_resolved_entries_are_written_to_the_run_folder(tmp_path, monkeypatc
 def test_external_curves_are_summarised_by_filter_not_by_epoch():
     """Run C printed 15 wrapped lines, one per epoch, each repeating the file name."""
     from firefly.missions.external import external_summary
-    rows = [dict(name='spear.txt', label='I', epoch=596, points=34, scatter=2.0e-3, dropped=None),
-            dict(name='spear.txt', label='I', epoch=1041, points=35, scatter=5.1e-3, dropped=None),
-            dict(name='spear.txt', label='g', epoch=502, points=197, scatter=1.9e-3, dropped=None),
-            dict(name='wfc3', label=None, epoch=0, points=56, scatter=6.5e-4, dropped=18),
-            dict(name='wfc3', label=None, epoch=1, points=56, scatter=6.1e-4, dropped=18)]
+    rows = [dict(name='spear.txt', label='I', epoch=596, points=34, scatter=2.0e-3),
+            dict(name='spear.txt', label='I', epoch=1041, points=35, scatter=5.1e-3),
+            dict(name='spear.txt', label='g', epoch=502, points=197, scatter=1.9e-3),
+            dict(name='wfc3', label=None, epoch=0, points=56, scatter=6.5e-4),
+            dict(name='wfc3', label=None, epoch=1, points=56, scatter=6.1e-4)]
     lines = external_summary(rows)
     assert external_summary([]) == []
     assert lines[0] == 'External curves: 5 curves in 3 filters from spear.txt, wfc3, 378 points.'
     assert lines[1] == '  I: 2 curves (epochs 596, 1041), 69 points, scatter 2.0e-03 to 5.1e-03'
     assert lines[2] == '  g: 1 curve (epochs 502), 197 points, scatter 1.9e-03'
     assert lines[3] == '  wfc3 2 curves (epochs 0-1), 112 points, scatter 6.1e-04 to 6.5e-04'
-    assert lines[4].strip() == '18 exposures dropped per visit (first orbit, first exposure of the others)'
-    assert len(lines) == 5 and all(len(l) < 90 for l in lines)
+    assert len(lines) == 4 and all(len(l) < 90 for l in lines)

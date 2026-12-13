@@ -64,7 +64,7 @@ class CurveSet:
         self.cutoff, self.window = cutoff, window
         self.curves = []
         self.cuts = []          # (label, kept, discarded epochs) per file cut, for cut_summary()    # (split csv path, filter index)
-        self.meta = {}      # path -> dict(detrending, source_epoch)
+        self.meta = {}      # path -> dict(detrending, source_epoch, timed)
 
     def __len__(self):
         '''Number of curves.'''
@@ -116,7 +116,7 @@ class CurveSet:
                 f"{self.cutoff:g} x T14 of a predicted transit ({'; '.join(named)}).")
 
     def add(self, path, filter_idx, normalised=False, detrending=0,
-            source_epoch=None):
+            source_epoch=None, timed=True):
         '''
         Add one curve that is already a single epoch.
 
@@ -124,12 +124,12 @@ class CurveSet:
         filter. With `normalised` it is divided by its median flux. `detrending`
         (the index of the model in TransitFit's detrending list) goes into the
         data file, and `source_epoch` is the epoch number the data came with,
-        kept for later timing work. Returns nothing.
+        kept for later timing work; `timed` False keeps the curve out of the data ephemeris. Returns nothing.
         '''
         if normalised:
             normalise(path)
         self.curves.append((path, filter_idx))
-        self.meta[path] = dict(detrending=detrending, source_epoch=source_epoch)
+        self.meta[path] = dict(detrending=detrending, source_epoch=source_epoch, timed=timed)
 
     def by_filter(self, labels):
         '''
