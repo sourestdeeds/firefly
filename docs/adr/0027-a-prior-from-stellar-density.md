@@ -70,8 +70,8 @@ An offline analysis of published values: **independent data** (other papers' fit
   and has not been done.
 
 ## What would make this wrong
-- A fit whose posterior on a/R\* is pulled by the prior (the 1.2 sigma tail of the table above holds 26% of the targets
-  outside 20%): the scoreboard's results, once it has them, show whether the planets outside the prior's width are fitted
+- A fit whose posterior on a/R\* is pulled by the prior (26% of the non-circular targets lie more than 20% from the prior's
+  centre): the scoreboard's results, once it has them, show whether the planets outside the prior's width are fitted
   worse. Not examined.
 - A host mass or radius that is far from the truth would move B and C together; a measured stellar density (asteroseismic,
   or from the transit itself) is a different predictor and was not tested.
