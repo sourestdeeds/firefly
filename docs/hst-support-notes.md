@@ -120,6 +120,10 @@ a subprocess with the network blocked. That is for the ADR of the automatic-HST 
 to decide; it needs a pinned list of those files, and the question of who maintains
 the Dropbox copies.
 
+**Superseded 2026-12-13 (ADR 0012, revision):** Firefly now runs on the owner's own machine, so Iraclis is a
+dependency and runs in the same process with its own downloader; the contained route above, the
+allow-list and the hashes were removed.
+
 **Not done:** the white-light fit, the spectral bins, the other two transit visits, and
 any comparison with Kreidberg et al. or the TransitFit paper's WASP-43 b values.
 

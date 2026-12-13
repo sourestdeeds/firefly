@@ -3,6 +3,16 @@
 - Status: Accepted
 - Date: 2026-12-07
 
+## Revision 2026-12-13: Iraclis is a dependency and runs in this process
+**What changed (the owner: Firefly now runs on their own machine, so the security constraint goes):** `iraclis` is in `pyproject.toml`; `reduce_hst(exoplanet, folder=None, archive='nasa', visits=None)` no longer takes `iraclis_python` or `cache`
+(a breaking change of the signature, version 0.24.0); `run_iraclis(workdir, visit)` imports Iraclis, calls `iraclis.process_visit` in the work directory with its output sent to `iraclis_<visit>.log`, and reads the white-light
+curve it extracts (`export_light_curve`, the old `_iraclis_export.py`). **Removed:** the separate interpreter and `IRACLIS_PYTHON`, the closed network (a dead proxy), the pickle opcode allowlist (`load_restricted`),
+the checksummed prefetch of the calibration files over verified TLS (`prepare_calibration` and its trust-on-first-use record), `contained_environment` and `package_directories`. Iraclis fetches its own calibration files into the user's home on first use (about 530 MB).
+**Kept:** the selection of visits (`select_visits`), the download from MAST by FILTER header, the completeness check (`check_download`), the Iraclis parameter file and the assembly of the external-curves json.
+**What this gives up, stated plainly:** Iraclis' own downloader, which this ADR found falls back to turning certificate checking off and unpickles calibration files from Dropbox, now runs in the user's session with the user's rights, and Iraclis' result is unpickled. On a machine that runs Firefly for its owner and whose owner accepts that, that is the choice made; it is not suitable for a shared or a server installation.
+**Licence, still open:** PyPI gives Iraclis 1.5.4 a Creative Commons Attribution 4.0 licence and its GitHub another (`docs/hst-support-notes.md`); depending on it through pip does not redistribute it, and Firefly's own licence is not changed, but the question to its authors (Tsiaras et al.) was never asked.
+**Checked:** the unit tests run `run_iraclis` against a stand-in module (the arguments, the working directory and `MPLBACKEND` restored, the log, the curve written exactly, the failure messages); `pip install --dry-run iraclis` against the installed stack would add `docopt`, `emcee`, `iraclis` 1.5.4 and `pylightcurve` 4.0.4 and change nothing else. **Not checked:** a real reduction of the three WASP-43 b visits in process (20.8 minutes, 530 MB) and the identity of its curves with the earlier isolated ones (identical to the last digit, 225 rows, in the first version); that is the next run.
+
 ## Feature
 `reduce_hst('wasp43b', iraclis_python=...)` finds the WFC3/IR G141 transit visits of a
 planet on MAST, downloads them, reduces them with an Iraclis the user installed, and

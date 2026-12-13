@@ -1,16 +1,17 @@
 """
-Finding and reducing WFC3/IR G141 transit visits from MAST (ADR 0012).
+Finding and reducing WFC3/IR G141 transit visits from MAST (ADR 0012, revised 2026-12-13).
 
-Firefly never imports Iraclis. The user installs it and gives the interpreter; Firefly
-fetches its calibration files over verified TLS and runs it with the network dead.
+Iraclis (Tsiaras et al.) is a dependency and runs in this process: Firefly writes its parameter file,
+calls `iraclis.process_visit`, and reads the white-light curve it extracts. Iraclis fetches its own
+calibration files into the user's home the first time it runs (about 530 MB). Until 2026-12-13 Firefly
+never imported it and ran it in a separate interpreter with the network closed, a pickle allowlist
+and checksummed calibration downloads; that was dropped when Firefly came to run on the owner's own machine.
 """
-import hashlib
+import contextlib
+import csv
 import json
 import os
-import io
 import pickle
-import subprocess
-import sys
 
 import numpy as np
 
@@ -20,14 +21,6 @@ MJD = 2400000.5
 # Visits are named by the first six characters of the exposures' obs_id (iccz30)
 VISIT_CHARS = 6
 GRISM = 'G141'
-# A closed port: nothing listens on the discard port, so any connection that honours a
-# proxy variable is refused at once
-DEAD_PROXY = 'http://127.0.0.1:9'
-PROXY_VARIABLES = ('HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY', 'FTP_PROXY')
-# The only globals the calibration pickles use (checked on the files of Iraclis 1.5.4 and
-# pylightcurve 4.0.4, 2026-12-07): the manifests use none, the ephemeris tables a numpy array
-NUMPY_GLOBALS = frozenset({('numpy.core.multiarray', '_reconstruct'), ('numpy', 'ndarray'),
-                           ('numpy', 'dtype'), ('_codecs', 'encode')})
 
 
 def visit_name(obs_id):
@@ -79,42 +72,6 @@ def select_visits(table, t0, P, t14):
                              end=float(end), transit=float(whole[0]),
                              orbits=int(orbit.max()) + 1))
     return sorted(kept, key=lambda v: v['start']), left_out
-
-
-class _RestrictedUnpickler(pickle.Unpickler):
-    def __init__(self, file, allowed):
-        super().__init__(file)
-        self.allowed = allowed
-
-    def find_class(self, module, name):
-        # every import, call and object construction in a pickle goes through here, whatever
-        # the opcode (GLOBAL, STACK_GLOBAL, INST, OBJ, NEWOBJ and the extension opcodes)
-        if (module, name) not in self.allowed:
-            raise ValueError(f'the pickle needs {module}.{name}, which is not allowed; refused.')
-        return super().find_class(module, name)
-
-
-def load_restricted(data, allowed=frozenset()):
-    '''
-    Unpickle `data` (bytes) with only the (module, name) globals in `allowed`, none by
-    default, which gives plain data. Raises ValueError, before anything is called, if the
-    pickle asks for any other global.
-    '''
-    return _RestrictedUnpickler(io.BytesIO(data), allowed).load()
-
-
-def contained_environment(home):
-    '''
-    The environment to run Iraclis in: HOME is `home`, and every connection that honours
-    a proxy variable goes to a closed port, so it is refused. This holds only because
-    urllib honours the proxy variables and neither Iraclis nor pylightcurve installs an
-    opener of its own (ADR 0012); it is not a sandbox. Returns a dict.
-    '''
-    env = {'PATH': os.environ.get('PATH', os.defpath), 'HOME': str(home),
-           'MPLBACKEND': 'Agg', 'NO_PROXY': '', 'no_proxy': ''}
-    for name in PROXY_VARIABLES:
-        env[name] = env[name.lower()] = DEAD_PROXY
-    return env
 
 
 PARAMETERS = '''data_directory                     {folder}
@@ -184,159 +141,6 @@ def parameters_text(folder):
     if len(str(folder).split()) != 1:
         raise ValueError(f'Iraclis cannot read a folder with a space in it: {folder!r}.')
     return PARAMETERS.format(folder=folder)
-
-
-# What Iraclis needs from its calibration databases to extract a white-light curve, tested
-# on visit iccz30 with the network dead (ADR 0012): (package, home folder, database)
-DATABASES = (('iraclis', '.iraclis', 'hstwfc3'),
-             ('pylightcurve', '.pylightcurve4', 'ephemerides'))
-MANIFEST = 'calibration.json'
-ATTEMPTS = 3
-EXPORT_SCRIPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '_iraclis_export.py')
-
-
-def package_directories(python, home):
-    '''
-    The folders of the iraclis and pylightcurve packages in the interpreter `python`,
-    found without importing them (importing Iraclis starts its downloads). Returns a dict
-    of name to folder; raises ValueError if either is missing.
-    '''
-    code = ("import importlib.util as u\n"
-            "for n in ('iraclis', 'pylightcurve'):\n"
-            "    s = u.find_spec(n)\n"
-            "    print(n, s.submodule_search_locations[0] if s else '')\n")
-    try:
-        out = subprocess.run([str(python), '-I', '-c', code], env=contained_environment(home),
-                             capture_output=True, text=True, timeout=120, check=True).stdout
-    except (OSError, subprocess.SubprocessError) as e:
-        raise ValueError(f'Cannot run {python}: {e}')
-    found = dict(line.split(None, 1) if len(line.split()) == 2 else (line.strip(), '')
-                 for line in out.splitlines() if line.strip())
-    missing = [n for n in ('iraclis', 'pylightcurve') if not found.get(n)]
-    if missing:
-        raise ValueError(f'{python} has no {" or ".join(missing)}. Install Iraclis there '
-                         '(pip install iraclis) and pass that interpreter as iraclis_python.')
-    return found
-
-
-def check_content(path):
-    '''
-    Raise ValueError unless the downloaded file at `path` looks like what its name says:
-    FITS files start with SIMPLE, pickles load under the numpy allowlist, and anything
-    else must not be a web page (a Dropbox interstitial would otherwise be trusted).
-    '''
-    path = str(path)
-    with open(path, 'rb') as f:
-        head = f.read(512)
-    if not head:
-        raise ValueError(f'{path} is empty.')
-    if path.endswith('.fits'):
-        if not head.startswith(b'SIMPLE'):
-            raise ValueError(f'{path} is not a FITS file.')
-    elif path.endswith('.pickle'):
-        with open(path, 'rb') as f:
-            load_restricted(f.read(), NUMPY_GLOBALS)
-    elif head.lstrip()[:1] == b'<':
-        raise ValueError(f'{path} is a web page, not data.')
-
-
-def _sha256(path):
-    digest = hashlib.sha256()
-    with open(path, 'rb') as f:
-        for chunk in iter(lambda: f.read(1 << 20), b''):
-            digest.update(chunk)
-    return digest.hexdigest()
-
-
-def _download(session, url, path):
-    '''
-    Stream `url` over verified TLS into `path` (certificate checking is never turned off).
-    Retries ATTEMPTS times, then raises ValueError.
-    '''
-    import requests
-    tmp = str(path) + '.part'
-    for attempt in range(ATTEMPTS):
-        try:
-            with session.get(url, stream=True, timeout=60) as r:
-                r.raise_for_status()
-                with open(tmp, 'wb') as f:
-                    for chunk in r.iter_content(1 << 20):
-                        f.write(chunk)
-            os.replace(tmp, path)
-            return
-        except (OSError, requests.RequestException) as e:
-            if attempt == ATTEMPTS - 1:
-                raise ValueError(f'Cannot download {url}: {e}')
-
-
-def prepare_calibration(home, packages, session=None):
-    '''
-    Put the calibration files Iraclis needs into `home` (the HOME it will run with), in
-    the layout Iraclis and pylightcurve check for, fetching what is missing over verified
-    TLS (`session`, a requests.Session by default).
-
-    `packages` maps 'iraclis' and 'pylightcurve' to their folders. Each database's
-    manifest is read with load_restricted (no globals), each file is checked
-    (check_content) and its SHA-256 is recorded in home/calibration.json the first time
-    it is fetched; later runs refuse a file whose hash has changed. There are no upstream
-    hashes, so this is trust on first use. Returns the number of files fetched.
-    '''
-    import requests
-    session = session or requests.Session()
-    home = os.fspath(home)
-    os.makedirs(home, exist_ok=True)
-    record_path = os.path.join(home, MANIFEST)
-    record = json.load(open(record_path)) if os.path.exists(record_path) else {}
-    fetched = 0
-    for package, folder, name in DATABASES:
-        root = os.path.join(home, folder)
-        os.makedirs(root, exist_ok=True)
-        builtin = open(os.path.join(packages[package], '__databases__.pickle'), 'rb').read()
-        version = '.'.join(open(os.path.join(packages[package], '__version__.txt'))
-                           .read().strip().split('.')[:2])
-        link = load_restricted(builtin)[version][name]
-        with open(os.path.join(root, '__databases__.pickle'), 'wb') as f:
-            f.write(builtin)
-        manifest_path = os.path.join(root, name + '.pickle')
-        if not os.path.exists(manifest_path):
-            _download(session, link, manifest_path)
-        try:
-            manifest = load_restricted(open(manifest_path, 'rb').read())
-            manifest['files']
-        except (ValueError, pickle.UnpicklingError, EOFError, KeyError, TypeError) as e:
-            os.remove(manifest_path)
-            raise ValueError(f'The {name} manifest from {link} is not usable: {e}')
-        # Iraclis resets a database whose link file differs from the one it expects
-        for suffix, text in (('_old.pickle', None), ('_link.txt', link)):
-            target = os.path.join(root, name + suffix)
-            if text is None:
-                with open(manifest_path, 'rb') as src, open(target, 'wb') as dst:
-                    dst.write(src.read())
-            else:
-                with open(target, 'w') as f:
-                    f.write(text)
-        os.makedirs(os.path.join(root, name), exist_ok=True)
-        for item in manifest['files'].values():
-            path = os.path.join(root, item['local_path'])
-            key = f'{folder}/{item["local_path"]}'
-            if os.path.exists(path) and key in record:
-                if _sha256(path) != record[key]['sha256']:
-                    raise ValueError(f'{path} has changed since it was fetched; delete it '
-                                     'to fetch it again.')
-                continue
-            if not os.path.exists(path):
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                _download(session, item['link'], path)
-            try:
-                check_content(path)
-            except ValueError:
-                os.remove(path)
-                raise
-            record[key] = dict(sha256=_sha256(path), url=item['link'])
-            fetched += 1
-        with open(record_path, 'w') as f:
-            json.dump(record, f, indent=1, sort_keys=True)
-    return fetched
 
 
 def choose_files(headers):
@@ -440,28 +244,62 @@ def check_download(workdir, visit, exposures):
     return len(names)
 
 
-def run_iraclis(python, home, workdir, visit):
+def export_light_curve(folder, out_csv, out_json):
     '''
-    Reduce one downloaded visit and write workdir/<visit>.csv and <visit>.json (see
-    _iraclis_export.py). Iraclis runs with `python` in contained_environment(home), in
-    `workdir` with relative names (its parameter file cannot hold a path with a space);
-    its output is in workdir/iraclis_<visit>.log. Raises ValueError if it fails.
+    Turn the white-light curve that Iraclis extracted for the visit in `folder` into `out_csv` (Time in
+    BJD_TDB, Flux, Flux_err, ScanDirection 1 or -1, one row per exposure) and `out_json` (the band in
+    angstrom). Reads Iraclis' own pickle, which is Iraclis' output on this machine. Raises ValueError if
+    the arrays differ in length.
     '''
-    env = contained_environment(home)
+    with open(os.path.join(folder, 'results', 'extracted_light_curves.pickle'), 'rb') as f:
+        data = pickle.load(f)
+    white = data['white']
+    time = np.asarray(data['bjd_tdb_array'], float)
+    scan = np.asarray(data['spectrum_direction_array']).astype(int)
+    flux, error = np.asarray(white['flux'], float), np.asarray(white['error'], float)
+    if not (len(time) == len(scan) == len(flux) == len(error)):
+        raise ValueError('the extracted arrays differ in length')
+    with open(out_csv, 'w', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(['Time', 'Flux', 'Flux_err', 'ScanDirection'])
+        for row in zip(time, flux, error, scan):
+            writer.writerow([repr(float(row[0])), repr(float(row[1])), repr(float(row[2])), int(row[3])])
+    with open(out_json, 'w') as f:
+        json.dump(dict(lower=float(white['lower_wavelength']), upper=float(white['upper_wavelength'])), f)
+
+
+def run_iraclis(workdir, visit):
+    '''
+    Reduce one downloaded visit in this process and write workdir/<visit>.csv and <visit>.json
+    (export_light_curve). Iraclis runs with `workdir` as the current directory and a relative visit folder
+    (its parameter file cannot hold a path with a space); its printed output goes to
+    workdir/iraclis_<visit>.log. Raises ValueError if Iraclis is not installed or fails.
+    '''
+    try:
+        import iraclis
+    except ImportError as e:
+        raise ValueError(f'Iraclis is not installed ({e}); it is a dependency of Firefly: pip install iraclis.')
     params = f'params_{visit}.txt'
     folder = f'visit_{visit}'
     with open(os.path.join(workdir, params), 'w') as f:
         f.write(parameters_text(folder))
-    code = f'import iraclis; iraclis.process_visit(parameters_file={params!r})'
-    with open(os.path.join(workdir, f'iraclis_{visit}.log'), 'w') as log:
-        for command in ([str(python), '-I', '-c', code],
-                        [str(python), '-I', EXPORT_SCRIPT, folder, f'{visit}.csv',
-                         f'{visit}.json']):
-            done = subprocess.run(command, cwd=workdir, env=env, stdout=log,
-                                  stderr=subprocess.STDOUT)
-            if done.returncode:
-                raise ValueError(f'Iraclis failed on {visit} (exit {done.returncode}); see '
-                                 f'{os.path.join(workdir, f"iraclis_{visit}.log")}.')
+    log = os.path.join(workdir, f'iraclis_{visit}.log')
+    here = os.getcwd()
+    backend = os.environ.get('MPLBACKEND')
+    os.environ['MPLBACKEND'] = 'Agg'
+    try:
+        os.chdir(workdir)
+        with open(log, 'w') as out, contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
+            iraclis.process_visit(parameters_file=params)
+        export_light_curve(folder, f'{visit}.csv', f'{visit}.json')
+    except Exception as e:
+        raise ValueError(f'Iraclis failed on {visit} ({type(e).__name__}: {e}); see {log}.')
+    finally:
+        os.chdir(here)
+        if backend is None:
+            os.environ.pop('MPLBACKEND', None)
+        else:
+            os.environ['MPLBACKEND'] = backend
 
 
 def assemble(workdir, visits, name='wfc3'):
@@ -492,29 +330,23 @@ def assemble(workdir, visits, name='wfc3'):
     return path
 
 
-def reduce_hst(exoplanet, iraclis_python, folder=None, cache=None, archive='nasa',
-               visits=None):
+def reduce_hst(exoplanet, folder=None, archive='nasa', visits=None):
     '''
     Find, download and reduce a planet's WFC3/IR G141 transit visits, ready to fit.
 
-        >>> path = reduce_hst('wasp43b', '/path/to/iraclis-env/bin/python')
+        >>> path = reduce_hst('wasp43b')
         >>> firefly('wasp43b', mission='external', external_curves=path)
 
-    Iraclis is not a dependency: install it (pip install iraclis) in an environment of
-    your own and pass that interpreter. Firefly fetches the calibration files it needs
-    over verified TLS into `cache` and runs Iraclis with the network closed (ADR 0012).
-    About 530 MB are fetched the first time, and each visit is about 200 MB.
+    Iraclis is a dependency and runs in this process. The first time, it fetches its calibration files
+    into your home folder (about 530 MB, by its own downloader); each visit is about 200 MB and takes
+    about 20 minutes for three visits.
 
     Parameters
     ----------
     exoplanet : str
         Planet name, matched to the archive as in firefly().
-    iraclis_python : str
-        The python interpreter of the environment where Iraclis is installed.
     folder : str
         Where the visits and curves go; default firefly/<planet> HST.
-    cache : str
-        The calibration files' home; default ~/.cache/firefly/iraclis.
     archive : str
         The archive for the ephemeris that selects the visits.
     visits : list of str
@@ -525,16 +357,12 @@ def reduce_hst(exoplanet, iraclis_python, folder=None, cache=None, archive='nasa
     The path of the external curves json, to pass to firefly(mission='external', ...).
     '''
     from rich import print
-    cache = os.path.abspath(os.path.expanduser(cache or '~/.cache/firefly/iraclis'))
-    os.makedirs(cache, exist_ok=True)
-    packages = package_directories(iraclis_python, cache)
     name, kept, proposals = find_visits(exoplanet, archive=archive, visits=visits)
     if not kept:
         raise ValueError(f'No {GRISM} visit of {name} holds a whole transit.')
     workdir = os.path.abspath(folder or os.path.join('firefly', f'{name} HST'))
     os.makedirs(workdir, exist_ok=True)
     names = [v['visit'] for v in kept]
-    print(f'Calibration files: {prepare_calibration(cache, packages)} fetched into {cache}')
     for v in kept:
         visit = v['visit']
         if os.path.exists(os.path.join(workdir, f'{visit}.csv')):
@@ -545,5 +373,5 @@ def reduce_hst(exoplanet, iraclis_python, folder=None, cache=None, archive='nasa
             print(f'{visit}: {download_visit(workdir, visit, proposals[visit])} files downloaded')
         check_download(workdir, visit, v['exposures'])
         print(f'{visit}: reducing')
-        run_iraclis(iraclis_python, cache, workdir, visit)
+        run_iraclis(workdir, visit)
     return assemble(workdir, names)
