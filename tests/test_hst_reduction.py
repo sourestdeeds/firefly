@@ -1,11 +1,10 @@
 """
-Finding and reducing HST visits (ADR 0012): the parts that do not need Iraclis.
+Finding and reducing HST visits (ADR 0012): the parts that do not need Iraclis, and the in-process run of Iraclis against a stand-in.
 The MAST table is the real one for programme 13467, G141 exposures (WASP-43 b and others).
 """
-import decimal
 import json
+import os
 import pickle
-import subprocess
 import sys
 from pathlib import Path
 
@@ -13,10 +12,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly.hst_reduction import (ATTEMPTS, DEAD_PROXY, EXPORT_SCRIPT, NUMPY_GLOBALS, assemble,
-                                   choose_files, contained_environment, load_restricted,
-                                   package_directories, parameters_text, prepare_calibration,
-                                   run_iraclis, select_visits, check_download)
+from firefly.hst_reduction import (assemble, check_download, choose_files, export_light_curve, parameters_text, run_iraclis,
+                                   select_visits)
 from firefly.missions.external import load_entries
 
 FIX = Path(__file__).parent / 'fixtures'
@@ -130,63 +127,6 @@ def test_a_longer_transit_needs_a_longer_visit(mast):
     assert len(fewer) < len(few)
 
 
-def test_the_pickle_check_lets_plain_data_through():
-    data = {'files': {'a': {'link': 'https://x', 'local_path': 'db/a'}}, 'frequency': 7}
-    for protocol in (2, 4, 5):
-        assert load_restricted(pickle.dumps(data, protocol=protocol)) == data
-
-
-def test_the_pickle_check_allows_only_the_numpy_array_the_ephemeris_tables_hold():
-    # the tables were written by an older numpy, with these module names
-    table = {5: np.arange(4.)}
-    data = pickle.dumps(table, protocol=2).replace(b'numpy._core.multiarray',
-                                                   b'numpy.core.multiarray')
-    assert b'numpy.core.multiarray' in data
-    with pytest.raises(ValueError, match='not allowed'):
-        load_restricted(data)
-    assert np.array_equal(load_restricted(data, NUMPY_GLOBALS)[5], table[5])
-
-
-@pytest.mark.parametrize('protocol', [2, 4])
-def test_the_pickle_check_refuses_any_other_global(protocol):
-    # protocol 4 imports it with STACK_GLOBAL rather than GLOBAL
-    with pytest.raises(ValueError, match='Decimal'):
-        load_restricted(pickle.dumps(decimal.Decimal('1.5'), protocol=protocol),
-                        NUMPY_GLOBALS)
-
-
-@pytest.mark.parametrize('protocol', [2, 4])
-def test_the_pickle_check_refuses_a_call_before_it_runs(tmp_path, protocol):
-    class Boom:
-        def __reduce__(self):
-            return (open, (str(tmp_path / 'ran'), 'w'))
-    with pytest.raises(ValueError, match='open'):
-        load_restricted(pickle.dumps(Boom(), protocol=protocol), NUMPY_GLOBALS)
-    assert not (tmp_path / 'ran').exists()
-
-
-def test_the_subprocess_cannot_reach_the_network(tmp_path):
-    env = contained_environment(tmp_path)
-    code = ("import urllib.request as u\n"
-            "print(sorted(u.getproxies().items()))\n"
-            "try: u.urlopen('http://example.invalid/', timeout=5)\n"
-            "except Exception as e: print('ERR', e)\n")
-    out = subprocess.run([sys.executable, '-I', '-c', code], env=env, capture_output=True,
-                         text=True, timeout=60).stdout
-    assert DEAD_PROXY in out
-    # refused by the proxy, not a failed name lookup, so the request really went there
-    assert 'refused' in out.lower()
-
-
-def test_the_environment_puts_the_home_in_the_cache_and_keeps_no_other_proxy(tmp_path, monkeypatch):
-    monkeypatch.setenv('https_proxy', 'http://corporate:3128')
-    monkeypatch.setenv('NO_PROXY', 'mast.stsci.edu')
-    env = contained_environment(tmp_path)
-    assert env['HOME'] == str(tmp_path)
-    assert env['https_proxy'] == env['HTTPS_PROXY'] == DEAD_PROXY
-    assert env['NO_PROXY'] == '' and env['no_proxy'] == ''
-
-
 def test_a_folder_with_a_space_is_refused_because_iraclis_would_cut_it():
     with pytest.raises(ValueError, match='space'):
         parameters_text('/runs/WASP-43 b/visit_iccz30')
@@ -202,193 +142,10 @@ def test_the_parameter_file_names_the_visit_and_does_not_fit():
 
 # ---- calibration files, with a fake session in place of the network
 
-def fits_bytes():
-    return b'SIMPLE  =                    T' + b' ' * 60
-
-
-class FakeSession:
-    """requests.Session stand-in: serves `files` by URL and records every call."""
-
-    def __init__(self, files):
-        self.files, self.calls = files, []
-
-    def get(self, url, **kwargs):
-        self.calls.append((url, kwargs))
-        return FakeResponse(self.files, url)
-
-
-class FakeResponse:
-    def __init__(self, files, url):
-        self.files, self.url = files, url
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        return False
-
-    def raise_for_status(self):
-        if self.url not in self.files:
-            import requests
-            raise requests.HTTPError(f'404 for {self.url}')
-
-    def iter_content(self, size):
-        data = self.files[self.url]
-        for i in range(0, len(data), size):
-            yield data[i:i + size]
-
-
-def fake_packages(tmp_path):
-    """The two packages' folders, each with its built-in database list and version."""
-    packages = {}
-    for package, version, name in (('iraclis', '1.5.4', 'hstwfc3'),
-                                   ('pylightcurve', '4.0.4', 'ephemerides')):
-        folder = tmp_path / 'site' / package
-        folder.mkdir(parents=True)
-        (folder / '__version__.txt').write_text(version)
-        key = '.'.join(version.split('.')[:2])
-        (folder / '__databases__.pickle').write_bytes(
-            pickle.dumps({key: {name: f'https://host/{name}.pickle'}}, protocol=2))
-        packages[package] = str(folder)
-    return packages
-
-
-def fake_server(bad=None):
-    table = {5: np.arange(4.)}
-    ephem = pickle.dumps(table, protocol=2).replace(b'numpy._core.multiarray',
-                                                    b'numpy.core.multiarray')
-    files = {
-        'https://host/hstwfc3.pickle': pickle.dumps(
-            {'files': {'f': dict(local_path='hstwfc3/flat.fits', link='https://host/flat.fits')},
-             'frequency': False}, protocol=2),
-        'https://host/flat.fits': fits_bytes(),
-        'https://host/ephemerides.pickle': pickle.dumps(
-            {'files': {'b': dict(local_path='ephemerides/bjd.pickle', link='https://host/bjd')},
-             'frequency': False}, protocol=2),
-        'https://host/bjd': ephem,
-    }
-    files.update(bad or {})
-    return FakeSession(files)
-
-
-def test_the_calibration_home_has_the_layout_iraclis_checks_for(tmp_path):
-    session = fake_server()
-    home = tmp_path / 'home'
-    assert prepare_calibration(home, fake_packages(tmp_path), session) == 2
-    assert (home / '.iraclis' / 'hstwfc3' / 'flat.fits').read_bytes() == fits_bytes()
-    assert (home / '.pylightcurve4' / 'ephemerides' / 'bjd.pickle').exists()
-    # the link file must equal the link exactly, or Iraclis resets the database
-    assert (home / '.iraclis' / 'hstwfc3_link.txt').read_text() == 'https://host/hstwfc3.pickle'
-    for root, name in (('.iraclis', 'hstwfc3'), ('.pylightcurve4', 'ephemerides')):
-        assert (home / root / '__databases__.pickle').exists()
-        assert (home / root / f'{name}_old.pickle').read_bytes() == \
-            (home / root / f'{name}.pickle').read_bytes()
-    record = json.loads((home / 'calibration.json').read_text())
-    assert set(record) == {'.iraclis/hstwfc3/flat.fits', '.pylightcurve4/ephemerides/bjd.pickle'}
-    assert all(len(v['sha256']) == 64 for v in record.values())
-
-
-def test_certificates_are_always_checked_and_the_second_run_fetches_nothing(tmp_path):
-    session = fake_server()
-    packages, home = fake_packages(tmp_path), tmp_path / 'home'
-    prepare_calibration(home, packages, session)
-    assert session.calls and all('verify' not in kw for _, kw in session.calls)
-    n = len(session.calls)
-    assert prepare_calibration(home, packages, session) == 0
-    assert len(session.calls) == n
-
-
-def test_a_file_that_changed_since_it_was_fetched_is_refused(tmp_path):
-    session = fake_server()
-    packages, home = fake_packages(tmp_path), tmp_path / 'home'
-    prepare_calibration(home, packages, session)
-    (home / '.iraclis' / 'hstwfc3' / 'flat.fits').write_bytes(fits_bytes() + b'x')
-    with pytest.raises(ValueError, match='has changed'):
-        prepare_calibration(home, packages, session)
-
-
-def test_a_web_page_in_place_of_a_fits_file_is_refused_and_removed(tmp_path):
-    session = fake_server({'https://host/flat.fits': b'<!DOCTYPE html><html>sign in</html>'})
-    home = tmp_path / 'home'
-    with pytest.raises(ValueError, match='not a FITS'):
-        prepare_calibration(home, fake_packages(tmp_path), session)
-    assert not (home / '.iraclis' / 'hstwfc3' / 'flat.fits').exists()
-
-
-def test_a_pickle_that_can_run_code_is_refused(tmp_path):
-    session = fake_server({'https://host/bjd': pickle.dumps(decimal.Decimal(1), protocol=2)})
-    with pytest.raises(ValueError, match='Decimal'):
-        prepare_calibration(tmp_path / 'home', fake_packages(tmp_path), session)
-
-
-def test_a_manifest_that_can_run_code_is_refused_before_any_file_is_fetched(tmp_path):
-    session = fake_server({'https://host/hstwfc3.pickle': pickle.dumps(decimal.Decimal(1))})
-    with pytest.raises(ValueError, match='Decimal|not usable'):
-        prepare_calibration(tmp_path / 'home', fake_packages(tmp_path), session)
-    assert not any('flat' in url for url, _ in session.calls)
-
-
-def test_a_failing_download_is_tried_a_few_times_then_reported(tmp_path):
-    session = fake_server()
-    del session.files['https://host/flat.fits']
-    with pytest.raises(ValueError, match='Cannot download https://host/flat.fits'):
-        prepare_calibration(tmp_path / 'home', fake_packages(tmp_path), session)
-    assert [u for u, _ in session.calls].count('https://host/flat.fits') == ATTEMPTS
-
-
-# ---- the files, the run and the conversion
-
 def test_only_the_g141_spectra_and_the_direct_images_are_chosen():
     headers = {'icczn_raw.fits': 'G141', 'icczn_flt.fits': 'G141', 'icczm_flt.fits': 'F126N',
                'icczm_raw.fits': 'F126N', 'hst_13467_x_flt.fits': 'G141', 'hst_13467_y_flt.fits': 'F126N'}
     assert choose_files(headers) == ['icczm_flt.fits', 'icczn_raw.fits']
-
-
-def test_the_run_uses_a_relative_visit_folder_the_dead_network_and_the_cache(tmp_path,
-                                                                           monkeypatch):
-    calls = []
-
-    def fake_run(command, **kwargs):
-        calls.append((command, kwargs))
-        return subprocess.CompletedProcess(command, 0)
-    monkeypatch.setattr(subprocess, 'run', fake_run)
-    work = tmp_path / 'WASP-43 b HST'
-    work.mkdir()
-    run_iraclis('/envs/iraclis/bin/python', tmp_path / 'cache', str(work), 'iccz30')
-    (reduce, _), (export, _) = calls
-    assert reduce[:2] == ['/envs/iraclis/bin/python', '-I'] and 'params_iccz30.txt' in reduce[-1]
-    assert export[-3:] == ['visit_iccz30', 'iccz30.csv', 'iccz30.json']
-    for _, kw in calls:
-        assert kw['cwd'] == str(work)
-        assert kw['env']['HOME'] == str(tmp_path / 'cache')
-        assert kw['env']['HTTPS_PROXY'] == DEAD_PROXY
-    text = (work / 'params_iccz30.txt').read_text()
-    assert text.split()[1] == 'visit_iccz30'     # no space reaches Iraclis
-
-
-def test_a_failing_reduction_names_its_log(tmp_path, monkeypatch):
-    monkeypatch.setattr(subprocess, 'run', lambda c, **k: subprocess.CompletedProcess(c, 3))
-    with pytest.raises(ValueError, match='iraclis_iccz30.log'):
-        run_iraclis('python', tmp_path, str(tmp_path), 'iccz30')
-
-
-def test_the_export_script_writes_the_white_light_curve(tmp_path):
-    folder = tmp_path / 'visit_x'
-    (folder / 'results').mkdir(parents=True)
-    time = 2456605.2 + 0.0016 * np.arange(6)
-    data = dict(bjd_tdb_array=time, spectrum_direction_array=np.array([1., -1] * 3),
-                white=dict(flux=1e6 + np.arange(6.), error=np.full(6, 700.),
-                           lower_wavelength=11000., upper_wavelength=16500.),
-                bin_01=dict(flux=np.zeros(6)))
-    with open(folder / 'results' / 'extracted_light_curves.pickle', 'wb') as f:
-        pickle.dump(data, f)
-    subprocess.run([sys.executable, '-I', EXPORT_SCRIPT, str(folder), str(tmp_path / 'v.csv'),
-                    str(tmp_path / 'v.json')], check=True, capture_output=True)
-    out = pd.read_csv(tmp_path / 'v.csv')
-    assert list(out.columns) == ['Time', 'Flux', 'Flux_err', 'ScanDirection']
-    assert (out['Time'] == time).all()          # exact: written with repr
-    assert out['ScanDirection'].tolist() == [1, -1, 1, -1, 1, -1]
-    assert json.loads((tmp_path / 'v.json').read_text()) == dict(lower=11000., upper=16500.)
 
 
 def test_the_curves_are_joined_with_a_visit_number_and_one_wfc3_entry(tmp_path):
@@ -415,19 +172,6 @@ def test_visits_reduced_in_different_bands_are_not_joined(tmp_path):
         assemble(str(tmp_path), ['a', 'b'])
 
 
-def test_an_interpreter_without_iraclis_is_reported(tmp_path):
-    with pytest.raises(ValueError, match='Install Iraclis'):
-        package_directories(sys.executable, tmp_path)
-
-
-def test_a_manifest_that_is_not_a_pickle_is_refused_and_removed(tmp_path):
-    session = fake_server({'https://host/hstwfc3.pickle': b'<html>sign in</html>'})
-    home = tmp_path / 'home'
-    with pytest.raises(ValueError, match='not usable'):
-        prepare_calibration(home, fake_packages(tmp_path), session)
-    assert not (home / '.iraclis' / 'hstwfc3.pickle').exists()
-
-
 def test_a_visit_folder_that_is_incomplete_is_not_reduced(tmp_path):
     raw = tmp_path / 'visit_iccz30' / 'raw_data'
     raw.mkdir(parents=True)
@@ -442,3 +186,76 @@ def test_a_visit_folder_that_is_incomplete_is_not_reduced(tmp_path):
         check_download(str(tmp_path), 'iccz30', 3)
     with pytest.raises(ValueError):
         check_download(str(tmp_path), 'iccz99', 3)
+
+
+def fake_iraclis(monkeypatch, write=True, fail=False):
+    """A stand-in for the iraclis module: process_visit writes the extracted light curve like Iraclis does."""
+    calls = []
+
+    class Module:
+        @staticmethod
+        def process_visit(parameters_file=None):
+            calls.append((parameters_file, os.getcwd(), os.environ.get('MPLBACKEND')))
+            print('Iraclis 1.5.4')                        # Iraclis prints a lot: it must go to the log
+            if fail:
+                raise RuntimeError('no calibration files')
+            if write:
+                folder = Path('visit_iccz30') / 'results'
+                folder.mkdir(parents=True)
+                time = 2456605.2 + 0.0016 * np.arange(6)
+                data = dict(bjd_tdb_array=time, spectrum_direction_array=np.array([1., -1] * 3),
+                            white=dict(flux=1e6 + np.arange(6.), error=np.full(6, 700.),
+                                       lower_wavelength=11000., upper_wavelength=16500.), bin_01=dict(flux=np.zeros(6)))
+                with open(folder / 'extracted_light_curves.pickle', 'wb') as f:
+                    pickle.dump(data, f)
+    monkeypatch.setitem(sys.modules, 'iraclis', Module)
+    return calls
+
+
+def test_the_run_reduces_in_process_in_the_work_directory_and_writes_the_curve(tmp_path, monkeypatch, capsys):
+    calls = fake_iraclis(monkeypatch)
+    work = tmp_path / 'WASP-43 b HST'                      # a space: only the relative folder reaches Iraclis
+    work.mkdir()
+    here = os.getcwd()
+    run_iraclis(str(work), 'iccz30')
+    (params, cwd, backend), = calls
+    assert params == 'params_iccz30.txt' and Path(cwd).resolve() == work.resolve() and backend == 'Agg'
+    assert os.getcwd() == here and os.environ.get('MPLBACKEND') != 'Agg'          # both put back
+    assert (work / 'params_iccz30.txt').read_text().split()[1] == 'visit_iccz30'
+    assert 'Iraclis 1.5.4' in (work / 'iraclis_iccz30.log').read_text() and capsys.readouterr().out == ''
+    out = pd.read_csv(work / 'iccz30.csv')
+    assert list(out.columns) == ['Time', 'Flux', 'Flux_err', 'ScanDirection']
+    assert (out['Time'] == 2456605.2 + 0.0016 * np.arange(6)).all()           # exact: written with repr
+    assert out['ScanDirection'].tolist() == [1, -1, 1, -1, 1, -1]
+    assert json.loads((work / 'iccz30.json').read_text()) == dict(lower=11000., upper=16500.)
+
+
+def test_a_failing_reduction_names_its_log_and_restores_the_directory(tmp_path, monkeypatch):
+    fake_iraclis(monkeypatch, fail=True)
+    here = os.getcwd()
+    with pytest.raises(ValueError, match='RuntimeError: no calibration files.*iraclis_iccz30.log'):
+        run_iraclis(str(tmp_path), 'iccz30')
+    assert os.getcwd() == here
+
+
+def test_a_reduction_that_wrote_nothing_is_reported(tmp_path, monkeypatch):
+    fake_iraclis(monkeypatch, write=False)
+    with pytest.raises(ValueError, match='FileNotFoundError'):
+        run_iraclis(str(tmp_path), 'iccz30')
+
+
+def test_arrays_of_different_lengths_are_refused(tmp_path):
+    folder = tmp_path / 'visit_x' / 'results'
+    folder.mkdir(parents=True)
+    data = dict(bjd_tdb_array=np.arange(3.), spectrum_direction_array=np.ones(2),
+                white=dict(flux=np.ones(3), error=np.ones(3), lower_wavelength=1., upper_wavelength=2.))
+    with open(folder / 'extracted_light_curves.pickle', 'wb') as f:
+        pickle.dump(data, f)
+    with pytest.raises(ValueError, match='differ in length'):
+        export_light_curve(str(tmp_path / 'visit_x'), str(tmp_path / 'v.csv'), str(tmp_path / 'v.json'))
+
+
+def test_without_iraclis_the_message_says_to_install_it(tmp_path, monkeypatch):
+    monkeypatch.setitem(sys.modules, 'iraclis', None)           # an import of it fails
+    with pytest.raises(ValueError, match='pip install iraclis'):
+        run_iraclis(str(tmp_path), 'iccz30')

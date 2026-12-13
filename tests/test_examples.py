@@ -69,7 +69,6 @@ def recorded(monkeypatch, tmp_path):
                              else f'{_n}-result'))
     monkeypatch.setattr(firefly.archive, 'ARCHIVE_FIRST_TIMEOUT', 1e9)
     monkeypatch.setenv('FIREFLY_EXAMPLES', str(tmp_path / 'work'))
-    monkeypatch.setenv('IRACLIS_PYTHON', '/envs/iraclis/bin/python')
     monkeypatch.syspath_prepend(str(EXAMPLES))
     monkeypatch.chdir(tmp_path)
     monkeypatch.delitem(sys.modules, '_setup', raising=False)
@@ -109,18 +108,12 @@ def test_the_external_example_gives_a_valid_entry_for_the_file_it_ships(recorded
     assert mission.entries[0]['detrended'] is True
 
 
-def test_the_hst_example_fits_what_reduce_hst_returns_and_needs_the_interpreter(
-        recorded, monkeypatch):
+def test_the_hst_example_fits_what_reduce_hst_returns(recorded):
     runpy.run_path(str(EXAMPLES / '06_hst_wfc3.py'), run_name='__main__')
     (_, reduce_args, reduce_kwargs), (_, fit_args, fit_kwargs) = recorded
-    assert reduce_args == ('wasp43b', '/envs/iraclis/bin/python')
+    assert reduce_args == ('wasp43b',)                      # no interpreter: Iraclis is a dependency
     assert reduce_kwargs['visits'] == ['iccz30', 'iccz31', 'iccz32']
     assert fit_kwargs['external_curves'].endswith('hst/external_curves.json')
-    monkeypatch.delenv('IRACLIS_PYTHON')
-    monkeypatch.setattr(sys, 'argv', ['06_hst_wfc3.py'])
-    monkeypatch.delitem(sys.modules, '_setup', raising=False)
-    with pytest.raises(SystemExit, match='Iraclis interpreter'):
-        runpy.run_path(str(EXAMPLES / '06_hst_wfc3.py'), run_name='__main__')
 
 
 def test_the_all_mission_example_joins_hst_to_the_other_data(recorded, tmp_path):
