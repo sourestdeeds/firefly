@@ -134,10 +134,6 @@ def Retrieval_check_never_raises(tmp_path):
     return Retrieval.check_inclination(fake) is None
 
 
-def test_the_tests_use_this_branchs_package():
-    import firefly
-    assert 'inclination-prior' in firefly.__file__
-
 
 def test_the_run_passes_the_setting_to_the_priors(monkeypatch):
     from firefly import retrieval

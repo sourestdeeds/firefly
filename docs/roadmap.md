@@ -66,8 +66,9 @@ automatically).
 
 **Planned (2026-12-13):** ADR 0030 (the limits on the detrending coefficients: the baseline shows coefficients at the +-1000 limit in 4 of 13 TESS runs) and ADR 0031 (a four-week test campaign over every recent feature) are written as future plans; neither is started.
 
-**TESS improvements, now that parity no longer binds (the owner, 2026-12-11).** None is started; each needs
-an ADR, and its change is listed as a deliberate difference in `tests/parity/README.md`.
+**TESS improvements, now that parity no longer binds (the owner, 2026-12-11; the parity tests were removed
+2026-12-13).** None is started; each needs an ADR and a version bump, and the planned end state is one pipeline
+(ADR 0029: `TessRetrieval` folded into `MultiRetrieval`).
 
 | Change | Why | Done when |
 |---|---|---|
@@ -147,8 +148,7 @@ gives the scatter we need); an automatic rerun when `check_fold` fires (hours, a
 
 ## Phase 3: engineering that protects the science
 What happens when the pinned TransitFit commit must move (its compatibility test, 5 tests, is the only
-guard); Python 3.12; the Iraclis licence; golden dated outputs in place of parity, retiring parity when the
-old code stops being a useful reference; every fixture labelled independent or regression in the register;
+guard); Python 3.12; the Iraclis licence; golden dated outputs (parity was retired on 2026-12-13); every fixture labelled independent or regression in the register;
 which tests need the network.
 
 ## How decisions are made from now on
