@@ -34,7 +34,7 @@ What this is and is not:
 Needs the network. Output: firefly/HAT-P-26 b TESS+JWST+EXTERNAL <date>.zip. Run time: not
 timed.
 
-Run:  IRACLIS_PYTHON=~/iraclis-env/bin/python python examples/08_every_mission.py
+Run:  IRACLIS_PYTHON=~/iraclis-env/bin/python python examples/07_every_mission.py
 """
 import os
 import sys
@@ -46,7 +46,7 @@ DATA = Path(__file__).resolve().parent / 'data' / 'hatp26b_spearnet_all_epochs_d
 BANDS = {c: [400 + 100 * i, 500 + 100 * i] for i, c in enumerate('grizRI')}     # placeholders
 
 if __name__ == '__main__':
-    start('08_every_mission')
+    start('07_every_mission')
     iraclis = os.environ.get('IRACLIS_PYTHON') or (sys.argv[1] if len(sys.argv) > 1 else None)
     if not iraclis:
         sys.exit('Give the Iraclis interpreter: IRACLIS_PYTHON=... or as the first argument.')

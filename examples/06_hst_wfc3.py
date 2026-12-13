@@ -15,7 +15,7 @@ Measured: 20.8 minutes for the three visits, including the calibration files.
 
 Step 2, the fit: systematics='wfc3' (written into the json) fits Eq. 29 of Hayes et al.,
 arXiv:2103.12139, per visit and drops the first orbit and the first exposure of each later one.
-HST curves can also join other missions in one fit (example 08, ADR 0014); here they are fitted
+HST curves can also join other missions in one fit (example 07, ADR 0014); here they are fitted
 on their own. With three or more visits TransitFit fits in 'folded' mode. Measured: 21.8 minutes at nlive 800.
 
 visits is named because the automatic choice for WASP-43 b also adds two long phase-curve
