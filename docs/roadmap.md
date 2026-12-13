@@ -64,6 +64,8 @@ archives); stage 1; the inclination and a priors. **After the archive and prior 
 support for Kepler, K2 and CHEOPS light curves (not started, no ADR yet; it belongs to stage 5, all data
 automatically).
 
+**Planned (2026-12-13):** ADR 0030 (the limits on the detrending coefficients: the baseline shows coefficients at the +-1000 limit in 4 of 13 TESS runs) and ADR 0031 (a four-week test campaign over every recent feature) are written as future plans; neither is started.
+
 **TESS improvements, now that parity no longer binds (the owner, 2026-12-11).** None is started; each needs
 an ADR, and its change is listed as a deliberate difference in `tests/parity/README.md`.
 

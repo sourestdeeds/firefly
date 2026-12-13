@@ -29,6 +29,8 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0021](0021-archive-review.md) | Which exoplanet archives to read | Accepted | 2026-12-10 | archive, prior_builder |
 | [0022](0022-joint-folding-ephemeris.md) | Fold with a period and t0 that were combined together | Accepted | 2026-12-11 | TransitFit, alignment |
 | [0023](0023-scoreboard-and-held-out-planets.md) | The scoreboard and the held-out planets | Accepted | 2026-12-11 | validation/scoreboard |
+| [0030](0030-detrending-limits.md) | The limits on the detrending coefficients | Proposed (future plan) | 2026-12-13 | config, retrieval |
+| [0031](0031-test-campaign.md) | A test campaign for the features added in 2026-12 | Proposed (future plan) | 2026-12-13 | validation |
 
 ## References used across ADRs
 
