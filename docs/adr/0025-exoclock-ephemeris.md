@@ -136,6 +136,16 @@ and 3,944 transits without the TTV flag**, far above the minimum fixed beforehan
   are handled by decision 3 (4 of them are in the scored set, 33 transits); a real fit of a planet whose period the
   catalogues disagree on (GJ 436 b's own run reported its data period 18 sigma from NASA's).
 
+## Refit acceptance (pre-registered 2026-12-13, before any refit run)
+The forward test above judges the source of P and t0. This judges what the change does to a fit. `validation/scoreboard/dry_run.py --compare` of the baseline against the ExoClock branch reports that **all 14 scoreboard planets' priors change**, so all 14 are refitted once under the baseline's settings (ADR 0023: nlive 800, 8 processes, TESS only; queue `scoreboard/exoclock_1213`, HAT-P-26 b first, because its convergence has depended on the period prior (ADR 0014), and WASP-18 b last, about 7.5 hours).
+
+A planet **passes** if all of these hold:
+1. It finishes with no traceback, and its log names the source of P and t0 (ExoClock, the NASA fallback, or the guard's branch).
+2. For a/R*, inclination and Rp/R* (the period is left out for this change, as the rule of ADR 0023 says above), `validation/scoreboard/compare.py` of the new run against the baseline flags no value WORSE (moved away from its target by more than 1 sigma). A flagged value is not a failure when the baseline's own two runs of that planet differ by more than the move (the run-to-run scatter, ADR 0023); it is listed. WASP-18 b has one baseline run, so a flag there is a failure unless explained in the result.
+3. The three planets whose baselines are not transits (55 Cnc e, KELT-11 b, WASP-127 b; b > 1 + k, ADR 0023) are run for completeness but are not counted for or against.
+
+**Accepted for merge** (draft PR #42) if every counted planet passes. If a counted planet fails, its numbers are reported as they are and the owner decides; the change is not merged on a count. Two things this does not test, stated so they are not read into a pass: it is TESS only, so it says nothing about joint fits (HAT-P-26 b with all missions is refitted separately and judged by `fold_alignment.csv` and ADR 0014's checks), and it is one run per planet, so a difference smaller than the baseline scatter is not resolved.
+
 ## What would make this wrong
 - ExoClock's live values may include data after 2023 for the planets with a literature reference (not the 620); only the
   IV planets are used for the test.
