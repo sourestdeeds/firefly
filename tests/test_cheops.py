@@ -53,6 +53,22 @@ def test_an_unknown_time_system_is_refused():
             cheops.lightcurve_frame(hdul)
 
 
+def test_the_nearest_target_is_chosen_and_a_moving_star_is_still_found():
+    # GJ 436: NASA has it at 175.5505363 +26.7030669, DACE at 175.546222 +26.70657, 18.7 arcsec away (1 arcsec a year)
+    gj = pd.DataFrame({'file_key': ['a_V0300', 'b_V0300', 'c_V0300'], 'obj_id_catname': ['GJ 436', 'GJ 436', 'Other'],
+                       'obj_pos_coordinates_hms_dms': ['175.546222 / 26.70657', '175.54621887207 / 26.7065696716309',
+                                                       '175.5600 / 26.7100']})
+    near, sep = cheops.nearest_target(gj, 175.5505363, 26.7030669)
+    assert near['file_key'].tolist() == ['a_V0300', 'b_V0300'] and sep == pytest.approx(18.7, abs=0.2)
+    assert sep < cheops.RADIUS_ARCSEC
+    # one star under two names ('KELT-11' and 'KELT-11b') is one target; the table without positions passes through
+    kelt = pd.DataFrame({'file_key': ['x', 'y'], 'obj_id_catname': ['KELT-11', 'KELT-11b'],
+                         'obj_pos_coordinates_hms_dms': ['161.707260 / -9.399020', '161.707253 / -9.399020']})
+    assert len(cheops.nearest_target(kelt, 161.7069053, -9.3993646)[0]) == 2
+    assert cheops.nearest_target(kelt.drop(columns='obj_pos_coordinates_hms_dms'), 1., 1.)[1] is None
+    assert len(cheops.nearest_target(gj.iloc[0:0], 1., 1.)[0]) == 0
+
+
 def real_visits():
     keys = '''CH_PR100016_TG009901_V0200 CH_PR100016_TG009901_V0300 CH_PR100016_TG009902_V0200 CH_PR100016_TG009902_V0300
               CH_PR300024_TG000101_V0300 CH_PR300024_TG000101_V0200'''.split()
@@ -72,7 +88,8 @@ def test_only_the_newest_version_of_each_visit_is_used():
 
 def test_fetch_yields_one_csv_per_visit_and_registers_the_filter(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(cheops, 'visit_table', lambda ra, dec: real_visits())
+    monkeypatch.setattr(cheops, 'visit_table', lambda ra, dec: real_visits().assign(
+        obj_id_catname='KELT-11', obj_pos_coordinates_hms_dms='161.70726 / -9.39902'))
     asked = []
 
     def fake_download(key, folder, attempts=3):
@@ -131,3 +148,19 @@ def test_non_positive_and_missing_flux_is_dropped():
         data['FLUX'][ok[1]] = np.nan
         data['FLUXERR'][ok[2]] = np.nan
         assert len(cheops.lightcurve_frame(hdul)) == good - 3
+
+
+def test_dace_noise_is_hidden_and_errors_are_not(capsys):
+    import logging
+    log = logging.getLogger('dace-test')
+    log.addHandler(logging.StreamHandler(sys.stderr))
+    with cheops.quiet_dace():
+        print('Download done')
+        log.warning('File .dacerc not found')
+        log.info('Downloading file on location')
+        assert logging.root.manager.disable == logging.WARNING
+        log.error('an error is not hidden')            # ERROR is above the disabled level
+    out = capsys.readouterr()
+    assert out.out == '' and 'dacerc' not in out.err and 'Downloading' not in out.err
+    assert 'an error is not hidden' in out.err
+    assert logging.root.manager.disable == logging.NOTSET

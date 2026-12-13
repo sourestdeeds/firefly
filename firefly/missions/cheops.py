@@ -14,8 +14,10 @@ by default (Maxted et al., arXiv:2111.08828): no South Atlantic Anomaly, tempera
 an Earth flag of at most 1, a cosmic ray flag of at most 2, and a positive finite flux. The
 contamination by neighbours is not subtracted (2.6e-5 of the flux for KELT-11).
 """
+import contextlib
+import io
+import logging
 import os
-import re
 import socket
 import time
 from contextlib import contextmanager
@@ -26,11 +28,14 @@ from astropy.coordinates import Angle, SkyCoord
 from astropy.io import fits
 from pandas import DataFrame, concat
 
-from ..console import say, waiting
+from ..console import progress, say, waiting
 from ..paths import DATA_DIR
 from .base import Mission, archive_position
 
-RADIUS_ARCSEC = 10      # the cone searched around the archive position
+# The cone searched around the archive position. The NASA positions are at a catalogue epoch and DACE's are
+# not, so a star with a large proper motion has moved: GJ 436 is 18.7 arcsec from its NASA position (1 arcsec a
+# year), 55 Cnc 8.3. Several stars can be inside, so the nearest target is chosen (nearest_target).
+RADIUS_ARCSEC = 60
 APERTURE = 'DEFAULT'
 SOCKET_TIMEOUT = 120    # s; dace-query sets no timeout of its own and a stalled server would hang a run
 
@@ -49,10 +54,25 @@ def deadline(seconds=SOCKET_TIMEOUT):
         socket.setdefaulttimeout(previous)
 
 
+@contextmanager
+def quiet_dace():
+    '''
+    Hide what dace-query prints and logs: a warning that no .dacerc file was found (public mode is what
+    Firefly uses), an INFO line for each download and a "Download done" line. Errors are still raised.
+    '''
+    with contextlib.redirect_stdout(io.StringIO()):
+        logging.disable(logging.WARNING)
+        try:
+            yield
+        finally:
+            logging.disable(logging.NOTSET)
+
+
 def _dace():
     '''The dace_query Cheops class, with a message saying what to install if it is missing.'''
     try:
-        from dace_query.cheops import Cheops
+        with quiet_dace():
+            from dace_query.cheops import Cheops
     except ImportError as e:
         raise ImportError("mission='cheops' needs the dace-query package: pip install dace-query") from e
     return Cheops
@@ -67,7 +87,7 @@ def visit_table(ra, dec, attempts=3):
     cheops = _dace()
     for attempt in range(attempts):
         try:
-            with deadline(), waiting('Asking DACE for the CHEOPS visits'):
+            with deadline(), quiet_dace(), waiting('Asking DACE for the CHEOPS visits'):
                 return cheops.query_region(SkyCoord(ra * u.deg, dec * u.deg), Angle(RADIUS_ARCSEC, u.arcsec),
                                            output_format='pandas')
         except Exception as e:
@@ -75,6 +95,26 @@ def visit_table(ra, dec, attempts=3):
                 raise
             print(f'DACE query attempt {attempt + 1}/{attempts} failed: {e}')
             time.sleep(5 * (attempt + 1))
+
+
+def nearest_target(table, ra, dec):
+    '''
+    The visits of the one target nearest to (ra, dec) in degrees, and its distance in arcsec, from a DACE
+    table that has obj_id_catname and obj_pos_coordinates_hms_dms ("ra / dec" in degrees). Returns
+    (DataFrame, separation); (the table unchanged, None) if it has no position column, and an empty table
+    with None if it is empty.
+    '''
+    if table is None or not len(table):
+        return DataFrame(columns=['file_key']), None
+    if 'obj_pos_coordinates_hms_dms' not in table or 'obj_id_catname' not in table:
+        return table, None
+    pos = table['obj_pos_coordinates_hms_dms'].astype(str).str.split(' / ', expand=True).astype(float)
+    coords = SkyCoord(pos[0].values * u.deg, pos[1].values * u.deg)
+    sep = coords.separation(SkyCoord(ra * u.deg, dec * u.deg)).arcsec
+    nearest = int(np.argmin(sep))
+    # the same star is 'KELT-11' in one programme and 'KELT-11b' in another: take every row at its position
+    same = coords.separation(coords[nearest]).arcsec < 2.0
+    return table[same].reset_index(drop=True), float(sep[nearest])
 
 
 def newest_versions(table):
@@ -102,7 +142,7 @@ def download(file_key, folder, attempts=3):
     name = f'{file_key}-{APERTURE}.fits'
     for attempt in range(attempts):
         try:
-            with deadline():
+            with deadline(), quiet_dace():
                 cheops.download(filters={'file_key': {'equal': [file_key]}}, file_type='lightcurves',
                                 aperture=APERTURE, output_directory=folder, output_filename=name)
             path = os.path.join(folder, name)
@@ -174,17 +214,22 @@ class CheopsMission(Mission):
         '''Register the CHEOPS filter and yield (filter index, csv path) for each visit.'''
         idx = filters.add(self.label, self.filter_file(), '', self.label, self)
         ra, dec = archive_position(self.exoplanet, self.ra, self.dec)
-        visits = newest_versions(visit_table(ra, dec))
+        found, separation = nearest_target(visit_table(ra, dec), ra, dec)
+        visits = newest_versions(found)
         if not len(visits):
             say(f'DACE has no public CHEOPS light curves for {self.exoplanet}.')
             return
-        say(f'CHEOPS: {len(visits)} visits of {self.exoplanet} (newest version of each).')
-        for key in visits['file_key']:
-            path = download(key, f'{self.exo_folder}/cheops_raw')
-            with fits.open(path) as hdul:
-                frame = lightcurve_frame(hdul)
-            folder = f'{self.exo_folder}/mastDownload/{key}'
-            os.makedirs(folder, exist_ok=True)
-            csv = f'{folder}/{key}.csv'
-            frame.to_csv(csv, index=False, na_rep='nan')
-            yield idx, f'{os.getcwd()}/{csv}'
+        say(f'CHEOPS: {len(visits)} visits of {self.exoplanet}, newest version of each'
+            + (f', {separation:.1f} arcsec from the archive position.' if separation is not None else '.'))
+        with progress('Reading the CHEOPS light curves') as tick:
+            for n, key in enumerate(visits['file_key'], 1):
+                tick(f'{n} of {len(visits)}, {key}: downloading')
+                path = download(key, f'{self.exo_folder}/cheops_raw')
+                with fits.open(path) as hdul:
+                    frame = lightcurve_frame(hdul)
+                folder = f'{self.exo_folder}/mastDownload/{key}'
+                os.makedirs(folder, exist_ok=True)
+                csv = f'{folder}/{key}.csv'
+                frame.to_csv(csv, index=False, na_rep='nan')
+                tick(f'{n} of {len(visits)}, {key}: saved')
+                yield idx, f'{os.getcwd()}/{csv}'

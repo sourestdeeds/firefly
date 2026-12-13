@@ -145,9 +145,29 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
   **Roll-angle detrending is not included**: in that one visit, regressing the out-of-transit flux on time and on sin and
   cos of the roll angle (up to 3 harmonics) changes the scatter from 308 to 305 ppm with amplitudes of 10 to 50 ppm, so the
   terms would add free parameters and no information; a fainter target may differ, and one visit is not enough to say
-  more. The errors are photon noise only (160 ppm against 308 ppm scatter), which `error_scaling` (on) absorbs. Not
+  more. **A harmonic fit cannot see a narrow roll-angle bump, and Benz et al. (2009.11633) removed one from this very
+  transit** (101 exposures in a narrow roll range with about 200 ppm excess scatter from scattered moonlight). Binning
+  the out-of-transit scatter of that visit in 10 degree roll bins, with the flag cuts applied, does show one: the
+  320 to 330 degree bin has 1.9 times the scatter of the visit (mean offset 261 ppm); 2 of 36 bins are above 1.5 times.
+  The flags do not remove it (the Moon flag is 0 there). **So Firefly keeps exposures that the published analysis of this
+  transit removed.** The 13 eclipse visits of KELT-11 show the same kind of bin (worst 1.3 to 2.6 times) but they carry
+  signals of their own and were not studied. A roll-angle rule is not built because there is no published rule to
+  copy; it is the first thing to add if CHEOPS fits disagree with the literature. The errors are photon noise only (160 ppm against 308 ppm scatter), which `error_scaling` (on) absorbs. Not
   done: the contamination by neighbours (2.6e-5 for KELT-11) is not subtracted. A single curve in a one-curve fit takes the
   `folded` mode that the config gives; **that has not been run for CHEOPS alone**.
+- **Positions (the advisor's check, run for all 14 scoreboard planets, search only).** DACE's catalogue position is at a
+  different epoch from NASA's: GJ 436 b is 18.7 arcsec from its NASA position and 55 Cnc e 8.3, GJ 3470 b 3.1,
+  KELT-11 b 1.7, the rest under 1.5. The first cone (10 arcsec) would have missed GJ 436 b with only the message "no public
+  CHEOPS light curves". The cone is now 60 arcsec around the NASA position, the nearest target is chosen (so a second star
+  in the cone is not mixed in) and its distance is printed; Kepler and K2 use 22 arcsec (the nearest target of the
+  mission's own provenance). DACE/MAST found: CHEOPS visits for GJ 436 b (9), 55 Cnc e (31), GJ 3470 b (1), WASP-18 b (57),
+  KELT-11 b (14), WASP-4 b (8), WASP-127 b (9), WASP-39 b (1), WASP-43 b (41); none for TrES-2 b, TrES-3 b, Kepler-7 b,
+  KOI-94 d, HAT-P-26 b. Kepler data: TrES-2 b, Kepler-7 b, KOI-94 d (0.0 to 0.3 arcsec); none of the 14 has K2 data. These
+  counts are visits, not transits: most visits of a hot Jupiter are eclipses and phase curves (13 of KELT-11 b's 14).
+  Those are the planets for the acceptance test; no fit has been run.
+- Console: `dace-query` prints a `.dacerc` warning when it is imported, an INFO line per download and "Download done";
+  all three are hidden (`quiet_dace`) and each visit is one tick of a `progress()` line, as for TESS. Checked on a live
+  search, not on a full run.
 - Not built: the config rules of decision 7 (Kepler, K2 and CHEOPS take the multi-mission defaults, detrending limits +-1 and
   `error_scaling` on, right for flux normalised to 1); a version bump (0.22.1 now; #40 and #42 also claim the next numbers).
 - No fit of a real planet has been run (the ADR 0023 baseline is running), so the acceptance test above is **not met or

@@ -27,7 +27,7 @@ from ..paths import DATA_DIR
 from .base import Mission, archive_position
 
 MAST_FILE = 'https://mast.stsci.edu/api/v0.1/Download/file/?uri='
-RADIUS = 0.003          # deg, the cone searched around the archive position
+RADIUS = 0.006          # deg (22 arcsec), the cone searched around the archive position; the nearest target is kept
 
 
 def _get(url, attempts=5):
