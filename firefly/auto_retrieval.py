@@ -81,6 +81,7 @@ def firefly(
         # Mission selection
         mission='tess',
         jwst_instruments=None,
+        inclination_prior='wide',
         ldtk_uncertainty_multiplier=None,
         error_scaling=None,
         external_curves=None,
@@ -169,6 +170,11 @@ def firefly(
         flux errors are estimated and fit_ttv is not supported. 'external' fits
         the curves in `external_curves` and needs them; they need 'external'
         here too.
+    inclination_prior : {'wide', 'scatter'}
+        Width of the Gaussian prior on the inclination: 'wide' is 20% of the archive value (the
+        original rule, 17.7 degrees for HAT-P-26 b); 'scatter' is the larger of three times the
+        archive's error and 3 degrees, from the scatter between published solutions (ADR 0026).
+        A run says if the fitted inclination ends more than two widths from the archive value.
     jwst_instruments : list of str, optional
         Restrict JWST data, e.g. ['NIRISS'].
     ldtk_uncertainty_multiplier : float, optional

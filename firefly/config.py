@@ -56,6 +56,7 @@ class FitConfig:
     # Mission selection
     mission: object = 'tess'
     jwst_instruments: list = None
+    inclination_prior: str = 'wide'
     ldtk_uncertainty_multiplier: float = None
     error_scaling: bool = None
     external_curves: object = None
@@ -93,6 +94,8 @@ class FitConfig:
         '''
         if not any(self.fit_eccentricity is v for v in (None, True, False)):
             raise ValueError(f'fit_eccentricity must be None, True or False, not {self.fit_eccentricity!r}.')
+        if self.inclination_prior not in ('wide', 'scatter'):
+            raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {self.inclination_prior!r}.")
         hst = self.has_wfc3()
         if self.detrending_limits is None:
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission

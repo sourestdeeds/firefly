@@ -1,6 +1,6 @@
 # 0026: The width of the prior on the inclination
 
-- Status: Proposed (2026-12-12). The population analysis is done; no code, no fit
+- Status: Proposed (2026-12-12). The population analysis is done; the code is written behind a switch that is off (2026-12-13); no fit
 - Date: 2026-12-12
 
 ## Feature
@@ -65,10 +65,20 @@ changed" saves nothing; a screening pass on the cheapest planets (55 Cnc e, GJ 4
 held-out pass.
 
 ## Expected behaviour
-The priors table shows the inclination width and the run prints where it came from.
+`firefly(..., inclination_prior='scatter')` uses the proposed width; the default `'wide'` is the old 20% of the value, so
+nothing changes until the acceptance test says so. The priors report prints one line, for example "Inclination prior width
+3.00 degrees (ADR 0026): 3 x the archive error 0.7 is below the 3 degree floor, so the floor", and after the fit a run says when
+the fitted inclination is more than 2 widths from the archive value (criterion 3). `priors(..., inclination_prior=)` takes the
+same setting; any other value raises before any work.
+
+The widths this gives for the 14 scoreboard planets (archive values, `tests/fixtures/nasa_inclination_rows.csv`): 3.0 degrees
+for 11, 3.9 for WASP-43 b, 6.0 for WASP-18 b, against 16.4 to 18.0 now.
 
 ## Verification
-Not started. The population analysis is offline and reads no fit.
+The population analysis is offline and reads no fit. The code is checked by `tests/test_inclination_prior.py` (12 tests on 15
+real NASA rows: the rule, the priors table, the report, the setting reaching the run, the warning; seven deliberate breaks of
+the code were each caught). That checks the code does what this ADR says, **not that the rule improves a fit**: the screening
+pass and the held-out pass of the acceptance test have not been run.
 
 ## What would make this wrong
 - The archive's default solution is itself one paper's value: a planet with only one published inclination has no scatter to

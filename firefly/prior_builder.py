@@ -101,17 +101,56 @@ def a_in_stellar_radii(repack):
         return ''
 
 
+INCLINATION_FLOOR = 3.     # degrees
+INCLINATION_ERRORS = 3.    # times the archive's stated error
+INCLINATION_PRIORS = ('wide', 'scatter')
+
+
+def inclination_width(error):
+    '''
+    The width in degrees of the Gaussian prior on the inclination under ADR 0026: three times the archive's stated
+    error, but at least 3 degrees (the floor holds 94.9% of independent published solutions, and the stated errors
+    alone hold 71% within 3 of them). `error` is the archive's error in degrees; None, nan or a value that is not
+    positive gives the floor. Returns a float.
+    '''
+    try:
+        error = float(error)
+    except (TypeError, ValueError):
+        return INCLINATION_FLOOR
+    if not np.isfinite(error) or error <= 0:
+        return INCLINATION_FLOOR
+    return max(INCLINATION_ERRORS * error, INCLINATION_FLOOR)
+
+
+def inclination_warning(fitted, centre, width):
+    '''
+    ADR 0026, criterion 3: a sentence if the fitted inclination lies more than two prior widths from the prior's
+    centre (the prior was too narrow for this planet), else None. All three are in degrees.
+    '''
+    if not all(np.isfinite([fitted, centre, width])) or width <= 0:
+        return None
+    if abs(fitted - centre) > 2 * width:
+        return (f'The fitted inclination {fitted:.2f} is {abs(fitted - centre) / width:.1f} prior widths '
+                f'from the archive value {centre:.2f} (width {width:.2f}): the prior was too narrow for this planet.')
+    return None
+
+
 class PriorBuilder:
     '''
     One planet's priors. build() runs the steps in order: select the archive
     rows, read the values, fill the gaps, then make, save and print the table.
     '''
 
-    def __init__(self, exoplanet, archive='eu', fit_ttv=False, catalog=None, fit_eccentricity=True):
+    def __init__(self, exoplanet, archive='eu', fit_ttv=False, catalog=None, fit_eccentricity=True,
+                 inclination_prior='wide'):
         '''
         fit_ttv forces the SPEARNET archive. catalog defaults to the shared
-        one. fit_eccentricity: see choose_orbit.
+        one. fit_eccentricity: see choose_orbit. inclination_prior is 'wide' (20% of the value) or 'scatter'
+        (ADR 0026: see inclination_width); anything else raises ValueError.
         '''
+        if inclination_prior not in INCLINATION_PRIORS:
+            raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {inclination_prior!r}.")
+        self.inclination_prior = inclination_prior
         self.fit_eccentricity = fit_eccentricity
         self.eccentric = False
         self.ecc_note = ''
@@ -201,6 +240,7 @@ class PriorBuilder:
         self.P = s.loc['pl_orbper']
         self.a = s.loc['pl_orbsmax']
         self.inc = s.loc['pl_orbincl']
+        self.inc_err = s.get('pl_orbinclerr1', np.nan)
         self.w = s.loc['pl_orblper']
         self.ecc = s.loc['pl_orbeccen']
         self.ecc_err = s.get('pl_orbeccenerr1', np.nan)
@@ -295,6 +335,25 @@ class PriorBuilder:
         if self.fit_eccentricity is None:
             self.ecc_note += ' fit_eccentricity=True fits it.'
 
+    def _inc_width(self):
+        '''
+        Prior width on the inclination in degrees: 20% of the value ('wide', the original rule, which has no
+        source) or inclination_width() of the archive's error ('scatter', ADR 0026).
+        '''
+        if self.inclination_prior == 'scatter':
+            return inclination_width(self.inc_err)
+        return self.inc * 2e-1
+
+    def _inc_source(self):
+        '''Where the 'scatter' inclination width came from, as words: no error, the floor or three errors.'''
+        error = self.inc_err
+        if not (np.isfinite(error) and error > 0):
+            return f'the archive states no error, so the {INCLINATION_FLOOR:g} degree floor'
+        if INCLINATION_ERRORS * error <= INCLINATION_FLOOR:
+            return (f'{INCLINATION_ERRORS:g} x the archive error {error:.3g} is below the {INCLINATION_FLOOR:g} '
+                    'degree floor, so the floor')
+        return f'{INCLINATION_ERRORS:g} x the archive error {error:.3g}'
+
     def _w_width(self):
         '''
         Prior width on the argument of periastron; empty when it is fixed.
@@ -319,7 +378,7 @@ class PriorBuilder:
              '' if spearnet else P * 1e-3, ''],
             ['t0', 'gaussian', self.t0, 7e-3, ''],
             ['a', 'gaussian', a, a * 2e-1, ''],
-            ['inc', 'gaussian', i, i * 2e-1, ''],
+            ['inc', 'gaussian', i, self._inc_width(), ''],
             ['w', 'fixed' if circular else 'gaussian',
              90 if ecc == 0 else w, self._w_width(), ''],
             ['ecc', 'fixed' if circular else 'gaussian',
@@ -374,6 +433,8 @@ class PriorBuilder:
             say(in_stellar_radii)
         if self.ecc_note:
             say(self.ecc_note)
+        if self.inclination_prior == 'scatter':
+            say(f'Inclination prior width {self._inc_width():.2f} degrees (ADR 0026): {self._inc_source()}.')
 
     def build(self, save=False):
         '''
@@ -394,7 +455,7 @@ class PriorBuilder:
 
 @quiet
 def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=False,
-           fit_eccentricity=True):
+           fit_eccentricity=True, inclination_prior='wide'):
     '''
     Print the priors Firefly would use for a planet, from the exoplanet archives.
 
@@ -421,6 +482,9 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
         True (default) keeps the archive's e and omega priors, False fixes a
         circular orbit, None fixes it when the archive's e is not significant
         (ADR 0020).
+    inclination_prior : {'wide', 'scatter'}
+        'wide' (default) is a Gaussian 20% of the value wide. 'scatter' is the
+        larger of three times the archive's error and 3 degrees (ADR 0026).
 
     Returns
     -------
@@ -429,7 +493,7 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
     minutes; for the 'nasa' archive also (ra, dec, distance, TESS magnitude).
     '''
     builder = PriorBuilder(exoplanet, archive=archive, fit_ttv=fit_ttv,
-                           fit_eccentricity=fit_eccentricity)
+                           fit_eccentricity=fit_eccentricity, inclination_prior=inclination_prior)
     if user == True:
         builder.match_name()
     repack = builder.build(save=save)
