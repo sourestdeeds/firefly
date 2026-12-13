@@ -33,7 +33,7 @@ from .ephemeris import data_ephemeris, shape_from_priors
 from .missions import MISSIONS, FilterSet, TessMission
 from .missions.tess import FILTER_PATH, write_filter_path
 from .paths import DATA_DIR
-from .prior_builder import priors
+from .prior_builder import inclination_warning, priors
 from .results import FitResults, append_summary
 
 LDTK_CACHE = 'firefly/data/ldtk'
@@ -121,10 +121,31 @@ class Retrieval(ABC):
         '''
         result = priors(self.exoplanet, archive=archive, save=True, user=False,
                         auto=self.config.auto, fit_ttv=self.config.fit_ttv,
-                        fit_eccentricity=fit_eccentricity)
+                        fit_eccentricity=fit_eccentricity,
+                        inclination_prior=self.config.inclination_prior,
+                        a_prior_width=self.config.a_prior_width)
         (self.host_T, self.host_z, self.host_r, self.host_logg,
          self.t0, self.P, self.t14, repack) = result[:8]
         return repack
+
+    def check_inclination(self):
+        '''
+        With inclination_prior='scatter' (ADR 0026, criterion 3), say if the fitted inclination ends more than two
+        prior widths from the prior's centre, which means the prior was too narrow for this planet. Reads the
+        prior from the run's priors file and the fit from Complete_results.csv, and never stops the run.
+        Returns the sentence, or None.
+        '''
+        if self.config.inclination_prior != 'scatter':
+            return None
+        try:
+            prior = read_csv(self.priors_csv).set_index('Parameter').loc['inc']
+            fitted = read_csv(f'{self.results_folder}/Complete_results.csv', index_col='Parameter')['Best']['inc']
+            note = inclination_warning(float(fitted), float(prior['Input_A']), float(prior['Input_B']))
+        except Exception:
+            return None
+        if note:
+            say(note)
+        return note
 
     def centre_ephemeris(self, pr, curves):
         '''
@@ -436,6 +457,7 @@ class TessRetrieval(Retrieval):
         os.makedirs(LDTK_CACHE, exist_ok=True)
         self.fit(FILTER_PATH)
         stage('Results')
+        self.check_inclination()
         return self.post_process(len(curves))
 
     def adapt_priors(self, curves):
@@ -702,6 +724,7 @@ class MultiRetrieval(Retrieval):
         self.fit(self.filter_csv)
         stage('Results')
         self.check_fold(labels, len(curves))
+        self.check_inclination()
         return self.post_process(labels, owners)
 
     def chosen_missions(self):

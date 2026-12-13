@@ -1,6 +1,6 @@
 # 0026: The width of the prior on the inclination
 
-- Status: Proposed (2026-12-12). The population analysis is done; no code, no fit
+- Status: Proposed (2026-12-12). The population analysis is done; the code is written behind a switch that is off (2026-12-13); no fit
 - Date: 2026-12-12
 
 ## Feature
@@ -43,6 +43,57 @@ value for 833 planets, the distance |other - default| is:
   by more than 0.05 degrees: inconsistent solutions). For 91% of planets the bound is above 80 degrees. TransitFit's Gaussian
   prior is clipped at 90 degrees but has no lower truncation, so the bound cannot be imposed as a cut; it is reported.
 
+## Published practice found later (2026-12-13; `docs/literature-notes-2026-12-13.md`)
+The statement above that no paper gives a width needs one qualification. The SPEARNET group's own TransitFit fits state hand-chosen prior windows: HAT-P-26 b (arXiv:2303.03610, Table 5)
+inclination 88.0 +- 0.5 Gaussian, a/R\* 13 +- 1 Gaussian; WASP-43 b (2604.05907, Table 4) inclination uniform 80 to 84, a/R\* uniform 4 to 6; WASP-11 b (2604.05570, Table 3)
+inclination uniform 86 to 90, a/R\* uniform 11 to 14; all with e fixed at 0 and the host values fixed, centred on the discovery paper. No rule is given. They are 4 degrees wide or sigma 0.5 on the
+inclination, so the proposed width (3 x the error, at least 3 degrees) lies inside the range these authors chose, and the current 17 degrees far outside it; on a/R\* their windows (8%, 13%, 20%) are
+not wider than Firefly's 20%. Three planets with windows chosen by hand with the literature value in hand are not a population measurement.
+
+## Second reading (2026-12-13, after the first screening fit and a literature skim; `docs/literature-notes-2026-12-13.md`)
+- **The 55 Cnc e result was mis-read.** The baseline fit (a/R\* 3.67, i 70.0, k 0.023) has b = 3.67 cos(70.0) = **1.26, above 1 + k: it is not a transit**, and the consensus has b = 0.33. It "passed" at 0.2 sigma only because its errors were huge
+  (+-0.65, +-8.7). The 3 degree arm (5.38, 78.3, k 0.014) has b = 1.09, also above 1 + k, but with errors of +-0.44 and +-1.4 and a/R\* moved 4.2 sigma away from the target. Both arms describe no transit; the narrow prior did not create the grazing solution, it
+  made it precise. KELT-11 b (b 2.63) and WASP-127 b (1.65) in the baseline are the same. The distance in sigma cannot see this, so `compare.py` now gives b and names a fit "NO TRANSIT" or "grazing". The "criterion 1 fails" reading of the screening is withdrawn: it is "this planet's TESS transit does not constrain the geometry".
+- **The literature names this degeneracy** (Sandford & Kipping 1710.07293: a larger Rp/R\*, a smaller b and a lower stellar density all lengthen the transit; Seager 2002: for noisy data b is underestimated and the density overestimated) and its remedy is a density prior (5 to 20% precise in Sandford, Seager, Van Eylen). Firefly's a/R\* prior is 20%, which is about **60% on the density** (density goes as (a/R\*)^3), three to ten times looser. A narrow inclination alone moves the fit along the ridge.
+- **So the test is a joint geometry test:** narrow i together with a tighter a/R\* (or a prior on b with a density prior), not i alone. ADR 0027's "no change" concerned the centre of the a/R\* prior and the width as a fraction of published scatter; it did not test whether a tighter width is better. The next arms: i at max(3 x error, 3 degrees) with a/R\* at 5% (about 15% on the density), and the same with 10%; scored with b and the validity flag.
+- **Not found:** any paper that argues for the width of a prior on i, and Espinoza 2018 (searched by a wrong title). SPEARNET's own windows (above) are the only published practice.
+
+## Screening result (2026-12-13; four fits, one run each, `inclination_prior='scatter'` against the baseline of ADR 0023, frozen snapshots, nlive 800)
+| Planet | a/R\* (baseline to 3 deg) | i | error ratio (a/R\*, i, Rp/R\*) | moved (sigma) | b target, baseline, 3 deg | time |
+|---|---|---|---|---|---|---|
+| WASP-39 b | 11.50 to 11.40 | 87.86 to 87.78 | 0.98, 0.97, 0.97 | -0.27, -0.19, +0.03 | 0.45, 0.43, 0.44 | 0.78 h to 0.82 h |
+| GJ 436 b | 13.93 to 13.83 | 86.57 to 86.52 | 1.06, 1.05, 0.98 | +0.14, +0.11, +0.03 | 0.80, 0.83, 0.84 | 0.83 h to 0.78 h |
+| KOI-94 d | 24.55 to 24.42 | 88.94 to 88.92 | 0.93, 0.96, 0.94 | +0.06, +0.03, -0.11 | 0.05, 0.46, 0.46 | 1.35 h to 1.26 h |
+| 55 Cnc e | 3.67 to 5.38 | 70.0 to 78.3 | 0.68, 0.16, 1.01 | +3.9, -3.1, +0.02 | 0.33, **1.26, 1.09** (no transit in both) | 0.52 h to 1.94 h |
+- **Three of four planets do not change**: the transit constrains the geometry, so the prior is irrelevant (errors within 7%, no value moved by more than 0.3 sigma, time unchanged). **Criterion 2 (a reason to do it) is not met** on those three: no posterior shrinks and no run is faster.
+- **55 Cnc e (TESS depth 0.03%, k 0.014 to 0.023)** is the only planet where the prior matters, and it matters by making a fit that describes no transit more precise (errors on i 0.16 times, on a/R\* 0.68 times) and four times slower. Both arms have b above 1 + k; the consensus is b 0.33.
+- **Verdict (proposed, by the ADR's own rule "if nothing improves, the prior is left alone"): keep the default at 'wide'; keep 'scatter' as a switch.** The problem the screening found is the b-k-density ridge of low-signal planets (Sandford & Kipping), for which a narrower inclination is not the remedy; see the next section.
+- Caveats: one run each; no scatter; 4 planets, 3 of them well constrained by their data; the held-out pass was not run, and is not worth running on this evidence.
+
+## The next test: a tighter prior on a/R\* with the narrow inclination (pre-registered 2026-12-13, before any fit)
+`firefly(..., inclination_prior='scatter', a_prior_width=0.05)` (new argument: the Gaussian width of the prior on a as a fraction of its value, default 0.2). 5% on a/R\* is about 15% on the stellar density, the range the literature's density priors reach (5 to 20%).
+Arm **A5** (5%) first, one run each, the same frozen snapshot and settings as the screening: **KELT-11 b, 55 Cnc e and WASP-127 b** (the three baselines with b above 1 + k: b 2.63, 1.26, 1.65) and **WASP-39 b** (control, a valid transit that did not change).
+Arm **A10** (10%, about 30% on the density) only for a planet that fails A5's criterion 1 or 2.
+**Right:** (1) on the three low-signal planets the fit describes a transit (`compare.py`: no NO TRANSIT, and b not above 1 - k unless the consensus b is); (2) their Rp/R\*, the one parameter these priors do not set, is within 2 combined sigma of the consensus (baseline: KELT-11 b 0.3, 55 Cnc e 0.8, WASP-127 b 1.6 sigma); (3) the control does not move by more than 1 sigma in any parameter from its baseline and its time is not more than twice the baseline's;
+(4) no run takes more than twice its baseline time (55 Cnc e's 3 degree run took 3.7 times and is the case to watch).
+**Wrong:** a planet still has NO TRANSIT, or its Rp/R\* moves beyond 2 sigma from the consensus, or the control moves.
+**A caveat that decides what the test can show:** the archive's a for these planets is itself a density-derived value (ADR 0027: it is Kepler's third law on the host's mass and radius), and the consensus targets of the scoreboard are the published values of the same planets; with a 5% prior the fit will return nearly the archive geometry, so its a/R\* and i
+agreeing with the targets proves nothing. The test shows whether a valid transit and a correct Rp/R\* come out, and what the cost is; it does not show that the data measure the geometry. If A5 passes, the accuracy question moves to the held-out planets of ADR 0023, scored with b and the validity flag.
+
+## Result of arm A5 (2026-12-13, 17:00 to 20:00; three of four fits finished when this was written; 55 Cnc e was still running and is added below when it ends)
+`inclination_prior='scatter'`, `a_prior_width=0.05`, one run each, the same snapshot and settings, scored with `compare.py` (baseline of ADR 0023):
+| Planet | a/R\* | i | Rp/R\* (target) | b: baseline, A5 (target) | time |
+|---|---|---|---|---|---|
+| WASP-127 b | 9.57 to 8.11 (7.95) | 80.1 to 89.0 (88.2) | 0.053 +- 0.029 to **0.0989 +- 0.0002** (0.1004 +- 0.0005; 2.7 sigma) | 1.65 NO TRANSIT, **0.14 valid** (0.25) | 1.10 h to 1.17 h |
+| KELT-11 b | 6.27 to 4.74 (4.93) | 65.2 to 76.9 (85.3) | 0.047 +- 0.015 to 0.036 +- 0.015 (0.0512; 1.1 sigma) | 2.63, **1.08 still NO TRANSIT** (0.40) | 0.10 h to 0.16 h |
+| WASP-39 b (control) | 11.50 to 11.50 | 87.86 to 87.88 | 0.1421 to 0.1419 | 0.43 to 0.42 | 0.78 h to 0.74 h |
+- **WASP-127 b is rescued**: from no transit to b 0.14 and an Rp/R\* with a 0.2% error, 1.5% below the consensus (2.7 combined sigma, so criterion 2 fails narrowly: the consensus error is the 0.5% floor of ADR 0023).
+- **KELT-11 b is not**: a 3 degree window on 85.3 and 5% on a/R\*, and the data still pull i to 76.9 (2.8 widths from the prior's centre; criterion 3 of this ADR, the warning, applies). The planet is an evolved star with granulation noise and a shallow transit; the fit's b is above 1 + k. Criterion 1 fails.
+- **The control does not move** (largest 0.1 sigma), errors 0.81 to 0.89 times, time unchanged. Times are within 2 times the baseline's.
+- **Per the pre-registration**, arm A10 (10%) is run for a planet that fails: a looser prior will not rescue KELT-11 b, so it is **not** run for it; WASP-127 b's failure is its tightness against a consensus with a floor error, so A10 would not change the reading either. Neither was run.
+- **What this means:** a 5% prior on a/R\* (with i at 3 degrees) turns one invalid baseline into a valid fit and leaves the well-constrained planet alone; it does not fix the planet whose data pull the geometry away. The priors are centred on the archive's own geometry, so for WASP-127 b the agreement of a/R\* and i with the consensus is not evidence (the caveat above); the evidence is that the fit is a transit and its Rp/R\* has a sensible value.
+- **Decision (this ADR stays Proposed): the defaults do not change.** Both switches (`inclination_prior`, `a_prior_width`) are merged as options, off by default; a default change waits for the held-out planets scored with b and for the 55 Cnc e result.
+
 ## Acceptance test (written before any fit)
 **Proposal:** Gaussian centred on the archive's inclination with width max(3 x the archive's stated error, 3 degrees), still
 clipped at 90; planets with no stated error use 3 degrees. Alternatives scored: 2 degrees and 5 degrees. The inclination is
@@ -65,10 +116,20 @@ changed" saves nothing; a screening pass on the cheapest planets (55 Cnc e, GJ 4
 held-out pass.
 
 ## Expected behaviour
-The priors table shows the inclination width and the run prints where it came from.
+`firefly(..., inclination_prior='scatter')` uses the proposed width; the default `'wide'` is the old 20% of the value, so
+nothing changes until the acceptance test says so. The priors report prints one line, for example "Inclination prior width
+3.00 degrees (ADR 0026): 3 x the archive error 0.7 is below the 3 degree floor, so the floor", and after the fit a run says when
+the fitted inclination is more than 2 widths from the archive value (criterion 3). `priors(..., inclination_prior=)` takes the
+same setting; any other value raises before any work.
+
+The widths this gives for the 14 scoreboard planets (archive values, `tests/fixtures/nasa_inclination_rows.csv`): 3.0 degrees
+for 11, 3.9 for WASP-43 b, 6.0 for WASP-18 b, against 16.4 to 18.0 now.
 
 ## Verification
-Not started. The population analysis is offline and reads no fit.
+The population analysis is offline and reads no fit. The code is checked by `tests/test_inclination_prior.py` (12 tests on 15
+real NASA rows: the rule, the priors table, the report, the setting reaching the run, the warning; seven deliberate breaks of
+the code were each caught). That checks the code does what this ADR says, **not that the rule improves a fit**: the screening
+pass and the held-out pass of the acceptance test have not been run.
 
 ## What would make this wrong
 - The archive's default solution is itself one paper's value: a planet with only one published inclination has no scatter to
