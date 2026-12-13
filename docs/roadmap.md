@@ -56,7 +56,7 @@ What `PriorBuilder` and `FitConfig` do today.
 | a | Gaussian, 20% of the value | stellar density: Kepler's third law from the host's mass and radius, which also constrains e |
 | Rp/R\* | uniform, 0.5 to 1.5 times | probably adequate; check on grazing orbits |
 | P, t0 | measured from the data when possible (ADR 0015); else P x 1e-3 or the archive error | calibrate the mid-time errors, which came out up to 2.5 times too small (`validation/`) |
-| limb darkening | LDTk, uncertainty times 10 for JWST and HST | the TransitFit paper; not examined for TESS and ground |
+| limb darkening | LDTk, uncertainty times 10 for JWST and HST | **the TransitFit paper used 10 for all five of its systems, TESS and ground included** (`docs/literature-notes-2026-12-13.md`); not yet tested whether 10 changes a TESS or ground fit |
 | host star | 5% on temperature, radius and log g | the archive's errors |
 
 **Next, in order:** finish ADR 0020's checks; the archive review (the upper-limit flag, missing errors, other
