@@ -31,6 +31,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0023](0023-scoreboard-and-held-out-planets.md) | The scoreboard and the held-out planets | Accepted | 2026-12-11 | validation/scoreboard |
 | [0025](0025-exoclock-ephemeris.md) | ExoClock as the default source of P and t0, chosen planet by planet | Proposed | 2026-12-12 | archive, retrieval |
 | [0026](0026-inclination-prior.md) | The width of the prior on the inclination | Proposed | 2026-12-12 | prior_builder |
+| [0027](0027-a-prior-from-stellar-density.md) | Should the prior on a/R\* come from the stellar density? | Proposed (recommends no change) | 2026-12-13 | prior_builder, validation/priors |
 
 ## References used across ADRs
 
