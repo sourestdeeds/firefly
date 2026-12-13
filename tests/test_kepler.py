@@ -128,6 +128,7 @@ def test_k2_fetch_and_the_empty_case(tmp_path, monkeypatch, capsys):
     filters = FilterSet()
     out = list(mission.fetch(filters))
     assert [Path(c).name for _, c in out] == ['k2_c111.csv']
+    assert 'K2 is experimental' in capsys.readouterr().out              # Aigrain et al.: the PDC correction alone is not sufficient for K2
     assert filters.rows[0][1].endswith('Filters/Kepler_filter.csv')      # K2 uses the Kepler detector
     monkeypatch.setattr(mission, 'search', lambda: found.iloc[0:0])
     assert list(mission.fetch(FilterSet())) == []

@@ -194,6 +194,19 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
   filter, the worker wrapper, the exposure being switched off) were each caught. The checks of the independent time system:
   the dip of each fixture is within 15 minutes of the NASA archive ephemeris (2 and 8 minutes found).
 
+## Second reading of the literature (2026-12-13, seven skimming agents and the advisor; `docs/literature-notes-2026-12-13.md`)
+- **K2: the default product is contradicted.** Aigrain et al. (K2SC, arXiv:1603.09167): the PDC fluxes "typically contain significant residual systematics, indicating that the pdc correction alone is not
+  sufficient for K2" (line 87); EVEREST (1607.00524) and K2SFF (1408.3853, tested on 6.5 days of data only) both report that transits are preserved. `mission='k2'` is now **experimental** and prints
+  that warning (`K2_WARNING`). Reading EVEREST or K2SFF would change the reader (their flux is already detrended); not done, and no scoreboard planet has K2 data.
+- **Kepler PDCSAP:** supported as a design goal ("preserving planet transits", Stumpe 2012) and not measured for long transits. **Retracted:** my earlier note that Kipping & Bakos found Kepler PDC "not recommended for
+  scientific use"; their text (1006.5680, l. 113-116) says so of the DR5 release of 2010, before the PDC-MAP pipeline that the Stumpe and Smith 2012 papers describe, and their own correction (237 ppm rms) did no better than PDC (230.5 ppm).
+- **Kepler quality mask:** `SAP_QUALITY == 0` dropped 9 of the 44 points of the Kepler-7 fixture; no paper read lists the bits. To do: tabulate which bits fire over all quarters and use a named bitmask like TESS's; EVEREST says thruster-fire points can be corrected, so `== 0` is likely stricter than needed.
+- **Long-cadence exposure and the time stamp:** Kipping supports integrating the model over the exposure (read). The duty cycle 0.92 is verified from the file header (DEADC, INT_TIME, NUM_FRM) and in no paper read; the barycentric time stamp is covered by no paper read (the ephemeris check against the archive is the only test).
+- **CHEOPS:** the three apertures (22.5, 25 and 30 pixels, RINF, DEFAULT, RSUP) are confirmed (Maxted l. 887, Barros 2201.03328); why 25 is the default is not stated. The EVENT flag digits and "BJD_TIME is TT" are in no paper read (to cite: the pycheops source, whose docstring names the CHEOPS Observers Manual; not yet read). The response function: Benz 0.4 to 1.1 um, Maxted a mean wavelength of 787 +- 126 nm, Oddo (2301.08162) "about 581 nm" for CHEOPS: they disagree (different weightings), and the source of the pycheops table is not given.
+- **CHEOPS noise:** Barros and Maxted both say the pipeline errors are underestimated by about 1.2 to 1.3 (so a per-curve noise term is supported); the 308 against 160 ppm of KELT-11 is far more than that and is mostly correlated stellar granulation (about 200 ppm per Benz), which a white jitter cannot absorb: its errors will be too small. **Roll angle:** Barros found a strong correlation in all the light curves of WASP-103 b, Garai none strong for KELT-7 b: a residual check against roll angle is needed before ignoring it.
+- **Joint TESS and CHEOPS:** Garai (2506.20432) fit one shared geometry with separate Rp/R\* and quadratic limb darkening per band (CHEOPS u 0.319, 0.242; TESS 0.220, 0.212), which is what this ADR does. No paper read says whether limb darkening should be shared or free between bands.
+- **Limb darkening uncertainty:** see ADR 0031, test H.
+
 ## Expected behaviour
 `mission='kepler'` (or `'k2'`, `'cheops'`) fetches, splits epochs, and fits with `error_scaling` on. If a planet
 has no data in that mission, the run says so and the other missions go ahead. Kepler and K2 curves are many

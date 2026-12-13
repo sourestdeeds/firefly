@@ -219,6 +219,11 @@ class KeplerMission(_KeplerFamily):
             yield idx, self.save(frame, f'kepler_q{q:02d}_{kind}')
 
 
+K2_WARNING = ("K2 is experimental: this is the Kepler team's PDCSAP product, and Aigrain et al. 2016 (arXiv:1603.09167) report that the PDC "
+              "correction alone is not sufficient for K2 (residual systematics from the 6-hour pointing drift). K2SFF and EVEREST are better "
+              "corrected but are not read yet; check the folded curves and the fitted jitter (ADR 0028).")
+
+
 class K2Mission(_KeplerFamily):
     '''
     K2 light curves (the Kepler team's PDCSAP product, one file per campaign), one filter. The
@@ -238,6 +243,7 @@ class K2Mission(_KeplerFamily):
             say(f'MAST has no K2 light curves for {self.exoplanet}.')
             return
         say(f'K2: {len(found)} campaigns of {found["target_name"].iloc[0]}.')
+        say(K2_WARNING)
         for _, row in found.iterrows():
             with fits.open(io.BytesIO(_get(MAST_FILE + row['dataURL']))) as hdul:
                 campaign = hdul[0].header.get('CAMPAIGN', row['obs_id'])
