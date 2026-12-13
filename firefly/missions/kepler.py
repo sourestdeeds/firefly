@@ -177,11 +177,7 @@ class KeplerMission(_KeplerFamily):
     @classmethod
     def from_config(cls, exoplanet, exo_folder, config):
         '''Built from the run settings: only `kepler_cadence` is used.'''
-        return cls(exoplanet, exo_folder, cadence=getattr(config, 'kepler_cadence', 'long'))
-
-    def density_cadence(self, files):
-        '''The median step of the fitted curves, as for any mission (long and short can mix).'''
-        return super().density_cadence(files)
+        return cls(exoplanet, exo_folder, cadence=config.kepler_cadence)
 
     def quarters(self, members):
         '''

@@ -81,6 +81,7 @@ def firefly(
         # Mission selection
         mission='tess',
         jwst_instruments=None,
+        kepler_cadence='long',
         ldtk_uncertainty_multiplier=None,
         error_scaling=None,
         external_curves=None,
@@ -174,6 +175,10 @@ def firefly(
         flux errors are estimated and fit_ttv is not supported. 'external' fits
         the curves in `external_curves` and needs them; they need 'external'
         here too.
+    kepler_cadence : str
+        'long' (about 29.4 minutes, every quarter; modelled as integrated over its
+        exposure) or 'short' (about 1 minute, only the quarters that have it) for
+        mission 'kepler'. One cadence per fit, so that a filter has one exposure.
     jwst_instruments : list of str, optional
         Restrict JWST data, e.g. ['NIRISS'].
     ldtk_uncertainty_multiplier : float, optional

@@ -72,12 +72,23 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
 6. Fixed-period and eccentricity rules follow ADR 0020 and 0025 unchanged. Kepler and K2 add nothing to the
    rule that a transit cannot measure `e`.
 
-7. **Config defaults (`firefly/config.py`).** Kepler or K2 alone goes through `MultiRetrieval`; as it stands that
-   would take the mission-dependent defaults written for TESS or JWST. The detrending limits (TESS +-1000 runs
-   away), `error_scaling` and the LDTk multiplier need an explicit rule for these missions; the signature test
-   in `tests/test_interface.py` will fail until it is added. Not yet decided.
-8. **Curve count.** A Kepler planet can have hundreds of epochs (WASP-18 b, 224 curves, took 7.5 h). A cap or
-   sampling rule is needed; `curve_sample` already keeps one per filter. Not yet decided.
+7. **Config defaults (`firefly/config.py`): decided, no new rule.** Kepler, K2 and CHEOPS go through `MultiRetrieval`,
+   whose defaults suit them because each curve is divided by its median: detrending limits +-1 (TESS's +-1000 is for flux
+   in e-/s and lets the polynomial run away), `error_scaling` on (the pipelines' errors are photon noise only: 160 ppm
+   against 308 ppm scatter for CHEOPS), LDTk uncertainty multiplier 1 (the TransitFit paper inflates it for JWST and HST
+   only), and a circular orbit unless the archive detects `e` (ADR 0020). A test pins these.
+   `kepler_cadence` ('long' or 'short', default 'long') is a `firefly()` argument and `FitConfig` field; any other value
+   raises before any download.
+8. **Curve count: no cap by default (decided 2026-12-13 on this evidence; revisit with a real timing).** Kepler-7 b gives
+   267 curves and 29,837 points. (a) Information: a Fisher matrix on the real Kepler-7 b time stamps and errors, for
+   Rp/R\*, a/R\*, inclination and t0 with the limb darkening and P fixed, gives sigma(Rp)/Rp, sigma(a)/a and sigma(i)
+   (deg) of 0.0069, 0.0267, 0.46 for 5 curves; 0.0033, 0.0128, 0.22 for 20; 0.0019, 0.0074, 0.13 for 60; 0.0009, 0.0034,
+   0.06 for all 267 (a lower bound: the free limb darkening and the red noise are not in it). It falls as 1/sqrt(N), so no
+   N is a natural stopping point, and 60 curves would cost a factor 2 in precision. (b) Cost: one batman light curve
+   of 10,680 points takes 0.18 ms unsmeared and 2.57 ms with the factor 14, so the model is 14 times dearer; that is
+   not the whole cost of a fit, which was not timed. WASP-18 b (224 curves, TESS) took 7.5 h, so a Kepler fit of this
+   size is hours, not days, as far as these numbers say. A cap would be a guess; `curve_sample` is there for a quick
+   look. To be checked by one real fit.
 
 ## Probe results (2026-12-13)
 - MAST by planet name returns nothing for Kepler (`target_name='Kepler-7'`, `'TrES-2'`, `'KOI-94'`: 0 rows). By
@@ -168,8 +179,11 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
 - Console: `dace-query` prints a `.dacerc` warning when it is imported, an INFO line per download and "Download done";
   all three are hidden (`quiet_dace`) and each visit is one tick of a `progress()` line, as for TESS. Checked on a live
   search, not on a full run.
-- Not built: the config rules of decision 7 (Kepler, K2 and CHEOPS take the multi-mission defaults, detrending limits +-1 and
-  `error_scaling` on, right for flux normalised to 1); a version bump (0.22.1 now; #40 and #42 also claim the next numbers).
+- Filter files: found by reading them as TransitFit does (`read_csv(sep=None)`), a long comment as the header made the
+  delimiter sniffer find three columns (pandas with `comment='#'` hid it). The header is now the TESS one and the sources
+  are in `firefly/data/Filters/README.md`; a test reads every filter file the TransitFit way.
+- Not built: a version bump (0.22.1 now; #40 and #42 also claim the next numbers); the limb darkening with LDTk for the
+  Kepler and CHEOPS profiles has not been run (it downloads stellar spectra).
 - No fit of a real planet has been run (the ADR 0023 baseline is running), so the acceptance test above is **not met or
   failed: not yet tested**.
 - Tests: `tests/test_kepler.py`, 16 tests on two real FITS fixtures, the smearing and a real TransitFit folded fit; deliberate

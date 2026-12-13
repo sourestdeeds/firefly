@@ -299,3 +299,38 @@ def test_a_real_transitfit_folded_fit_smears_every_model_including_the_folded_cu
     assert {f for _, f, _ in curves} == {14}                          # every one of them smeared
     assert all(e == pytest.approx(EXPOSURE) for _, _, e in curves)
     assert {f for n, f, _ in seen if n == 1000} == {1}
+
+
+def test_kepler_cadence_reaches_the_mission_and_a_bad_value_stops_the_run_early(tmp_path):
+    from firefly.config import FitConfig
+    config = FitConfig(mission='kepler', kepler_cadence='short')
+    config.resolve()
+    assert KeplerMission.from_config('Kepler-7 b', str(tmp_path), config).cadence == 'short'
+    assert FitConfig(mission='kepler').kepler_cadence == 'long'
+    with pytest.raises(ValueError, match="kepler_cadence must be 'long' or 'short'"):
+        FitConfig(mission='kepler', kepler_cadence='auto').resolve()
+
+
+def test_kepler_fits_take_the_normalised_flux_defaults():
+    # Kepler and K2 go through MultiRetrieval: flux is divided by its median per curve, so the +-1 detrending
+    # limits of the multi-mission path are right (the +-1000 of TESS in e-/s would let the polynomial run away),
+    # and a noise term per curve is on, since the pipeline errors are photon noise only.
+    from firefly.config import FitConfig
+    for mission in ('kepler', 'k2', ['kepler', 'k2']):
+        config = FitConfig(mission=mission)
+        config.resolve()
+        assert not config.tess_only
+        assert config.detrending_limits == [[-1, 1]] and config.error_scaling is True
+        assert config.ldtk_uncertainty_multiplier == 1.
+
+
+@pytest.mark.parametrize('name', ['TESS', 'Kepler', 'CHEOPS'])
+def test_every_filter_file_reads_as_two_columns_the_way_transitfit_reads_it(name):
+    # TransitFit: pd.read_csv(path, sep=delimiter, dtype=float).values.T with delimiter None. A long comment as the
+    # header made the delimiter sniffer find three columns, which pandas with comment='#' does not show.
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter('ignore')
+        profile = pd.read_csv(Path(kep.DATA_DIR) / 'Filters' / f'{name}_filter.csv', sep=None, dtype=float).values.T
+    assert profile.shape[0] == 2 and np.isfinite(profile).all()
+    assert np.all(np.diff(profile[0]) > 0) and 0 < profile[1].max() <= 1.01

@@ -1,4 +1,4 @@
-# CHEOPS response (Wavelength nm, Transmission), the table shipped with pycheops 1.1.27 (GPL-3.0); its own source is not stated there. Above 5% of maximum from 365 to 1015 nm. Used by CheopsMission (ADR 0028).
+# Wavelength (nm), lambda Transmission
 300.0, 0.0
 305.0, 0.0
 310.0, 0.0
