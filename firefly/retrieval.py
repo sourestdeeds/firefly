@@ -127,6 +127,34 @@ class Retrieval(ABC):
          self.t0, self.P, self.t14, repack) = result[:8]
         return repack
 
+    def priors_locked(self):
+        '''
+        Whether the priors file is the user's and must be kept as it is. Never here; the TESS-only
+        pipeline overrides it (ADR 0029, step 2: whether the one pipeline waits for the user to edit
+        the file is a separate decision).
+        '''
+        return False
+
+    def adapt_priors(self, curves, n_filters=1):
+        '''
+        Centre the t0 and P priors on the data (ADR 0004, see centre_ephemeris) and give every
+        filter its own Rp/R*, then rewrite the priors csv. `curves` is the CurveSet and
+        `n_filters` the number of filters. Does nothing when priors_locked() says the file is the
+        user's. Returns nothing.
+        '''
+        if self.priors_locked():
+            return
+        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
+        rp_row = pr[pr['Parameter'] == 'rp'].iloc[0]
+        pr = pr[pr['Parameter'] != 'rp']
+        extra = []
+        for i in range(n_filters):
+            r = rp_row.copy()
+            r['Filter'] = i
+            extra.append(r)
+        concat([pr, DataFrame(extra)], ignore_index=True
+               ).to_csv(self.priors_csv, index=False)
+
     def centre_ephemeris(self, pr, curves):
         '''
         Centre the t0 and P priors on the data and narrow P.
@@ -460,19 +488,13 @@ class TessRetrieval(Retrieval):
         stage('Results')
         return self.post_process(len(curves))
 
-    def adapt_priors(self, curves):
+    def priors_locked(self):
         '''
-        Centre the t0 and P priors on the data (ADR 0004) and rewrite the
-        priors csv. `curves` is the CurveSet. Returns nothing.
-
-        Skipped for TTV fits, which fix P at the SPEARNET value and measure
-        the O-C against the archive t0, and whenever the user was asked to edit
-        the priors (auto=False, or missing values), so their edits are kept.
+        True for TTV fits, which fix P at the SPEARNET value and measure the O-C against the archive
+        t0, and whenever the user was asked to edit the priors (auto=False, or missing values), so
+        that their edits are kept.
         '''
-        if self.config.fit_ttv or not self.config.auto or self.priors_edited:
-            return
-        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
-        pr.to_csv(self.priors_csv, index=False)
+        return bool(self.config.fit_ttv or not self.config.auto or self.priors_edited)
 
     def check_priors(self, repack):
         '''
@@ -909,23 +931,6 @@ class MultiRetrieval(Retrieval):
                       f'spans {t.min():.4f} to {t.max():.4f}, but the nearest predicted '
                       f'transit is at {centre:.4f}. Check its epoch, its time system '
                       'and the planet.')
-
-    def adapt_priors(self, curves, n_filters):
-        '''
-        Centre the ephemeris priors on the data (see centre_ephemeris) and give
-        every filter its own Rp/R*. `curves` is the CurveSet and `n_filters` the
-        number of filters. Rewrites the priors csv.
-        '''
-        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
-        rp_row = pr[pr['Parameter'] == 'rp'].iloc[0]
-        pr = pr[pr['Parameter'] != 'rp']
-        extra = []
-        for i in range(n_filters):
-            r = rp_row.copy()
-            r['Filter'] = i
-            extra.append(r)
-        concat([pr, DataFrame(extra)], ignore_index=True
-               ).to_csv(self.priors_csv, index=False)
 
     def check_threads(self):
         '''
