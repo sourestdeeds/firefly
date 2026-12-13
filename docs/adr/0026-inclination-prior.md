@@ -43,6 +43,13 @@ value for 833 planets, the distance |other - default| is:
   by more than 0.05 degrees: inconsistent solutions). For 91% of planets the bound is above 80 degrees. TransitFit's Gaussian
   prior is clipped at 90 degrees but has no lower truncation, so the bound cannot be imposed as a cut; it is reported.
 
+## Published practice found later (2026-12-13; `docs/literature-notes-2026-12-13.md`)
+The statement above that no paper gives a width needs one qualification. The SPEARNET group's own TransitFit fits state hand-chosen prior windows: HAT-P-26 b (arXiv:2303.03610, Table 5)
+inclination 88.0 +- 0.5 Gaussian, a/R\* 13 +- 1 Gaussian; WASP-43 b (2604.05907, Table 4) inclination uniform 80 to 84, a/R\* uniform 4 to 6; WASP-11 b (2604.05570, Table 3)
+inclination uniform 86 to 90, a/R\* uniform 11 to 14; all with e fixed at 0 and the host values fixed, centred on the discovery paper. No rule is given. They are 4 degrees wide or sigma 0.5 on the
+inclination, so the proposed width (3 x the error, at least 3 degrees) lies inside the range these authors chose, and the current 17 degrees far outside it; on a/R\* their windows (8%, 13%, 20%) are
+not wider than Firefly's 20%. Three planets with windows chosen by hand with the literature value in hand are not a population measurement.
+
 ## Acceptance test (written before any fit)
 **Proposal:** Gaussian centred on the archive's inclination with width max(3 x the archive's stated error, 3 degrees), still
 clipped at 90; planets with no stated error use 3 degrees. Alternatives scored: 2 degrees and 5 degrees. The inclination is
