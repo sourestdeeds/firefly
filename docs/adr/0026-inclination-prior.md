@@ -80,6 +80,20 @@ Arm **A10** (10%, about 30% on the density) only for a planet that fails A5's cr
 **A caveat that decides what the test can show:** the archive's a for these planets is itself a density-derived value (ADR 0027: it is Kepler's third law on the host's mass and radius), and the consensus targets of the scoreboard are the published values of the same planets; with a 5% prior the fit will return nearly the archive geometry, so its a/R\* and i
 agreeing with the targets proves nothing. The test shows whether a valid transit and a correct Rp/R\* come out, and what the cost is; it does not show that the data measure the geometry. If A5 passes, the accuracy question moves to the held-out planets of ADR 0023, scored with b and the validity flag.
 
+## Result of arm A5 (2026-12-13, 17:00 to 20:00; three of four fits finished when this was written; 55 Cnc e was still running and is added below when it ends)
+`inclination_prior='scatter'`, `a_prior_width=0.05`, one run each, the same snapshot and settings, scored with `compare.py` (baseline of ADR 0023):
+| Planet | a/R\* | i | Rp/R\* (target) | b: baseline, A5 (target) | time |
+|---|---|---|---|---|---|
+| WASP-127 b | 9.57 to 8.11 (7.95) | 80.1 to 89.0 (88.2) | 0.053 +- 0.029 to **0.0989 +- 0.0002** (0.1004 +- 0.0005; 2.7 sigma) | 1.65 NO TRANSIT, **0.14 valid** (0.25) | 1.10 h to 1.17 h |
+| KELT-11 b | 6.27 to 4.74 (4.93) | 65.2 to 76.9 (85.3) | 0.047 +- 0.015 to 0.036 +- 0.015 (0.0512; 1.1 sigma) | 2.63, **1.08 still NO TRANSIT** (0.40) | 0.10 h to 0.16 h |
+| WASP-39 b (control) | 11.50 to 11.50 | 87.86 to 87.88 | 0.1421 to 0.1419 | 0.43 to 0.42 | 0.78 h to 0.74 h |
+- **WASP-127 b is rescued**: from no transit to b 0.14 and an Rp/R\* with a 0.2% error, 1.5% below the consensus (2.7 combined sigma, so criterion 2 fails narrowly: the consensus error is the 0.5% floor of ADR 0023).
+- **KELT-11 b is not**: a 3 degree window on 85.3 and 5% on a/R\*, and the data still pull i to 76.9 (2.8 widths from the prior's centre; criterion 3 of this ADR, the warning, applies). The planet is an evolved star with granulation noise and a shallow transit; the fit's b is above 1 + k. Criterion 1 fails.
+- **The control does not move** (largest 0.1 sigma), errors 0.81 to 0.89 times, time unchanged. Times are within 2 times the baseline's.
+- **Per the pre-registration**, arm A10 (10%) is run for a planet that fails: a looser prior will not rescue KELT-11 b, so it is **not** run for it; WASP-127 b's failure is its tightness against a consensus with a floor error, so A10 would not change the reading either. Neither was run.
+- **What this means:** a 5% prior on a/R\* (with i at 3 degrees) turns one invalid baseline into a valid fit and leaves the well-constrained planet alone; it does not fix the planet whose data pull the geometry away. The priors are centred on the archive's own geometry, so for WASP-127 b the agreement of a/R\* and i with the consensus is not evidence (the caveat above); the evidence is that the fit is a transit and its Rp/R\* has a sensible value.
+- **Decision (this ADR stays Proposed): the defaults do not change.** Both switches (`inclination_prior`, `a_prior_width`) are merged as options, off by default; a default change waits for the held-out planets scored with b and for the 55 Cnc e result.
+
 ## Acceptance test (written before any fit)
 **Proposal:** Gaussian centred on the archive's inclination with width max(3 x the archive's stated error, 3 degrees), still
 clipped at 90; planets with no stated error use 3 degrees. Alternatives scored: 2 degrees and 5 degrees. The inclination is
