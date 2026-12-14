@@ -82,6 +82,7 @@ def firefly(
         mission='tess',
         jwst_instruments=None,
         kepler_cadence='long',
+        hst_visits=None,
         inclination_prior='wide',
         a_prior_width=0.2,
         ldtk_uncertainty_multiplier=None,
@@ -166,7 +167,8 @@ def firefly(
         Processes for TransitFit. Limit BLAS threads (OPENBLAS_NUM_THREADS=1 and
         OMP_NUM_THREADS=1) before starting Python if above 1.
     mission : str or list
-        'tess', 'kepler', 'k2', 'cheops', 'jwst', 'external' or a list such as ['tess', 'jwst'].
+        'tess', 'jwst', 'hst', 'kepler', 'k2', 'cheops', 'external' or a list such as ['tess', 'jwst'].
+        'hst' fits the WFC3/IR G141 transit visits of the planet, found on MAST and reduced with Iraclis (ADR 0032).
         'cheops' takes the public visits from the DACE archive (needs dace-query; BJD in TT, the
         pipeline's default aperture, the newest version of each visit).
         'kepler' and 'k2' take the public light curves from MAST (PDCSAP flux, quality
@@ -191,10 +193,13 @@ def firefly(
         A run says if the fitted inclination ends more than two widths from the archive value.
     jwst_instruments : list of str, optional
         Restrict JWST data, e.g. ['NIRISS'].
+    hst_visits : list of str, optional
+        The WFC3/IR G141 visits to fit for mission 'hst', e.g. ['iccz30', 'iccz31']. None chooses the dedicated
+        transit visits on MAST (a whole transit after the first orbit, no secondary eclipse, at most five orbits);
+        a visit you name is used as it is (ADR 0032).
     ldtk_uncertainty_multiplier : float, optional
         Inflates the LDTk limb-darkening uncertainty, as the TransitFit paper does
-        for JWST and HST. None means 10 when JWST is in the fit and 1 otherwise;
-        pass 10 for HST curves.
+        for JWST and HST. None means 10 when JWST or HST is in the fit and 1 otherwise.
     error_scaling : bool, optional
         Runs other than TESS alone: fit a jitter term per curve. None means True.
     external_curves : list of dict or str, optional

@@ -26,11 +26,11 @@ oc_fold. docs/adr/ records why the code is organised as it is.
 """
 
 name = 'firefly'
-__version__ = '0.24.0'
+__version__ = '0.26.0'
 
 from .auto_retrieval import firefly
 from .archive import tess, tess_candidate, gen_tess
 from .prior_builder import priors
 from .plotting import oc, oc_fold
 from .discovery import mast
-from .hst_reduction import reduce_hst
+from .missions.hst_reduction import reduce_hst

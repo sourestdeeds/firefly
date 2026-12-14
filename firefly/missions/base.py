@@ -67,6 +67,9 @@ class Mission(ABC):
     '''
 
     name = None     # as given in firefly(mission=...)
+    # Whether this mission's curves may be timed for the data ephemeris (ADR 0015). False for curves whose
+    # systematics (the HST ramps) move the mid-time, so that a curve is never timed by a string match on its model.
+    timed = True
 
     # The exposure of one point in days, if it is long enough to smear the transit (Kepler and K2 long
     # cadence), set by the mission from its files; None means treat points as instants.

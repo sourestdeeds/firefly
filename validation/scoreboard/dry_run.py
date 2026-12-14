@@ -51,11 +51,64 @@ def digest_text(text):
     return hashlib.sha1(text.encode()).hexdigest()
 
 
-def read_state(planet, workdir, log_text):
+def state(obj):
+    '''The contents of a model object as text: its attributes, an array by its dtype, shape and bytes. It does not depend on the
+    module the class is defined in, so moving a class between modules is not a change of the fit.'''
+    import numpy as np
+    parts = []
+    for key, value in sorted(vars(obj).items()):
+        if isinstance(value, np.ndarray):
+            value = (str(value.dtype), value.shape, value.tobytes().hex())
+        parts.append(f'{key}={value!r}')
+    return ';'.join(parts)
+
+
+def describe_models(models, limits):
+    '''
+    The detrending models TransitFit would be given, as JSON-able text: a model is a list such as
+    ['nth order', 2] or ['custom', callable, 1-based indices...]. A callable is named by its class and a hash of its
+    contents (`state`; for the WFC3 model that is its tables of scan directions and orbit starts, so a visit routed to the wrong
+    table shows). `limits` is the list of limits, one per model. Returns {'models': [...], 'limits': [...]}.
+    '''
+    out = []
+    for model in models:
+        out.append([x if isinstance(x, (str, int, float, list, tuple, type(None)))
+                    else f'{type(x).__name__}:{digest_text(state(x))}' for x in model])
+    return {'models': out, 'limits': [list(l) for l in limits]}
+
+
+def read_filters(path):
+    '''
+    The filter file TransitFit would be given, as a list of [index, low, high] rows of text. A filter profile given by a
+    path (TESS) is reduced to its file name, so that the folder a run happens in is not a difference. The bands are what
+    TransitFit uses for limb darkening, so a band that changed is a change of the fit (ADR 0032).
+    '''
+    import os
+
+    import pandas as pd
+    table = pd.read_csv(path, dtype=str).fillna('')
+    return [[os.path.basename(c) if os.sep in c else c for c in row] for row in table.values.tolist()]
+
+
+def capture_fit(retrieval, filter_file):
+    '''
+    What the stopped fit call was about to give TransitFit besides the priors and the curves (ADR 0032): the detrending
+    models and limits, the filter bands, the limb-darkening multiplier and the error scaling. `retrieval` is the
+    Retrieval whose fit was replaced and `filter_file` the path it was given. Returns a dict for read_state's `fit`.
+    '''
+    models, limits = retrieval.detrending_models() if hasattr(retrieval, 'detrending_models') \
+        else (retrieval.config.detrending_list, retrieval.config.detrending_limits)
+    return dict(describe_models(models, limits), filters=read_filters(filter_file),
+                ldtk_uncertainty_multiplier=retrieval.config.ldtk_uncertainty_multiplier,
+                error_scaling=retrieval.config.error_scaling)
+
+
+def read_state(planet, workdir, log_text, fit=None):
     '''
     What the pipeline left in `workdir` (the run folder firefly/<planet>/) once it stopped before TransitFit:
-    a dict that is written to dry.json. `log_text` is the console output of the run. Raises FileNotFoundError if
-    the priors or data files are missing, which means the run stopped earlier.
+    a dict that is written to dry.json. `log_text` is the console output of the run and `fit` what the stopped
+    fit call was about to give TransitFit (from describe_models, with the limb-darkening multiplier), or None. Raises
+    FileNotFoundError if the priors or data files are missing, which means the run stopped earlier.
     '''
     import pandas as pd
     folder = Path(workdir) / 'firefly' / planet
@@ -73,6 +126,9 @@ def read_state(planet, workdir, log_text):
         'n_curves': len(curves), 'n_points': points,
         'curves_hash': digest(curves),
         'filters': sorted({int(f) for f in data['Filter']}),
+        # the model each curve is routed to; a curve sent to the wrong one changes nothing else we hash
+        'detrending_column': [int(d) for d in data['Detrending']] if 'Detrending' in data else None,
+        'fit': fit,
         'fitting_mode': json.loads(mode_file.read_text())['used'] if mode_file.exists() else None,
         'ephemeris_lines': [m.group(1).strip() for m in EPHEMERIS.finditer(log_text)],
     }
@@ -90,7 +146,10 @@ def child(args):
     class Stop(BaseException):
         pass
 
+    taken = {}
+
     def stop(self, filter_file):
+        taken.update(capture_fit(self, filter_file))
         raise Stop
 
     archive.ARCHIVE_FIRST_TIMEOUT = 5
@@ -102,7 +161,8 @@ def child(args):
     except Stop:
         pass
     import transitfit
-    state = read_state(args.planet, os.getcwd(), Path('dry.log').read_text() if Path('dry.log').exists() else '')
+    state = read_state(args.planet, os.getcwd(), Path('dry.log').read_text() if Path('dry.log').exists() else '',
+                       fit=taken or None)
     state.update(firefly_version=firefly.__version__, firefly_file=firefly.__file__, kwargs=json.loads(args.kwargs),
                  transitfit_version=transitfit.__version__,
                  transitfit_has_folding_fix=hasattr(__import__('transitfit.retriever', fromlist=['x']).Retriever,
@@ -187,6 +247,12 @@ def compare(a, b):
         if x['curves_hash'] != y['curves_hash'] or x['n_curves'] != y['n_curves']:
             notes.append(f"  curves: {x['n_curves']} curves / {x['n_points']} points -> {y['n_curves']} / {y['n_points']}"
                          ' (the cut or the sampling changed)')
+        if x.get('detrending_column') != y.get('detrending_column'):
+            notes.append(f"  detrending column: {x.get('detrending_column')} -> {y.get('detrending_column')}")
+        if x.get('fit') != y.get('fit'):
+            for key in sorted(set(x.get('fit') or {}) | set(y.get('fit') or {})):
+                if (x.get('fit') or {}).get(key) != (y.get('fit') or {}).get(key):
+                    notes.append(f"  {key}: {(x.get('fit') or {}).get(key)} -> {(y.get('fit') or {}).get(key)}")
         if x['fitting_mode'] != y['fitting_mode']:
             notes.append(f"  fitting mode: {x['fitting_mode']} -> {y['fitting_mode']}")
         if x['ephemeris_lines'] != y['ephemeris_lines']:

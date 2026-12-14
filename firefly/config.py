@@ -57,6 +57,7 @@ class FitConfig:
     mission: object = 'tess'
     jwst_instruments: list = None
     kepler_cadence: str = 'long'
+    hst_visits: list = None
     inclination_prior: str = 'wide'
     a_prior_width: float = 0.2
     ldtk_uncertainty_multiplier: float = None
@@ -75,16 +76,6 @@ class FitConfig:
         '''True when the original TESS pipeline is to be used.'''
         return self.missions == ['tess']
 
-    def has_wfc3(self):
-        '''
-        Returns whether any external curve entry has `systematics: 'wfc3'`. Such curves may
-        be fitted with any other data (ADR 0014); the fit then inflates the limb-darkening
-        uncertainty, as the TransitFit paper does for HST.
-        '''
-        from .missions.external import load_entries
-        entries = load_entries(self.external_curves) if 'external' in self.missions else []
-        return any(e.get('systematics') == 'wfc3' for e in entries)
-
     def resolve(self):
         '''
         Fill in the defaults that depend on the missions.
@@ -102,7 +93,6 @@ class FitConfig:
             raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {self.inclination_prior!r}.")
         if not (isinstance(self.a_prior_width, (int, float)) and 0 < self.a_prior_width <= 1):
             raise ValueError(f'a_prior_width must be a fraction of a in (0, 1], not {self.a_prior_width!r}.')
-        hst = self.has_wfc3()
         if self.detrending_limits is None:
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission
             # fits median-normalise every curve to ~1, which needs tight limits;
@@ -114,13 +104,13 @@ class FitConfig:
                 print('ldtk_uncertainty_multiplier and error_scaling only apply '
                       "when the mission includes 'jwst'; ignoring them.")
             if self.fit_eccentricity is not None:
-                print('fit_eccentricity only applies to fits with JWST or external curves; '
+                print('fit_eccentricity only applies to fits with JWST, HST or external curves; '
                       'a TESS-only fit takes the eccentricity from the archive, as before.')
         else:
             if self.ldtk_uncertainty_multiplier is None:
                 # the TransitFit paper used 10 for all five of its systems, ground-based and TESS included
                 # (docs/literature-notes-2026-12-13.md); the 10 here only for JWST and HST is Firefly's choice
-                self.ldtk_uncertainty_multiplier = 10. if 'jwst' in self.missions or hst \
+                self.ldtk_uncertainty_multiplier = 10. if 'jwst' in self.missions or 'hst' in self.missions \
                     else 1.
             if self.error_scaling is None:
                 self.error_scaling = True

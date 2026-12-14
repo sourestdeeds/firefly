@@ -16,8 +16,8 @@ What this is and is not:
   * HST visits are years from the other data. The ephemeris is shared, so a warning is printed
     if the period prior lets a visit land more than a quarter of a transit from it; read it,
     and read the fold-alignment report after the fit.
-  * Step 1 reduces the HST visits with an Iraclis that you installed (see 06 for how, and
-    for the time it takes).
+  * mission='hst' finds, downloads and reduces the HST visits itself (see 06 for the time it takes and
+    for the cache, which a second run uses).
   * THE FIRST FULL RUN (0.16, eccentricity free) DID NOT CONVERGE: 167 minutes, nlive 800, 8 processes,
     with the HST visits already reduced. Every per-filter fit was sensible, but the shared geometry came
     out at a/R* 7.1 and an inclination of 82 (a nearly grazing transit) while each filter's own fit gives
@@ -31,7 +31,7 @@ What this is and is not:
     darkening follows them.
   * fit_ttv is refused here (it is TESS only).
 
-Needs the network. Output: firefly/HAT-P-26 b TESS+JWST+EXTERNAL <date>.zip. Run time: not
+Needs the network. Output: firefly/HAT-P-26 b TESS+JWST+HST+EXTERNAL <date>.zip. Run time: not
 timed.
 
 Run:  python examples/07_every_mission.py
@@ -45,14 +45,11 @@ BANDS = {c: [400 + 100 * i, 500 + 100 * i] for i, c in enumerate('grizRI')}     
 
 if __name__ == '__main__':
     start('07_every_mission')
-    from firefly import firefly, reduce_hst
-    from firefly.missions.external import load_entries
+    from firefly import firefly
 
     ground = [dict(
         path=str(DATA), format='mrt', time_system='BJD_TDB', detrended=True,
         columns=dict(time='BJD', flux='NFlux', error='e_NFlux', epoch='Epoch', filter='Filter'),
         filters=BANDS)]
-    # reduce_hst writes a json whose file names are relative to it; load_entries resolves them
-    hst = load_entries(reduce_hst('hatp26b'))
-    firefly('hatp26b', mission=['tess', 'jwst', 'external'], jwst_instruments=['NIRISS'],
-            external_curves=ground + hst, seed=1, nlive=800, nprocs=8)
+    firefly('hatp26b', mission=['tess', 'jwst', 'hst', 'external'], jwst_instruments=['NIRISS'],
+            external_curves=ground, seed=1, nlive=800, nprocs=8)

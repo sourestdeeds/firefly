@@ -53,20 +53,9 @@ def test_nothing_heavy_is_imported_before_the_work_directory_is_set(path):
 @pytest.fixture
 def recorded(monkeypatch, tmp_path):
     """Replace the entry points with recorders; run in a work directory under tmp_path."""
-    import json
     calls = []
-    folder = tmp_path / 'hst'
-    folder.mkdir()
-    (folder / 'visits.csv').write_text('Time,Flux,Flux_err,ScanDirection,Visit\n')
-    entry = dict(path='visits.csv', format='csv', time_system='BJD_TDB', systematics='wfc3',
-                 name='wfc3', filter=[1100., 1650.],
-                 columns=dict(time='Time', flux='Flux', error='Flux_err', epoch='Visit',
-                              scan='ScanDirection'))
-    (folder / 'external_curves.json').write_text(json.dumps([entry]))     # what reduce_hst writes
     for name in CALLED:
-        monkeypatch.setattr(firefly, name, lambda *a, _n=name, **k: calls.append((_n, a, k)) or
-                            (str(folder / 'external_curves.json') if _n == 'reduce_hst'
-                             else f'{_n}-result'))
+        monkeypatch.setattr(firefly, name, lambda *a, _n=name, **k: calls.append((_n, a, k)) or f'{_n}-result')
     monkeypatch.setattr(firefly.archive, 'ARCHIVE_FIRST_TIMEOUT', 1e9)
     monkeypatch.setenv('FIREFLY_EXAMPLES', str(tmp_path / 'work'))
     monkeypatch.syspath_prepend(str(EXAMPLES))
@@ -108,27 +97,26 @@ def test_the_external_example_gives_a_valid_entry_for_the_file_it_ships(recorded
     assert mission.entries[0]['detrended'] is True
 
 
-def test_the_hst_example_fits_what_reduce_hst_returns(recorded):
+def test_the_hst_example_fits_the_hst_mission_on_the_three_visits_of_the_papers(recorded):
     runpy.run_path(str(EXAMPLES / '06_hst_wfc3.py'), run_name='__main__')
-    (_, reduce_args, reduce_kwargs), (_, fit_args, fit_kwargs) = recorded
-    assert reduce_args == ('wasp43b',)                      # no interpreter: Iraclis is a dependency
-    assert reduce_kwargs['visits'] == ['iccz30', 'iccz31', 'iccz32']
-    assert fit_kwargs['external_curves'].endswith('hst/external_curves.json')
+    (name, args, kwargs), = recorded
+    assert name == 'firefly' and args == ('wasp43b',)
+    assert kwargs['mission'] == 'hst' and kwargs['hst_visits'] == ['iccz30', 'iccz31', 'iccz32']
+    from firefly.config import FitConfig
+    cfg = FitConfig(mission=kwargs['mission'], hst_visits=kwargs['hst_visits'])
+    cfg.resolve()
+    assert cfg.ldtk_uncertainty_multiplier == 10.
 
 
-def test_the_all_mission_example_joins_hst_to_the_other_data(recorded, tmp_path):
-    """reduce_hst's json holds paths relative to itself, so the example has to resolve them
-    (load_entries) before it adds the ground entry; a plain concatenation of the raw dicts
-    would point at files that are not there."""
-    folder = tmp_path / 'hst'
+def test_the_all_mission_example_names_hst_and_gives_external_only_the_ground_curves(recorded):
     runpy.run_path(str(EXAMPLES / '07_every_mission.py'), run_name='__main__')
     (_, _, kwargs), = [c for c in recorded if c[0] == 'firefly']
-    assert kwargs['mission'] == ['tess', 'jwst', 'external'] and 'fit_ttv' not in kwargs
-    ground, hst = kwargs['external_curves']
-    assert Path(ground['path']).is_file() and Path(hst['path']).is_file()
-    assert hst['path'] == str(folder / 'visits.csv') and hst['systematics'] == 'wfc3'
+    assert kwargs['mission'] == ['tess', 'jwst', 'hst', 'external'] and 'fit_ttv' not in kwargs
+    ground, = kwargs['external_curves']
+    assert Path(ground['path']).is_file() and 'systematics' not in ground
     # the configuration accepts the whole fit, and inflates the limb darkening for HST
     from firefly.config import FitConfig
     cfg = FitConfig(mission=kwargs['mission'], external_curves=kwargs['external_curves'])
     cfg.resolve()
-    assert cfg.has_wfc3() and cfg.ldtk_uncertainty_multiplier == 10.
+    assert cfg.ldtk_uncertainty_multiplier == 10.
+    ExternalMission('HAT-P-26 b', 'unused', kwargs['external_curves'])
