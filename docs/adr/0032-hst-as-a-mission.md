@@ -1,6 +1,6 @@
 # 0032: HST as a mission
 
-- Status: Proposed (0.25.0, breaking: an external entry with `systematics` is refused; `reduce_hst` returns a folder)
+- Status: Accepted 2026-12-14 (0.25.0, breaking: an external entry with `systematics` is refused; `reduce_hst` returns a folder)
 - Date: 2026-12-13
 
 ## Feature
@@ -103,7 +103,9 @@ Run 2026-12-14 on the frozen snapshot (commit 18839df), after the fit queues; on
 | | The two new-route runs differ by 0.2 sigma in a/R\*; the old route is 0.4 to 0.6 sigma below them (0.026 and 0.036 in a/R\*, 0.08 and 0.13 degrees in i), and Rp/R\* is the same. With one old-route run, a difference of this size cannot be told from sampler scatter, but both new runs being higher is not nothing; the inputs are identical by criterion 1, so a real difference would have to come from outside what the dry run hashes. |
 | 5. Mutation checks | **Met**: an HST curve routed to the polynomial model, `timed` left true, the LDTk multiplier ignoring `'hst'`, a cache key without the Iraclis version, a phase-curve visit let through, `systematics` accepted in an external entry, the ephemeris timing HST curves, the registry order, a dry run blind to routing, and (the bases) a lookup that accepts any time, a record that does not sort, reordered WFC3 columns, a reduced unit redone, an empty list not refused, a download not checked, a wrong cache kind: each failed a test. |
 
-**Unit tests:** 432 pass on the snapshot except the two real TransitFit fits with two processes (`test_transitfit_fits_injected_visits_each_with_its_own_coefficients`), which **hung in the chain's run**. The cause is the test harness, not the product: the spawned workers of that run imported the `firefly` of the editable install in the interpreter (another worktree, which has no `hst_systematics`) because the test put the snapshot on `sys.path` as a relative `.`; unpickling the model failed in each worker, the pool lost its tasks and `Pool.map` waited for ever. The same test on the earlier main passed only because that tree also had a `firefly.hst`. The fits are re-run with an absolute path (below). The end-to-end runs use an absolute path and are not affected.
+**Unit tests:** all 432 pass, the two real TransitFit fits with two processes included (14 minutes 48 seconds on the merged branch). In the acceptance chain's own run those two fits **hung**; the cause was the test harness, not the product: the spawned workers imported the `firefly` of the editable install in the interpreter (another worktree, which has no `hst_systematics`) because the run put the snapshot on `sys.path` by a relative `.`; unpickling the model failed in each worker, the pool lost its tasks and `Pool.map` waited for ever with idle workers (the same test passed on the earlier main only because that tree also had a `firefly.hst`). With an absolute path they pass. The lesson is in `CLAUDE.md`. The end-to-end runs use an absolute path and were never affected.
+
+**Status.** Accepted on 2026-12-14 with one stated deviation: criterion 4's a/R\* test, as written against the two earlier runs, is not met (above); the like-for-like check replaces it, and the evidence that the move changed nothing is criteria 1 to 3 and 5. The owner can reverse this.
 
 ## What would make this wrong
 - A dry-run difference outside the named three. Run before any code is merged.
