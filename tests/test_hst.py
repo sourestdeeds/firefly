@@ -342,7 +342,8 @@ def test_an_external_entry_with_systematics_is_refused_and_points_to_the_mission
 def test_hst_is_registered_after_jwst_and_before_external():
     """The order is the order of the filters, so an existing run keeps its indices."""
     from firefly.missions import MISSIONS
-    assert list(MISSIONS)[:2] == ['tess', 'jwst'] and list(MISSIONS)[list(MISSIONS).index('hst') + 1] == 'external'
+    order = list(MISSIONS)
+    assert order[:3] == ['tess', 'jwst', 'hst'] and order[-1] == 'external'      # the new missions sit between HST and external
 
 
 @pytest.mark.parametrize('missions, multiplier', [('hst', 10.), (['tess', 'hst'], 10.), (['jwst', 'hst'], 10.),
