@@ -75,6 +75,7 @@ def test_the_multi_mission_path_normalises_and_passes_each_missions_facts(monkey
     class Mission:
         name = 'fake'
         exposure = None
+        timed = True
 
         def settings(self):
             return None

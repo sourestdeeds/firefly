@@ -3,6 +3,9 @@
 - Status: Accepted (the row on HST in a fit alone is superseded by ADR 0014)
 - Date: 2026-12-07
 
+## Revision 2026-12-13 (ADR 0032)
+The way a user reaches the model changed: HST is a mission, `mission='hst'`, and an external entry with `systematics: 'wfc3'` is refused. The model, the trimming and the validation below are unchanged; the text below describes the earlier route.
+
 ## Feature
 Fit reduced WFC3/IR G141 spatial-scan light curves (from Iraclis or any other reduction)
 with the systematics model that the TransitFit paper used for WASP-43 b. The curves come

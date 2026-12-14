@@ -42,8 +42,11 @@ Every time work begins on a new feature, before writing code:
 | `firefly/retrieval.py` | `Retrieval` base, `TessRetrieval` (TESS only) and `MultiRetrieval` (anything including JWST). `run_retrieval` is called here. |
 | `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters. |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, summary csv tables. |
-| `firefly/hst.py` | WFC3 spatial-scan systematics (Eq. 29 of the TransitFit paper) as a picklable TransitFit custom detrending model, `Wfc3Systematics`, plus the orbit trimming (ADR 0011). Used through an external entry with `systematics: 'wfc3'`. |
-| `firefly/hst_reduction.py` | `reduce_hst`: finds a planet's WFC3/IR G141 transit visits on MAST, downloads them, runs Iraclis in this process (a dependency since 0.24; Iraclis fetches its own calibration files) and writes an `external_curves` json (ADR 0012, revised 2026-12-13). Until then it ran in a separate interpreter with the network closed and a pickle allowlist; the owner now runs Firefly on their own machine and dropped that. |
+| `firefly/missions/hst.py` | `HstMission` (`mission='hst'`, ADR 0032): presplit only (a visit is never cut), `timed = False` (not timed for the data ephemeris), owns the `Wfc3Systematics` model, one filter in Iraclis' white-light band; the LDTk multiplier is 10 when `'hst'` is in the missions; `FitConfig.hst_visits` names visits; WFC3 is no longer an external-curves entry (`systematics` is refused). |
+| `firefly/missions/hst_systematics.py` | Eq. 29 of the TransitFit paper as a picklable TransitFit custom detrending model, `Wfc3Systematics(TableSystematics)`, plus the orbit trimming (`trim_visit`, ADR 0011). |
+| `firefly/missions/hst_reduction.py` | `IraclisReduction(Reduction)`, `reduce_visits` and `reduce_hst`: finds the WFC3/IR G141 transit visits on MAST (`select_visits`; `dedicated` keeps at most five orbits), downloads them, runs Iraclis in this process (a dependency since 0.24; Iraclis fetches its own calibration files) and caches the reductions in `firefly/data/hst/<planet>/iraclis-<version>/`, outside the run folder (ADR 0012 revised 2026-12-13). |
+| `firefly/missions/systematics.py` | `TableSystematics`, the base of a mission's systematics model (ADR 0032): per-exposure facts recorded against the time while the mission reads the data and looked up again at fit time (TransitFit gives a custom model only the times and flux), a lookup that refuses an unrecorded time, pickling with the table. A subclass spells out its coefficients in `__call__` (TransitFit counts them from the signature). Only WFC3 uses it so far. |
+| `firefly/missions/reduction.py` | `Reduction`, the base of a mission's reduction (ADR 0032): the cache outside the run folder keyed by the reducing software's version, the skip of what is reduced, the refusal before any download. A subclass says how to find, fetch and reduce a unit. Only Iraclis uses it so far. Files are flat in `missions/`: a mission is one file, and `<mission>_systematics.py` and `<mission>_reduction.py` sit beside it when it has them. |
 | `firefly/ephemeris.py` | An ephemeris from the curves themselves (ADR 0015): a mid-time per curve with a fixed shape, a robust weighted linear fit, `shape_from_priors`. `Retrieval.centre_ephemeris` uses it for the P and t0 priors (`data_ephemeris=False` gives the archive's). `firefly/binning.py` has the binning and beta shared with the density plot. `firefly/alignment.py` also has `folded_shifts` for `check_fold`. |
 | `firefly/console.py` | How a run looks in a terminal: `stage()` rules, the `waiting()` firefly spinner (drawn only on a terminal, so logs do not change; `NO_COLOR` and `FIREFLY_PLAIN` turn it off) and `quiet_known_warnings()`, which leaves out four harmless third-party warnings. |
 | `examples/` | One script per mode and mission (TESS, TTV, JWST, joint, ground, HST, every kind at once), each with its own work directory outside the repo (`_setup.py`); `tests/test_examples.py` checks them without a fit. |
@@ -218,7 +221,7 @@ against the papers they come from; `tests/fixtures/README.md` says where each fi
 came from, which are independent data (a journal table, MAST white-light products) and which
 are earlier Firefly or TransitFit output (regression checks only). `tests/test_external.py`
 covers external curves, `tests/test_fitting_mode.py` the mode choice and the fold-alignment
-check, `tests/test_hst_reduction.py` the visit selection, the pickle allowlist, the calibration fetch (a fake session) and the contained run (no Iraclis needed), `tests/test_hst.py` the WFC3 model (two of its tests run real TransitFit fits
+check, `tests/test_hst_reduction.py` the visit selection (and the five-orbit rule), the cache and the in-process Iraclis call against a stand-in module (no Iraclis needed), `tests/test_reduction_base.py` and `tests/test_systematics_base.py` the shared bases, `tests/test_hst.py` the WFC3 model and `HstMission` (two of its tests run real TransitFit fits
 with `nprocs=2`, about 4 minutes in all). **When adding a feature, add a real-data test with a small fixture and a README
 entry** (source, licence, what was done to it, the paper it is tied to), and run a
 mutation check: break the code in a few places and confirm the tests fail.
@@ -255,6 +258,11 @@ mutation check: break the code in a few places and confirm the tests fail.
   cause (BLAS threads plus fork) is assumed, not isolated. They must be set before
   numpy is imported, so Firefly can only warn (`MultiRetrieval` does).
   The old driver `legacy/main.py` set the first two for this reason.
+- **Tests that spawn workers and a code tree put on `sys.path` by a relative path:** the spawned workers (macOS) import
+  whatever `firefly` the interpreter's editable install points at, which may be another worktree. Unpickling then fails
+  in every worker (`ModuleNotFoundError`), the pool loses its tasks and `Pool.map` waits for ever with idle workers
+  (seen 2026-12-14 on `test_transitfit_fits_injected_visits_each_with_its_own_coefficients`: 3.5 hours, 0% CPU). Insert
+  the code folder by **absolute** path, and run a test with `-o faulthandler_timeout=<seconds>` to see where it waits.
 - **`__main__` guard with `nprocs > 1`:** on macOS (spawn) the workers re-import the
   calling script, so a driver without `if __name__ == '__main__':` runs the whole
   pipeline again in every worker (seen as a second "lightcurves were generated" in the

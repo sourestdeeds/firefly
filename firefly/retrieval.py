@@ -241,14 +241,12 @@ class Retrieval(ABC):
             shape = shape_from_priors(pr, self.host_r[0])
         except (IndexError, KeyError, ValueError, TypeError, AttributeError):
             return None
-        wfc3 = getattr(self, 'extra_models', {}).get('wfc3')
         data = []
         for path in curves.paths:
             d = read_csv(path)
             err = [c for c in d.columns if c.lower().startswith('flux') and 'err' in c.lower()][0]
-            hst = wfc3 is not None and curves.meta.get(path, {}).get('detrending') == wfc3[0]
             data.append((os.path.basename(path), d.Time.values, d.Flux.values, d[err].values,
-                         not hst))
+                         curves.meta.get(path, {}).get('timed', True)))
         result = data_ephemeris(data, self.t0, self.P, self.t14, *shape)
         timed = sum(r['time'] is not None for r in result.rows)
         if result.ok:
@@ -913,6 +911,8 @@ class MultiRetrieval(Retrieval):
         the Mission and `csv` the path it yielded. Returns a dict.
         '''
         info = dict(mission.curve_info(csv))
+        if not mission.timed:
+            info['timed'] = False
         key = info.pop('detrending', None)
         if key is not None:
             if key not in self.extra_models:

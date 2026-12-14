@@ -12,9 +12,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly.hst_reduction import (assemble, check_download, choose_files, export_light_curve, parameters_text, run_iraclis,
-                                   select_visits)
-from firefly.missions.external import load_entries
+from firefly.missions import hst_reduction
+from firefly.missions.hst_reduction import (MAX_ORBITS, cache_folder, check_download, choose_files, dedicated, export_light_curve,
+                                   parameters_text, read_visits, reduce_visits, run_iraclis, select_visits)
 
 FIX = Path(__file__).parent / 'fixtures'
 # WASP-43 b from the NASA archive through Firefly's priors on 2026-12-07
@@ -148,28 +148,117 @@ def test_only_the_g141_spectra_and_the_direct_images_are_chosen():
     assert choose_files(headers) == ['icczm_flt.fits', 'icczn_raw.fits']
 
 
-def test_the_curves_are_joined_with_a_visit_number_and_one_wfc3_entry(tmp_path):
-    for visit, start in (('iccz30', 0.), ('iccz31', 6.)):
-        pd.DataFrame(dict(Time=2456605.2 + start + np.arange(3.), Flux=1e6, Flux_err=1e3,
-                          ScanDirection=[1, -1, 1])).to_csv(tmp_path / f'{visit}.csv', index=False)
-        (tmp_path / f'{visit}.json').write_text(json.dumps(dict(lower=11000., upper=16500.)))
-    path = assemble(str(tmp_path), ['iccz30', 'iccz31'])
-    entry, = json.loads(Path(path).read_text())
-    assert entry['systematics'] == 'wfc3' and entry['time_system'] == 'BJD_TDB'
-    assert entry['filter'] == [1100., 1650.]
-    joined = pd.read_csv(tmp_path / 'visits.csv')
-    assert joined['Visit'].tolist() == [0, 0, 0, 1, 1, 1]
-    # the entry is accepted as it is by the external reader
-    assert load_entries(path)[0]['columns']['scan'] == 'ScanDirection'
+def write_visit(folder, visit, upper=16500., start=0.):
+    pd.DataFrame(dict(Time=2456605.2 + start + np.arange(3.), Flux=1e6, Flux_err=1e3,
+                      ScanDirection=[1, -1, 1])).to_csv(folder / f'{visit}.csv', index=False)
+    (folder / f'{visit}.json').write_text(json.dumps(dict(lower=11000., upper=upper)))
 
 
-def test_visits_reduced_in_different_bands_are_not_joined(tmp_path):
-    for visit, upper in (('a', 16500.), ('b', 16000.)):
-        pd.DataFrame(dict(Time=[1.], Flux=[1.], Flux_err=[1.], ScanDirection=[1])).to_csv(
-            tmp_path / f'{visit}.csv', index=False)
-        (tmp_path / f'{visit}.json').write_text(json.dumps(dict(lower=11000., upper=upper)))
+def test_the_reduced_visits_are_read_in_the_order_asked_with_their_band_in_nm(tmp_path):
+    write_visit(tmp_path, 'iccz30')
+    write_visit(tmp_path, 'iccz31', start=6.)
+    first, second = read_visits(str(tmp_path), ['iccz31', 'iccz30'])
+    assert [first['visit'], second['visit']] == ['iccz31', 'iccz30']
+    assert first['band'] == (1100., 1650.) and list(first['data'].columns) == ['Time', 'Flux', 'Flux_err', 'ScanDirection']
+    assert first['data'].Time.iloc[0] > second['data'].Time.iloc[0]
+
+
+def test_visits_reduced_in_different_bands_are_not_read_together(tmp_path):
+    write_visit(tmp_path, 'a')
+    write_visit(tmp_path, 'b', upper=16000.)
     with pytest.raises(ValueError, match='different bands'):
-        assemble(str(tmp_path), ['a', 'b'])
+        read_visits(str(tmp_path), ['a', 'b'])
+
+
+def test_only_dedicated_transit_visits_are_chosen_automatically(mast):
+    """ADR 0032: the two eight-orbit phase-curve visits of programme 13467 are selected by select_visits and left
+    out here, with the reason, and the three four-orbit transit visits stay."""
+    kept, left = select_visits(wasp43(mast), T0, P, T14)
+    assert {v['visit']: v['orbits'] for v in kept} == {'iccza7': 8, 'iccza9': 8, 'iccz30': 4, 'iccz31': 4, 'iccz32': 4}
+    short, left_out = dedicated(kept, left)
+    assert sorted(v['visit'] for v in short) == ['iccz30', 'iccz31', 'iccz32']
+    reasons = dict(left_out)
+    assert '8 orbits, not a dedicated transit visit' in reasons['iccza7'] and 'hst_visits' in reasons['iccza9']
+    assert set(reasons) == set(EXPECTED_LEFT_OUT) | {'iccza7', 'iccza9'}
+    assert MAX_ORBITS == 5 and dedicated(kept, left, limit=8)[0] == kept       # the limit is the rule
+
+
+def test_a_named_visit_is_not_tested_against_the_orbit_limit(monkeypatch):
+    """The override: find_visits with visits= keeps a long visit, since the user named it."""
+    import sys
+    import types
+    table = pd.read_csv(FIX / 'mast_13467_g141.csv')
+    table = table[table.target_name == 'WASP-43']
+
+    class Result:
+        def __len__(self):
+            return len(table)
+
+        def __getitem__(self, cols):
+            return types.SimpleNamespace(to_pandas=lambda: table[list(cols)])
+
+    class Builder:
+        t0, P, t14, exoplanet = T0, P, T14, 'WASP-43 b'
+
+        def __init__(self, *a, **k):
+            pass
+
+        def match_name(self):
+            pass
+
+        def build(self):
+            pass
+
+    monkeypatch.setitem(sys.modules, 'astroquery.mast', types.SimpleNamespace(
+        Observations=types.SimpleNamespace(query_criteria=lambda **k: Result())))
+    monkeypatch.setattr('firefly.prior_builder.PriorBuilder', Builder)
+    _, auto, _ = hst_reduction.find_visits('wasp43b')
+    _, named, _ = hst_reduction.find_visits('wasp43b', visits=['iccza7', 'iccz30'])
+    assert [v['visit'] for v in auto] == ['iccz30', 'iccz31', 'iccz32']
+    assert [v['visit'] for v in named] == ['iccza7', 'iccz30']
+
+
+def test_the_cache_is_outside_any_run_folder_and_keyed_by_the_iraclis_version(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(hst_reduction, 'iraclis_version', lambda: '1.5.4')
+    a = cache_folder('WASP-43 b')
+    assert a == str(tmp_path.resolve() / 'firefly' / 'data' / 'hst' / 'WASP-43_b' / 'iraclis-1.5.4')
+    monkeypatch.setattr(hst_reduction, 'iraclis_version', lambda: '1.6.0')
+    assert cache_folder('WASP-43 b') != a and cache_folder('WASP-43 b').endswith('iraclis-1.6.0')
+    assert '/firefly/WASP-43 b/' not in a                       # the run folder is zipped and may be deleted
+
+
+def test_the_iraclis_version_is_asked_of_the_installed_package(monkeypatch):
+    from importlib import metadata
+    monkeypatch.setattr(metadata, 'version', lambda name: (_ for _ in ()).throw(metadata.PackageNotFoundError(name)))
+    with pytest.raises(ImportError, match='pip install iraclis'):
+        hst_reduction.iraclis_version()
+
+
+def test_a_second_run_downloads_and_reduces_nothing(tmp_path, monkeypatch, capsys):
+    """ADR 0032 criterion 3: the cache. A first run downloads and reduces both visits; the second does neither."""
+    calls = []
+    kept = [dict(visit='iccz30', exposures=3), dict(visit='iccz31', exposures=3)]
+    monkeypatch.setattr(hst_reduction, 'find_visits', lambda *a, **k: ('WASP-43 b', kept, {'iccz30': '13467', 'iccz31': '13467'}))
+    monkeypatch.setattr(hst_reduction, 'download_visit', lambda w, v, p: calls.append(('download', v)) or 3)
+    monkeypatch.setattr(hst_reduction, 'check_download', lambda w, v, n: calls.append(('check', v)))
+    monkeypatch.setattr(hst_reduction, 'run_iraclis', lambda w, v: (calls.append(('iraclis', v)), write_visit(Path(w), v)))
+    first = reduce_visits('wasp43b', folder=str(tmp_path / 'cache'))
+    assert first[:3] == ('WASP-43 b', str((tmp_path / 'cache').resolve()), ['iccz30', 'iccz31'])
+    assert [c for c in calls if c[0] == 'iraclis'] == [('iraclis', 'iccz30'), ('iraclis', 'iccz31')]
+    calls.clear()
+    reduce_visits('wasp43b', folder=str(tmp_path / 'cache'))
+    assert calls == [] and capsys.readouterr().out.count('already reduced') == 2
+    (tmp_path / 'cache' / 'iccz31.csv').unlink()                  # one visit lost: only that one is redone
+    reduce_visits('wasp43b', folder=str(tmp_path / 'cache'))
+    assert [c[0] for c in calls] == ['download', 'check', 'iraclis'] and {c[1] for c in calls} == {'iccz31'}
+
+
+def test_no_visit_with_a_whole_transit_is_an_error_before_any_download(tmp_path, monkeypatch):
+    monkeypatch.setattr(hst_reduction, 'find_visits', lambda *a, **k: ('WASP-43 b', [], {}))
+    monkeypatch.setattr(hst_reduction, 'download_visit', lambda *a: pytest.fail('downloaded'))
+    with pytest.raises(ValueError, match='holds a whole transit'):
+        reduce_visits('wasp43b', folder=str(tmp_path))
 
 
 def test_a_visit_folder_that_is_incomplete_is_not_reduced(tmp_path):
@@ -195,7 +284,8 @@ def fake_iraclis(monkeypatch, write=True, fail=False):
     class Module:
         @staticmethod
         def process_visit(parameters_file=None):
-            calls.append((parameters_file, os.getcwd(), os.environ.get('MPLBACKEND')))
+            import matplotlib.pyplot as plt
+            calls.append((parameters_file, os.getcwd(), plt.get_backend()))
             print('Iraclis 1.5.4')                        # Iraclis prints a lot: it must go to the log
             if fail:
                 raise RuntimeError('no calibration files')
@@ -216,11 +306,13 @@ def test_the_run_reduces_in_process_in_the_work_directory_and_writes_the_curve(t
     calls = fake_iraclis(monkeypatch)
     work = tmp_path / 'WASP-43 b HST'                      # a space: only the relative folder reaches Iraclis
     work.mkdir()
+    import matplotlib.pyplot as plt
+    plt.switch_backend('svg')                                # pyplot is already loaded, as it is in a Firefly run
     here = os.getcwd()
     run_iraclis(str(work), 'iccz30')
     (params, cwd, backend), = calls
-    assert params == 'params_iccz30.txt' and Path(cwd).resolve() == work.resolve() and backend == 'Agg'
-    assert os.getcwd() == here and os.environ.get('MPLBACKEND') != 'Agg'          # both put back
+    assert params == 'params_iccz30.txt' and Path(cwd).resolve() == work.resolve() and backend.lower() == 'agg'
+    assert os.getcwd() == here and plt.get_backend().lower() == 'svg'          # both put back
     assert (work / 'params_iccz30.txt').read_text().split()[1] == 'visit_iccz30'
     assert 'Iraclis 1.5.4' in (work / 'iraclis_iccz30.log').read_text() and capsys.readouterr().out == ''
     out = pd.read_csv(work / 'iccz30.csv')

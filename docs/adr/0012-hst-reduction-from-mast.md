@@ -13,6 +13,9 @@ the checksummed prefetch of the calibration files over verified TLS (`prepare_ca
 **Licence, still open:** PyPI gives Iraclis 1.5.4 a Creative Commons Attribution 4.0 licence and its GitHub another (`docs/hst-support-notes.md`); depending on it through pip does not redistribute it, and Firefly's own licence is not changed, but the question to its authors (Tsiaras et al.) was never asked.
 **Checked:** the unit tests run `run_iraclis` against a stand-in module (the arguments, the working directory and `MPLBACKEND` restored, the log, the curve written exactly, the failure messages); `pip install --dry-run iraclis` against the installed stack would add `docopt`, `emcee`, `iraclis` 1.5.4 and `pylightcurve` 4.0.4 and change nothing else. **Not checked:** a real reduction of the three WASP-43 b visits in process (20.8 minutes, 530 MB) and the identity of its curves with the earlier isolated ones (identical to the last digit, 225 rows, in the first version); that is the next run.
 
+## Revision 2026-12-13 (ADR 0032): HST is a mission and the reductions are cached
+`reduce_hst` no longer writes an external-curves json: it returns the folder of the reduced visits (`<visit>.csv`, `<visit>.json`), and `firefly(mission='hst')` uses the same code and the same cache, `firefly/data/hst/<planet>/iraclis-<version>/` (outside the run folder, which is zipped and may be deleted; keyed by the Iraclis version). The automatic choice of visits keeps at most five orbits (`hst_visits` overrides), so the two WASP-43 b phase-curve visits that this ADR's default selected are now left out. An unrun item above is run in ADR 0032's acceptance test.
+
 ## Feature
 `reduce_hst('wasp43b', iraclis_python=...)` finds the WFC3/IR G141 transit visits of a
 planet on MAST, downloads them, reduces them with an Iraclis the user installed, and

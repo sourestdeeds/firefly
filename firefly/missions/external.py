@@ -15,7 +15,6 @@ from rich import print
 
 from ..console import say
 from ..curves import ranges
-from ..hst import WFC3_LIMITS, WFC3_SHARING, Wfc3Systematics
 from .base import Mission, scatter
 
 # The time systems that can be used as they are. Others would need the target's
@@ -24,10 +23,9 @@ TIME_SYSTEMS = ('BJD_TDB',)
 FORMATS = ('csv', 'mrt')
 # Column names of a csv written by Firefly or TransitFit
 DEFAULT_COLUMNS = {'time': 'Time', 'flux': 'Flux', 'error': 'Flux err'}
-COLUMN_KEYS = ('time', 'flux', 'error', 'epoch', 'filter', 'scan')
-SYSTEMATICS = ('wfc3',)
+COLUMN_KEYS = ('time', 'flux', 'error', 'epoch', 'filter')
 ENTRY_FIELDS = {'path', 'format', 'time_system', 'time_offset', 'columns', 'filter',
-                'filters', 'detrended', 'name', 'systematics'}
+                'filters', 'detrended', 'name', 'systematics'}   # 'systematics' is known only to be refused (ADR 0032)
 # A Julian date in the years 1700 to 2100: anything else is an offset time
 JD_RANGE = (2.3e6, 2.5e6)
 
@@ -82,7 +80,7 @@ def read_table(entry):
     Read the data file of one entry.
 
     `entry` is a checked entry dict. Returns a dict of numpy arrays: `time`
-    (with `time_offset` added), `flux`, `error`, and `epoch`, `filter` and `scan` (None
+    (with `time_offset` added), `flux`, `error`, and `epoch` and `filter` (None
     when the file has no such column), with rows that have a missing value
     removed, in time order.
 
@@ -100,7 +98,7 @@ def read_table(entry):
     else:
         table = read_csv(path)
     missing = [columns[k] for k in ('time', 'flux', 'error') if columns[k] not in table]
-    wanted = [columns[k] for k in ('epoch', 'filter', 'scan') if k in columns]
+    wanted = [columns[k] for k in ('epoch', 'filter') if k in columns]
     missing += [c for c in wanted if c not in table]
     if missing:
         raise ValueError(f"{entry['name']}: no column {missing} in {path}; it has "
@@ -115,7 +113,7 @@ def read_table(entry):
             f"{out['time'].min():.5f} to {out['time'].max():.5f}, which is not a Julian "
             'date. Tables often give BJD minus 2450000 or BTJD (minus 2457000): '
             'set `time_offset` to the number to add.')
-    for k in ('epoch', 'filter', 'scan'):
+    for k in ('epoch', 'filter'):
         out[k] = table[columns[k]].to_numpy() if k in columns else None
     return out
 
@@ -190,8 +188,7 @@ def parse_band(band, where, folder):
 def external_summary(rows):
     '''
     The lines that say what the external curves were: one per (file, filter), grouped, instead of one per
-    epoch. `rows` is a list of dicts with name, label, epoch, points, scatter and dropped (the exposures
-    removed from a visit, or None). Returns a list of strings, empty if there are no curves.
+    epoch. `rows` is a list of dicts with name, label, epoch, points and scatter. Returns a list of strings, empty if there are no curves.
     '''
     if not rows:
         return []
@@ -210,11 +207,7 @@ def external_summary(rows):
         words = [f"{'' if label is None else f'{label}: '}{len(group)} curve{'' if len(group) == 1 else 's'}"
                  + (f' (epochs {ranges(epochs)})' if epochs else ''),
                  f"{sum(r['points'] for r in group)} points", f'scatter {spread}']
-        dropped = {r['dropped'] for r in group if r['dropped'] is not None}
         lines.append('  ' + (f'{name} ' if label is None else '') + ', '.join(words))
-        if dropped:
-            lines.append(f"    {', '.join(str(d) for d in sorted(dropped))} exposures dropped per visit "
-                         '(first orbit, first exposure of the others)')
     return lines
 
 
@@ -237,10 +230,6 @@ class ExternalMission(Mission):
       of the file's filter column to its band. A band is [low, high] in nm, or a
       filter profile {'profile': path, 'unit': 'nm' | 'angstrom' | 'm'} (a csv with
       a header line, then wavelength and transmission). The unit is required.
-    - `systematics`: `'wfc3'` fits each curve with the WFC3 spatial-scan model of the
-      TransitFit paper (ADR 0011). The file needs an `epoch` column giving the visit and a
-      `scan` column (1 forward, -1 reverse); each visit is trimmed as the paper did, and
-      the fit may contain no other mission or entry. Not with `detrended`.
     - `detrended` (bool, default False: the curves have had their trends
       removed, so TransitFit is told not to detrend) and `name` (default the
       file's name; names must differ).
@@ -249,9 +238,10 @@ class ExternalMission(Mission):
     Without one the file is cut into epochs with the run's ephemeris, as for
     TESS. Curves are normalised by their median either way.
 
-    The limb-darkening uncertainty is inflated by 10 when JWST or a `systematics`
-    entry is in the fit (the TransitFit paper treats HST like JWST); other data
-    keep 1 unless `ldtk_uncertainty_multiplier` is given.
+    The limb-darkening uncertainty is inflated by 10 when JWST or HST is in the fit
+    (the TransitFit paper treats HST like JWST); other data keep 1 unless
+    `ldtk_uncertainty_multiplier` is given. HST WFC3 visits are a mission of their
+    own, `mission='hst'` (ADR 0032), and no longer an entry here.
     '''
 
     name = 'external'
@@ -276,12 +266,6 @@ class ExternalMission(Mission):
                 raise ValueError(f"Two external curves entries are called '{name}'; "
                                  'give each its own `name`.')
         self._info = {}         # csv path -> keyword arguments for CurveSet.add
-        # one callable for every wfc3 visit: it holds their scan tables, filled as the
-        # visits are read, before the fit pickles it
-        self.wfc3 = Wfc3Systematics()
-        self.extra_detrending = {
-            **type(self).extra_detrending,
-            'wfc3': (['custom', self.wfc3, *WFC3_SHARING], list(WFC3_LIMITS))}
 
     @classmethod
     def from_config(cls, exoplanet, exo_folder, config):
@@ -321,19 +305,9 @@ class ExternalMission(Mission):
             raise ValueError(f"{where}: time system {entry['time_system']!r} is not "
                              f'supported; use one of {TIME_SYSTEMS}. Convert the times '
                              'to BJD_TDB first: Firefly does not guess the system.')
-        if entry.get('systematics') not in (None, *SYSTEMATICS):
-            raise ValueError(f"{where}: systematics {entry['systematics']!r}; use one of "
-                             f'{SYSTEMATICS}.')
-        if entry.get('systematics'):
-            if entry.get('detrended'):
-                raise ValueError(f'{where}: `systematics` and `detrended` contradict each '
-                                 'other: the curves are either corrected already or not.')
-            missing = [k for k in ('epoch', 'scan') if k not in entry.get('columns', {})]
-            if missing:
-                raise ValueError(f"{where}: systematics 'wfc3' needs {missing} in `columns`: "
-                                 'the visit of each row and its scan direction (1 or -1). '
-                                 'Each visit must be one whole curve, which a cut at an '
-                                 'ephemeris would break.')
+        if 'systematics' in entry:
+            raise ValueError(f"{where}: `systematics` is no longer an external field: HST WFC3 visits are fitted with "
+                             "mission='hst' (ADR 0032), which finds and reduces them itself.")
         wrong = set(entry.get('columns', {})) - set(COLUMN_KEYS)
         if wrong:
             raise ValueError(f'{where}: unknown `columns` key(s) {sorted(wrong)}; '
@@ -406,34 +380,8 @@ class ExternalMission(Mission):
             epochs = [None] if data['epoch'] is None else np.unique(data['epoch'][mask])
             for epoch in epochs:
                 m = mask if epoch is None else mask & (data['epoch'] == epoch)
-                keys = ('time', 'flux', 'error') + (('scan',) if data['scan'] is not None else ())
-                groups.append((idx, label, epoch, {k: data[k][m] for k in keys}))
+                groups.append((idx, label, epoch, {k: data[k][m] for k in ('time', 'flux', 'error')}))
         return groups
-
-    def _trim_visit(self, entry, epoch, arrays):
-        '''
-        For a `systematics` entry: record one whole visit's scan directions and
-        orbit structure with the model, then drop what the paper dropped (ADR 0011).
-        `entry` is the checked entry, `epoch` the visit and `arrays` its dict of time,
-        flux, error and scan. Returns (arrays of the exposures kept, number dropped).
-
-        Raises
-        ------
-        ValueError
-            If a scan value is not 1 or -1, the times of the visit do not increase, or
-            nothing is left once the first orbit is dropped (a visit needs 2 orbits).
-        '''
-        where = f"{entry['_where']}, visit {epoch}"
-        try:
-            keep = self.wfc3.add(arrays['time'], arrays['scan'])
-        except ValueError as e:
-            raise ValueError(f'{where}: {e}')
-        if not keep.any():
-            raise ValueError(f'{where}: no exposures are left after dropping the first '
-                             'orbit and the first exposure of each later orbit; the visit '
-                             'needs at least two orbits.')
-        return ({k: v[keep] for k, v in arrays.items() if k != 'scan'},
-                int((~keep).sum()))
 
     def _write(self, entry, label, epoch, arrays, folder):
         '''
@@ -450,8 +398,6 @@ class ExternalMission(Mission):
         info = {'source_epoch': None if epoch is None else int(epoch)}
         if entry.get('detrended'):
             info['detrending'] = 'off'
-        elif entry.get('systematics'):
-            info['detrending'] = entry['systematics']
         self._info[path] = info
         return path
 
@@ -469,15 +415,13 @@ class ExternalMission(Mission):
             for idx, label, epoch, arrays in self._groups(entry, filters):
                 if (epoch is not None) != presplit:
                     continue
-                if entry.get('systematics'):
-                    arrays, dropped = self._trim_visit(entry, epoch, arrays)
                 # a file to be cut writes split_curve_<n>.csv beside itself, so
                 # each needs a folder of its own
                 folder = base if presplit else os.path.join(base, str(label))
                 os.makedirs(folder, exist_ok=True)
                 path = self._write(entry, label, epoch, arrays, folder)
                 seen.append(dict(name=entry['name'], label=label, epoch=epoch, points=len(arrays['time']),
-                                 scatter=scatter(path), dropped=dropped if entry.get('systematics') else None))
+                                 scatter=scatter(path)))
                 yield idx, path
         for line in external_summary(seen):
             say(line)
