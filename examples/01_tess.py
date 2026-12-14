@@ -9,6 +9,11 @@ slow, so curve_sample keeps a random tenth and seed makes the choice repeatable 
 as the WASP-43 b report, docs/wasp43b-report.md). nlive: 400 to 800 converged on WASP-39 b;
 50 gave wrong-phase fits. Run time: not timed.
 
+Two options that change the geometry priors, both off by default (ADR 0026): inclination_prior='scatter'
+narrows the inclination to max(3 x the archive error, 3 degrees), and a_prior_width=0.05 sets the prior on a
+to 5% of its value (the default 0.2). In the screening they changed nothing for planets whose transit
+constrains the geometry (WASP-43 b is one); they matter for low-signal planets such as WASP-127 b.
+
 Run:  python examples/01_tess.py
 """
 from _setup import start

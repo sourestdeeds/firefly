@@ -45,16 +45,21 @@ Every time work begins on a new feature, before writing code:
 | `firefly/hst.py` | WFC3 spatial-scan systematics (Eq. 29 of the TransitFit paper) as a picklable TransitFit custom detrending model, `Wfc3Systematics`, plus the orbit trimming (ADR 0011). Used through an external entry with `systematics: 'wfc3'`. |
 | `firefly/hst_reduction.py` | `reduce_hst`: finds a planet's WFC3/IR G141 transit visits on MAST, fetches the calibration files over verified TLS, runs the user's own Iraclis in a subprocess with the network closed, and writes an `external_curves` json (ADR 0012). Iraclis is never imported or a dependency. `_iraclis_export.py` is run by Iraclis' interpreter to write the csv. |
 | `firefly/ephemeris_source.py` | Whose ephemeris the priors start from (ADR 0025): ExoClock's where it has the planet, NASA's otherwise, and the guard that lets NASA replace it when both disagree and the planet's own timings favour NASA. `firefly(ephemeris_source=...)`. The ExoClock download and cache are in `archive.py`. |
+| `firefly/missions/hst.py` | `HstMission` (`mission='hst'`, ADR 0032): presplit only (a visit is never cut), `timed = False` (not timed for the data ephemeris), owns the `Wfc3Systematics` model, one filter in Iraclis' white-light band; the LDTk multiplier is 10 when `'hst'` is in the missions; `FitConfig.hst_visits` names visits; WFC3 is no longer an external-curves entry (`systematics` is refused). |
+| `firefly/missions/hst_systematics.py` | Eq. 29 of the TransitFit paper as a picklable TransitFit custom detrending model, `Wfc3Systematics(TableSystematics)`, plus the orbit trimming (`trim_visit`, ADR 0011). |
+| `firefly/missions/hst_reduction.py` | `IraclisReduction(Reduction)`, `reduce_visits` and `reduce_hst`: finds the WFC3/IR G141 transit visits on MAST (`select_visits`; `dedicated` keeps at most five orbits), downloads them, runs Iraclis in this process (a dependency since 0.24; Iraclis fetches its own calibration files) and caches the reductions in `firefly/data/hst/<planet>/iraclis-<version>/`, outside the run folder (ADR 0012 revised 2026-12-13). |
+| `firefly/missions/systematics.py` | `TableSystematics`, the base of a mission's systematics model (ADR 0032): per-exposure facts recorded against the time while the mission reads the data and looked up again at fit time (TransitFit gives a custom model only the times and flux), a lookup that refuses an unrecorded time, pickling with the table. A subclass spells out its coefficients in `__call__` (TransitFit counts them from the signature). Only WFC3 uses it so far. |
+| `firefly/missions/reduction.py` | `Reduction`, the base of a mission's reduction (ADR 0032): the cache outside the run folder keyed by the reducing software's version, the skip of what is reduced, the refusal before any download. A subclass says how to find, fetch and reduce a unit. Only Iraclis uses it so far. Files are flat in `missions/`: a mission is one file, and `<mission>_systematics.py` and `<mission>_reduction.py` sit beside it when it has them. |
 | `firefly/ephemeris.py` | An ephemeris from the curves themselves (ADR 0015): a mid-time per curve with a fixed shape, a robust weighted linear fit, `shape_from_priors`. `Retrieval.centre_ephemeris` uses it for the P and t0 priors (`data_ephemeris=False` gives the archive's). `firefly/binning.py` has the binning and beta shared with the density plot. `firefly/alignment.py` also has `folded_shifts` for `check_fold`. |
-| `firefly/console.py` | How a run looks in a terminal: `stage()` rules, the `waiting()` firefly spinner (drawn only on a terminal, so logs and parity output do not change; `NO_COLOR` and `FIREFLY_PLAIN` turn it off) and `quiet_known_warnings()`, which leaves out four harmless third-party warnings. |
-| `examples/` | One script per mode and mission (TESS, TTV, JWST, joint, ground, HST, SPEARNET, every kind at once), each with its own work directory outside the repo (`_setup.py`); `tests/test_examples.py` checks them without a fit. |
+| `firefly/console.py` | How a run looks in a terminal: `stage()` rules, the `waiting()` firefly spinner (drawn only on a terminal, so logs do not change; `NO_COLOR` and `FIREFLY_PLAIN` turn it off) and `quiet_known_warnings()`, which leaves out four harmless third-party warnings. |
+| `examples/` | One script per mode and mission (TESS, TTV, JWST, joint, ground, HST, every kind at once), each with its own work directory outside the repo (`_setup.py`); `tests/test_examples.py` checks them without a fit. |
 | `firefly/alignment.py` | After a folded fit: `fold_alignment` compares each filter's own fit with the ephemeris it was folded with, `misaligned` words the warnings (ADR 0010). |
 | `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `ExternalMission`, `FilterSet`, and the `MISSIONS` registry. |
 | `firefly/archive.py` | `ArchiveCatalog` (shared instance `catalog`), download settings, target lists. |
 | `firefly/prior_builder.py` | `PriorBuilder` and `priors()`. |
 | `firefly/plotting/` | `density.py`, `timing.py` (O-C), `style.py`. |
 | `firefly/discovery.py` | `mast`. |
-| `legacy/firefly_legacy.tar.gz` | The pre-rewrite code (commit `0a05075`, without `data/`), for the parity tests only. Not supported. |
+| `legacy/` | The pre-rewrite driver scripts (`main.py`, `run.py`, `runray.py`, a notebook). Not supported. The archived pre-rewrite package and the parity harness were removed on 2026-12-13; they are in git history (`docs/legacy-differences.md`). |
 | `docs/adr/` | Architecture decision records and their index. |
 | `docs/oop-rewrite-plan.md` | The rewrite plan. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations, next steps. |
@@ -68,11 +73,14 @@ To add a telescope: subclass `Mission` (`fetch`, and `from_config` /
 `density_cadence` if the defaults do not fit) and add it to `MISSIONS`.
 
 `mission='tess'` (the default) takes `TessRetrieval`, which was built to behave as the
-original code did. **Parity with the old TESS-only pipeline is now established, so it is no
-longer a constraint (owner, 2026-12-11): TESS behaviour may change where that is an
-improvement.** Such a change still needs its ADR and evidence that it is better, is listed
-among the deliberate differences in `tests/parity/README.md` with the parity tests updated
-to match, and gets a version bump. Differences nobody intended are still bugs.
+original code did. **Parity with the old TESS-only pipeline is not a constraint (owner,
+2026-12-11), and the parity tests and the archived old code were removed on 2026-12-13:
+TESS behaviour may change where that is an improvement.** Such a change needs its ADR and
+evidence that it is better (the scoreboard of ADR 0023, real-data tests), and a version bump.
+The record of what already differs from the old code is `docs/legacy-differences.md`.
+Differences nobody intended are still bugs. **The aim is one pipeline, not two (owner,
+2026-12-13): `TessRetrieval` is to be folded into `MultiRetrieval` so that TESS-only is just
+the one-mission case and no code is duplicated** (ADR 0029).
 
 ## Environment
 
@@ -203,11 +211,11 @@ refresh waits for it, so test drivers set `firefly.archive.ARCHIVE_FIRST_TIMEOUT
 
 ## Tests
 
-`tests/parity/` runs the archived legacy code and the current code on the same cases,
-with TransitFit and every server faked, and compares everything produced. Read its
-README for what it cannot verify, the deliberate differences and the bugs found.
-Only cases that go through the public interface are compared. `tests/test_units.py` covers
-the internals, and `tests/test_interface.py` keeps `FitConfig` and the driver scripts in step.
+There is no parity test (removed 2026-12-13: it compared against the archived pre-rewrite code and
+would have held back the TESS pipeline). What guards a change is: `tests/test_units.py` for the internals,
+`tests/test_interface.py` to keep `FitConfig` and the driver scripts in step, the real-data tests below,
+and the dated scoreboard of ADR 0023 for fits (`validation/scoreboard/`, with `dry_run.py` to find which
+planets a change touches).
 
 `tests/test_archive.py` covers the archive helpers (name/link pairing, every archive
 fetched once, `_tic()` working standalone) with no network.
@@ -222,7 +230,7 @@ against the papers they come from; `tests/fixtures/README.md` says where each fi
 came from, which are independent data (a journal table, MAST white-light products) and which
 are earlier Firefly or TransitFit output (regression checks only). `tests/test_external.py`
 covers external curves, `tests/test_fitting_mode.py` the mode choice and the fold-alignment
-check, `tests/test_hst_reduction.py` the visit selection, the pickle allowlist, the calibration fetch (a fake session) and the contained run (no Iraclis needed), `tests/test_hst.py` the WFC3 model (two of its tests run real TransitFit fits
+check, `tests/test_hst_reduction.py` the visit selection (and the five-orbit rule), the cache and the in-process Iraclis call against a stand-in module (no Iraclis needed), `tests/test_reduction_base.py` and `tests/test_systematics_base.py` the shared bases, `tests/test_hst.py` the WFC3 model and `HstMission` (two of its tests run real TransitFit fits
 with `nprocs=2`, about 4 minutes in all). **When adding a feature, add a real-data test with a small fixture and a README
 entry** (source, licence, what was done to it, the paper it is tied to), and run a
 mutation check: break the code in a few places and confirm the tests fail.
@@ -259,6 +267,11 @@ mutation check: break the code in a few places and confirm the tests fail.
   cause (BLAS threads plus fork) is assumed, not isolated. They must be set before
   numpy is imported, so Firefly can only warn (`MultiRetrieval` does).
   The old driver `legacy/main.py` set the first two for this reason.
+- **Tests that spawn workers and a code tree put on `sys.path` by a relative path:** the spawned workers (macOS) import
+  whatever `firefly` the interpreter's editable install points at, which may be another worktree. Unpickling then fails
+  in every worker (`ModuleNotFoundError`), the pool loses its tasks and `Pool.map` waits for ever with idle workers
+  (seen 2026-12-14 on `test_transitfit_fits_injected_visits_each_with_its_own_coefficients`: 3.5 hours, 0% CPU). Insert
+  the code folder by **absolute** path, and run a test with `-o faulthandler_timeout=<seconds>` to see where it waits.
 - **`__main__` guard with `nprocs > 1`:** on macOS (spawn) the workers re-import the
   calling script, so a driver without `if __name__ == '__main__':` runs the whole
   pipeline again in every worker (seen as a second "lightcurves were generated" in the

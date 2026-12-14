@@ -65,6 +65,8 @@ is very bright and TESS data of long-period KOI-94 d show few transits per secto
 - Compute: **measured, not the 45 minutes first assumed.** Cost follows the number of TESS curves (batches): TrES-2 b (95
   curves) 2.2 h, GJ 436 b 0.8 h, TrES-3 b 2.6 h, Kepler-7 b 2.3 h, KOI-94 d 1.4 h, 55 Cnc e 0.5 h, GJ 3470 b 2.2 h,
   WASP-18 b (224 curves) several hours. The first pass over the 14 planets takes about 25 hours, the baseline about 50.
+  **WASP-18 b run 2 is skipped** (the owner, 2026-12-12): one run takes about 7.5 hours (74 batches), so the scatter between runs
+  is not measured for that planet; its single run is still scored against the targets. It stays in the list as a held-out planet.
 
 ## Acceptance rule for every later change (written before any is made)
 A change is **accepted** only if (a) on the tuning set no parameter's mean distance from the published value gets

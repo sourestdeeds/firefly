@@ -67,6 +67,9 @@ class Mission(ABC):
     '''
 
     name = None     # as given in firefly(mission=...)
+    # Whether this mission's curves may be timed for the data ephemeris (ADR 0015). False for curves whose
+    # systematics (the HST ramps) move the mid-time, so that a curve is never timed by a string match on its model.
+    timed = True
 
     def __init__(self, exoplanet, exo_folder):
         '''exo_folder is where downloads for this run belong.'''

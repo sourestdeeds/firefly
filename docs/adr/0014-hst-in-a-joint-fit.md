@@ -3,6 +3,9 @@
 - Status: Accepted for the mechanism (the real all-missions run did not converge; see Verification)
 - Date: 2026-12-07
 
+## Revision 2026-12-13 (ADR 0032)
+HST is now a mission (`mission=['tess', 'jwst', 'hst']`), not an external entry with `systematics: 'wfc3'`. What changed: `FitConfig.has_wfc3` is gone (the LDTk multiplier is 10 whenever `'hst'` is in the missions), and the data ephemeris leaves HST curves out through the mission's `timed = False` and not by matching the model's name. The mechanism, the warning and the verification below are unchanged; the text below describes the earlier route.
+
 ## Feature
 Let `systematics='wfc3'` curves (ADR 0011) be fitted together with TESS, JWST and other
 external curves in one run, so that one call can use every kind of data Firefly reads. This

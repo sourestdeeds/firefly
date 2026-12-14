@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly.hst import (Wfc3Systematics, WFC3_SHARING, coefficients, orbit_index, usable,
+from firefly.missions.hst_systematics import (Wfc3Systematics, WFC3_SHARING, coefficients, orbit_index, usable,
                          visit_structure)
 
 FIX = Path(__file__).parent / 'fixtures' / 'wfc3_visit'
@@ -235,35 +235,46 @@ def test_transitfit_fits_injected_visits_each_with_its_own_coefficients(
     assert coefficients(q[0])[3] > coefficients(q[1])[3]
 
 
-# --- the external reader ----------------------------------------------------------------
+# --- the HST mission ----------------------------------------------------------------------
 
-def wfc3_entry(tmp_path, visits=(0,), scan=None, **kw):
-    """The real iccz30 visit written as an external file, once per visit id (a later visit is
-    the same data one period on, which keeps each visit whole and the times increasing)."""
+def fake_reduction(tmp_path, monkeypatch, visits=(0,), scan=None, short=False, repeat=1):
+    """Stand in for MAST and Iraclis: a cache folder holding the real iccz30 visit once per visit (a later visit is the
+    same data one period on, which keeps each visit whole and the times increasing), as reduce_visits would leave it.
+    Returns the folder. `short` keeps only the first orbit of each visit and `repeat` joins that many copies
+    of the visit end to end (a longer visit, as a phase curve is)."""
+    import json
+
+    from firefly.missions import hst
     w = pd.read_csv(FIX / 'wasp43b_iccz30_white.csv')
-    parts = []
+    if short:
+        w = w[orbit_index(w.Time.values) == 0]
+    if repeat > 1:
+        span = w.Time.max() - w.Time.min() + 0.05
+        w = pd.concat([w.assign(Time=w.Time + k * span) for k in range(repeat)], ignore_index=True)
+    folder = tmp_path / 'cache'
+    folder.mkdir(exist_ok=True)
+    names = []
     for v in visits:
-        part = w.assign(Time=w.Time + v * 0.81347406, Visit=v)
-        parts.append(part)
-    table = pd.concat(parts)
-    if scan is not None:
-        table['ScanDirection'] = scan
-    path = tmp_path / 'wfc3.csv'
-    table.to_csv(path, index=False)
-    return dict(path=str(path), format='csv', time_system='BJD_TDB', systematics='wfc3',
-                columns=dict(time='Time', flux='Flux', error='Flux_err', epoch='Visit',
-                             scan='ScanDirection'),
-                filter=[1135, 1158], **kw)
+        part = w.assign(Time=w.Time + v * 0.81347406)
+        if scan is not None:
+            part['ScanDirection'] = scan
+        part.to_csv(folder / f'v{v}.csv', index=False)
+        (folder / f'v{v}.json').write_text(json.dumps(dict(lower=11350., upper=11580.)))
+        names.append(f'v{v}')
+    monkeypatch.setattr(hst, 'reduce_visits', lambda *a, **k: ('WASP-43 b', str(folder), names, []))
+    monkeypatch.setattr(hst, 'iraclis_version', lambda: '1.5.4')
+    return folder
 
 
-def reader(tmp_path, **kw):
-    from firefly.missions import ExternalMission, FilterSet
-    m = ExternalMission('WASP-43 b', str(tmp_path / 'run'), [wfc3_entry(tmp_path, **kw)])
+def reader(tmp_path, monkeypatch, **kw):
+    from firefly.missions import FilterSet, HstMission
+    fake_reduction(tmp_path, monkeypatch, **kw)
+    m = HstMission('WASP-43 b', str(tmp_path / 'run'))
     return m, list(m.presplit(FilterSet()))
 
 
-def test_each_visit_is_trimmed_and_its_scan_recorded(tmp_path, capsys):
-    m, curves = reader(tmp_path, visits=(0, 1, 2))
+def test_each_visit_is_trimmed_and_its_scan_recorded(tmp_path, monkeypatch, capsys):
+    m, curves = reader(tmp_path, monkeypatch, visits=(0, 1, 2))
     assert len(curves) == 3
     w = pd.read_csv(FIX / 'wasp43b_iccz30_white.csv')
     keep = usable(w.Time.values)
@@ -274,11 +285,26 @@ def test_each_visit_is_trimmed_and_its_scan_recorded(tmp_path, capsys):
         assert m.curve_info(path)['detrending'] == 'wfc3'
         scan, _, t_orb = m.wfc3.lookup(d.Time.values)                  # looked up from the table
         assert set(scan) <= {1, -1} and (t_orb > 0).all()
-    assert f'{(~keep).sum()} exposures dropped per visit' in capsys.readouterr().out
+    assert f'({(~keep).sum()} dropped: the first orbit' in capsys.readouterr().out
 
 
-def test_the_trimmed_curve_is_corrected_by_the_model_the_reader_built(tmp_path):
-    m, curves = reader(tmp_path)
+def test_the_mission_is_presplit_only_untimed_and_one_filter(tmp_path, monkeypatch):
+    """ADR 0032: a visit is never cut, never timed, and all visits share the white-light band."""
+    from firefly.missions import FilterSet, HstMission
+    fake_reduction(tmp_path, monkeypatch, visits=(0, 1))
+    m, filters = HstMission('WASP-43 b', str(tmp_path / 'run')), FilterSet()
+    assert list(m.fetch(filters)) == [] and not filters.rows         # nothing to cut
+    curves = list(m.presplit(filters))
+    assert [i for i, _ in curves] == [0, 0] and filters.rows == [[0, 1135., 1158.]]
+    assert filters.labels == ['HST WFC3 G141 (1135-1158 nm)'] and filters.owners == [m]
+    assert m.timed is False and [m.curve_info(p)['source_epoch'] for _, p in curves] == [0, 1]
+    import json
+    settings = json.loads((tmp_path / 'run' / 'hst_settings.json').read_text())
+    assert settings['visits'] == ['v0', 'v1'] and settings['iraclis'] == '1.5.4'
+
+
+def test_the_trimmed_curve_is_corrected_by_the_model_the_reader_built(tmp_path, monkeypatch):
+    m, curves = reader(tmp_path, monkeypatch)
     d = pd.read_csv(curves[0][1])
     model, limits = m.extra_detrending['wfc3']
     assert model[0] == 'custom' and model[1] is m.wfc3 and limits == [-1, 1]
@@ -286,48 +312,56 @@ def test_the_trimmed_curve_is_corrected_by_the_model_the_reader_built(tmp_path):
     assert np.isfinite(out).all() and not np.allclose(out, d.Flux.values)
 
 
-@pytest.mark.parametrize('change, message', [
-    (dict(detrended=True), 'contradict'),
-    (dict(columns=dict(time='Time', flux='Flux', error='Flux_err', epoch='Visit')), "needs \\['scan'\\]"),
-    (dict(columns=dict(time='Time', flux='Flux', error='Flux_err', scan='ScanDirection')),
-     "needs \\['epoch'\\]"),
-    (dict(systematics='wfc4'), "systematics 'wfc4'"),
-])
-def test_a_wfc3_entry_that_cannot_work_is_refused(tmp_path, change, message):
-    from firefly.missions import ExternalMission
-    with pytest.raises(ValueError, match=message):
-        ExternalMission('WASP-43 b', 'run', [{**wfc3_entry(tmp_path), **change}])
-
-
-def test_a_bad_scan_value_or_a_visit_of_one_orbit_is_refused(tmp_path):
-    with pytest.raises(ValueError, match=r'visit 0: scan directions must be 1'):
-        reader(tmp_path, scan=0)
-    from firefly.missions import ExternalMission, FilterSet
-    w = pd.read_csv(FIX / 'wasp43b_iccz30_white.csv')
-    orbit = orbit_index(w.Time.values)
-    short = w[orbit == 0].assign(Visit=0)
-    path = tmp_path / 'short.csv'
-    short.to_csv(path, index=False)
-    e = {**wfc3_entry(tmp_path), 'path': str(path)}
+def test_a_bad_scan_value_or_a_visit_of_one_orbit_is_refused(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match=r'HST visit v0: scan directions must be 1'):
+        reader(tmp_path, monkeypatch, scan=0)
     with pytest.raises(ValueError, match='at least two orbits'):
-        list(ExternalMission('WASP-43 b', 'run', [e]).presplit(FilterSet()))
+        reader(tmp_path, monkeypatch, short=True)
 
 
-def test_wfc3_curves_can_be_fitted_with_other_missions_and_entries(tmp_path):
-    """ADR 0014 lifted the refusal of ADR 0011; the limb-darkening inflation stays."""
+def test_a_visit_of_more_than_five_orbits_is_warned_about_not_refused(tmp_path, monkeypatch, capsys):
+    """ADR 0032: the automatic choice leaves it out (test_hst_reduction); a visit the user names is used, with a warning."""
+    m, curves = reader(tmp_path, monkeypatch, repeat=2)
+    assert len(curves) == 1
+    out = ' '.join(capsys.readouterr().out.split())
+    assert 'HST visit v0 has 8 orbits' in out and 'validated on four-orbit' in out
+    reader(tmp_path, monkeypatch, repeat=1)
+    assert 'orbits: Eq. 29' not in capsys.readouterr().out
+
+
+def test_an_external_entry_with_systematics_is_refused_and_points_to_the_mission(tmp_path):
+    from firefly.missions import ExternalMission
+    path = tmp_path / 'x.csv'
+    pd.DataFrame({'Time': [2456000.], 'Flux': [1.], 'Flux err': [1e-3]}).to_csv(path, index=False)
+    entry = dict(path=str(path), format='csv', time_system='BJD_TDB', filter=[1135, 1158])
+    ExternalMission('WASP-43 b', 'run', [entry])                   # the same entry without it is fine
+    with pytest.raises(ValueError, match="mission='hst'"):
+        ExternalMission('WASP-43 b', 'run', [{**entry, 'systematics': 'wfc3'}])
+
+
+def test_hst_is_registered_after_jwst_and_before_external():
+    """The order is the order of the filters, so an existing run keeps its indices."""
+    from firefly.missions import MISSIONS
+    assert list(MISSIONS)[:2] == ['tess', 'jwst'] and list(MISSIONS)[list(MISSIONS).index('hst') + 1] == 'external'
+
+
+@pytest.mark.parametrize('missions, multiplier', [('hst', 10.), (['tess', 'hst'], 10.), (['jwst', 'hst'], 10.),
+                                                  (['tess', 'jwst'], 10.), ('tess', None)])
+def test_hst_inflates_the_limb_darkening_uncertainty_as_the_paper_does(missions, multiplier):
+    """ADR 0014, now a property of the mission and not a match on an external entry's key."""
     from firefly.config import FitConfig
-    e = wfc3_entry(tmp_path)
-    plain = {k: v for k, v in e.items() if k != 'systematics'}
-    for kw in (dict(mission=['tess', 'jwst', 'external'], external_curves=[e, plain]),
-               dict(mission=['jwst', 'external'], external_curves=[e]),
-               dict(mission='external', external_curves=[e, plain])):
-        cfg = FitConfig(**kw)
-        assert cfg.has_wfc3()
-        cfg.resolve()
-        assert cfg.ldtk_uncertainty_multiplier == 10.
-    # without a wfc3 entry nothing is inflated for an external-only fit, and the answer is False
-    cfg = FitConfig(mission=['tess', 'external'], external_curves=[plain])
-    assert not cfg.has_wfc3()
+    cfg = FitConfig(mission=missions)
+    cfg.resolve()
+    assert cfg.ldtk_uncertainty_multiplier == multiplier
+    assert not hasattr(cfg, 'has_wfc3')
+
+
+def test_the_external_mission_alone_does_not_inflate_it(tmp_path):
+    from firefly.config import FitConfig
+    path = tmp_path / 'x.csv'
+    pd.DataFrame({'Time': [2456000.], 'Flux': [1.], 'Flux err': [1e-3]}).to_csv(path, index=False)
+    cfg = FitConfig(mission=['tess', 'external'], external_curves=[
+        dict(path=str(path), format='csv', time_system='BJD_TDB', filter=[1135, 1158])])
     cfg.resolve()
     assert cfg.ldtk_uncertainty_multiplier == 1.
 
@@ -339,11 +373,8 @@ def drift_run(tmp_path, monkeypatch, with_wfc3, sigma_P):
     from firefly.config import FitConfig
     from firefly.retrieval import MultiRetrieval
     monkeypatch.chdir(tmp_path)
-    entries = [wfc3_entry(tmp_path)] if with_wfc3 else []
     # the archive's period prior alone is under test, so the data ephemeris is off
-    run = MultiRetrieval('WASP-43 b', FitConfig(mission='external' if with_wfc3 else 'tess',
-                                                external_curves=entries or None,
-                                                data_ephemeris=False))
+    run = MultiRetrieval('WASP-43 b', FitConfig(mission='hst' if with_wfc3 else 'tess', data_ephemeris=False))
     run.t0, run.P, run.t14 = 2455000.0, 0.8134, 130.0
     paths = []
     for k, epoch in enumerate((0, 3000)):
@@ -375,16 +406,16 @@ def test_the_warning_is_not_printed_for_a_tess_only_fit(tmp_path, monkeypatch, c
 
 def test_the_run_gives_transitfit_the_custom_model_with_its_shared_limits(tmp_path, monkeypatch):
     from firefly.config import FitConfig
-    from firefly.missions import ExternalMission
+    from firefly.missions import FilterSet, HstMission
     from firefly.retrieval import MultiRetrieval
     monkeypatch.chdir(tmp_path)
-    cfg = FitConfig(mission='external', external_curves=[wfc3_entry(tmp_path, visits=(0, 1, 2))])
+    fake_reduction(tmp_path, monkeypatch, visits=(0, 1, 2))
+    cfg = FitConfig(mission='hst')
     run = MultiRetrieval('WASP-43 b', cfg)
     run.config.resolve()
-    m = ExternalMission.from_config('WASP-43 b', str(tmp_path / 'run'), cfg)
-    from firefly.missions import FilterSet
+    m = HstMission.from_config('WASP-43 b', str(tmp_path / 'run'), cfg)
     for _, path in m.presplit(FilterSet()):
-        assert run.curve_info(m, path)['detrending'] == 1
+        assert run.curve_info(m, path)['detrending'] == 1 and run.curve_info(m, path)['timed'] is False
     models, limits = run.detrending_models()
     assert models[1][:1] == ['custom'] and models[1][2:] == WFC3_SHARING
     assert limits == [[-1, 1], [-1, 1]]
@@ -397,8 +428,8 @@ def test_the_pipeline_keeps_every_time_findable_and_marks_each_visit(tmp_path, m
     from firefly.config import FitConfig
     from firefly.retrieval import MultiRetrieval
     monkeypatch.chdir(tmp_path)
-    cfg = FitConfig(mission='external', external_curves=[wfc3_entry(tmp_path, visits=(0, 1, 2))])
-    run = MultiRetrieval('WASP-43 b', cfg)
+    fake_reduction(tmp_path, monkeypatch, visits=(0, 1, 2))
+    run = MultiRetrieval('WASP-43 b', FitConfig(mission='hst'))
     run.config.resolve()
     run.t0, run.P, run.t14 = 2457423.44976, 0.81347406, 69.0
     curves, rows, labels, owners = run.prepare_curves()

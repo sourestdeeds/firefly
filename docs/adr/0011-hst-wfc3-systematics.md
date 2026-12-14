@@ -3,6 +3,9 @@
 - Status: Accepted (the row on HST in a fit alone is superseded by ADR 0014)
 - Date: 2026-12-07
 
+## Revision 2026-12-13 (ADR 0032)
+The way a user reaches the model changed: HST is a mission, `mission='hst'`, and an external entry with `systematics: 'wfc3'` is refused. The model, the trimming and the validation below are unchanged; the text below describes the earlier route.
+
 ## Feature
 Fit reduced WFC3/IR G141 spatial-scan light curves (from Iraclis or any other reduction)
 with the systematics model that the TransitFit paper used for WASP-43 b. The curves come
@@ -49,7 +52,7 @@ and the trimming the paper applied.
 | Trimming happens in the data, as the paper did, and is reported: the first orbit of each visit and the first exposure of each later orbit; a new orbit starts where the step exceeds twice the median step | The paper's rule; the split is the one upstream's `hst.py` uses. The count dropped is printed | Fitting the first orbit |
 | `systematics: 'wfc3'` on an external entry. Its file must have an `epoch` column naming the visit and a `scan` column (1 or -1); `detrended` may not also be set | One visit per curve, whole: the other route cuts a file at an ephemeris guess. Explicit per entry, nothing guessed from the telescope | Detecting HST from the file |
 | **Superseded by [ADR 0014](0014-hst-in-a-joint-fit.md).** ~~A fit that includes `systematics: 'wfc3'` curves may not include any other mission or any entry without it~~ | Visits years apart need an ephemeris from their own data (the WASP-43 b paper fits datasets separately), and ADR 0010 shows a shared period that nothing measures bends the geometry. Per-visit t0 (`allow_ttv`) conflicts with the ban on `fit_ttv` in multi-mission fits, which this does not loosen. Raises with the reason | Allowing it with a warning |
-| `ldtk_uncertainty_multiplier` defaults to 10 when a `wfc3` entry is present | The TransitFit paper inflates it for HST as for JWST, and `config.resolve` already says so | Leaving 1 and documenting it |
+| `ldtk_uncertainty_multiplier` defaults to 10 when a `wfc3` entry is present | The TransitFit paper inflates it for HST as for JWST, and `config.resolve` already says so | Leaving 1 and documenting it | **[Erratum 2026-12-13: the paper used 10 for all five of its systems, ground and TESS included; see docs/literature-notes-2026-12-13.md.]**
 
 ## Expected behaviour
 HST visits fitted alone, with three or more curves in the one filter, run in folded mode
