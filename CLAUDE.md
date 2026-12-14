@@ -221,7 +221,7 @@ against the papers they come from; `tests/fixtures/README.md` says where each fi
 came from, which are independent data (a journal table, MAST white-light products) and which
 are earlier Firefly or TransitFit output (regression checks only). `tests/test_external.py`
 covers external curves, `tests/test_fitting_mode.py` the mode choice and the fold-alignment
-check, `tests/test_hst_reduction.py` the visit selection, the pickle allowlist, the calibration fetch (a fake session) and the contained run (no Iraclis needed), `tests/test_hst.py` the WFC3 model (two of its tests run real TransitFit fits
+check, `tests/test_hst_reduction.py` the visit selection (and the five-orbit rule), the cache and the in-process Iraclis call against a stand-in module (no Iraclis needed), `tests/test_reduction_base.py` and `tests/test_systematics_base.py` the shared bases, `tests/test_hst.py` the WFC3 model and `HstMission` (two of its tests run real TransitFit fits
 with `nprocs=2`, about 4 minutes in all). **When adding a feature, add a real-data test with a small fixture and a README
 entry** (source, licence, what was done to it, the paper it is tied to), and run a
 mutation check: break the code in a few places and confirm the tests fail.
@@ -258,6 +258,11 @@ mutation check: break the code in a few places and confirm the tests fail.
   cause (BLAS threads plus fork) is assumed, not isolated. They must be set before
   numpy is imported, so Firefly can only warn (`MultiRetrieval` does).
   The old driver `legacy/main.py` set the first two for this reason.
+- **Tests that spawn workers and a code tree put on `sys.path` by a relative path:** the spawned workers (macOS) import
+  whatever `firefly` the interpreter's editable install points at, which may be another worktree. Unpickling then fails
+  in every worker (`ModuleNotFoundError`), the pool loses its tasks and `Pool.map` waits for ever with idle workers
+  (seen 2026-12-14 on `test_transitfit_fits_injected_visits_each_with_its_own_coefficients`: 3.5 hours, 0% CPU). Insert
+  the code folder by **absolute** path, and run a test with `-o faulthandler_timeout=<seconds>` to see where it waits.
 - **`__main__` guard with `nprocs > 1`:** on macOS (spawn) the workers re-import the
   calling script, so a driver without `if __name__ == '__main__':` runs the whole
   pipeline again in every worker (seen as a second "lightcurves were generated" in the
