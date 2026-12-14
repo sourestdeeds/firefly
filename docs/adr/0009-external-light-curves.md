@@ -35,7 +35,7 @@ SPEARNET data.
 | Pre-detrended curves use TransitFit's `['off']` model, which the mission adds after the run's list with its own limits entry; a run with no such curves passes TransitFit exactly what it did before | The limits pair with the models by position, so `['off']` needs one. A small TransitFit run confirms `['off']` gives no coefficients for that curve and still normalises it. This is the groundwork for HST's detrending | Detrending twice |
 | The file's own epoch number is kept in the curve's record, while TransitFit's epoch index stays 0 to n-1 | Simultaneous observations in different filters share an epoch (epochs 596 and 685 of the HAT-P-26 b table do), which the TTV work will need | Reusing the file's number |
 | Warn when a supplied curve's span does not contain the nearest predicted transit | Catches a wrong epoch, a leftover offset or a stale ephemeris | Silence |
-| `ldtk_uncertainty_multiplier` defaults to 10 only when JWST is in the fit; 1 otherwise | The paper inflates it for JWST and HST. For HST curves the user passes 10 (said in the docstring and README) | 10 for every multi-mission fit |
+| `ldtk_uncertainty_multiplier` defaults to 10 only when JWST is in the fit; 1 otherwise | The paper inflates it for JWST and HST. For HST curves the user passes 10 (said in the docstring and README) | 10 for every multi-mission fit | **[Erratum 2026-12-13: the paper used 10 for all five of its systems, ground and TESS included; see docs/literature-notes-2026-12-13.md.]**
 
 ## Expected behaviour
 A missing file, a column that is not there, a time system other than `BJD_TDB`, a

@@ -1,26 +1,11 @@
-# Parity tests
+# What differs from the pre-rewrite code, and why
 
-Old (`legacy/firefly_legacy.tar.gz`) and new (`firefly`) code are run on the same cases and
-everything they produce is compared. TransitFit, MAST and downloads are faked, so no
-fits run and no network is needed.
-
-    .venv/bin/python -I -m pytest -n 6 <repo>/tests/parity
-
-`selftest.py` shows the harness is deterministic and `mutants.py` that it catches
-deliberate changes. Run both after changing the driver or the comparison.
-
-Output is left in `~/DEV/firefly-runs/parity/<case>/{a,b}` (a = legacy).
-
-Coverage of the old code (what parity can and cannot vouch for):
-
-    FIREFLY_PARITY_COVERAGE=1 <pytest as above>
-    cd ~/DEV/firefly-runs/parity
-    printf '[paths]\nlegacy =\n    <repo>/legacy/firefly_legacy/\n    */pkg/firefly/\n' > rc
-    coverage combine --rcfile=rc --data-file=coverage coverage.*
-    coverage report --rcfile=rc --data-file=coverage -m
-
-Cases ending `_pandas2` restore three old pandas behaviours, because `fit_ttv=True`
-and `oc_fold` fail under pandas 3 before reaching the code behind them.
+**Parity testing was retired on 2026-12-13 (the owner's decision):** the archived pre-rewrite code (`legacy/firefly_legacy.tar.gz`) and the
+harness that ran it beside the current code (`tests/parity/`, `tests/test_parity_console.py`) were removed. Parity with the old TESS-only
+pipeline was established in 2026-12 and had stopped being a constraint on 2026-12-11; keeping the harness would have held back improvements
+to the TESS pipeline. They are in git history (the commit before this one). What replaces them is the real-data tests and the dated
+scoreboard of ADR 0023; golden outputs are on the roadmap (Phase 3). This file keeps the record of what was changed on purpose, which is
+what the old README held; the sections that described how to run the harness are gone.
 
 ## History
 
@@ -29,7 +14,7 @@ that reached internals (archive refresh and fallbacks, white-light layouts, help
 functions). Only public-interface cases can be compared now; those internals have
 direct tests in `tests/test_units.py`.
 
-## Not verified by parity
+## What parity never verified (kept as history)
 
 | What | Why |
 |---|---|

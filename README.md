@@ -438,102 +438,89 @@ filter and tells TransitFit not to detrend curves marked `detrended`. Things to 
 - `format` is `'csv'` (Time, Flux, Flux err unless `columns` says otherwise) or `'mrt'`, the
   machine-readable table of a journal; the SPEARNET HAT-P-26 b light curves of A-thano et
   al. (AJ 166, 223) are one.
-- The limb-darkening uncertainty is inflated by 10 when JWST or a `systematics` entry is in
-  the fit, as the TransitFit paper does for HST; other data keep 1 unless you pass
-  `ldtk_uncertainty_multiplier`.
+- The limb-darkening uncertainty is inflated by 10 when JWST or HST is in the fit, as the TransitFit paper does for
+  HST; other data keep 1 unless you pass `ldtk_uncertainty_multiplier`.
 - Data for the SPEARNET planets are published as tables with the journal articles; see
   `docs/roadmap-2026-12-06.md` for where.
 
 # Hubble WFC3 light curves
 
-HST WFC3/IR spatial-scan curves carry a ramp in every orbit, a slower trend over the visit
-and a small offset between forward and reverse scans. Firefly removes them with the model
-of the TransitFit paper (Hayes et al., arXiv:2103.12139, Sec. 3.4, Eq. 29) while fitting the
-transit (version 0.14). Reduce the visits yourself (for example with Iraclis) and give each
-exposure's scan direction (1 or -1) and the visit it belongs to; `systematics='wfc3'` does
-the rest. The first orbit of each visit and the first exposure of each later orbit are
-dropped, as in the paper.
+HST WFC3/IR spatial-scan curves carry a ramp in every orbit, a slower trend over the visit and a small offset
+between forward and reverse scans. `mission='hst'` finds a planet's G141 transit visits on MAST, downloads them,
+reduces them with Iraclis (a dependency of Firefly, run in this process) and fits them with the model of the
+TransitFit paper (Hayes et al., arXiv:2103.12139, Sec. 3.4, Eq. 29), dropping the first orbit of each visit and the
+first exposure of each later orbit as the paper did (version 0.25, ADR 0032; before that the visits had to be
+reduced by hand and passed as an external curve with `systematics='wfc3'`, which is no longer accepted).
 
 ```python
 from firefly import firefly
 
-visits = [dict(
-    path='visits.csv', format='csv', time_system='BJD_TDB', systematics='wfc3', name='wfc3',
-    columns=dict(time='Time', flux='Flux', error='Flux_err', epoch='Visit', scan='ScanDirection'),
-    filter=[1100, 1650])]
-firefly('wasp43b', mission='external', external_curves=visits, nlive=800)
-```
-
-```
-Reading the external curves:
-  wfc3  epoch 0: 54 points, scatter 3.4e-03 (21 dropped: the first orbit and the first exposure of each later orbit)
-  wfc3  epoch 1: 54 points, scatter 3.5e-03 (21 dropped: the first orbit and the first exposure of each later orbit)
-  wfc3  epoch 2: 54 points, scatter 3.4e-03 (21 dropped: the first orbit and the first exposure of each later orbit)
-
-A total of 3 lightcurves across 1 filter(s): ['External (1100-1650 nm)']
-```
-
-Three visits of WASP-43 b (HST programme 13467, visits iccz30 to iccz32, reduced with
-Iraclis 1.5.4; white-light curves, 1100 to 1650 nm) give a/R\* 4.53 ± 0.06, i 81.0 ± 0.2
-and Rp/R\* 0.1591 ± 0.0005 (TransitFit paper, Table 6, six visits and a 1.135 to 1.158
-micron band: 4.951, 82.44 and 0.15764; Kreidberg et al. 2014: 4.872, 82.1 and 0.1597).
-The ramps and the scan offset are gone from the folded curve (residual scatter 1.3e-4, the
-reverse scans are fitted 0.2% higher). Things to know:
-
-- Each entry needs an `epoch` column giving the visit and a `scan` column, and each visit
-  has to be one whole curve. They can be fitted with TESS, JWST and other entries in one run
-  (version 0.16, ADR 0014, Firefly's own extension), with the ephemeris shared. **Treat the
-  result with care**: the first real run of all four kinds of data (HAT-P-26 b, example 08)
-  finished but its shared geometry did not converge, and neither the period-drift warning nor the
-  fold-alignment report noticed. Version 0.17 centres the period on the data and 0.18 reports folded
-  batches that disagree. With eccentricity fixed at 0 (a pre-written priors file) and the data ephemeris on,
-  one rerun converged (a/R\* 12.29, i 87.59, close to the paper's); without the data ephemeris it did not.
-  Each is one run with an unseeded sampler, and the default (eccentricity free) has not been rerun. Compare the shared a/R\* and inclination with each filter's own
-  fit before using them.
-- The fitted detrending coefficients in the results tables are `q`, five numbers per visit
-  in [-1, 1] that map to the model's s, v1, v2, a and b (`firefly.hst.coefficients`).
-- With three or more visits TransitFit fits in `folded` mode as the paper did; with fewer
-  the fit is `all` (ADR 0010).
-- A narrower band gives noisier geometry: one 21 nm bin of the same visits (the paper's
-  band) gives a/R\* 4.12 ± 0.18, i 79.8 ± 0.7 and Rp/R\* 0.1609 ± 0.0013.
-
-## Reducing the visits from MAST
-
-`reduce_hst` finds a planet's WFC3/IR G141 transit visits on MAST, downloads them, reduces
-them and writes the external-curves file for the fit above (version 0.15, ADR 0012). The
-reduction is Iraclis, which Firefly does not depend on: install it in an environment of your
-own (`pip install iraclis`, Python 3.12 worked) and pass that interpreter. Firefly fetches
-the calibration files Iraclis needs itself over verified TLS (about 530 MB, once) and runs it
-with the network closed, because Iraclis' own downloader falls back to turning certificate
-checking off. A visit is about 200 MB and takes about 5 minutes.
-
-```python
-from firefly import firefly, reduce_hst
-
-path = reduce_hst('wasp43b', '/path/to/iraclis-env/bin/python', visits=['iccz30', 'iccz31', 'iccz32'])
-firefly('wasp43b', mission='external', external_curves=path, nlive=800)
+firefly('wasp43b', mission='hst', hst_visits=['iccz30', 'iccz31', 'iccz32'], nlive=800)
 ```
 
 ```
 WASP-43 b: 3 G141 visits: iccz30, iccz31, iccz32
   left out iccz34: no whole transit after the first orbit
+  left out iccz35: no whole transit after the first orbit
   left out iccz37: fewer than two orbits
-  ...
-iccz30: 79 files downloaded
-iccz30: reducing
-iccz31: 79 files downloaded
-iccz31: reducing
-iccz32: 79 files downloaded
-iccz32: reducing
+  left out iccz38: fewer than two orbits
+  left out iccz39: fewer than two orbits
+  left out iccz53: no whole transit after the first orbit
+  left out iccza8: no whole transit after the first orbit
+  left out icczb7: no whole transit after the first orbit
+  left out icczb8: no whole transit after the first orbit
+  left out icczb9: no whole transit after the first orbit
+iccz30: already reduced
+iccz31: already reduced
+iccz32: already reduced
+HST curves: 3 WFC3 G141 visits, 162 points.
+  iccz30: 4 orbits, 54 points (21 dropped: the first orbit and the first
+exposure of each other), scatter 3.36e-03
+  iccz31: 4 orbits, 54 points (21 dropped: the first orbit and the first
+exposure of each other), scatter 3.51e-03
+  iccz32: 4 orbits, 54 points (21 dropped: the first orbit and the first
+exposure of each other), scatter 3.43e-03
+Light curves: 3 in 1 filter.
+  HST WFC3 G141 (1100-1650 nm)   3 curves     162 points
+
+Ephemeris priors: P sigma 1.00e-06 d (archive uncertainty); t0 moved 1331 epochs from 2455528.8677 to 2456611.6030 to sit on the data.
+No data ephemeris (0 of 3 curves could be timed): 0 distinct epochs could be
+timed, at least 3 are needed; the archive values are used.
+Passing 3 curves in 1 filter to TransitFit: nlive 800, 8 processes.
 ```
 
-The three visits came out identical, to the last digit of all 225 rows, to the ones reduced by
-hand for the fit above, and the fit of the generated file gave a/R\* 4.47 (+0.06, -0.05),
-i 80.9 ± 0.2 and Rp/R\* 0.1592 ± 0.0005 against 4.53, 81.0 and 0.1591 for the hand-made
-file (two runs of the sampler on the same data). Without `visits`, Firefly chooses the
-visits whose transit lies after the first orbit and has no secondary eclipse in it; for
-WASP-43 b that is those three and two long phase-curve visits (iccza7, iccza9), whose
-systematics Eq. 29 was not validated on, so name the visits to fit the validated ones.
+This is a second run: the three visits were reduced the first time and are found again in the cache
+(`firefly/data/hst/<planet>/iraclis-<version>/`, outside the run folder, so a later fit of the same planet skips the
+reduction). The first run prints `iccz30: 79 files downloaded` and `iccz30: reducing` for each visit instead. The first
+time Iraclis fetches its calibration files (about 530 MB) into your home folder with its own downloader, a visit is
+about 200 MB, and the three visits took 27.6 minutes in all (Iraclis 1.5.4).
+
+Things to know:
+
+- **Which visits.** Without `hst_visits` Firefly keeps the dedicated transit visits only: a whole transit after the
+  first orbit, no secondary eclipse in the visit, and at most five orbits. Eq. 29 was validated on four-orbit visits;
+  WASP-43 b's two eight-orbit phase-curve visits (`iccza7`, `iccza9`) are left out unless you name them, and a named
+  visit of more than five orbits is fitted with a warning. The limit of five is a boundary of what was tested and has no
+  published support.
+- **The band** is Iraclis' white light, 1100 to 1650 nm, one TransitFit filter for all visits; G141 only.
+- **Result.** The three visits of WASP-43 b (HST programme 13467) gave a/R\* 4.61 +- 0.06, i 81.3 +- 0.2 and
+  Rp/R\* 0.1590 +- 0.0005 in the run above. The TransitFit paper's six visits and a narrower band give 4.951, 82.44 and
+  0.15764 (Table 6); Kreidberg et al. 2014 give 4.872, 82.1 and 0.1597. The a/R\* gap is unexplained (ADR 0011).
+  The sampler is unseeded: a second run gave 4.62 +- 0.06, 81.3 +- 0.2 and 0.1589 +- 0.0006, and the same three visits through the earlier external route on the same code gave 4.58 +- 0.06, 81.2 +- 0.2 and 0.1590 +- 0.0005, so the route does not change the fit within 0.6 sigma (ADR 0032).
+- The fitted detrending coefficients in the results tables are `q`, five per visit in [-1, 1], that map to the model's
+  s, v1, v2, a and b (`firefly.missions.hst_systematics.coefficients`).
+- HST curves are not used for the data ephemeris (their ramps bias a time), so a fit of HST alone reports "No data
+  ephemeris" and uses the archive's; the limb-darkening uncertainty is inflated by 10, as the paper does for HST.
+- HST can join other missions in one fit (`mission=['tess', 'jwst', 'hst']`, ADR 0014, Firefly's own extension). **Treat
+  such a result with care**: the first real run of all four kinds of data (HAT-P-26 b, example 07) did not converge
+  in its shared geometry, and neither the period-drift warning nor the fold-alignment report noticed; version 0.17
+  centres the period on the data and 0.18 reports folded batches that disagree. Compare the shared a/R\* and inclination
+  with each filter's own fit before using them.
+- With three or more visits TransitFit fits in `folded` mode, as the paper did; with fewer the fit is `all` (ADR 0010).
+- A narrower band gives noisier geometry: one 21 nm bin of the same visits (the paper's band) gave a/R\* 4.12 +- 0.18,
+  i 79.8 +- 0.7 and Rp/R\* 0.1609 +- 0.0013 in an earlier run.
+
+`reduce_hst('wasp43b')` reduces and caches the visits without fitting them and returns the cache folder.
 
 # Using Firefly from Python
 
@@ -549,14 +536,14 @@ arguments as before.
 | `mast(target)` | List the TESS products on MAST |
 | `tess(...)`, `tess_candidate(...)`, `gen_tess(...)` | Build the lists of TESS targets |
 | `oc(...)`, `oc_fold(...)` | O-C plots and periodograms for TTV fits |
-| `reduce_hst(target, iraclis_python)` | Download and reduce a planet's HST WFC3 visits for an external-curves fit |
+| `reduce_hst(target)` | Download, reduce and cache a planet's HST WFC3 visits (`mission='hst'` does this itself) |
 
 The lower level pieces, for building new features on, are:
 
 | Class | Module | Role |
 |---|---|---|
 | `FitConfig` | `firefly.config` | The settings of one run, with the same defaults as `firefly()` |
-| `Mission`, `TessMission`, `JwstMission`, `ExternalMission`, `MISSIONS` | `firefly.missions` | One telescope: finds, downloads and writes its light curves. `MISSIONS` maps the name used in `mission=` to its class |
+| `Mission`, `TessMission`, `JwstMission`, `HstMission`, `ExternalMission`, `MISSIONS` | `firefly.missions` | One telescope: finds, downloads and writes its light curves. `MISSIONS` maps the name used in `mission=` to its class |
 | `PriorBuilder` | `firefly.prior_builder` | One planet's priors from an archive (`priors()` is a wrapper) |
 | `ArchiveCatalog` | `firefly.archive` (shared as `firefly.archive.catalog`) | Downloads and loads the exoplanet archives |
 | `TessRetrieval`, `MultiRetrieval` | `firefly.retrieval` | The TESS-only and the multi-mission pipelines |

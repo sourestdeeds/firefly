@@ -6,6 +6,7 @@ includes another mission. run() returns the name of the zip written to firefly/.
 """
 import glob
 import json
+from contextlib import nullcontext
 import os
 import random
 import re
@@ -33,7 +34,7 @@ from .ephemeris import data_ephemeris, shape_from_priors
 from .missions import MISSIONS, FilterSet, TessMission
 from .missions.tess import FILTER_PATH, write_filter_path
 from .paths import DATA_DIR
-from .prior_builder import priors
+from .prior_builder import inclination_warning, priors
 from .results import FitResults, append_summary
 
 LDTK_CACHE = 'firefly/data/ldtk'
@@ -121,10 +122,59 @@ class Retrieval(ABC):
         '''
         result = priors(self.exoplanet, archive=archive, save=True, user=False,
                         auto=self.config.auto, fit_ttv=self.config.fit_ttv,
-                        fit_eccentricity=fit_eccentricity)
+                        fit_eccentricity=fit_eccentricity,
+                        inclination_prior=self.config.inclination_prior,
+                        a_prior_width=self.config.a_prior_width)
         (self.host_T, self.host_z, self.host_r, self.host_logg,
          self.t0, self.P, self.t14, repack) = result[:8]
         return repack
+
+    def priors_locked(self):
+        '''
+        Whether the priors file is the user's and must be kept as it is. Never here; the TESS-only
+        pipeline overrides it (ADR 0029, step 2: whether the one pipeline waits for the user to edit
+        the file is a separate decision).
+        '''
+        return False
+
+    def adapt_priors(self, curves, n_filters=1):
+        '''
+        Centre the t0 and P priors on the data (ADR 0004, see centre_ephemeris) and give every
+        filter its own Rp/R*, then rewrite the priors csv. `curves` is the CurveSet and
+        `n_filters` the number of filters. Does nothing when priors_locked() says the file is the
+        user's. Returns nothing.
+        '''
+        if self.priors_locked():
+            return
+        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
+        rp_row = pr[pr['Parameter'] == 'rp'].iloc[0]
+        pr = pr[pr['Parameter'] != 'rp']
+        extra = []
+        for i in range(n_filters):
+            r = rp_row.copy()
+            r['Filter'] = i
+            extra.append(r)
+        concat([pr, DataFrame(extra)], ignore_index=True
+               ).to_csv(self.priors_csv, index=False)
+
+    def check_inclination(self):
+        '''
+        With inclination_prior='scatter' (ADR 0026, criterion 3), say if the fitted inclination ends more than two
+        prior widths from the prior's centre, which means the prior was too narrow for this planet. Reads the
+        prior from the run's priors file and the fit from Complete_results.csv, and never stops the run.
+        Returns the sentence, or None.
+        '''
+        if self.config.inclination_prior != 'scatter':
+            return None
+        try:
+            prior = read_csv(self.priors_csv).set_index('Parameter').loc['inc']
+            fitted = read_csv(f'{self.results_folder}/Complete_results.csv', index_col='Parameter')['Best']['inc']
+            note = inclination_warning(float(fitted), float(prior['Input_A']), float(prior['Input_B']))
+        except Exception:
+            return None
+        if note:
+            say(note)
+        return note
 
     def centre_ephemeris(self, pr, curves):
         '''
@@ -191,14 +241,12 @@ class Retrieval(ABC):
             shape = shape_from_priors(pr, self.host_r[0])
         except (IndexError, KeyError, ValueError, TypeError, AttributeError):
             return None
-        wfc3 = getattr(self, 'extra_models', {}).get('wfc3')
         data = []
         for path in curves.paths:
             d = read_csv(path)
             err = [c for c in d.columns if c.lower().startswith('flux') and 'err' in c.lower()][0]
-            hst = wfc3 is not None and curves.meta.get(path, {}).get('detrending') == wfc3[0]
             data.append((os.path.basename(path), d.Time.values, d.Flux.values, d[err].values,
-                         not hst))
+                         curves.meta.get(path, {}).get('timed', True)))
         result = data_ephemeris(data, self.t0, self.P, self.t14, *shape)
         timed = sum(r['time'] is not None for r in result.rows)
         if result.ok:
@@ -328,6 +376,27 @@ class Retrieval(ABC):
         '''
         return self.config.detrending_list, self.config.detrending_limits
 
+    def cut_curves(self, curves, pairs, normalised, info=None, title=None):
+        '''
+        Cut light curve files into single epochs and add them to `curves`: the step that
+        TESS-only and multi-mission runs share (ADR 0029, step 1).
+
+        `pairs` is an iterable of (filter index, csv path), a list or a generator that
+        downloads as it goes. `normalised` divides each epoch by its median (the
+        multi-mission path does; the TESS-only path leaves that to TransitFit). `info` is
+        None or a function of the csv path giving the extra facts of its curve, as
+        Mission.curve_info does. With a `title`, one line shows the file being cut.
+        Returns nothing.
+        '''
+        total = len(pairs) if hasattr(pairs, '__len__') else None
+        with progress(title) if title else nullcontext(lambda text: None) as tick:
+            for i, (idx, csv) in enumerate(pairs):
+                label = sector_of(csv)
+                curves.split(csv, idx, normalised=normalised, label=label, **(info(csv) if info else {}))
+                if title:
+                    tick(f'{i + 1}' + (f' of {total}' if total else '') +
+                         f', {label or os.path.basename(csv)}: {len(curves)} epochs so far')
+
     def curve_set(self):
         '''Returns an empty CurveSet using this run's ephemeris and window.'''
         return CurveSet(self.t0, self.P, self.t14,
@@ -436,21 +505,16 @@ class TessRetrieval(Retrieval):
         os.makedirs(LDTK_CACHE, exist_ok=True)
         self.fit(FILTER_PATH)
         stage('Results')
+        self.check_inclination()
         return self.post_process(len(curves))
 
-    def adapt_priors(self, curves):
+    def priors_locked(self):
         '''
-        Centre the t0 and P priors on the data (ADR 0004) and rewrite the
-        priors csv. `curves` is the CurveSet. Returns nothing.
-
-        Skipped for TTV fits, which fix P at the SPEARNET value and measure
-        the O-C against the archive t0, and whenever the user was asked to edit
-        the priors (auto=False, or missing values), so their edits are kept.
+        True for TTV fits, which fix P at the SPEARNET value and measure the O-C against the archive
+        t0, and whenever the user was asked to edit the priors (auto=False, or missing values), so
+        that their edits are kept.
         '''
-        if self.config.fit_ttv or not self.config.auto or self.priors_edited:
-            return
-        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
-        pr.to_csv(self.priors_csv, index=False)
+        return bool(self.config.fit_ttv or not self.config.auto or self.priors_edited)
 
     def check_priors(self, repack):
         '''
@@ -484,13 +548,9 @@ class TessRetrieval(Retrieval):
         c = self.config
         mission = TessMission(self.exoplanet, self.exo_folder, cache=c.cache,
                               hlsp=c.hlsp, cadence=c.cadence, bitmask=c.bitmask)
-        csvs, _ = mission.download()
+        pairs = list(mission.fetch(FilterSet()))
         curves = self.curve_set()
-        with progress('Cutting the light curves into epochs') as tick:
-            for i, csv in enumerate(csvs):
-                label = sector_of(csv)
-                curves.split(csv, label=label)
-                tick(f'{i + 1} of {len(csvs)}, {label or os.path.basename(csv)}: {len(curves)} epochs so far')
+        self.cut_curves(curves, pairs, normalised=False, title='Cutting the light curves into epochs')
         if curves.cut_summary():
             say(curves.cut_summary())
         n = len(curves)
@@ -702,6 +762,7 @@ class MultiRetrieval(Retrieval):
         self.fit(self.filter_csv)
         stage('Results')
         self.check_fold(labels, len(curves))
+        self.check_inclination()
         return self.post_process(labels, owners)
 
     def chosen_missions(self):
@@ -729,8 +790,8 @@ class MultiRetrieval(Retrieval):
                 os.makedirs(self.exo_folder, exist_ok=True)
                 with open(f'{self.exo_folder}/{mission.name}_settings.json', 'w') as f:
                     json.dump(mission.settings(), f, indent=1, default=str)
-            for idx, csv in mission.fetch(filter_set):
-                curves.split(csv, idx, normalised=True, label=sector_of(csv), **self.curve_info(mission, csv))
+            self.cut_curves(curves, mission.fetch(filter_set), normalised=True,
+                            info=lambda csv, mission=mission: self.curve_info(mission, csv))
             for idx, csv in mission.presplit(filter_set):
                 curves.add(csv, idx, normalised=True, **self.curve_info(mission, csv))
         if curves.cut_summary():
@@ -850,6 +911,8 @@ class MultiRetrieval(Retrieval):
         the Mission and `csv` the path it yielded. Returns a dict.
         '''
         info = dict(mission.curve_info(csv))
+        if not mission.timed:
+            info['timed'] = False
         key = info.pop('detrending', None)
         if key is not None:
             if key not in self.extra_models:
@@ -891,23 +954,6 @@ class MultiRetrieval(Retrieval):
                       f'spans {t.min():.4f} to {t.max():.4f}, but the nearest predicted '
                       f'transit is at {centre:.4f}. Check its epoch, its time system '
                       'and the planet.')
-
-    def adapt_priors(self, curves, n_filters):
-        '''
-        Centre the ephemeris priors on the data (see centre_ephemeris) and give
-        every filter its own Rp/R*. `curves` is the CurveSet and `n_filters` the
-        number of filters. Rewrites the priors csv.
-        '''
-        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
-        rp_row = pr[pr['Parameter'] == 'rp'].iloc[0]
-        pr = pr[pr['Parameter'] != 'rp']
-        extra = []
-        for i in range(n_filters):
-            r = rp_row.copy()
-            r['Filter'] = i
-            extra.append(r)
-        concat([pr, DataFrame(extra)], ignore_index=True
-               ).to_csv(self.priors_csv, index=False)
 
     def check_threads(self):
         '''

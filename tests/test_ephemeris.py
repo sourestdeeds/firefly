@@ -253,8 +253,8 @@ def pipeline(monkeypatch, tmp_path, planet, folder, pattern, mission, hst_filter
                                                                 __import__('re').findall(r'\d+', p.name)])
     meta = {}
     if hst_filter is not None:
-        run.extra_models = {'wfc3': (1, None, None)}
-        meta = {str(p): {'detrending': 1} for p in paths if p.name.startswith(hst_filter)}
+        # a mission with timed = False (ADR 0032) marks its curves, whatever model they use
+        meta = {str(p): {'detrending': 1, 'timed': False} for p in paths if p.name.startswith(hst_filter)}
     curves = SimpleNamespace(paths=[str(p) for p in paths], meta=meta)
     pr = pd.DataFrame([['P', 'gaussian', planet['P'], planet['sigma_P'], ''],
                        ['t0', 'gaussian', planet['t0'], 7e-3, ''],
