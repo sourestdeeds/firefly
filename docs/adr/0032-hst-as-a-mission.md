@@ -1,6 +1,6 @@
 # 0032: HST as a mission
 
-- Status: Proposed
+- Status: Proposed (0.25.0, breaking: an external entry with `systematics` is refused; `reduce_hst` returns a folder)
 - Date: 2026-12-13
 
 ## Feature
@@ -89,10 +89,21 @@ folded or fitted by ADR 0010's rules, its curves are not timed for the ephemeris
 is inflated by 10. The first run fetches Iraclis' calibration files (about 530 MB, to the user's home, by Iraclis).
 
 ## Verification
-Not yet run. To be filled with the results of the acceptance test above: the dry run (a check of independent
-behaviour: old route against new, our own earlier output, so a **regression** check), the real reduction (a
-regression check on our earlier Iraclis output; no independent data), and the end-to-end fit (a regression check
-within the earlier runs' scatter). **Nothing here checks accuracy against a paper.**
+Run 2026-12-14 on the frozen snapshot (commit 18839df), after the fit queues; one job at a time. Every check below is a **regression check on our own earlier output** (old route against new route); none uses independent data and **none checks accuracy against a paper**.
+
+| Criterion (written before the work) | Result |
+|---|---|
+| 1. Pure move: `dry_run.py`, old route (`mission='external'` plus the json) against `mission='hst'`, same three visits | **Met: 0 differences** in the priors, the filter rows (bands included), the detrending list and limits (with the contents of the WFC3 table), the LDTk multiplier, the `Detrending` column and the contents of every curve file. Mutation-checked: a curve routed to the polynomial model, a changed band, a reordered column and a model hashed by its module path each show as a difference or are handled. |
+| 2. Real in-process reduction of iccz30, iccz31, iccz32 against the earlier isolated one | **Met: identical** (75 rows each, Time, Flux, Flux_err and ScanDirection to the last digit, the three bands equal); Iraclis wrote its 15 figures, no window opened, the backend was restored (27.6 minutes with Iraclis' calibration files already in the home folder). |
+| 3. The cache | **Met in the unit tests** (a counter: a second run downloads and reduces nothing; only a lost visit is redone) **and in the real runs** (the later fits print `already reduced` three times). |
+| 4. End to end `firefly('wasp43b', mission='hst')`: no traceback, the zip and the plots written, a/R\* inside the posterior of the earlier two runs (4.47 +0.056 -0.047 and 4.53) | **No traceback; the zip (69 files: settings, filters, fitting mode, the density figures and the posteriors) and the plots were written; 13 minutes on the cached reduction. The a/R\* test as written is NOT met: 4.610 +- 0.058 is outside the first run's posterior** and 1.3 sigma from the second. Those two runs were on 0.15 code with other defaults, so they were never a like-for-like comparison, and the sampler is unseeded (`seed` seeds only the curve sampling). The like-for-like check was run instead, on the same code (0.25.0 and 0.24.0 main) and the same inputs: |
+| | old route (0.24.0, one run): a/R\* 4.584 +- 0.059, i 81.216 +- 0.196, Rp/R\* 0.15904 +- 0.00053 |
+| | new route, run 1: 4.610 +- 0.058, 81.293 +- 0.194, 0.15904 +- 0.00054 |
+| | new route, run 2: 4.620 +- 0.063, 81.342 +- 0.210, 0.1589 +- 0.0006 |
+| | The two new-route runs differ by 0.2 sigma in a/R\*; the old route is 0.4 to 0.6 sigma below them (0.026 and 0.036 in a/R\*, 0.08 and 0.13 degrees in i), and Rp/R\* is the same. With one old-route run, a difference of this size cannot be told from sampler scatter, but both new runs being higher is not nothing; the inputs are identical by criterion 1, so a real difference would have to come from outside what the dry run hashes. |
+| 5. Mutation checks | **Met**: an HST curve routed to the polynomial model, `timed` left true, the LDTk multiplier ignoring `'hst'`, a cache key without the Iraclis version, a phase-curve visit let through, `systematics` accepted in an external entry, the ephemeris timing HST curves, the registry order, a dry run blind to routing, and (the bases) a lookup that accepts any time, a record that does not sort, reordered WFC3 columns, a reduced unit redone, an empty list not refused, a download not checked, a wrong cache kind: each failed a test. |
+
+**Unit tests:** 432 pass on the snapshot except the two real TransitFit fits with two processes (`test_transitfit_fits_injected_visits_each_with_its_own_coefficients`), which **hung in the chain's run**. The cause is the test harness, not the product: the spawned workers of that run imported the `firefly` of the editable install in the interpreter (another worktree, which has no `hst_systematics`) because the test put the snapshot on `sys.path` as a relative `.`; unpickling the model failed in each worker, the pool lost its tasks and `Pool.map` waited for ever. The same test on the earlier main passed only because that tree also had a `firefly.hst`. The fits are re-run with an absolute path (below). The end-to-end runs use an absolute path and are not affected.
 
 ## What would make this wrong
 - A dry-run difference outside the named three. Run before any code is merged.
