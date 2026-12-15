@@ -272,13 +272,12 @@ class Retrieval(ABC):
         '''
         The mid-time of each curve, timed with a scan wide enough to find the transit near either archive's
         prediction (as the forward test of ADR 0025 did), as a list of (mid-time, error). Curves that cannot be
-        timed are left out; WFC3 curves are never timed.
+        timed are left out, and so are those of a mission that says its curves are not timed (`timed = False`, HST).
         '''
         rp, a, inc = shape_from_priors(pr, self.host_r[0])
-        wfc3 = getattr(self, 'extra_models', {}).get('wfc3')
         timings = []
         for path in curves.paths:
-            if wfc3 is not None and curves.meta.get(path, {}).get('detrending') == wfc3[0]:
+            if not curves.meta.get(path, {}).get('timed', True):      # a mission whose curves cannot be timed (HST)
                 continue
             d = read_csv(path)
             err = [c for c in d.columns if c.lower().startswith('flux') and 'err' in c.lower()][0]

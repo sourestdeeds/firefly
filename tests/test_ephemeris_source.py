@@ -310,3 +310,24 @@ def test_the_data_period_rule_is_one_named_constant(monkeypatch, tmp_path, capsy
     pr = run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
     assert ('priors now centred on it' in out) is replaced
+
+
+def test_the_guard_does_not_time_the_curves_of_a_mission_that_says_they_cannot_be_timed(monkeypatch, tmp_path):
+    """ADR 0032: the guard used to find HST curves by the string 'wfc3' in extra_models; it reads the curve's `timed`."""
+    import numpy as np
+    from firefly import retrieval
+    d, o = wasp43_pair()
+    run, curves, pr = wasp43_run(monkeypatch, tmp_path, (d, o))
+    skipped = curves.paths[0]
+    curves.meta[skipped] = {'timed': False, 'detrending': 0}          # detrending 0 is the run's own model, not the HST one
+    seen = []
+    real = retrieval.fit_midtime
+
+    def spy(t, f, e, *args, **kwargs):
+        seen.append(float(np.mean(t)))
+        return real(t, f, e, *args, **kwargs)
+    monkeypatch.setattr(retrieval, 'fit_midtime', spy)
+    run.guard_timings(pr, curves, d, o)
+    from pandas import read_csv
+    assert float(read_csv(skipped).Time.median()) not in [round(x, 12) for x in seen] and seen          # others were timed
+    assert all(abs(x - float(read_csv(skipped).Time.mean())) > 0.5 for x in seen)
