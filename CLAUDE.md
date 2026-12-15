@@ -64,11 +64,9 @@ Every time work begins on a new feature, before writing code:
 | `firefly/discovery.py` | `mast`. |
 | `legacy/` | The pre-rewrite driver scripts (`main.py`, `run.py`, `runray.py`, a notebook). Not supported. The archived pre-rewrite package and the parity harness were removed on 2026-12-13; they are in git history (`docs/legacy-differences.md`). |
 | `docs/adr/` | Architecture decision records and their index. |
-| `docs/oop-rewrite-plan.md` | The rewrite plan. |
-| `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations, next steps. |
-| `docs/hst-support-notes.md` | What was learned about HST data on MAST, the Iraclis spike and the status of the HST steps. |
-| `docs/roadmap.md` | The roadmap from the ADR review of 2026-12-07: what to measure first, what to fix, what to add, each with its acceptance test. `docs/review-2026-12-07.md` is the review it follows (findings F1 to F10); `docs/roadmap-2026-12-06.md` is the earlier one, kept as history. |
-| `docs/future-work.md` | The earlier plan, superseded by `docs/roadmap.md`; kept for the evidence it holds. |
+| `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations (its next steps live in the roadmap). |
+| `docs/hst-support-notes.md` | What was learned about HST data on MAST, the Iraclis spike and what the TransitFit authors did (HST is now `mission='hst'`, ADR 0032). |
+| `docs/roadmap.md` | The one roadmap (rewritten 2026-12-15): the goal, where we are, the stages and their state, what is next, and the open items carried over from the earlier plans. `docs/review-2026-12-07.md` is the evidence audit of ADRs 0001 to 0015 that the 2026-12-07 plan followed. |
 | `docs/transitfit-4-review.md` | What TransitFit 4.3.0 adds over 3.4.1 and which of it Firefly could use. |
 | `docs/images/` | Example density plots used in the README. |
 
@@ -313,8 +311,8 @@ too small to quote. Checked on WASP-39 b (NIRISS) and WASP-43 b (MIRI), all thre
 nlive=800. WASP-39 b results are in `README.md` and `docs/jwst-fitting-research.md`;
 WASP-43 b results and the comparison with the SPEARNET paper are in
 `docs/wasp43b-report.md`. MIRI worked for limb darkening; NIRSpec is unsupported for
-programme 1224 (above). Next steps are listed in
-`docs/jwst-fitting-research.md`.
+programme 1224 (above). Next steps are in
+`docs/roadmap.md`.
 
 ## Where the research is, and how to get more
 
@@ -356,8 +354,8 @@ inside the papers were read by research agents, not independently re-read):
   Period decay of K2-237 b from K2 and TESS timings: constant period, quadratic period
   decay and a sinusoid compared by BIC (decay 11.1, constant 25.2, delta BIC 14.1;
   P-dot -1.14 +/- 0.28 x 10^-8 d per day). It uses MCMC with a Mandel and Agol model, not
-  TransitFit. Read for method only (2026-12-07); relevant to `docs/future-work.md`
-  items 2 and 3 (timing statistics and orbital decay). Its caveats: the authors favour
+  TransitFit. Read for method only (2026-12-07); relevant to `docs/roadmap.md`
+  item 2.1 (timing statistics and orbital decay). Its caveats: the authors favour
   disc migration without excluding tides, and a multi-planet sinusoid remains possible.
 - Firefly itself has no paper: https://github.com/sourestdeeds/firefly.
 - JWST WASP-39 b: Feinstein et al. arXiv:2211.10493 (NIRISS), Rustamkulov et al.

@@ -217,40 +217,11 @@ Found and not fixed:
   epoch fixed a wrong-phase joint fit. The change is consistent with the WASP-127 b
   precedent but the exact sigma (the Archive uncertainty) is our choice.
 
-## Suggested next steps, most useful first
+## What became of the suggested next steps (2026-12-15)
 
-1. **Inflate the LDTk uncertainties: done.** `ldtk_uncertainty_multiplier` defaults to
-   10 for JWST-containing fits. Still open: decide whether TESS-only fits should use
-   it too, and whether the multiplier should differ per filter.
-2. **Fit the error scale: done.** `error_scaling` is on by default for those fits, with
-   tight limits because its prior is uniform. Still open: compare the resulting error
-   bars with published ones, and add a red-noise treatment (for example a Gaussian
-   process), since a jitter term does not capture correlated noise.
-3. **Test the joint assumption directly.** Fit TESS and JWST separately, as the
-   SPEARNET WASP-43 b paper does, and compare the mid-times against the linear
-   ephemeris. A TESS-only plus JWST-only weighted mean could be offered as a
-   cross-check next to the joint fit. If they disagree, move to `allow_ttv` with one
-   epoch per transit.
-4. **Handle JWST systematics.** Trim the first integrations (ramp), add a tilt or
-   step term, and choose the detrending order with a model comparison such as BIC.
-   Alternatively build the white-light curve from `_x1dints` with a fitted jitter
-   term, instead of using `_whtlt`.
-5. **Better limb-darkening input.** Replace the boxcars with each mode's throughput
-   curve, check TransitFit's requirement of at least four profile points, and compare
-   against ExoTiC-LD coefficients.
-6. **Spectroscopic channels.** Bin `_x1dints` into wavelength channels and treat each
-   as a filter. This is what TransitFit was designed for and how the published JWST
-   work uses it. The files are large (about 100 MB to 1.3 GB per observation).
-7. **Test beyond WASP-39 b.** WASP-96 b is the JWST target in the TransitFit paper and
-   gives a direct comparison. Try NIRCam, NIRSpec and MIRI, particularly the MIRI
-   bandpass against LDTk's coverage.
-8. **Automatic nlive.** Warn, or scale the default, when nlive is below about
-   10 per free parameter.
-9. **Check the Archive period.** Warn when the Archive period differs from a recent
-   ephemeris, since the joint fit's period prior is centred on it.
-10. **Tests and packaging.** Add regression tests using saved WASP-39 b data and unit
-    tests for the bandpass lookup, normalisation and priors. Pin `transitfit>=3.4.1`,
-    declare `requests`, correct the dependency names in the README, and revisit
-    `requires-python`.
-11. **Archive-helper bugs: done** (fixed with tests). The `kep` archive is still
-    downloaded although nothing reads it, so it could be removed too.
+This section was a list of eleven steps. The live plan is `docs/roadmap.md`, which carries the ones still open
+(fit TESS and JWST separately and compare mid-times; JWST systematics; each mode's throughput curve; JWST targets
+other than WASP-39 b; a warning when `nlive` is too low). Done: the LDTk uncertainty inflation (10 for JWST and HST)
+and `error_scaling` for JWST-containing fits (steps 1 and 2); the archive-period check, now the data ephemeris and
+ExoClock (ADRs 0015 and 0025, step 9); regression tests, the TransitFit pin and the dependency names (step 10);
+the archive-helper bugs (step 11). Spectroscopic channels (step 6) are item 2.3 of the roadmap.

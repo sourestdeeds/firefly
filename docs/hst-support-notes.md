@@ -1,14 +1,15 @@
 # Notes: adding Hubble Space Telescope (HST) support
 
-Status: **not implemented.** This records what was checked and the options, so the
-question can be picked up later. Effort figures are estimates, not measurements.
+Status (2026-12-15): **implemented** as `mission='hst'` (ADR 0032, building on ADRs 0011, 0012 and 0014). This file
+now keeps what was learned along the way: how HST data sits on MAST, the Iraclis spike and what the TransitFit
+authors did. The plan below is history; the live plan is `docs/roadmap.md`. Effort figures were estimates.
 
 ## Question
 
 How much work is it to fit HST transit data with Firefly, in the way `mission='jwst'`
 and `mission=['tess', 'jwst']` work now?
 
-## Status and plan (revised 2026-12-07)
+## The plan as it stood on 2026-12-07 (history; all four steps are since done, ADR 0032)
 
 Estimates are not measurements. What is done, and what is left for a working HST fit:
 
