@@ -11,7 +11,6 @@ import re
 
 import numpy as np
 from pandas import DataFrame, read_csv
-from rich import print
 
 from ..console import say
 from ..curves import ranges
@@ -52,7 +51,7 @@ def load_entries(spec):
             with open(spec) as f:
                 spec = json.load(f)
         except (OSError, json.JSONDecodeError) as e:
-            raise ValueError(f'Cannot read the external curves file {spec}: {e}')
+            raise ValueError(f'Cannot read the external curves file {spec}: {e}') from e
     if isinstance(spec, dict):
         spec = [spec]
     if not isinstance(spec, (list, tuple)) or not all(isinstance(e, dict) for e in spec):
@@ -106,6 +105,12 @@ def read_table(entry):
     keep = table[[columns[k] for k in ('time', 'flux', 'error')]].notna().all(axis=1)
     table = table[keep].sort_values(columns['time'], kind='stable')
     out = {k: table[columns[k]].to_numpy(float) for k in ('time', 'flux', 'error')}
+    bad = ~np.isfinite(out['flux']) | ~np.isfinite(out['error']) | (out['error'] <= 0)
+    if bad.any():
+        raise ValueError(f"{entry['name']}: {int(bad.sum())} of {len(bad)} rows have a flux error that is not positive "
+                         'and finite, or a flux that is not finite; TransitFit weights by the error, so fix the file.')
+    if len(out['flux']) and np.median(out['flux']) <= 0:
+        raise ValueError(f"{entry['name']}: the median flux is not positive, so the curve cannot be normalised.")
     out['time'] = out['time'] + float(entry.get('time_offset', 0))
     if len(out['time']) and not JD_RANGE[0] < out['time'].min() < out['time'].max() < JD_RANGE[1]:
         raise ValueError(

@@ -101,6 +101,19 @@ def _print_jwst_products(exoplanet, found):
     say(tabulate(show, tablefmt='psql', showindex=False, headers='keys'))
 
 
+def _unusable_flux(x):
+    '''
+    True if the white-light flux `x` cannot be a real light curve: nothing finite, a non-positive median, or a
+    point-to-point scatter above 5% of the median. One NIRSpec NRS1 product (WASP-43 b, programme 1224) is
+    negative with +-100% scatter.
+    '''
+    x = x[np.isfinite(x)]
+    med = np.median(x) if len(x) else 0.
+    scatter = (1.4826 * np.median(np.abs(np.diff(x) - np.median(np.diff(x))))
+               / np.sqrt(2) / abs(med)) if med else np.inf
+    return not len(x) or med <= 0 or scatter > 0.05
+
+
 def _read_whtlt(t, order=1):
     '''
     Return (BJD_TDB - 2400000.5, flux) from a white-light table.
@@ -119,28 +132,24 @@ def _read_whtlt(t, order=1):
     KeyError
         If there is no BJD_TDB column of any layout.
     ValueError
-        If a detector's flux fails the sanity check (non-positive median or
-        scatter above 5%).
+        If the flux (of a detector, or of a single-column table) fails the sanity
+        check (non-positive median or scatter above 5%).
     '''
     names = t.colnames
     if 'BJD_TDB' in names:
         fcol = f'whitelight_flux_order_{order}'
         fcol = fcol if fcol in names else 'whitelight_flux'
-        return (np.asarray(t['BJD_TDB'], dtype=float),
-                np.asarray(t[fcol], dtype=float))
+        flux = np.asarray(t[fcol], dtype=float)
+        if _unusable_flux(flux):
+            raise ValueError(f'The white-light flux ({fcol}) is unusable (non-positive median or scatter above 5%), '
+                             'so this observation is skipped.')
+        return np.asarray(t['BJD_TDB'], dtype=float), flux
     dets = sorted(n[len('BJD_TDB_'):] for n in names if n.startswith('BJD_TDB_'))
     if not dets:
         raise KeyError(f'No BJD_TDB column in white-light table: {names}')
     bad = []
     for d in dets:
-        x = np.asarray(t[f'whitelight_flux_{d}'], dtype=float)
-        x = x[np.isfinite(x)]
-        med = np.median(x) if len(x) else 0.
-        # Real flux is positive with a small scatter. One NIRSpec NRS1
-        # product (WASP-43 b, programme 1224) is negative with +-100% scatter.
-        scatter = (1.4826 * np.median(np.abs(np.diff(x) - np.median(np.diff(x))))
-                   / np.sqrt(2) / abs(med)) if med else np.inf
-        if not len(x) or med <= 0 or scatter > 0.05:
+        if _unusable_flux(np.asarray(t[f'whitelight_flux_{d}'], dtype=float)):
             bad.append(d)
     if bad:
         raise ValueError(

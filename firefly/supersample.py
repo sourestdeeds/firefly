@@ -117,7 +117,6 @@ def run_batch(x):
     top-level function of this module so that a spawned worker can import it, which a patch made in
     the parent process would not reach.
     '''
-    import transitfit.retriever as retriever
     with supersampled():
         return ORIGINAL_RUN_BATCH(x)
 

@@ -294,7 +294,7 @@ def run_iraclis(workdir, visit):
     try:
         import iraclis
     except ImportError as e:
-        raise ValueError(f'Iraclis is not installed ({e}); it is a dependency of Firefly: pip install iraclis.')
+        raise ValueError(f'Iraclis is not installed ({e}); it is a dependency of Firefly: pip install iraclis.') from e
     params = f'params_{visit}.txt'
     folder = f'visit_{visit}'
     with open(os.path.join(workdir, params), 'w') as f:
@@ -311,7 +311,7 @@ def run_iraclis(workdir, visit):
             iraclis.process_visit(parameters_file=params)
         export_light_curve(folder, f'{visit}.csv', f'{visit}.json')
     except Exception as e:
-        raise ValueError(f'Iraclis failed on {visit} ({type(e).__name__}: {e}); see {log}.')
+        raise ValueError(f'Iraclis failed on {visit} ({type(e).__name__}: {e}); see {log}.') from e
     finally:
         os.chdir(here)
         plt.switch_backend(backend)

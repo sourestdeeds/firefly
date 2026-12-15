@@ -26,7 +26,7 @@ import numpy as np
 from astropy import units as u
 from astropy.coordinates import Angle, SkyCoord
 from astropy.io import fits
-from pandas import DataFrame, concat
+from pandas import DataFrame
 
 from ..console import progress, say, waiting
 from ..paths import DATA_DIR
