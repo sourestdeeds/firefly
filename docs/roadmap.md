@@ -117,7 +117,7 @@ The numbers are kept so that references such as "roadmap 0.5" in `validation/REA
 | 1.4 | Folded or not | **Decided by ADR 0010** (`all` when no filter has three curves); cost on TESS-heavy cases not checked |
 | 1.5 | Prior influence | **Partly**: ADR 0026 (inclination), 0027 (a) |
 | 1.6 | Regenerate the WASP-43 b report and the examples' numbers | **Open**: `docs/wasp43b-report.md` is from 2026-12-06 |
-| 2.1 | Ephemeris models: quadratic, TTV statistics, orbital decay | **Open**. First find the SPEARNET WASP-43 b tables (never fetched) |
+| 2.1 | Ephemeris models: quadratic, TTV statistics, orbital decay | **Open**. First find the SPEARNET WASP-43 b tables (never fetched). Known weaknesses of the TTV summary (found 2026-12-06, not re-checked since): `oc_fold` never uses `t0err`; O-C is measured against the archive t0 with a fixed P, not a fitted linear ephemeris, so an ephemeris error looks like a trend; `mean_avg_err` has no clear meaning; the short-term periodogram had an empty frequency grid for curves spread over years. Plan: a linear ephemeris fitted to the per-epoch times with chi-squared, BIC and the slope's error (A-thano et al., arXiv:2303.03610 and 2604.05907, whose method sections must be re-read first), then orbital decay with TransitFit 4.3.0's `fit_ttv_taylor` (no methods paper describes it: cite the code and commit and say so), tested on injected signals (`inject_ttv_signal.py` in TransitFit). A worked comparison of constant period, decay and sinusoid by BIC is Yang et al., arXiv:2409.07865 (method read, not TransitFit) |
 | 2.2 | Ground data properly: UTC to BJD_TDB, per-telescope detrending | **Open** |
 | 2.3 | Spectroscopic light curves and a transmission spectrum | **Open**; needs 1.3 and 0.4 |
 | 2.4 | Red noise in the fit | **Open** |
@@ -130,6 +130,16 @@ checked: fit TESS and JWST separately and compare the mid-times with the linear 
 paper does; JWST systematics (trim the first integrations, a tilt or step term, order chosen by BIC, or build the
 curve from `_x1dints`); each mode's throughput curve in place of the boxcars; JWST targets other than WASP-39 b
 (WASP-96 b, NIRCam, NIRSpec, MIRI); and a warning when `nlive` is below about 10 per free parameter.
+
+Lower priority, from the removed `docs/future-work.md`: test what `weighted_uncertainties` does to a batched TESS fit
+before choosing a default; UltraNest as an optional cross-check sampler (not a dependency today); Python 3.12 and later
+(`batman` imports `distutils`, so `setuptools` is needed; untested); the `kep` archive is downloaded and nothing reads
+it; the light-curve cutoff does not require baseline on both sides (a known gap, ADR 0033); the WASP-43 b report and
+README numbers were from TransitFit 3.4.1 apart from the TTV run (as of 2026-12-06).
+
+Question for the owner, from the same file: the package metadata and `LICENSE` say GPL-3.0, which PR #18 changed from
+MIT in the metadata; if MIT was meant, both must change. Whether to ask the TransitFit authors for a reference for the
+changes since 3.4.1 is also open.
 
 Dropped, on purpose: a quality gate on white-light products (no published criterion, ADR 0005); fixing the
 sampler's seed (TransitFit has no `rstate`, confirmed 2026-12-15 by a search of every module; the scatter is
