@@ -42,6 +42,9 @@ Every time work begins on a new feature, before writing code:
 | `firefly/retrieval.py` | `Retrieval` base, `TessRetrieval` (TESS only) and `MultiRetrieval` (anything including JWST). `run_retrieval` is called here. |
 | `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters. |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, summary csv tables. |
+| `firefly/hst.py` | WFC3 spatial-scan systematics (Eq. 29 of the TransitFit paper) as a picklable TransitFit custom detrending model, `Wfc3Systematics`, plus the orbit trimming (ADR 0011). Used through an external entry with `systematics: 'wfc3'`. |
+| `firefly/hst_reduction.py` | `reduce_hst`: finds a planet's WFC3/IR G141 transit visits on MAST, fetches the calibration files over verified TLS, runs the user's own Iraclis in a subprocess with the network closed, and writes an `external_curves` json (ADR 0012). Iraclis is never imported or a dependency. `_iraclis_export.py` is run by Iraclis' interpreter to write the csv. |
+| `firefly/ephemeris_source.py` | Whose ephemeris the priors start from (ADR 0025): ExoClock's where it has the planet, NASA's otherwise, and the guard that lets NASA replace it when both disagree and the planet's own timings favour NASA. `firefly(ephemeris_source=...)`. The ExoClock download and cache are in `archive.py`. |
 | `firefly/missions/hst.py` | `HstMission` (`mission='hst'`, ADR 0032): presplit only (a visit is never cut), `timed = False` (not timed for the data ephemeris), owns the `Wfc3Systematics` model, one filter in Iraclis' white-light band; the LDTk multiplier is 10 when `'hst'` is in the missions; `FitConfig.hst_visits` names visits; WFC3 is no longer an external-curves entry (`systematics` is refused). |
 | `firefly/missions/hst_systematics.py` | Eq. 29 of the TransitFit paper as a picklable TransitFit custom detrending model, `Wfc3Systematics(TableSystematics)`, plus the orbit trimming (`trim_visit`, ADR 0011). |
 | `firefly/missions/hst_reduction.py` | `IraclisReduction(Reduction)`, `reduce_visits` and `reduce_hst`: finds the WFC3/IR G141 transit visits on MAST (`select_visits`; `dedicated` keeps at most five orbits), downloads them, runs Iraclis in this process (a dependency since 0.24; Iraclis fetches its own calibration files) and caches the reductions in `firefly/data/hst/<planet>/iraclis-<version>/`, outside the run folder (ADR 0012 revised 2026-12-13). |
@@ -194,6 +197,12 @@ refresh waits for it, so test drivers set `firefly.archive.ARCHIVE_FIRST_TIMEOUT
   their t0, which can put a precisely timed single visit minutes off the folded curve; the fork combines
   them with their correlation and reports the same values. Check each folded run's log for "combined
   jointly from N fits"; "averaged separately" means the old method ran, with the reason.
+- **Ephemeris source (ADR 0025, the owner's choice 2026-12-11).** The period and t0 priors start from ExoClock's ephemeris where it
+  has the planet (closer to TESS transits from 2024 on than NASA's for 85% of 318 planets; its errors are about 2x too small and
+  are inflated by 2.05 for the period prior), NASA's otherwise. A guard lets NASA replace it when the two disagree beyond 3
+  (inflated) sigma and the planet's own timings favour NASA by 3 standard errors. The data ephemeris (ADR 0015) still replaces the
+  prior's centre whenever its period error is smaller than the archive's width, and the sampler fits P either way. ExoClock states
+  no licence; the output cites Kokori et al. `ephemeris_source='nasa'` is the earlier behaviour.
 - **Eccentricity (ADR 0020, the owner's choice 2026-12-10).** A transit cannot measure `e`, so a fit with
   JWST or external curves fixes a circular orbit when the NASA `e` is under 2.45 times its error
   (`PriorBuilder.choose_orbit`; `fit_eccentricity` overrides). TESS-only and `priors()` by hand are unchanged.

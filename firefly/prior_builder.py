@@ -15,6 +15,7 @@ from tabulate import tabulate
 from transitfit import calculate_logg
 
 from . import archive as archives
+from . import ephemeris_source
 from .console import quiet, say
 
 
@@ -143,11 +144,12 @@ class PriorBuilder:
     '''
 
     def __init__(self, exoplanet, archive='eu', fit_ttv=False, catalog=None, fit_eccentricity=True,
-                 inclination_prior='wide', a_prior_width=A_WIDTH):
+                 inclination_prior='wide', a_prior_width=A_WIDTH, ephemeris='auto'):
         '''
         fit_ttv forces the SPEARNET archive. catalog defaults to the shared
         one. fit_eccentricity: see choose_orbit. inclination_prior is 'wide' (20% of the value) or 'scatter'
-        (ADR 0026: see inclination_width); anything else raises ValueError.
+        (ADR 0026: see inclination_width); anything else raises ValueError. ephemeris: 'auto', 'exoclock' or 'nasa', whose
+        period and mid-time the 'nasa' archive's priors start from (ADR 0025).
         '''
         if inclination_prior not in INCLINATION_PRIORS:
             raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {inclination_prior!r}.")
@@ -158,6 +160,8 @@ class PriorBuilder:
         self.fit_eccentricity = fit_eccentricity
         self.eccentric = False
         self.ecc_note = ''
+        self.ephemeris = ephemeris
+        self.ephemeris_note = ''
         self.catalog = archives.catalog if catalog is None else catalog
         self.exoplanet = exoplanet
         # TTV fits always use the SPEARNET results
@@ -244,6 +248,11 @@ class PriorBuilder:
             self.t0 = numbers['pl_tranmid'].max()
             s = _IQR(numbers, sigma=3).mean()
         self.P = s.loc['pl_orbper']
+        if self.archive == 'nasa':
+            # ExoClock's ephemeris unless the user asked for NASA's or it has no entry (ADR 0025)
+            default, _, self.ephemeris_note = ephemeris_source.candidates(self.exoplanet, self.catalog, self.ephemeris)
+            if default is not None and default.source == 'ExoClock':
+                self.t0, self.P = default.t0, default.P
         self.a = s.loc['pl_orbsmax']
         self.inc = s.loc['pl_orbincl']
         self.inc_err = s.get('pl_orbinclerr1', np.nan)
@@ -411,8 +420,13 @@ class PriorBuilder:
         path = f'firefly/{self.exoplanet}/{self.exoplanet} Priors.csv'
         if not os.path.exists(path):
             table.to_csv(path, index=False, header=True)
-        elif self.fit_eccentricity is not True and self.eccentric:
-            # the fit reads this file, so what choose_orbit decided does not apply
+            return
+        # the file exists and the fit reads it as it is
+        if self.ephemeris_note.startswith('Ephemeris from ExoClock'):
+            # its period and t0 are its own, and the curves are cut on the ephemeris chosen here (ADR 0025)
+            self.ephemeris_note += (f' {path} already exists and is used as it is, with its own period and t0; '
+                                    'delete the file to start from ExoClock.')
+        if self.fit_eccentricity is not True and self.eccentric:
             self.ecc_note = (f'{path} already exists and is used as it is, with its own eccentricity: '
                              'fit_eccentricity and the significance test (ADR 0020) are not applied. '
                              'Delete the file to have it rebuilt.')
@@ -448,6 +462,8 @@ class PriorBuilder:
         in_stellar_radii = a_in_stellar_radii(repack)
         if in_stellar_radii:
             say(in_stellar_radii)
+        if self.ephemeris_note:
+            say(self.ephemeris_note)
         if self.ecc_note:
             say(self.ecc_note)
         if self.a_prior_width != A_WIDTH:
@@ -474,7 +490,7 @@ class PriorBuilder:
 
 @quiet
 def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=False,
-           fit_eccentricity=True, inclination_prior='wide', a_prior_width=A_WIDTH):
+           fit_eccentricity=True, inclination_prior='wide', a_prior_width=A_WIDTH, ephemeris='auto'):
     '''
     Print the priors Firefly would use for a planet, from the exoplanet archives.
 
@@ -507,6 +523,9 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
     inclination_prior : {'wide', 'scatter'}
         'wide' (default) is a Gaussian 20% of the value wide. 'scatter' is the
         larger of three times the archive's error and 3 degrees (ADR 0026).
+    ephemeris : {'auto', 'exoclock', 'nasa'}
+        Whose period and mid-time the 'nasa' archive's priors start from: 'auto' (default) is ExoClock's where it has
+        the planet and NASA's otherwise (ADR 0025), 'nasa' is NASA's only. The other archives are not affected.
 
     Returns
     -------
@@ -516,7 +535,7 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
     '''
     builder = PriorBuilder(exoplanet, archive=archive, fit_ttv=fit_ttv,
                            fit_eccentricity=fit_eccentricity, inclination_prior=inclination_prior,
-                           a_prior_width=a_prior_width)
+                           a_prior_width=a_prior_width, ephemeris=ephemeris)
     if user == True:
         builder.match_name()
     repack = builder.build(save=save)

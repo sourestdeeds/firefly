@@ -397,6 +397,10 @@ under 2.45 times its error, which means it was not detected, and prints a line s
 archives give no measured error, so nothing changes with them). The
 uncertainties then assume a circular orbit. `fit_eccentricity=True` takes the archive's eccentricity
 priors as before and `False` always fixes a circular orbit. TESS-only fits are unchanged.
+- Ephemeris (version 0.24, ADR 0025): the period and mid-time priors now start from ExoClock's ephemeris (Kokori et al.,
+arXiv:2511.14407) where it has the planet, and from NASA's otherwise. On TESS transits from 2024 on it was closer than NASA's for
+85% of 318 planets. NASA's replaces it only when the two disagree and the planet's own timings favour NASA. The run prints which
+it used and why; `ephemeris_source='nasa'` is the earlier behaviour. ExoClock states no licence.
 - With `nprocs` above 1, start Python with `OPENBLAS_NUM_THREADS=1`,
 `MKL_NUM_THREADS=1` and `OMP_NUM_THREADS=1`.
 Otherwise the TransitFit worker processes can sit idle indefinitely.
