@@ -1,6 +1,6 @@
 # How published transit fits choose their priors
 
-First pass, 2026-12-15 (roadmap, "Next, in order", item 2). It is evidence for the stage 2 rule ADRs; it decides
+First pass, 2026-12-15 (roadmap, "Next, in order", item 2). Every paper in it also has a row in `docs/literature.md`, which is where what was read is kept; this file keeps the comparison across papers. It is evidence for the stage 2 rule ADRs; it decides
 nothing. Every entry says where it was read. "Read" means the passage was read in the paper's own text (HTML where
 arXiv has it, otherwise the PDF text extracted with `pypdf`), not through a summarising tool. Numbers are quoted as
 printed; where a PDF table did not survive text extraction the entry says so.

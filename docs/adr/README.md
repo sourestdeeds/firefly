@@ -43,7 +43,9 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 ## References used across ADRs
 
 IDs, first authors, years and titles were checked against the arXiv API on the date
-shown. That check does not mean the paper was read.
+shown. That check does not mean the paper was read. **What was read of each paper, and what it
+gave, is kept in `docs/literature.md`**, which is the authority where this table disagrees (it says
+"not read" for papers that were read since).
 
 | arXiv | Reference | SPEARNET | Checked | Cited by |
 |---|---|---|---|---|
