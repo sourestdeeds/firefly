@@ -1,6 +1,6 @@
 # 0028: Kepler, K2 and CHEOPS light curves
 
-- Status: **Proposed** (2026-12-13; written at the owner's request, who asked on 2026-12-11 for these missions after the archive and prior work, and on 2026-12-13 for the ADR and then for the code that is scientifically required). Kepler, K2, CHEOPS and the exposure smearing are built on this branch (see "Built so far"); no fit has been run.
+- Status: **Accepted 2026-12-15 with stated deviations** (the first real fits do not meet the acceptance test as written, see "The first real fits" and the investigation of KELT-11 b; K2 stays experimental); originally Proposed (2026-12-13; written at the owner's request, who asked on 2026-12-11 for these missions after the archive and prior work, and on 2026-12-13 for the ADR and then for the code that is scientifically required). Kepler, K2, CHEOPS and the exposure smearing are built (see "Built so far"); two real fits have been run (TrES-2 b on Kepler, KELT-11 b on CHEOPS), no K2 fit.
 - Date: 2026-12-13
 
 ## Feature
@@ -191,7 +191,7 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
   consensus targets with the baseline's own scoring):** both finished with no traceback.
   | | a/R\* (sigma from the target; baseline) | i | Rp/R\* | b | time |
   |---|---|---|---|---|---|
-  | TrES-2 b, Kepler (340 long-cadence curves, `curve_sample` 0.1, smeared over 81 sub-exposures) | 7.758 +- 0.022 (0.8; 0.1) | 83.742 +- 0.032 (0.35; 0.2) | 0.12754 +- 0.00028 (1.2; 0.3) | 0.85 | 172 min |
+  | TrES-2 b, Kepler (34 of 340 long-cadence curves kept by `curve_sample` 0.1, 12,137 points, smeared over 81 sub-exposures) | 7.758 +- 0.022 (0.8; 0.1) | 83.742 +- 0.032 (0.35; 0.2) | 0.12754 +- 0.00028 (1.2; 0.3) | 0.85 | 172 min |
   | KELT-11 b, CHEOPS (one visit, 1 curve) | 5.39 +- 0.35 (1.3; 1.4) | 89.5 +- 2.4 (1.7; 2.2) | 0.04515 +- 0.0011 (**3.4**; 0.3) | 0.05 (target 0.40) | 9.6 min |
   **Read against the acceptance test, as written:** "no further from the published values than the baseline" is **not met** by TrES-2 b (each of the three is further from the consensus than its baseline, by 0.7, 0.2 and 0.9 sigma, all still within 1.2 sigma; the Kepler errors are about half the baseline's, so the same offset counts for more sigma) and not by KELT-11 b's depth (3.4 sigma, 12% shallower than the consensus 0.0512, against 0.3 sigma for the TESS baseline), while its a/R\* and i are closer than the baseline's. The condition for "wrong" (more than 3 sigma **and** a fitted jitter pinned at its limit) is met only in its first half, and **I could not see a jitter parameter in either run's results tables**, so the second half is unverified, not cleared. Not checked: that every folded panel is at phase 0 (the fold-alignment files were not read), and whether the CHEOPS depth difference is the band, the single visit's systematics (roll-angle terms are left out, see above) or the evolved star's granulation. **Nothing here supports merging as it stands; the owner decides.**
 

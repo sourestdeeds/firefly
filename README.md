@@ -522,6 +522,50 @@ Things to know:
 
 `reduce_hst('wasp43b')` reduces and caches the visits without fitting them and returns the cache folder.
 
+# Kepler, K2 and CHEOPS
+
+`mission='kepler'`, `'k2'` and `'cheops'` fit the public light curves of those telescopes, alone or with any other mission
+(version 0.26, ADR 0028). Kepler and K2 come from MAST (PDCSAP flux, quality flag 0; Kepler uses short cadence where a
+quarter has it), CHEOPS from the DACE archive (needs `dace-query`; the pipeline's default aperture, the newest version of
+each visit, BJD in TT). Long cadence points are modelled as integrated over their exposure, with the number of sub-exposures
+chosen so that the model's own integration error stays under half a sigma (Kipping, arXiv:1004.3741). Each telescope is
+one TransitFit filter with its own band (the response curve of Koch et al. for Kepler; **no CHEOPS response curve was
+obtained, so its band is a stand-in**).
+
+```python
+from firefly import firefly
+
+firefly('kelt11b', mission='cheops')
+firefly('tres2b', mission='kepler', curve_sample=0.1)
+```
+
+```
+CHEOPS: 14 visits of KELT-11 b, newest version of each, 1.7 arcsec from the archive position.
+Cut 14 epochs from 14 files: kept 1, discarded 13 with no data within 0.25 x T14 of a predicted transit (epochs 0; epochs 0; epochs 0; epochs 0; epochs 0; epochs 0; epochs 0; epochs 0; epochs 0; epoch
+Light curves: 1 in 1 filter.
+  CHEOPS    1 curve    1512 points
+```
+
+```
+Kepler: 15 quarters of kplr011446443 (0 short cadence).
+Cut 452 epochs from 15 files: kept 340, discarded 112 with no data within 0.25 x T14 of a predicted transit (epochs 0; epochs 4-5; epochs 4, 7, 10, 18-19, 21, 32-35; epochs 4, 7, 10-11, 19, 24, 30-32,
+Light curves: 340 in 1 filter.
+  Kepler  340 curves   12137 points
+...
+Long cadence curves are integrated over their exposure: filter 0: 27.1 min in 81 sub-exposures (5 TransitFit modules).
+```
+
+The first real fits (one run each, nlive 800; ADR 0028 has the table and the scoring):
+
+- **TrES-2 b on Kepler** (34 of 340 curves, 172 minutes): a/R\* 7.758 +- 0.022, i 83.74 +- 0.03, Rp/R\* 0.12754 +- 0.00028,
+  each a little further from the NASA consensus than the TESS-only baseline (0.8, 0.35 and 1.2 sigma against 0.1, 0.2 and 0.3), none beyond 1.2 sigma.
+- **KELT-11 b on CHEOPS** (one transit visit, 9.6 minutes): Rp/R\* 0.0452 +- 0.0011, 3.4 sigma below the consensus 0.0512, whose error is narrower
+  than the spread of the published values (0.0464 to 0.0519). The geometry is not measured by one visit (Firefly's fit has b 0.05, the consensus 0.40, which
+  changes the depth by about 0.002); the visit also holds a scattered-light bump in roll angle (20 exposures about 1,600 ppm high) that Firefly does not remove.
+- **K2 is experimental**: it uses the Kepler team's PDCSAP product, which the K2 literature says is not enough for K2's pointing systematics, and no K2 fit has been run.
+- No roll-angle or other decorrelation terms are fitted for CHEOPS (ADR 0028 explains why none was built); CHEOPS errors are underestimated by the pipeline
+  (2.7 times in that visit's out-of-transit data).
+
 # Using Firefly from Python
 
 Firefly is organised as classes, so a new telescope, archive or output is one new
@@ -543,7 +587,7 @@ The lower level pieces, for building new features on, are:
 | Class | Module | Role |
 |---|---|---|
 | `FitConfig` | `firefly.config` | The settings of one run, with the same defaults as `firefly()` |
-| `Mission`, `TessMission`, `JwstMission`, `HstMission`, `ExternalMission`, `MISSIONS` | `firefly.missions` | One telescope: finds, downloads and writes its light curves. `MISSIONS` maps the name used in `mission=` to its class |
+| `Mission`, `TessMission`, `JwstMission`, `HstMission`, `KeplerMission`, `K2Mission`, `CheopsMission`, `ExternalMission`, `MISSIONS` | `firefly.missions` | One telescope: finds, downloads and writes its light curves. `MISSIONS` maps the name used in `mission=` to its class |
 | `PriorBuilder` | `firefly.prior_builder` | One planet's priors from an archive (`priors()` is a wrapper) |
 | `ArchiveCatalog` | `firefly.archive` (shared as `firefly.archive.catalog`) | Downloads and loads the exoplanet archives |
 | `TessRetrieval`, `MultiRetrieval` | `firefly.retrieval` | The TESS-only and the multi-mission pipelines |
