@@ -18,9 +18,8 @@ from astropy import units as u
 from astropy.coordinates import SkyCoord
 from astropy.io import fits
 from astroquery.mast import Observations as obs
-from pandas import DataFrame
+from pandas import DataFrame, concat
 
-from .. import archive
 from ..console import say, waiting
 from .. import supersample
 from ..paths import DATA_DIR
@@ -181,17 +180,18 @@ class KeplerMission(_KeplerFamily):
 
     def quarters(self, members):
         '''
-        {quarter: (member name, cadence)} for the files of the chosen cadence. `members` is a dict of
-        name -> FITS bytes; the quarter comes from the file's header.
+        {quarter: ([member names], cadence)} for the files of the chosen cadence. `members` is a dict of
+        name -> FITS bytes; the quarter comes from the file's header. A quarter can have several files
+        (short cadence comes as one per month, three per quarter), so all of them are kept, by name.
         '''
         picked = {}
-        for fname, blob in members.items():
+        for fname, blob in sorted(members.items()):
             kind = 'short' if fname.endswith('_slc.fits') else 'long' if fname.endswith('_llc.fits') else None
             if kind != self.cadence:
                 continue
             with fits.open(io.BytesIO(blob)) as hdul:
                 q = hdul[0].header['QUARTER']
-            picked[q] = (fname, kind)
+            picked.setdefault(q, ([], kind))[0].append(fname)
         return picked
 
     def fetch(self, filters):
@@ -212,10 +212,13 @@ class KeplerMission(_KeplerFamily):
         say(f'Kepler: {len(chosen)} quarters of {found["target_name"].iloc[0]} '
             f'({sum(k == "short" for _, k in chosen.values())} short cadence).')
         for q in sorted(chosen):
-            fname, kind = chosen[q]
-            with fits.open(io.BytesIO(members[fname])) as hdul:
-                frame = lightcurve_frame(hdul)
-                self.note_exposure(hdul)
+            names, kind = chosen[q]
+            frames = []
+            for fname in names:
+                with fits.open(io.BytesIO(members[fname])) as hdul:
+                    frames.append(lightcurve_frame(hdul))
+                    self.note_exposure(hdul)
+            frame = concat(frames, ignore_index=True).sort_values('Time', kind='stable').reset_index(drop=True)
             yield idx, self.save(frame, f'kepler_q{q:02d}_{kind}')
 
 

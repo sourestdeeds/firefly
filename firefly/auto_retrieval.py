@@ -11,7 +11,6 @@ from .console import say, match_line, pinned_status, quiet_known_warnings, stage
 from .runner import FireflyRun
 from . import archive as archives
 
-from rich import print
 import sys
 
 

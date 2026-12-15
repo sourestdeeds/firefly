@@ -115,8 +115,8 @@ class FitConfig:
                 else [[-1, 1]]
         if self.tess_only:
             if self.ldtk_uncertainty_multiplier is not None or self.error_scaling is not None:
-                print('ldtk_uncertainty_multiplier and error_scaling only apply '
-                      "when the mission includes 'jwst'; ignoring them.")
+                print('ldtk_uncertainty_multiplier and error_scaling only apply to fits that include a mission '
+                      'other than TESS; ignoring them.')
             if self.fit_eccentricity is not None:
                 print('fit_eccentricity only applies to fits with JWST, HST or external curves; '
                       'a TESS-only fit takes the eccentricity from the archive, as before.')

@@ -85,10 +85,48 @@ def make_members(tmp_path):
 def test_one_cadence_per_fit_so_that_a_filter_has_one_exposure(tmp_path):
     members = make_members(tmp_path)
     assert KeplerMission('Kepler-7 b', str(tmp_path)).quarters(members) == \
-        {2: ('kplr1_llc.fits', 'long'), 3: ('kplr2_llc.fits', 'long')}           # long is the default
-    assert KeplerMission('x', str(tmp_path), cadence='short').quarters(members) == {2: ('kplr1_slc.fits', 'short')}
+        {2: (['kplr1_llc.fits'], 'long'), 3: (['kplr2_llc.fits'], 'long')}           # long is the default
+    assert KeplerMission('x', str(tmp_path), cadence='short').quarters(members) == {2: (['kplr1_slc.fits'], 'short')}
     with pytest.raises(ValueError):
         KeplerMission('x', str(tmp_path), cadence='auto')
+
+
+def test_every_short_cadence_file_of_a_quarter_is_kept(tmp_path):
+    # Kepler short cadence comes as one file per month, three per quarter, all with the same QUARTER header
+    # (MAST's kplr<id>_sc_Q000333333000000000.tar holds 3 files for each of quarters 3 to 8)
+    members = make_members(tmp_path)
+    members['kplr0_slc.fits'] = members['kplr1_slc.fits']
+    members['kplr9_slc.fits'] = members['kplr1_slc.fits']
+    got = KeplerMission('x', str(tmp_path), cadence='short').quarters(members)
+    assert got == {2: (['kplr0_slc.fits', 'kplr1_slc.fits', 'kplr9_slc.fits'], 'short')}
+
+
+def test_fetch_joins_the_files_of_a_quarter_in_time_order(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    blobs, starts = {}, {'kplr1_slc.fits': 20., 'kplr2_slc.fits': 0., 'kplr3_slc.fits': 10.}
+    for name, shift in starts.items():                 # three months, delivered out of order, one quarter
+        with fits.open(FIX / KEPLER7B['file']) as hdul:
+            hdul[0].header['QUARTER'] = 4
+            hdul[1].data['TIME'] = hdul[1].data['TIME'] + shift
+            buf = io.BytesIO()
+            hdul.writeto(buf)
+            blobs[name] = buf.getvalue()
+    with fits.open(FIX / KEPLER7B['file']) as hdul:
+        single = kep.lightcurve_frame(hdul)
+    tarbuf = io.BytesIO()
+    with tarfile.open(fileobj=tarbuf, mode='w') as tar:
+        for name, blob in blobs.items():
+            info = tarfile.TarInfo(name)
+            info.size = len(blob)
+            tar.addfile(info, io.BytesIO(blob))
+    mission = KeplerMission('Kepler-7 b', 'run', cadence='short')
+    monkeypatch.setattr(mission, 'search', lambda: fake_search(mission, ['http://x/y.tar']))
+    monkeypatch.setattr(kep, '_get', lambda url, attempts=5: tarbuf.getvalue())
+    out = list(mission.fetch(FilterSet()))
+    assert [Path(c).name for _, c in out] == ['kepler_q04_short.csv']
+    got = pd.read_csv(out[0][1])
+    assert len(got) == 3 * len(single)                  # nothing dropped: each file overwrote the last before
+    assert got['Time'].is_monotonic_increasing
 
 
 def fake_search(mission, urls):

@@ -231,7 +231,7 @@ def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None, with_epoch=Fa
     fluxdiff = np.max(df['Best fit curve']) - np.min(df['Best fit curve'])
     if fluxdiff < 0.001:
         sigma = 4
-    elif 0.001 < fluxdiff < 0.005:
+    elif 0.001 <= fluxdiff <= 0.005:
         sigma = 5
     else:
         sigma = 6

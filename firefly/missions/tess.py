@@ -48,7 +48,7 @@ def write_filter_path():
     os.makedirs('firefly/data', exist_ok=True)
     try:
         os.remove(FILTER_PATH)
-    except:
+    except FileNotFoundError:
         pass
     df = DataFrame(columns=['filter_idx', 'low_wl', 'high_wl'])
     row = DataFrame([{'filter_idx': 0, 'low_wl': f'{DATA_DIR}/Filters/TESS_filter.csv'}])
@@ -63,7 +63,7 @@ class TessMission(Mission):
     label = 'TESS'
     attempts = 5
 
-    def __init__(self, exoplanet, exo_folder, cache=False, hlsp=['SPOC'],
+    def __init__(self, exoplanet, exo_folder, cache=False, hlsp=None,
                  cadence=120, bitmask='default', tic_id=None):
         '''
         hlsp and cadence (seconds) select the MAST products; cache lets astropy
@@ -73,7 +73,7 @@ class TessMission(Mission):
         '''
         super().__init__(exoplanet, exo_folder)
         self.cache = cache
-        self.hlsp = hlsp
+        self.hlsp = ['SPOC'] if hlsp is None else hlsp
         self.cadence = cadence
         self.bitmask = bitmask
         self.tic_id = tic_id

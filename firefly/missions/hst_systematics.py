@@ -154,7 +154,7 @@ def trim_visit(model, time, flux, error, scan, where):
     try:
         keep = model.add(time, scan)
     except ValueError as e:
-        raise ValueError(f'{where}: {e}')
+        raise ValueError(f'{where}: {e}') from e
     if not keep.any():
         raise ValueError(f'{where}: no exposures are left after dropping the first orbit and the first exposure of '
                          'each later orbit; the visit needs at least two orbits.')

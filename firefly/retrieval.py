@@ -6,7 +6,7 @@ includes another mission. run() returns the name of the zip written to firefly/.
 """
 import glob
 import json
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 import os
 import random
 import re
@@ -66,13 +66,31 @@ def _clean_ldtk_cache(path=LDTK_CACHE):
               'they will be downloaded again.')
 
 
+@contextmanager
+def seeded_random(seed):
+    '''
+    Within the block Python's global `random` is seeded with `seed` (TransitFit trims batches with it), and put
+    back as it was on exit, so a seeded run does not change the random numbers of the caller. None changes nothing.
+    '''
+    if seed is None:
+        yield
+        return
+    state = random.getstate()
+    random.seed(int(seed))
+    try:
+        yield
+    finally:
+        random.setstate(state)
+
+
 def write_variables(path, variables):
     '''
     Record the settings of a run in the text file `path`. `variables` is a
     list of (name, value).
     '''
     lines = '\n'.join(f'{name}={value}' for name, value in variables)
-    print('Variables used:\n\n' + lines, file=open(path, 'w'))
+    with open(path, 'w') as f:
+        print('Variables used:\n\n' + lines, file=f)
 
 
 def zip_target(archive_name, exoplanet):
@@ -530,9 +548,7 @@ class Retrieval(ABC):
         returned.
         '''
         c = self.config
-        if c.seed is not None:
-            random.seed(int(c.seed))     # TransitFit trims batches with `random`
-        with transitfit_figures(), transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt')):
+        with seeded_random(c.seed), transitfit_figures(), transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt')):
             run_retrieval(
                 self.data_paths,
                 self.priors_csv,
@@ -696,8 +712,8 @@ class TessRetrieval(Retrieval):
         try:
             copy(f'{self.plot_folder}/folded_curves/with_errorbars/filter_0.png',
                  f'firefly/plots/folded/{exoplanet}.png')
-        except:
-            print(f'Unable to overwrite {exoplanet}.jpg')
+        except OSError as e:
+            print(f'Unable to copy the folded plot of {exoplanet}: {e}')
         results = FitResults(f'{self.results_folder}/Complete_results.csv', c.fit_ttv)
         mad, madbin, obs_depth, cadences = density_scatter(
             exoplanet=exoplanet, transits=int(transits), P=results.P,

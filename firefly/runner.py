@@ -110,7 +110,8 @@ class FireflyRun:
         trace_back = format_exc()
         # the run may have failed before, or after removing, its folder
         os.makedirs(self.exo_folder, exist_ok=True)
-        print(trace_back, file=open(self.exo_folder+'/traceback.txt', 'w'))
+        with open(self.exo_folder + '/traceback.txt', 'w') as f:
+            print(trace_back, file=f)
         write_variables(f'{self.exo_folder}/variables.txt',
                         [('target', self.exoplanet)] + self.config.record())
         self.archive_failure('Exception')

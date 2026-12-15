@@ -230,6 +230,9 @@ tests of the filter file, quality masking, epoch splitting and the no-data and n
 checks. These are regression checks on parsing, not on the fit. The fit check against published values is the
 acceptance test above and needs independent data; it has not been run.
 
+## Correction 2026-12-15 (code review of main): short cadence has several files per quarter
+The line above, "one file per quarter", was wrong for short cadence. MAST's Kepler-7 short-cadence tar (`kplr005780885_sc_Q000333333000000000.tar`, 75.5 MB, listed on 2026-12-15) holds **18 files, three monthly files for each of quarters 3 to 8**, all with the same `QUARTER` header (for example Q3: `...-2009291181958_slc.fits` 44550 rows, `...-2009322144938_slc.fits` 44100, `...-2009350160919_slc.fits` 38160). `KeplerMission.quarters()` keyed on the header quarter, so each file overwrote the last and `kepler_cadence='short'` kept **one month in three**, silently. Long cadence (one file per quarter) was not affected, and no short-cadence fit had been run. Fixed in 0.28.3: every file of a quarter is kept, by name, and `fetch` joins them in time order into one curve per quarter; two tests (several `_slc` members sharing a quarter; a fetch of three out-of-order months) fail on the old code. The "6 short cadence" in the live check above counts quarters, not files. Not run: a real `kepler_cadence='short'` fit.
+
 ## What would make this wrong
 (1) a MAST or DACE product whose time system is not BJD(TDB) in the units assumed (check BKJD offset
 2454833 and the CHEOPS BJD column against a published mid-time); (2) K2 systematics leaving a trend that the

@@ -139,7 +139,10 @@ class CurveSet:
         rows = []
         for f in sorted({f for _, f in self.curves}):
             paths = [p for p, g in self.curves if g == f]
-            points = sum(max(sum(1 for _ in open(p)) - 1, 0) for p in paths)
+            points = 0
+            for p in paths:
+                with open(p) as handle:
+                    points += max(sum(1 for _ in handle) - 1, 0)
             rows.append((str(labels[f]), len(paths), points))
         return rows
 
