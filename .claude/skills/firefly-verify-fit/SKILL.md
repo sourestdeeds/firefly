@@ -46,6 +46,8 @@ programme 1224 (above). Next steps are in
 ## Where the research is, and how to get more
 
 Read these before re-researching. Local first:
+- **`docs/literature.md`: the index of every paper read** (arXiv ID checked against the API, what was read and how,
+  what it gave, where it is recorded). Start here. Add a row, or update the paper's row, whenever you read something.
 - `docs/jwst-fitting-research.md`: the literature check, a verdict per methodological
   choice, WASP-39 b reference values tagged by provenance, limitations and next steps.
 - `docs/hst-support-notes.md`: what was learned about HST data on MAST.
@@ -118,7 +120,10 @@ Research was done with parallel read-only agents plus an advisor review. Their o
 was treated as secondhand: some papers were truncated or summarised by an intermediary,
 so numbers are tagged read from a paper, from the Archive page, or not obtained. Cite
 only numbers read from paper text. Check arXiv ids against the arXiv API before citing
-them. Do not quote literature values from memory.
+them. Do not quote literature values from memory. Record every paper you read in `docs/literature.md` (one row per paper,
+updated in place) with the passages read and how: `raw` (read in the paper's own text), `agent` (an agent's report,
+not re-read), `register` (a number from `docs/reference-values.csv`) or `id only` (the id and title checked, text not
+opened). PDF text is extracted with `pypdf` in a throwaway virtualenv; arXiv HTML is the better source where it exists.
 
 ## Traps found the hard way (fits, data and processes)
 

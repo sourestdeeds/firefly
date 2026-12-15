@@ -97,6 +97,7 @@ What `PriorBuilder` and `FitConfig` do today.
    entry tagged as read from the paper's text or not read (CLAUDE.md, "Literature handling"), and it is the evidence
    the stage 2 rule ADRs cite: a rule with no published practice behind it is labelled so. Done when every row of the
    prior table has at least the TransitFit-paper practice and three other papers, or a statement of why it has not.
+   Every paper read goes into `docs/literature.md`, the index (CLAUDE.md, "Starting a new feature").
    **First pass done 2026-12-15** (`docs/priors-in-the-literature.md`): the TransitFit paper, the three SPEARNET papers,
    the five JWST WASP-39 b papers and six discovery and follow-up papers, fifteen in all, about three planets. What it
    found: every fit read fixes e at 0; SPEARNET's inclination priors are far narrower than Firefly's and centred on the

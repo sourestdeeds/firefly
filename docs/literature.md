@@ -1,0 +1,115 @@
+# Literature: every paper read, and what it gave us
+
+The one index. **Look here before deciding anything about a feature** (a prior, a detrending model, an ephemeris, a
+mission), then read the row's source for the detail. Add every paper you read, in the same session: one row, updated
+in place, never a second row for the same paper. Created 2026-12-15 from the ADR reference table, the ADR source
+lists, `docs/literature-notes-2026-12-13.md`, `docs/jwst-fitting-research.md` and `docs/priors-in-the-literature.md`.
+Where those disagreed about what was read, the row follows the latest and best-evidenced one and says so.
+
+## How to add or change a row
+- **arXiv:** the ID, checked against the arXiv API (`export.arxiv.org/api/query?id_list=`) on the day it is added. 56 IDs
+  were checked on 2026-12-15 (titles and first authors matched). Papers not on arXiv go in the last table.
+- **Read:** say how and what. Use these words so the file can be searched:
+  - **raw** = passages read by the person writing the row in the paper's own text (arXiv HTML, or PDF text extracted with
+    `pypdf`), with the sections named. "Read" never means more than the passages named.
+  - **agent** = from an agent's report, not re-read. Treat as a lead, never as a quote.
+  - **register** = a number taken from `docs/reference-values.csv` (every row there is raw).
+  - **id only** = the ID and title were checked; the text was not opened.
+- **What it gave us:** the facts a decision can use, with their location (section, table, line of the extracted text).
+  Say plainly when the paper contradicts one of our choices, or is silent.
+- **Where recorded:** the ADR or document that uses it.
+- Never quote a number from memory. If a row has no number you could check, it has none.
+
+## TransitFit and the SPEARNET group
+| arXiv | Paper | Read | What it gave us | Recorded in |
+|---|---|---|---|---|
+| 2103.12139 | Hayes et al. 2021, TransitFit (MNRAS 527, 4936) | **raw**, Sections 1 to 4 (2026-12-13) and the prior and limb-darkening passages and Appendix A (2026-12-15) | Circular orbits and an LDC uncertainty multiplier of 10 "for all five systems" (TESS and ground included), from an ExoCTK grid comparison; Gaussian P, t0, a/R\*, uniform Rp/R\*, Gaussian i clipped at 90 deg; second-order depth-conserving polynomial; f_e error rescaling; TTV mode fixes P and uses t0 priors 0.007 d wide; Table 6 WASP-43 b HST a/R\* 4.951, i 82.44 against Kreidberg 4.872, 82.1 | ADR 0001, 0011, 0020, 0022; `literature-notes-2026-12-13.md` Sec. 1; `priors-in-the-literature.md` |
+| 2604.05907 | A-thano et al. 2026, WASP-43 b timing and spectrum | **raw**, TransitFit set-up, Table 4 (priors), ephemeris paragraph (HTML) | Priors: P Gaussian 0.813474 +- 1e-6; t0 +- 0.002; i uniform 80 to 84; a/R\* uniform 4 to 6; Rp/R\* uniform 0.14 to 0.17; e fixed 0; "set to the values in Hellier". Weighted mean a/R\* 4.845 +- 0.003, i 82.12 +- 0.01; dP/dE = -3 (+1,-1) x 1e-11 d/orbit; fitted the four data sets separately | ADR 0001, 0004, 0009, 0011; `literature-notes` Sec. 2 |
+| 2303.03610 | A-thano et al. 2023, HAT-P-26 b (AJ 166, 223) | **raw**, TransitFit set-up, Table 5 (HTML) | P fixed 4.234516; t0 +- 0.01; i 88.0 +- 0.5; a/R\* 13 +- 1; Rp/R\* uniform 0.06 to 0.08; e fixed 0; coupled LDTk limb darkening; 1000 live points; Table 4 is the SPEARNET photometry (downloaded) | ADR 0009, 0015, 0020, 0026 |
+| 2604.05570 | A-thano et al. 2026, WASP-11 b | **raw**, Table 3 (priors) only | P Gaussian 3.722479 +- 1e-6; t0 +- 0.002; i uniform 86 to 90; a/R\* uniform 11 to 14; Rp/R\* uniform 0.11 to 0.15; e fixed 0 | ADR 0009, 0026; `literature-notes` Sec. 2 |
+| 2409.07865 | Yang et al. 2024, K2-237 b timing | **raw**: method (2026-12-07), detrending and 30-minute cadence passages (2026-12-13) | Constant, quadratic and sinusoid compared by BIC (decay 11.1, constant 25.2); its own MCMC, not TransitFit; 30-minute exposures need smearing | ADR 0028; roadmap 2.1 |
+| 2501.03019 | Ivashtenko and Zackay 2025, Kepler small-planet search | **id only**, found through the citation lists | Cites TransitFit once as an example of a polynomial trend fit; not a user | `literature-notes` Sec. 3 |
+
+No independent published use of TransitFit was confirmed (`literature-notes` Sec. 3: OpenAlex lists 11 citing works, Semantic Scholar 6;
+a lower bound).
+
+## JWST: WASP-39 b and the benchmark
+| arXiv | Paper | Read | What it gave us | Recorded in |
+|---|---|---|---|---|
+| 2211.10493 | Feinstein et al. 2022, NIRISS | **raw**, every passage that mentions priors (PDF text, 2026-12-15); earlier PMC text, truncated | Priors: a/R\* N(11.37, 0.5^2), b truncated N(0.447, 0.1^2), "variances large to account for the variation of these parameters in the literature", Rp/R\* uniform 0 to 0.2 or N(0.146, 0.05^2), e fixed 0, jitter log-uniform 10 to 1000 ppm, LD normal priors width 0.05 to 0.1 around ExoTiC-LD | `priors-in-the-literature.md`; ADR 0010 |
+| 2211.10487 | Rustamkulov et al. 2022, NIRSpec PRISM | **raw**, every passage that mentions priors (PDF text, 2026-12-15) | FIREFLy: "uniform priors with extremely wide bounds ... no bias introduced by the prior"; spectral channels fixed to the broadband orbit | `priors-in-the-literature.md`; ADR 0010 |
+| 2211.10489 | Ahrer et al. 2022, NIRCam | **raw**: limb-darkening passage and table captions (2026-12-15); **Extended Data Tables 1 and 2 (the priors) are not in the extracted text, so not read** | Fixing all LD coefficients at ExoTiC-LD values "could result in a biased planet spectrum"; they fit the quadratic law with one or both coefficients free and recommend it | `priors-in-the-literature.md` |
+| 2211.10488 | Alderson et al. 2022, NIRSpec G395H | **raw**, every passage that mentions priors, nine pipelines (PDF text, 2026-12-15) | Mostly wide uniform priors, P and e fixed, a/R\* and b fixed to the broadband fit for the spectra, jitter log-uniform 10 to 1000 ppm in one; slope and "jump" regressors for the mirror tilt | `priors-in-the-literature.md` |
+| 2407.13893 | Carter et al. 2024, benchmark spectrum | **raw**, the white-light joint fit in full (PDF text, 2026-12-15). *(`jwst-fitting-research.md` said the PDF was unreadable; it is readable with `pypdf`.)* | **A joint fit of seven JWST, six NGTS and one TESS light curve plus radial velocities with shared orbital parameters (84 free parameters, dynesty)**: a published precedent for a joint TESS and JWST fit, with another code. e fixed 0 (free e < 0.039 at 99%); P prior 1 minute wide on purpose; t0 +- 0.1 d; b TN(0.45, 0.1); stellar density log-uniform 0.1 to 10 g/cm^3; per-curve jitter log-uniform 0.1 to 10,000 ppm | CLAUDE.md; ADR 0001 (correction); `priors-in-the-literature.md` |
+| 1102.1375 | Faedi et al. 2011, WASP-39 b discovery | **raw**: the one passage on priors (2026-12-15); **register** for values | "no main-sequence prior and circular orbit" after testing | `jwst-fitting-research.md`; register |
+| 1603.03268 | Maciejewski et al. 2016, WASP-39 b and others | **register** | Reference values; Carter et al. centre their b and P priors on it | `jwst-fitting-research.md`; register |
+| 1908.02358 | Kirk et al. 2019, LRG-BEASTS WASP-39 b | **register** | Reference values | `jwst-fitting-research.md`; register |
+
+## HST WFC3 and WASP-43 b
+| arXiv | Paper | Read | What it gave us | Recorded in |
+|---|---|---|---|---|
+| 1410.2255 | Kreidberg et al. 2014, WASP-43 b water | **raw**, spectroscopic fit set-up (HTML, 2026-12-15) | In the spectroscopic fits i = 82.1, a/R\* = 4.872, T0 = 2456601.02748 and P = 0.81347436 d are fixed from the white-light fit; circular because the eclipse time is consistent with it; free: Rp/Rs and a linear LD coefficient | register (`kreid14_*`); ADR 0011 |
+| 1805.00029 | Kreidberg et al. 2018, WASP-103 b phase curve | **raw**, Sec. III.2.1 (2026-12-07) | The WFC3 systematics form Eq. 29 follows; first orbit and first exposure of each orbit dropped | ADR 0011; register |
+| 1511.07796 | Tsiaras et al. 2015, spatial scans, HD 209458 b | **raw**, method section (2026-12-07) | The Iraclis method | ADR 0012, 0032 |
+| 1104.2823 | Hellier et al. 2011, WASP-43 b discovery | **raw**, searched for priors: none stated (2026-12-15); values in `wasp43b-report.md` | The values SPEARNET centres its WASP-43 b priors on | `wasp43b-report.md` |
+| 1201.2789 | Gillon et al. 2012, TRAPPIST WASP-43 b | **raw**, method passages and the limb-darkening table (2026-12-15) | Jump parameters dF, b', W, T0 (no a/R\* or i prior); LD normal priors from Claret tables, for example I+z u1 N(0.440, 0.035^2), u2 N(0.180, 0.025^2); P and e fixed at the discovery values in some analyses | `priors-in-the-literature.md` |
+| 1702.03136 | Esposito et al. 2017, GAPS XIII (WASP-43, HAT-P-20, Qatar-1) | **raw**, searched for priors: none stated (2026-12-15) | Reference values only | `wasp43b-report.md` |
+| 1010.1008 | Hartman et al. 2011, HAT-P-26 b discovery | **raw**: eccentricity (ADR 0020, 2026-12-10), the one passage on priors (2026-12-15) | Errors rescaled so that out-of-transit chi-squared per degree of freedom is 1; the values SPEARNET centres its HAT-P-26 b priors on | ADR 0020 |
+
+## Eccentricity, parameterisation and priors in general
+| arXiv | Paper | Read | What it gave us | Recorded in |
+|---|---|---|---|---|
+| 1704.00373 | Bonomo et al. 2017, GAPS XIV | **raw** (2026-12-10 and 2026-12-13) | "an eccentricity should be considered significant at a level of 95% if e >= 2.45 sigma_e"; a Bayes factor of 20 for 2 to 3.5 sigma cases; HAT-P-26 b not found in the text | ADR 0020, 0024 |
+| 1203.5537 | Dawson and Johnson 2012, photoeccentric effect | **raw** (2026-12-10, 2026-12-13) | What it gave is recorded in ADR 0020 | ADR 0020 |
+| 1312.2954 | Knutson et al. 2014, Friends of Hot Jupiters | **raw**, Table 7 (2026-12-10) | Eccentricity values (register rows) | ADR 0020; register |
+| 1908.00014 | Wallack et al. 2019, Spitzer eclipses | **raw** (2026-12-10) | What it gave is recorded in ADR 0020 and the register | ADR 0020; register |
+| 1105.3179 | Anderson et al. 2011, WASP-44 b, 45 b, 46 b | **raw** (2026-12-10) | What it gave is recorded in ADR 0020 | ADR 0020 |
+| 1505.02814 | Van Eylen and Albrecht 2015 | **raw**, introduction (2026-12-10) | Density priors about 6.7% precise | ADR 0020, 0027 |
+| 1306.4982 | Kipping 2013, Beta distribution for e | **agent** (the notes cite it for e = 0 as the short-period expectation); ADR 0020 says downloaded, not used | e = 0 as a population expectation | `literature-notes` |
+| 1206.5798, 1907.09480 | Eastman et al. 2012 (EXOFAST), 2019 (EXOFASTv2) | **raw**, one passage on parameterisation only (2026-12-10) | Parameterisation | ADR 0020 |
+| 0805.0238 | Carter et al. 2008, analytic transit observables | **id only**, downloaded, not used | None yet | ADR 0020 |
+| 1001.2010 | Winn 2010, Transits and Occultations | **raw**, through ar5iv (ADR 0026); ADR 0003 (earlier) said not read | a/R\* and stellar density relation; no paper recommends a prior width on i or a/R\* | ADR 0003, 0026, 0027 |
+| astro-ph/0206228 | Seager and Mallen-Ornelas 2002 | **raw** (2026-12-13) | For noisy data b is underestimated and the density overestimated; the b-k-density degeneracy; density priors 10 to 20% | ADR 0003, 0027 |
+| 1710.07293 | Sandford and Kipping 2017, stellar densities from Kepler | **raw** (2026-12-13) | b uniform on [0, 2], grazing included; density precision about 5% | ADR 0026, 0027 |
+
+## Ephemeris and timing
+| arXiv | Paper | Read | What it gave us | Recorded in |
+|---|---|---|---|---|
+| 2511.14407 | Kokori et al. 2025, ExoClock IV | **raw**, Sections 2 and 3.1 (2026-12-13). *(The ADR reference table says "not read"; it was read.)* | Light curves up to the end of 2023 with literature mid-times, errors scaled by the residual RMS; so a fit of a planet TESS saw before 2024 uses a prior that already contains those curves | ADR 0025; `literature-notes` Sec. 4 |
+| 2110.13863 | Kokori et al. 2021, ExoClock II | **agent** | A standard deviation "double what is expected from gaussian uncertainties" | ADR 0025 |
+| 2202.03401 | Ivshina and Winn 2022, TESS timing | **agent** | Noise terms added to timing errors; the t0 SPEARNET uses for WASP-43 b | ADR 0025 |
+| 0804.4475 | Winn et al. 2008, XO-3 b | **raw**, Eq. 2 (2026-12-07) | Definition of beta (red-noise factor) | ADR 0013, 0015 |
+
+## Kepler, K2, CHEOPS and exposure time
+| arXiv | Paper | Read | What it gave us | Recorded in |
+|---|---|---|---|---|
+| 1001.0268 | Koch et al. 2010, Kepler design | **raw**, passbands and cadences (2026-12-13) | Response above 5% only from 423 to 897 nm; long cadence 1765.80 s | ADR 0028 |
+| 1402.5163 | Howell et al. 2014, K2 | **raw**, cadences and pointing | 30-minute and 1-minute cadences; roll drift corrected every 12 h | ADR 0028 |
+| 1408.3853 | Vanderburg and Johnson 2014, K2SFF | **raw**, arclength section | Transits preserved (tested on 6.5 days) | ADR 0028 |
+| 1603.09167 | Aigrain et al. 2016, K2SC | **raw** (2026-12-13) | "the pdc correction alone is not sufficient for K2" | ADR 0028; `mission='k2'` warning |
+| 1607.00524 | Luger et al. 2016, EVEREST | **agent** | Transits preserved | ADR 0028 |
+| 1203.1382 | Stumpe et al. 2012, Kepler PDC I | **agent** (ADR 0028 said not opened) | "preserving planet transits" | ADR 0028 |
+| 1203.1383 | Smith et al. 2012, Kepler PDC II | **raw** (2026-12-13) | PDC-MAP; an empirical prior from the sample of fitted coefficients is the closest thing to a published bound on detrending | ADR 0028, 0030 |
+| 1006.5680 | Kipping and Bakos 2010, TrES-2 b short cadence | **raw** (2026-12-13) | "Not recommended for scientific use" refers to the 2010 DR5 release, not the PDC-MAP products now used (retracted misreading) | `literature-notes` |
+| 1001.0258 | Jenkins et al. 2010, Kepler pipeline | **id only** | None yet | ADR 0028 |
+| 1004.3741 | Kipping 2010, binning is sinning | **raw**, Sections 2 and 3 (2026-12-13). *(ADR 0028 and the ADR reference table say "not read"; it was read.)* | Include the integration time in the model; choose the sub-samples so the model error is below the observational error (Eq. 33); overturned ADR 0028's first rule | ADR 0028; `supersample.py` |
+| 2009.11633 | Benz et al. 2020, CHEOPS mission | **raw**, partly, with the KELT-11 b analysis (2026-12-13) | 101 exposures in a narrow roll-angle range removed for moonlight; roll-angle terms n = 1, 2, 3; a Gaussian process for granulation | ADR 0028 |
+| 2111.08828 | Maxted et al. 2021, pycheops | **raw**, Sections 2.1, 2.4, 2.5, 2.7, 2.9 | Roll-angle terms "can be ignored if the trends ... are weak"; glint spline; three apertures; mean wavelength 787 +- 126 nm | ADR 0028 |
+| 2201.03328 | Barros et al. 2022, WASP-103 b CHEOPS | **agent** | Error underestimate 1.2 to 1.3; strong roll-angle trends for this planet | ADR 0028 |
+| 2506.20432 | Garai et al. 2025, KELT-7 b | **agent** | Per-band Rp/R\* and LD with shared geometry in joint TESS and CHEOPS fits | ADR 0028 |
+| 2301.08162 | Oddo et al. 2023, small planets TESS and CHEOPS | **agent** | Cited in ADR 0028; what it gave is recorded there | ADR 0028 |
+
+## Limb darkening, systematics, noise
+| arXiv | Paper | Read | What it gave us | Recorded in |
+|---|---|---|---|---|
+| 2203.05661 | Patel and Espinoza 2022, empirical LD from TESS | **raw** (2026-12-13) | Empirical minus PHOENIX offsets of about -0.1 (u1) and +0.2 (u2) in TESS; no paper justifies a multiplier of 10 | ADR 0031 (test H); `literature-notes` |
+| 1503.07020 | Espinoza and Jordan 2015, LD biases | **agent** | Fixed LD can bias Rp/R\* by up to 3% | `literature-notes` |
+| 1109.3251 | Gibson et al. 2012, Gaussian-process systematics | **agent** | No bound on detrending coefficients stated | ADR 0030 |
+
+## Not on arXiv, or not found
+Lucy and Sweeney 1971 (the 2.45 sigma rule; **not read**, quoted through Bonomo and Hartman). Bakos et al. (HAT-P-10 b
+discovery, the values SPEARNET centres its WASP-11 b priors on): **not read**. Bourque et al. (ExoCTK) and Grant and
+Wakeford (ExoTiC-LD), the stated basis of the x10 of Hayes et al.: **not searched**. Espinoza 2018 (joint sampling of
+impact parameters and limb darkening): **not found**. Any TESS PDCSAP paper giving the size of residual trends on hour
+timescales: **not found**. The pycheops source and the CHEOPS Observers Manual: **not read**. The Eureka!, tshirt and dynesty
+papers: **not read**. Firefly itself has no paper, and none citing it was found.

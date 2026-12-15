@@ -26,11 +26,13 @@ Every time work begins on a new feature, before writing code:
    behaviour. Keep it current as the work changes.
 2. **Update the index** in `docs/adr/README.md` (a row for the ADR, and the
    references table). Read the index first, to find earlier decisions.
-3. **Base the feature on real papers.** SPEARNET group work is of particular
-   relevance: look there first (see "Where the research is" in the `firefly-verify-fit` skill). Check each arXiv ID
+3. **Base the feature on real papers.** **Look in `docs/literature.md` first**: it lists every paper
+   already read, what was read of it and what it gave, so do not re-read what is there. SPEARNET group work is of
+   particular relevance (see "Where the research is" in the `firefly-verify-fit` skill). Check each arXiv ID
    against the arXiv API, say whether the relevant part was actually read, never
    quote values from memory, and state plainly when a choice has no published
-   support.
+   support. **Every paper you read goes into `docs/literature.md` in the same session**: one row, updated in place,
+   with the passages read and how (`raw`, `agent`, `register` or `id only`), and what it gave the decision.
 
 ## Where the rest went
 
@@ -52,7 +54,8 @@ matches their description; the rules below do not depend on them.
   re-import the script), and workers import whatever `firefly` is on `sys.path`: put the code folder there by
   absolute path.
 - Cite only numbers read from a paper's text, check arXiv ids against the arXiv API, and say when a choice has
-  no published support (full rules in `firefly-verify-fit`).
+  no published support (full rules in `firefly-verify-fit`). Look in `docs/literature.md` before reading a paper, and
+  add every paper you read to it.
 
 ## Layout
 
@@ -88,6 +91,7 @@ matches their description; the rules below do not depend on them.
 | `docs/adr/` | Architecture decision records and their index. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations (its next steps live in the roadmap). |
 | `docs/hst-support-notes.md` | What was learned about HST data on MAST, the Iraclis spike and what the TransitFit authors did (HST is now `mission='hst'`, ADR 0032). |
+| `docs/literature.md` | **The index of every paper read**: arXiv ID (API-checked), what was read and how, what it gave, where it is recorded. Add to it whenever you read a paper. |
 | `docs/priors-in-the-literature.md` | How fifteen published transit fits choose their priors, each entry tagged with where it was read; the evidence for the stage 2 rule ADRs. |
 | `docs/roadmap.md` | The one roadmap (rewritten 2026-12-15): the goal, where we are, the stages and their state, what is next, and the open items carried over from the earlier plans. `docs/review-2026-12-07.md` is the evidence audit of ADRs 0001 to 0015 that the 2026-12-07 plan followed. |
 | `docs/transitfit-4-review.md` | What TransitFit 4.3.0 adds over 3.4.1 and which of it Firefly could use. |

@@ -1,5 +1,7 @@
 # Literature notes, 2026-12-13
 
+*Since 2026-12-15 what was read of each paper is kept in `docs/literature.md`; this file keeps the reasoning and the corrections of that day.*
+
 What was read for the open decisions of ADRs 0023 to 0029, and what it changed. Each PDF was downloaded from arXiv, its text extracted with pypdf and the passages named
 below read from that text (not through a summarising tool). "Read" means those passages; nothing else in the paper is claimed. Papers cited by id were checked against arXiv.
 

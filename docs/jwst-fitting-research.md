@@ -46,7 +46,7 @@ tools, and the results were then reviewed. The limits of that process matter.
 | Faedi et al. 2011, WASP-39 b discovery | 1102.1375 | Reference values. |
 | Maciejewski et al. 2016 | 1603.03268 | Reference values. |
 | Kirk et al. 2019, LRG-BEASTS WASP-39 b | 1908.02358 | Reference values. |
-| Carter et al. 2024, WASP-39 b benchmark JWST spectrum | 2407.13893 | Values only via the Archive page. The PDF was unreadable. |
+| Carter et al. 2024, WASP-39 b benchmark JWST spectrum | 2407.13893 | Values via the Archive page; the PDF text was read with `pypdf` on 2026-12-15 (`docs/literature.md`). |
 
 Not read at all: the Eureka! and tshirt papers, the dynesty papers, ADS lists of works
 citing TransitFit, and the Firefly code itself has no paper. No paper citing Firefly
