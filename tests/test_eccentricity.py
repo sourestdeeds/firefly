@@ -1,6 +1,6 @@
 """
-When a fit lets the eccentricity vary (ADR 0020), on three real NASA archive rows
-(tests/fixtures/nasa_eccentricity_rows.csv). No network.
+When a fit lets the eccentricity vary (ADRs 0020 and 0024), on real NASA archive rows
+(tests/fixtures/nasa_eccentricity_rows.csv) and real exoplanet.eu rows (eu_eccentricity_rows.csv). No network.
 """
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,14 +16,13 @@ from firefly.prior_builder import ECC_SIGNIFICANCE, PriorBuilder
 ROWS = pd.read_csv(Path(__file__).parent / 'fixtures' / 'nasa_eccentricity_rows.csv')
 NOT_SIGNIFICANT = 'HAT-P-26 b'      # e 0.12 +- 0.06: 2 errors
 SIGNIFICANT = 'HAT-P-17 b'          # e 0.35 +- 0.01: 35 errors
-NO_ERROR = 'HAT-P-18 b'             # e 0.03, no error in the archive
 
 
 def build(name, mode, archive='nasa', rows=ROWS, save=False):
     """The priors Firefly makes for `name`, as (builder, {parameter: (distribution, A, B)})."""
     table = rows.copy()
     catalog = SimpleNamespace(nasa=table, eu=table, org=table, oec=table, spearnet=table,
-                              spearnet_uncoupled=table.iloc[:0], tic=lambda n: 'N/A')
+                              spearnet_uncoupled=table.iloc[:0], tic=lambda n: 'N/A', ensure_org=lambda: None)
     b = PriorBuilder(name, archive=archive, catalog=catalog, fit_eccentricity=mode)
     summary = b.build(save=save)
     return b, {r['Parameter']: (r['Distribution'], r['Input A'], r['Input B'])
@@ -49,14 +48,14 @@ def test_a_detected_eccentricity_is_still_fitted():
 
 
 def test_without_an_error_nothing_changes():
-    b, priors = build(NO_ERROR, None)
-    assert priors['ecc'] == ('gaussian', 0.03, pytest.approx(0.015))
+    b, priors = build('HIP 63242 b', None)           # e 0.23, no error, no limit flag
+    assert priors['ecc'] == ('gaussian', 0.23, pytest.approx(0.115))
     assert 'no error' in b.ecc_note
 
 
 @pytest.mark.parametrize('error', [0.0, float('nan')])
 def test_a_zero_or_missing_error_is_not_a_test(error):
-    rows = ROWS.assign(pl_orbeccenerr1=error)
+    rows = ROWS.assign(pl_orbeccenerr1=error, pl_orbeccenerr2=error)
     b, priors = build(NOT_SIGNIFICANT, None, rows=rows)
     assert priors['ecc'][0] == 'gaussian' and 'no error' in b.ecc_note
 
@@ -64,7 +63,7 @@ def test_a_zero_or_missing_error_is_not_a_test(error):
 @pytest.mark.parametrize('multiple, distribution', [(ECC_SIGNIFICANCE, 'gaussian'),
                                                     (ECC_SIGNIFICANCE - 0.01, 'fixed')])
 def test_the_boundary_counts_as_a_detection(multiple, distribution):
-    rows = ROWS.assign(pl_orbeccen=multiple * 0.04, pl_orbeccenerr1=0.04)
+    rows = ROWS.assign(pl_orbeccen=multiple * 0.04, pl_orbeccenerr1=0.04, pl_orbeccenerr2=-0.04)
     assert build(NOT_SIGNIFICANT, None, rows=rows)[1]['ecc'][0] == distribution
 
 
@@ -81,7 +80,7 @@ def test_false_fixes_even_a_detected_eccentricity():
     assert 'fit_eccentricity=False' in b.ecc_note
 
 
-@pytest.mark.parametrize('archive', ['eu', 'org', 'all', 'spearnet'])
+@pytest.mark.parametrize('archive', ['org', 'all', 'spearnet'])
 def test_the_test_is_only_applied_where_the_error_belongs_to_the_value(archive, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)                       # 'all' writes firefly/data/all.csv.gz
     (tmp_path / 'firefly' / 'data').mkdir(parents=True)
@@ -179,3 +178,98 @@ def test_only_none_true_and_false_are_accepted(value):
 def test_a_tess_only_run_says_the_setting_does_nothing(capsys, value, said):
     FitConfig(fit_eccentricity=value).resolve()
     assert ('fit_eccentricity only applies' in capsys.readouterr().out) is said
+
+
+# ---------------------------------------------------------------------------------------------------------
+# ADR 0024: limits, the error towards zero, exoplanet.eu, and a cache without the new columns
+# ---------------------------------------------------------------------------------------------------------
+UPPER_LIMIT = 'HAT-P-18 b'    # Bonomo et al. print e < 0.087; NASA gives a value, no error and pl_orbeccenlim 1
+LOWER_LIMIT = 'TOI-3457 b'    # pl_orbeccenlim -1
+UPPER_SAYS_CIRCULAR = 'HD 93351 c'   # e 0.109, errors +0.046 / -0.041: 2.37 sigma above, 2.66 towards zero
+LOWER_SAYS_CIRCULAR = 'omi UMa b'    # e 0.149, errors +0.044 / -0.079: 3.39 sigma above, 1.89 towards zero
+NO_FLAG_NO_ERROR = 'HIP 63242 b'     # e 0.23 and nothing else
+OLD_CACHE = ROWS.drop(columns=['pl_orbeccenerr2', 'pl_orbeccenlim'])   # a NASA file cached before this change
+
+
+def test_an_upper_limit_is_not_a_detection():
+    b, priors = build(UPPER_LIMIT, None)
+    assert_circular(priors)
+    assert 'upper limit' in b.ecc_note and 'fixed at 0' in b.ecc_note
+
+
+def test_an_upper_limit_is_kept_when_asked():
+    b, priors = build(UPPER_LIMIT, True)
+    assert priors['ecc'][0] == 'gaussian' and b.ecc_note == ''
+
+
+def test_a_lower_limit_stays_free_and_says_so():
+    b, priors = build(LOWER_LIMIT, None)
+    assert priors['ecc'][0] == 'gaussian' and 'lower limit' in b.ecc_note
+
+
+def test_a_value_with_no_error_and_no_flag_is_still_left_alone():
+    b, priors = build(NO_FLAG_NO_ERROR, None)
+    assert priors['ecc'][0] == 'gaussian' and 'no error' in b.ecc_note
+
+
+def test_the_error_towards_zero_decides():
+    assert build(UPPER_SAYS_CIRCULAR, None)[1]['ecc'][0] == 'gaussian'      # the upper error alone would fix it
+    assert_circular(build(LOWER_SAYS_CIRCULAR, None)[1])                      # the upper error alone would keep it
+
+
+def test_with_no_lower_error_the_upper_one_is_used():
+    rows = ROWS.assign(pl_orbeccenerr2=float('nan'))
+    assert_circular(build(UPPER_SAYS_CIRCULAR, None, rows=rows)[1])
+    assert build(LOWER_SAYS_CIRCULAR, None, rows=rows)[1]['ecc'][0] == 'gaussian'
+
+
+@pytest.mark.parametrize('name', [UPPER_LIMIT, UPPER_SAYS_CIRCULAR, NOT_SIGNIFICANT, SIGNIFICANT, NO_FLAG_NO_ERROR])
+def test_a_nasa_file_cached_before_the_new_columns_behaves_as_before(name):
+    b, priors = build(name, None, rows=OLD_CACHE)
+    upper_error_circular = {UPPER_SAYS_CIRCULAR, NOT_SIGNIFICANT}
+    assert (priors['ecc'][0] == 'fixed') == (name in upper_error_circular)       # incl. HAT-P-18 b: no flag, no error
+
+
+EU_ROWS = Path(__file__).parent / 'fixtures' / 'eu_eccentricity_rows.csv'
+
+
+def eu_table():
+    """exoplanet.eu's rows, read by the loader and given the common columns."""
+    frame = archive.ArchiveCatalog._read_eu(str(EU_ROWS))
+    return archive.ArchiveCatalog._tag(frame, pd.DataFrame(columns=ROWS.columns.tolist()), 'EU')   # as load() does
+
+
+def test_the_loader_keeps_exoplanet_eus_error_towards_zero():
+    frame = archive.ArchiveCatalog._read_eu(str(EU_ROWS)).set_index('pl_name')
+    assert frame.loc['GJ 436 b', 'pl_orbeccen'] == pytest.approx(0.1912)
+    assert frame.loc['GJ 436 b', 'pl_orbeccenerr2'] == pytest.approx(0.0571)       # eccentricity_error_min
+    assert pd.isna(frame.loc['HAT-P-17 b', 'pl_orbeccenerr2'])
+
+
+@pytest.mark.parametrize('name, distribution', [('HAT-P-26 b', 'fixed'),      # 0.124 +- 0.06: 2.07 sigma
+                                                ('GJ 436 b', 'gaussian'),      # 0.1912 / 0.0571: 3.35 sigma
+                                                ('HAT-P-17 b', 'gaussian')])   # no error: left alone
+def test_the_rule_now_applies_to_exoplanet_eu(name, distribution):
+    table = eu_table()
+    catalog = SimpleNamespace(nasa=ROWS, eu=table, org=table, oec=table, spearnet=table,
+                              spearnet_uncoupled=table.iloc[:0], tic=lambda n: 'N/A')
+    summary = PriorBuilder(name, archive='eu', catalog=catalog, fit_eccentricity=None).build()
+    assert summary.set_index('Parameter').loc['ecc', 'Distribution'] == distribution
+
+
+def test_asking_for_the_org_archive_downloads_it_once(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    asked = []
+    table = ROWS
+    catalog = SimpleNamespace(nasa=table, eu=table, org=table, oec=table, spearnet=table,
+                              spearnet_uncoupled=table.iloc[:0], tic=lambda n: 'N/A',
+                              ensure_org=lambda: asked.append(True))
+    PriorBuilder(NOT_SIGNIFICANT, archive='org', catalog=catalog, fit_eccentricity=True).build()
+    PriorBuilder(NOT_SIGNIFICANT, archive='nasa', catalog=catalog, fit_eccentricity=True).build()
+    assert asked == [True]
+
+
+def test_the_limit_flag_is_nasas_alone():
+    # the same row seen through exoplanet.eu carries no flag of its own: it is judged by its error (none here)
+    b, priors = build(UPPER_LIMIT, None, archive='eu')
+    assert priors['ecc'][0] == 'gaussian' and 'no error' in b.ecc_note

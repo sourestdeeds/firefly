@@ -27,13 +27,13 @@ def test_refresh_pairs_names_with_the_right_links_once_each(monkeypatch):
     calls = _record(monkeypatch)
     A.catalog.refresh()
     names = [name for name, _ in calls]
-    assert sorted(names) == ['eu', 'kep', 'nasa', 'oec', 'org']
+    assert sorted(names) == ['eu', 'kep', 'nasa', 'oec']      # exoplanets.org is not refreshed (ADR 0024)
     links = _by_name(calls)
     assert 'exoplanet.eu' in links['eu']
     assert 'k2pandc' in links['kep']
     assert 'exoplanetarchive' in links['nasa']
     assert 'OpenExoplanetCatalogue' in links['oec']
-    assert 'exoplanets.org' in links['org']
+    assert 'pl_orbeccenlim' in links['nasa'] and 'pl_orbeccenerr2' in links['nasa']
 
 
 def test_tic_works_without_the_pipeline_having_loaded_the_archives(monkeypatch):
@@ -95,3 +95,27 @@ def test_the_common_columns_are_added_without_the_pandas_concat_warning():
     assert out['x'].dtype == object and type(out['x'].iloc[0]) is float      # as concat gave: plain numbers
     tagged = A.ArchiveCatalog._tag(df, blank, 'EU')
     assert tagged['archive'].tolist() == ['EU', 'EU']
+
+
+def test_exoplanets_org_is_downloaded_only_when_asked_for_and_says_it_is_frozen(monkeypatch, capsys, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    calls = []
+    monkeypatch.setattr(A.catalog, 'refresh_one', lambda link, name: calls.append(name) or ('downloaded', ''))
+    monkeypatch.setattr(A.catalog, '_org_ready', False)
+    A.catalog.refresh()
+    assert 'org' not in calls
+    monkeypatch.setattr(A.catalog, 'nasa', None)
+    A.catalog.ensure_org()
+    A.catalog.ensure_org()                          # once per session
+    assert calls.count('org') == 1
+    out = capsys.readouterr().out
+    assert out.count('20 June 2019') == 1 and "archive='org' or 'all'" in out
+
+
+def test_an_org_download_that_fails_says_so_and_keeps_going(monkeypatch, capsys, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(A.catalog, 'refresh_one', lambda link, name: ('stale', 'TimeoutError'))
+    monkeypatch.setattr(A.catalog, '_org_ready', False)
+    monkeypatch.setattr(A.catalog, 'nasa', None)
+    A.catalog.ensure_org()
+    assert 'TimeoutError' in capsys.readouterr().out
