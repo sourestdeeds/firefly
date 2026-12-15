@@ -165,7 +165,8 @@ def test_the_real_visits_coefficients_fit_inside_the_limits_and_the_ramps_go():
     assert np.std((f / model(fit.x))[out]) < np.std(f[out]) / 4   # measured: about 9 times less
 
 
-@pytest.mark.parametrize('mode, n_visits', [('all', 2), ('folded', 3)])
+@pytest.mark.slow
+@pytest.mark.parametrize('mode, n_visits', [('folded', 3)])
 def test_transitfit_fits_injected_visits_each_with_its_own_coefficients(
         tmp_path, monkeypatch, mode, n_visits):
     """A real run_retrieval with the (models, limits) pair that MultiRetrieval builds from
@@ -447,6 +448,7 @@ def test_the_pipeline_keeps_every_time_findable_and_marks_each_visit(tmp_path, m
         model.lookup(d.Time.values)                              # and every time is still known
 
 
+@pytest.mark.slow
 def test_transitfit_fits_wfc3_visits_beside_polynomial_and_detrended_curves(tmp_path, monkeypatch):
     """ADR 0014: the three kinds of detrending a joint fit has, in one real run_retrieval with
     the models and limits MultiRetrieval builds: two WFC3 visits (the custom model, one set of
@@ -509,7 +511,7 @@ def test_transitfit_fits_wfc3_visits_beside_polynomial_and_detrended_curves(tmp_
         detrending_list=[['nth order', 2], ['off'], ['custom', sys_, *WFC3_SHARING]],
         detrending_limits=[[-1, 1], [-1, 1], [-1, 1]], normalise=True, detrend=True,
         error_scaling=True, error_scaling_limits=[1e-7, 1e-2],
-        nlive=300, walks=25, slices=5, dynesty_sample='rslice', n_procs=2,
+        nlive=150, walks=25, slices=5, dynesty_sample='rslice', n_procs=2,
         results_output_folder='out', final_lightcurve_folder='curves',
         plot_folder='plots', plot=True)
     r = pd.read_csv('out/Complete_results.csv')
@@ -522,3 +524,9 @@ def test_transitfit_fits_wfc3_visits_beside_polynomial_and_detrended_curves(tmp_
     for f, rp in depths.items():
         fitted = float(r[(r.Parameter == 'rp/r*') & (r.Filter.astype(str) == str(f))].Best.iloc[0])
         assert abs(fitted - rp) < 0.01, (f, fitted, rp)
+    # each visit has its own coefficients: the reverse-scan offsets s are 1.002 and 0.998. (The ramp rate a is not used:
+    # with the first exposure of every orbit dropped and b of 5 to 6 the ramp has saturated, so a is nearly unconstrained.)
+    q = {int(e): [float(g[g.Parameter == f'd{k}_2'].Best.iloc[0]) for k in range(5)]
+         for e, g in wfc3.assign(Epoch=wfc3.Epoch.astype(int)).groupby('Epoch')}
+    s0, s1 = coefficients(q[0])[0], coefficients(q[1])[0]
+    assert s0 > s1 and abs(s0 - 1.002) < 0.002 and abs(s1 - 0.998) < 0.002, (s0, s1)

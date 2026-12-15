@@ -225,7 +225,7 @@ planets a change touches).
 fetched once, `_tic()` working standalone) with no network.
 `tests/test_transitfit_compat.py` checks Firefly's calls against the installed
 TransitFit signatures and runs a small synthetic retrieval to check the output files
-and columns Firefly reads. Run `python -I -m pytest <repo>/tests` from anywhere. pytest
+and columns Firefly reads. Run `python -I -m pytest <repo>/tests` from anywhere. The four slow real TransitFit fits (two in `tests/test_hst.py`, two in `tests/test_transitfit_compat.py`) carry the `slow` marker: `-m 'not slow'` is the quick run (about 2 minutes), and the full suite (about 8 minutes) runs before every merge. pytest
 is not a project dependency; install it into the venv. Neither validates a real fit:
 that is done by running fits and reading the plots (see "Running and checking a fit").
 

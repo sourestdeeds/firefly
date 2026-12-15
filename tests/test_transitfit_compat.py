@@ -113,6 +113,7 @@ def _write_inputs(root, detrending=(0, 0)):
                  ).to_csv(root / 'filters.csv', index=False)
 
 
+@pytest.mark.slow
 def test_retrieval_writes_the_outputs_firefly_reads(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     _write_inputs(tmp_path)
@@ -148,6 +149,7 @@ def test_retrieval_writes_the_outputs_firefly_reads(tmp_path, monkeypatch):
         assert Path(f'plots/folded_curves/with_errorbars/filter_{filt}.png').exists()
 
 
+@pytest.mark.slow
 def test_a_curve_can_be_left_undetrended_next_to_a_detrended_one(tmp_path, monkeypatch):
     """The 'off' model that external curves use: one limits entry per model."""
     monkeypatch.chdir(tmp_path)

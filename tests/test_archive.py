@@ -69,7 +69,7 @@ def test_the_summary_is_one_line_and_silent_when_everything_is_current():
 
 def test_refresh_prints_the_summary_once_after_every_download(monkeypatch, capsys):
     outcomes = {'nasa': ('current', ''), 'kep': ('missing', 'TimeoutError'), 'eu': ('missing', 'TimeoutError'),
-                'oec': ('current', ''), 'org': ('current', '')}
+                'oec': ('current', ''), 'org': ('current', ''), 'exoclock': ('current', '')}
     monkeypatch.setattr(A.catalog, 'refresh_one', lambda link, name: outcomes[name])
     A.catalog.refresh()
     out = capsys.readouterr().out
