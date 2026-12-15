@@ -84,7 +84,8 @@ What `PriorBuilder` and `FitConfig` do today.
    mission matrix, each mode on a planet that has the data (HAT-P-26 b with all missions, a Kepler, a CHEOPS and a
    joint TESS and JWST planet, K2). C: run-to-run scatter, four runs each, the number every "no worse than the
    scatter" rule needs. D: failure injection. E: a clean install. F: the terminal. G: physics cross-checks.
-   H: the limb-darkening multiplier. Bugs go in their own `fix:` branches. Begun: the code review of main
+   H: the limb-darkening multiplier. J: comparison with published fits whose data and priors are known (the addendum to
+   ADR 0031: Carter et al.'s released curves, priors and posteriors for WASP-39 b are the first target). Bugs go in their own `fix:` branches. Begun: the code review of main
    (PRs #59 to #61), a faster test suite (a `slow` marker; see CLAUDE.md), and test C (16 runs from 2026-12-15, plan
    in `~/DEV/firefly-runs/scoreboard/scatter_c_1215/PLAN.md`, about 14 hours).
 2. **A survey of how published transit fits choose their priors** (the owner, 2026-12-15; reading, needs no compute, so
