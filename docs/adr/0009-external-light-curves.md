@@ -16,7 +16,16 @@ the telescopes within SPEARNET", is a file on the journal site,
 `content.cld.iop.org/journals/1538-3881/166/6/223/revision1/ajacfeeat4_mrt.txt`: a fixed-width CDS table of 30,751
 rows (epoch, filter, BJD (TDB), normalised flux and error), already detrended and in BJD_TDB. For WASP-43 b
 (arXiv:2604.05907) and WASP-11 b (arXiv:2604.05570) the tables are "in the online journal" and their file names are
-not known.
+not known. The TransitFit paper's WASP-127 b curves are "at the CDS"; its `vizier.submit` link returned errors on
+2026-12-06 and no catalogue was found (the planned WASP-127 b real-data test needs them). HST, TESS and JWST data in
+all these papers come from MAST (DOIs 10.17909/T97P46, 10.17909/t9-nmc8-f686 and 10.17909/pmhe-db52 are cited as the
+observation catalogues; Iraclis spectra "from Exo.MAST"). Not public, as far as the papers say: some HAT-P-26 b
+transit times whose "raw light curves have yet to be published", and MuSCAT2 data supplied by a collaborator. The
+journal file URL contains a revision number, so a fetcher by planet name would be fragile; the route taken is a reader
+for the format and a description, with the user pointing at the file. **Principle behind it** (the roadmap of
+2026-12-06): Firefly stays automatic where a source has a public archive (the user names a planet), and the
+bring-your-own route still does the conversions itself (time system, normalisation, filter and telescope
+bookkeeping), so the user supplies measurements and a short description, not preprocessing.
 
 ## Scientific basis
 - Hayes et al., [arXiv:2103.12139](https://arxiv.org/abs/2103.12139) (SPEARNET): TransitFit
