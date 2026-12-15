@@ -445,7 +445,7 @@ filter and tells TransitFit not to detrend curves marked `detrended`. Things to 
 - The limb-darkening uncertainty is inflated by 10 when JWST or HST is in the fit, as the TransitFit paper does for
   HST; other data keep 1 unless you pass `ldtk_uncertainty_multiplier`.
 - Data for the SPEARNET planets are published as tables with the journal articles; see
-  `docs/roadmap-2026-12-06.md` for where.
+  ADR 0009 (`docs/adr/0009-external-light-curves.md`) for where.
 
 # Hubble WFC3 light curves
 
@@ -650,7 +650,7 @@ nothing used or that did not run were removed. The old code is kept in
 | `lightkurve`, `pyastronomy` dependencies | No longer needed |
 
 Why the code is organised this way, and what was changed on the way, is in
-`docs/adr/`. Planned work is in `docs/roadmap.md` (and the review it follows, `docs/review-2026-12-07.md`), and what the pinned TransitFit
+`docs/adr/`. Planned work is in `docs/roadmap.md`, and what the pinned TransitFit
 offers is in `docs/transitfit-4-review.md`.
 
 # Citing Firefly

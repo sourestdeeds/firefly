@@ -9,8 +9,14 @@ telescopes such as SPEARNET's, HST, other space telescopes) as more TransitFit
 filters, alone or with TESS and JWST. Firefly does the bookkeeping: it reads the
 file, checks the time system, writes one curve per epoch, normalises, registers the
 filters and gives each curve its detrending. The user supplies the measurements and a
-short description. This is step 1 of the HST plan (`docs/roadmap-2026-12-06.md`) and the route to
-SPEARNET data.
+short description. This was step 1 of the HST plan (done since: ADRs 0011, 0012, 0032) and is the route to
+SPEARNET data. Where that data is (checked 2026-12-07; from the roadmap of 2026-12-06, removed 2026-12-15): HAT-P-26 b,
+A-thano et al. AJ 166, 223 (doi 10.3847/1538-3881/acfeea), Table 4, "the detrended and normalised photometry using
+the telescopes within SPEARNET", is a file on the journal site,
+`content.cld.iop.org/journals/1538-3881/166/6/223/revision1/ajacfeeat4_mrt.txt`: a fixed-width CDS table of 30,751
+rows (epoch, filter, BJD (TDB), normalised flux and error), already detrended and in BJD_TDB. For WASP-43 b
+(arXiv:2604.05907) and WASP-11 b (arXiv:2604.05570) the tables are "in the online journal" and their file names are
+not known.
 
 ## Scientific basis
 - Hayes et al., [arXiv:2103.12139](https://arxiv.org/abs/2103.12139) (SPEARNET): TransitFit
