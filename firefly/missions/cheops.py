@@ -61,11 +61,12 @@ def quiet_dace():
     Firefly uses), an INFO line for each download and a "Download done" line. Errors are still raised.
     '''
     with contextlib.redirect_stdout(io.StringIO()):
+        previous = logging.root.manager.disable          # not NOTSET: the user may have disabled logging themselves
         logging.disable(logging.WARNING)
         try:
             yield
         finally:
-            logging.disable(logging.NOTSET)
+            logging.disable(previous)
 
 
 def _dace():

@@ -139,6 +139,15 @@ class Retrieval(ABC):
         self._chosen_ephemeris = None
         return repack
 
+    def write_variables(self):
+        '''
+        Record every setting of the run in variables.txt in the run folder (the FitConfig as the run resolved it, and
+        the archive used), so that the zip says what the run was given.
+        '''
+        write_variables(f'{self.exo_folder}/variables.txt',
+                        [('target', self.exoplanet), ('archive', getattr(self, 'archive', self.config.archive))]
+                        + [(n, v) for n, v in self.config.record() if n != 'archive'])
+
     def priors_locked(self):
         '''
         Whether the priors file is the user's and must be kept as it is. Never here; the TESS-only
@@ -731,19 +740,6 @@ class TessRetrieval(Retrieval):
         rmtree(exo_folder)
         return f'{group}/{archive_name}'
 
-    def write_variables(self):
-        '''Record the settings in variables.txt.'''
-        c = self.config
-        write_variables(f'{self.exo_folder}/variables.txt', [
-            ('target', self.exoplanet), ('archive', self.archive),
-            *[(name, getattr(c, name)) for name in [
-                'hlsp', 'curve_sample', 'seed', 'data_ephemeris', 'fit_eccentricity', 'ephemeris_source', 'clean', 'cache', 'cutoff',
-                'window',
-                'nlive', 'fit_ttv', 'detrending_list', 'dynesty_sample',
-                'fitting_mode', 'limb_darkening_model', 'ld_fit_method',
-                'max_batch_parameters', 'batch_overlap', 'dlogz', 'maxiter',
-                'maxcall', 'dynesty_bounding', 'normalise', 'detrend']]])
-
     def summarise_ttv(self, results, row):
         '''
         O-C plots and the TTV summary. `results` is the FitResults, whose P is
@@ -1111,6 +1107,7 @@ class MultiRetrieval(Retrieval):
         '''
         DataFrame({'filter_idx': range(len(labels)), 'label': labels}
                   ).to_csv(f'{self.exo_folder}/filter_labels.csv', index=False)
+        self.write_variables()
         self.density_plots(owners)
         self.collect_folded_plots(len(labels))
         if self.config.clean:
