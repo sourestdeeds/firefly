@@ -71,6 +71,12 @@ class Mission(ABC):
     # systematics (the HST ramps) move the mid-time, so that a curve is never timed by a string match on its model.
     timed = True
 
+    # The exposure of one point in days, if it is long enough to smear the transit (Kepler and K2 long
+    # cadence), set by the mission from its files; None means treat points as instants.
+    # firefly/supersample.py integrates the model over it. All of a mission's curves share one filter
+    # and so one exposure.
+    exposure = None
+
     def __init__(self, exoplanet, exo_folder):
         '''exo_folder is where downloads for this run belong.'''
         self.exoplanet = exoplanet
@@ -135,3 +141,19 @@ class Mission(ABC):
         yield (filter index, csv path) for each. A generator, so that each curve
         can be split as soon as it has arrived.
         '''
+
+
+def archive_position(exoplanet, ra=None, dec=None):
+    '''
+    (ra, dec) in degrees of a planet's host: the values given, or the NASA archive's (loaded if needed).
+    Raises KeyError, saying how to pass them, if the archive has no position for the planet.
+    '''
+    if ra is not None and dec is not None:
+        return float(ra), float(dec)
+    from .. import archive
+    if archive.catalog.nasa is None:
+        archive.catalog.load()
+    rows = archive.catalog.nasa[archive.catalog.nasa['pl_name'] == exoplanet].dropna(subset=['ra', 'dec'])
+    if not len(rows):
+        raise KeyError(f'{exoplanet} has no position in the NASA archive; pass ra and dec.')
+    return float(rows['ra'].iloc[-1]), float(rows['dec'].iloc[-1])

@@ -57,6 +57,7 @@ class FitConfig:
     # Mission selection
     mission: object = 'tess'
     jwst_instruments: list = None
+    kepler_cadence: str = 'long'
     hst_visits: list = None
     inclination_prior: str = 'wide'
     a_prior_width: float = 0.2
@@ -83,13 +84,15 @@ class FitConfig:
         Raises
         ------
         ValueError
-            If fit_eccentricity is not None, True or False, or ephemeris_source is not 'auto', 'exoclock'
-            or 'nasa'.
+            If fit_eccentricity is not None, True or False, ephemeris_source is not 'auto', 'exoclock'
+            or 'nasa', or kepler_cadence is not 'long' or 'short'.
         '''
         if not any(self.fit_eccentricity is v for v in (None, True, False)):
             raise ValueError(f'fit_eccentricity must be None, True or False, not {self.fit_eccentricity!r}.')
         if self.ephemeris_source not in ('auto', 'exoclock', 'nasa'):
             raise ValueError(f"ephemeris_source must be 'auto', 'exoclock' or 'nasa', not {self.ephemeris_source!r}.")
+        if self.kepler_cadence not in ('long', 'short'):
+            raise ValueError(f"kepler_cadence must be 'long' or 'short', not {self.kepler_cadence!r}.")
         if self.inclination_prior not in ('wide', 'scatter'):
             raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {self.inclination_prior!r}.")
         if not (isinstance(self.a_prior_width, (int, float)) and 0 < self.a_prior_width <= 1):

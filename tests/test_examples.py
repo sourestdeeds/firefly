@@ -17,12 +17,12 @@ import firefly.archive
 from firefly.missions.external import ExternalMission
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
-SCRIPTS = sorted(EXAMPLES.glob('0*.py'))
+SCRIPTS = sorted(EXAMPLES.glob('[0-9][0-9]_*.py'))
 CALLED = ('firefly', 'reduce_hst', 'priors', 'mast', 'oc', 'oc_fold')
 
 
 def test_every_example_is_here():
-    assert [p.name[:2] for p in SCRIPTS] == ['01', '02', '03', '04', '05', '06', '07']
+    assert [p.name[:2] for p in SCRIPTS] == ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']
 
 
 @pytest.mark.parametrize('path', SCRIPTS, ids=lambda p: p.name)
