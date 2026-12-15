@@ -85,10 +85,21 @@ What `PriorBuilder` and `FitConfig` do today.
    joint TESS and JWST planet, K2). C: run-to-run scatter, four runs each, the number every "no worse than the
    scatter" rule needs. D: failure injection. E: a clean install. F: the terminal. G: physics cross-checks.
    H: the limb-darkening multiplier. Bugs go in their own `fix:` branches. Begun: the code review of main
-   (PRs #59 to #61) and a faster test suite (a `slow` marker; see CLAUDE.md).
-2. **Decide the proposed ADRs the campaign feeds**: 0026 (inclination width), 0027, 0030 (detrending limits), 0018
+   (PRs #59 to #61), a faster test suite (a `slow` marker; see CLAUDE.md), and test C (16 runs from 2026-12-15, plan
+   in `~/DEV/firefly-runs/scoreboard/scatter_c_1215/PLAN.md`, about 14 hours).
+2. **A survey of how published transit fits choose their priors** (the owner, 2026-12-15; reading, needs no compute, so
+   it can run beside the campaign). For each prior in the table above (a/R\*, i, e and omega, Rp/R\*, P and t0,
+   limb darkening, detrending and its limits, error inflation, the host star): what each paper does, in what form
+   (uniform, Gaussian, fixed), how wide, and what it says the width comes from. SPEARNET and TransitFit papers first
+   (Hayes et al. arXiv:2103.12139 and the three A-thano et al. papers, of which only the data statements and some
+   tables have been read), then the JWST and HST papers of `docs/jwst-fitting-research.md`, then a sample of other
+   transit-fitting papers chosen by rule and written down before reading. The result is a table in `docs/` with each
+   entry tagged as read from the paper's text or not read (CLAUDE.md, "Literature handling"), and it is the evidence
+   the stage 2 rule ADRs cite: a rule with no published practice behind it is labelled so. Done when every row of the
+   prior table has at least the TransitFit-paper practice and three other papers, or a statement of why it has not.
+3. **Decide the proposed ADRs the campaign feeds**: 0026 (inclination width), 0027, 0030 (detrending limits), 0018
    (console summaries), 0029 (one pipeline).
-3. **TESS improvements, now that parity no longer binds** (the owner, 2026-12-11). Each needs an ADR and a
+4. **TESS improvements, now that parity no longer binds** (the owner, 2026-12-11). Each needs an ADR and a
    version bump; the planned end state is one pipeline (ADR 0029).
 
    | Change | Why | Done when |
@@ -96,7 +107,7 @@ What `PriorBuilder` and `FitConfig` do today.
    | Apply the eccentricity rule (ADR 0020) to TESS-only fits | A transit cannot measure `e` whichever telescope saw it | The TESS fits of the tuning set stay within their errors or move towards the published values |
    | Fit a noise term per TESS curve (`error_scaling`; item 2.5 below) | The other paths have one; without it the TESS errors ignore extra scatter | The TESS fits keep their values within their errors, and the change in the errors is reported |
    | Narrow the TESS detrending limits from +-1000 (ADR 0030) | On flux normalised to 1 the polynomial can run away into a steep line | No fit of the tuning set has a coefficient at the new limits, and none gets worse |
-4. **Then stages 3 to 5**, and the carried-over items below that the campaign shows to matter.
+5. **Then stages 3 to 5**, and the carried-over items below that the campaign shows to matter.
 
 ## Carried over from the 2026-12-07 plan and the earlier ones
 
