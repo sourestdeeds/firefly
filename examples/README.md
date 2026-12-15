@@ -21,6 +21,9 @@ reason. All but the last need the network.
 | `05_external_ground.py` | `mission='external'` | a ground-based table | `firefly/*.zip` | not timed |
 | `06_hst_wfc3.py` | `mission='hst'` (finds, reduces and caches the visits itself) | HST WFC3/IR G141 | `firefly/*.zip` | 20.8 min to reduce, 21.8 min to fit |
 | `07_every_mission.py` | `mission=['tess', 'jwst', 'external']` with HST visits and ground curves in the external entries (Firefly's own extension, ADR 0014) | TESS, JWST, HST WFC3, ground | `firefly/*.zip` | 167 min for the first full run, which did not converge; the same with eccentricity fixed and 0.17 converged in 78.6 min (one run); this script as shipped, eccentricity free, is not yet run (read its docstring) |
+| `08_kepler.py` | `mission='kepler'`, a tenth of the curves (ADR 0028) | Kepler PDCSAP long cadence | `firefly/*.zip` | not run yet |
+| `09_cheops.py` | `mission='cheops'` (needs `dace-query`) | CHEOPS DRP light curves from DACE | `firefly/*.zip` | not run yet |
+| `10_k2.py` | `mission='k2'`, experimental (ADR 0028) | K2 PDCSAP long cadence | `firefly/*.zip` | not run yet |
 
 ## Checking a run
 
@@ -36,6 +39,7 @@ unless you pass `seed`, so two runs differ by the sampling noise.
 - **A mid-time for each transit:** 02. It is TESS only, because `fit_ttv` is refused with other
   missions.
 - **Both missions in one fit:** 04. **Every kind of data in one fit** (TESS, JWST, HST, ground): 07. Read the docstrings first.
+- **Kepler, CHEOPS or K2:** 08, 09 and 10 (K2 is experimental, see ADR 0028).
 - **Data you reduced yourself:** 05 for the file format, 06 for HST, whose visits need the scan
   direction and a visit number and are fitted on their own.
 

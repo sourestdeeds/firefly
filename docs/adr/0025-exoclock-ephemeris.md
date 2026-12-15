@@ -146,6 +146,8 @@ A planet **passes** if all of these hold:
 
 **Accepted for merge** (draft PR #42) if every counted planet passes. If a counted planet fails, its numbers are reported as they are and the owner decides; the change is not merged on a count. Two things this does not test, stated so they are not read into a pass: it is TESS only, so it says nothing about joint fits (HAT-P-26 b with all missions is refitted separately and judged by `fold_alignment.csv` and ADR 0014's checks), and it is one run per planet, so a difference smaller than the baseline scatter is not resolved.
 
+**Erratum, 2026-12-14 (found while reading the first seven refits, before the verdict).** Criterion 2 above says a flagged value is excused when "the baseline's own two runs of that planet differ by more than the move", and that WASP-18 b alone has one baseline run. **That is wrong: the owner skipped the baseline's second passes on 2026-12-13, so every planet has exactly one baseline run and there is no measured scatter to excuse a flag.** The corrected rule, applied from here on: a flagged value is a failure unless the run-to-run scatter of that planet has been measured by a second run of the baseline code on it and the move is smaller than the two baseline runs' difference. HAT-P-26 b is the first planet flagged (a/R\* 12.46 +- 1.2 to 11.12 +- 1.3, 1.06 sigma worse, an error about the size of the move), so a second baseline-code run of it is queued after the refit (`scoreboard/scatter_1214`). The three planets without a transit in the baseline are still run but not counted.
+
 ## What would make this wrong
 - ExoClock's live values may include data after 2023 for the planets with a literature reference (not the 620); only the
   IV planets are used for the test.
