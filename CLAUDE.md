@@ -88,6 +88,7 @@ matches their description; the rules below do not depend on them.
 | `docs/adr/` | Architecture decision records and their index. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations (its next steps live in the roadmap). |
 | `docs/hst-support-notes.md` | What was learned about HST data on MAST, the Iraclis spike and what the TransitFit authors did (HST is now `mission='hst'`, ADR 0032). |
+| `docs/priors-in-the-literature.md` | How fifteen published transit fits choose their priors, each entry tagged with where it was read; the evidence for the stage 2 rule ADRs. |
 | `docs/roadmap.md` | The one roadmap (rewritten 2026-12-15): the goal, where we are, the stages and their state, what is next, and the open items carried over from the earlier plans. `docs/review-2026-12-07.md` is the evidence audit of ADRs 0001 to 0015 that the 2026-12-07 plan followed. |
 | `docs/transitfit-4-review.md` | What TransitFit 4.3.0 adds over 3.4.1 and which of it Firefly could use. |
 | `docs/images/` | Example density plots used in the README. |
@@ -110,9 +111,12 @@ the one-mission case and no code is duplicated** (ADR 0029).
 - **Each instrument mode is one TransitFit filter** (boxcar bandpass in nm for JWST,
   the transmission file for TESS). In folded mode P, t0, a, inc are shared and Rp/R*
   and limb darkening are per filter. This matches the TransitFit paper.
-- **Joint TESS+JWST in one run is Firefly's own extension.** No published precedent
-  was found. The SPEARNET WASP-43 b paper fitted each mission separately and combined
-  the results. State this wherever the joint mode is described.
+- **Joint TESS+JWST in one TransitFit run is Firefly's own extension.** The SPEARNET
+  WASP-43 b paper fitted each mission separately and combined the results. A joint fit
+  with shared orbital parameters does have a published precedent with another code:
+  Carter et al. (arXiv:2407.13893, Methods, "White Light Curve Analysis") fitted seven
+  JWST white-light curves, six NGTS curves, one TESS light curve and radial velocities in
+  one dynesty run (found 2026-12-15). State both wherever the joint mode is described.
 - **Detrending limits.** `firefly(detrending_limits=None)` resolves to
   `[[-1000, 1000]]` for TESS and `[[-1, 1]]` when JWST is included. The wide TESS
   limits let the polynomial run away on flux normalised to 1, giving a steep line.

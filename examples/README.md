@@ -17,7 +17,7 @@ reason. All but the last need the network.
 | `01_tess.py` | `mission='tess'`, a tenth of the curves | TESS SPOC 120 s | `firefly/folded/*.zip` | not timed |
 | `02_tess_ttv.py` | `fit_ttv=True`, then `oc`, `oc_fold` | TESS SPOC 120 s | `firefly/ttv/folded/*.zip` | not timed |
 | `03_jwst.py` | `mission='jwst'` | JWST white-light curves | `firefly/*.zip` | not timed |
-| `04_tess_jwst_joint.py` | `mission=['tess', 'jwst']` (Firefly's own extension, no published precedent) | both | `firefly/*.zip` | not timed |
+| `04_tess_jwst_joint.py` | `mission=['tess', 'jwst']` (Firefly's own extension for TransitFit; Carter et al., arXiv:2407.13893, did a joint fit with another code) | both | `firefly/*.zip` | not timed |
 | `05_external_ground.py` | `mission='external'` | a ground-based table | `firefly/*.zip` | not timed |
 | `06_hst_wfc3.py` | `mission='hst'` (finds, reduces and caches the visits itself) | HST WFC3/IR G141 | `firefly/*.zip` | 20.8 min to reduce, 21.8 min to fit |
 | `07_every_mission.py` | `mission=['tess', 'jwst', 'external']` with HST visits and ground curves in the external entries (Firefly's own extension, ADR 0014) | TESS, JWST, HST WFC3, ground | `firefly/*.zip` | 167 min for the first full run, which did not converge; the same with eccentricity fixed and 0.17 converged in 78.6 min (one run); this script as shipped, eccentricity free, is not yet run (read its docstring) |

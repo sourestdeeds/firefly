@@ -7,7 +7,8 @@ the `# JWST` section of the README.
 
 **Summary.** Most of the method follows practice published for TransitFit and for
 JWST white-light fits. Two things do not. Fitting TESS and JWST in a single TransitFit
-run is a Firefly extension with no published precedent that we could find, and the
+run is a Firefly extension (a joint fit with shared orbital parameters has been published with another code, Carter et al.,
+arXiv:2407.13893; found 2026-12-15), and the
 error treatment is simpler than the published analyses, so the fit uncertainties are
 too small to quote. The three modes agree with each other and with published
 WASP-39 b parameters, which shows they are consistent. It does not validate the

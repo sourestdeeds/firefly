@@ -68,7 +68,7 @@ No fit is run while the baseline queue (ADR 0023) is running; until then only th
    (Maxted, Sec. 2.4) are left out of this ADR and listed as the first thing to add if fits show roll residuals.
 4. **One filter per instrument**, as in CLAUDE.md. `density_cadence` is the median step, which differs by 10x
    from TESS, and the plots stay per filter (missions are never pooled).
-5. **Joint fits** with TESS and JWST are Firefly's own extension (no precedent), as stated for TESS plus JWST.
+5. **Joint fits** with TESS and JWST are Firefly's own extension (no precedent), as stated for TESS plus JWST (with the correction of 2026-12-15 in ADR 0001).
 6. Fixed-period and eccentricity rules follow ADR 0020 and 0025 unchanged. Kepler and K2 add nothing to the
    rule that a transit cannot measure `e`.
 
