@@ -76,6 +76,67 @@ Total about 150 to 200 hours of fitting, so four weeks if the machine is used mo
 - The scatter of C is measured and the "no worse than the scatter" rules are re-scored with it.
 - A short report states what was run, what was found, what was fixed, and what is still unverified.
 
+## Addendum 2026-12-15: test J, comparison with published fits (written before any run of it)
+**Why.** Tests A to H score a run against published values that came from other data, other priors and other code, so a
+disagreement cannot be given a cause. Test J compares with fits whose data and priors are known, one change at a time.
+The papers, the register rows (`carz_*`, `hayes_t4_*`, `hayes_t5_*`, `hayes_t7_*`, `a43_t5_*`) and the index are in
+`docs/literature.md` and `docs/priors-in-the-literature.md`.
+
+**What exists.**
+- **Carter et al. 2024 (arXiv:2407.13893), WASP-39 b: the curves, priors and posteriors of one joint fit are public**
+  (Zenodo 10.5281/zenodo.10161743, CC-BY-4.0, `2_WHITE_LIGHT_CURVES/priors-and-posteriors/`, read 2026-12-15). The
+  12,189 points are TESS 8,033 (three transits), NIRSpec PRISM 1,465, NIRISS SOSS orders 1 and 2 536 each, G395H NRS1
+  and NRS2 315 each, NIRCam F210M and F322W2 250 each, and six NGTS curves (168, 132, 74, 56, 37, 22). Priors (juliet):
+  P normal 4.05527655 +- 0.0007 d; t0 normal 2459791.615201 +- 0.1; b truncated normal 0.45 +- 0.1 on 0 to 1; e = 0,
+  omega = 90 fixed; stellar density log-uniform 100 to 10,000 kg/m^3; Rp/R\* uniform 0 to 0.3 per curve; quadratic
+  limb darkening q1, q2 uniform; jitter log-uniform 0.1 to 10,000 ppm. Posteriors: a/R\* 11.3905 +- 0.0122,
+  b 0.44979 +- 0.00225, density 1.69996 +- 0.0055 g/cm^3, P 4.0552842518 d, Rp/R\* per curve (0.14364 TESS to 0.14678 NRS2).
+  The paper's text says the GP amplitude prior for JWST is 0.01 to 100 ppm; the file says 0.001 to 100 for NIRISS order 1 (the other curves were not compared): the file is used.
+- **A-thano et al. (arXiv:2604.05907), WASP-43 b:** priors in Table 4, results per data set in Table 5 (TESS a/R\* 4.83 +- 0.02,
+  i 82.03 +- 0.06; JWST 4.839 +- 0.004, 82.04 +- 0.02). The data sets were fitted separately, so there is no published
+  joint fit of WASP-43 b to compare with.
+- **Hayes et al. (arXiv:2103.12139), outside the tuning set:** WASP-91 b TESS (sectors 1, 27, 28; 26 transits; Table 4),
+  WASP-126 b TESS (Table 5), WASP-96 b JWST and HST (Table 7, a in AU and i only). The discovery paper's values were the
+  priors; their widths are not stated.
+
+**J1: the fit engine on Carter's curves.** The 12,189 points go through `mission='external'` (TESS and the seven JWST curves
+as eight filters, the six NGTS curves as one filter with six epochs, as Carter shares their limb darkening). Three
+differences from Carter are stated now and cannot be removed: the systematics are TransitFit's polynomial per curve and a
+jitter term, not Carter's Gaussian processes and linear regressors; TransitFit has priors on a and i, not on density and b,
+so the "Carter-like" arm sets P and t0 as Carter did and gives a/R\* and i wide priors; the bands of the JWST curves come from
+Carter's wavelength ranges (the F210M, NGTS and TESS bands are to be taken from sources not yet read). Two arms: Firefly's own
+defaults, and the Carter-like priors. Run-to-run scatter from test C is the noise floor.
+- **Primary criterion (a/R\*):** |difference from 11.3905| at most 0.047, the spread of the six published NIRISS white-light
+  a/R\* values (11.372 to 11.419, register `fein_*_a`): a fit inside the spread of published analyses of the same data is as good
+  as the published ones agree with each other.
+- **Secondary quantities** (b, density, P, each curve's Rp/R\*): no published spread was read, so the criterion is a
+  difference at most twice the quadrature sum of Carter's error and the run-to-run scatter of test C, and the difference is
+  reported whether or not it passes. The 2 is a choice with no published support.
+- **Written beforehand:** if the Carter-like arm passes and the default arm fails, the cause is the priors; if both fail, the
+  engine or the systematics model; if both pass, the engine reproduces a published joint fit on the same curves.
+
+**J2: what a user gets.** `firefly('WASP-39 b', mission=['tess', 'jwst'])`, nothing set, against the same numbers. It differs by
+the data products (MAST white-light files, not Carter's curves) as well as the fit, so a failure here with J1 passing points at
+the data, not the engine. Criterion for a/R\*: the same 0.047.
+
+**J3: WASP-43 b TESS.** `firefly('WASP-43 b')` TESS-only, default and with A-thano's Table 4 priors (P 0.813474 +- 1e-6,
+t0 2457423.45 +- 0.002, i uniform 80 to 84, a/R\* uniform 4 to 6, Rp/R\* uniform 0.14 to 0.17, e = 0), against Table 5's TESS values.
+Criterion: a/R\* within 0.1 of 4.83 and i within 0.2 degrees of 82.03 (3 to 5 times Table 5's quoted errors, 0.02 and 0.06, because
+Firefly's own scatter is not yet measured; a choice with no published support).
+
+**J4: a planet outside the tuning set.** WASP-91 b TESS against Hayes Table 4 needs the same three sectors. Firefly cannot select
+sectors, so J4 waits for that (its own ADR) or is run on all sectors and reported as "same planet, more data" without a criterion.
+
+**Rules for reading any of J.**
+- WASP-39 b, WASP-43 b and HAT-P-26 b are the tuning set, so J1 to J3 test that the pipeline is right, not that a prior rule
+  generalises; only J4 and held-out planets can do that.
+- A narrow prior centred on a published value cannot disagree with it. For every parameter report the posterior width over the
+  prior width, and count a parameter towards a verdict only if its 1 sigma is below a third of the prior's sigma (a choice made
+  to avoid that circularity; no paper supplies it).
+- Carter's errors (0.1% on a/R\*) are far below any error Firefly's own output can claim ("too small to quote"), so a difference
+  in sigma is not used; differences are in absolute units, against the spread of published analyses.
+- Cost: not measured. J1 is about 12,000 points and nine filters; a pilot of one run is timed first. It starts after test C.
+
 ## Expected behaviour
 No change to Firefly itself: this is a plan and a log. The bugs it finds become `fix:` changes with their own tests and version bumps.
 
