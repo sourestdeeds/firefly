@@ -12,15 +12,6 @@ from .missions import MISSIONS, ExternalMission
 from .retrieval import (MultiRetrieval, TessRetrieval, timestamp,
                         write_variables, zip_target)
 
-# Settings recorded when a run fails
-FAILURE_VARIABLES = [
-    'curve_sample', 'seed', 'clean', 'cache', 'auto', 'hlsp', 'cadence', 'walks',
-    'slices', 'cutoff', 'window', 'nlive', 'fit_ttv', 'detrending_list',
-    'dynesty_sample', 'fitting_mode', 'limb_darkening_model', 'ld_fit_method',
-    'max_batch_parameters', 'batch_overlap', 'dlogz', 'maxiter', 'maxcall',
-    'dynesty_bounding', 'normalise', 'detrend']
-
-
 class FireflyRun:
 
     '''One target from start to finish, including what happens on failure.'''
@@ -120,8 +111,7 @@ class FireflyRun:
         # the run may have failed before, or after removing, its folder
         os.makedirs(self.exo_folder, exist_ok=True)
         print(trace_back, file=open(self.exo_folder+'/traceback.txt', 'w'))
-        write_variables(f'{self.exo_folder}/variables.txt', [
-            ('target', self.exoplanet), ('archive', self.config.archive),
-            *[(name, getattr(self.config, name)) for name in FAILURE_VARIABLES]])
+        write_variables(f'{self.exo_folder}/variables.txt',
+                        [('target', self.exoplanet)] + self.config.record())
         self.archive_failure('Exception')
         print(trace_back)
