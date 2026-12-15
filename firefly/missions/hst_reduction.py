@@ -9,6 +9,7 @@ and checksummed calibration downloads; that was dropped when Firefly came to run
 """
 import contextlib
 import csv
+import hashlib
 import json
 import os
 import pickle
@@ -132,6 +133,11 @@ fit_inclination                    False
 fit_sma_over_rs                    False
 fit_mid_time                       True
 '''
+
+
+def parameters_hash():
+    '''A short hash of the Iraclis parameter file (PARAMETERS): a reduction made with other settings is not reused.'''
+    return hashlib.sha1(PARAMETERS.encode()).hexdigest()[:10]
 
 
 def parameters_text(folder):
@@ -264,13 +270,18 @@ def export_light_curve(folder, out_csv, out_json):
     flux, error = np.asarray(white['flux'], float), np.asarray(white['error'], float)
     if not (len(time) == len(scan) == len(flux) == len(error)):
         raise ValueError('the extracted arrays differ in length')
-    with open(out_csv, 'w', newline='') as f:
+    # written under other names and moved into place, the json last: a visit is reduced only when its json is there, so
+    # an interruption leaves a visit that is reduced again and not one that is half there for ever
+    with open(out_csv + '.part', 'w', newline='') as f:
         writer = csv.writer(f)
         writer.writerow(['Time', 'Flux', 'Flux_err', 'ScanDirection'])
         for row in zip(time, flux, error, scan):
             writer.writerow([repr(float(row[0])), repr(float(row[1])), repr(float(row[2])), int(row[3])])
-    with open(out_json, 'w') as f:
-        json.dump(dict(lower=float(white['lower_wavelength']), upper=float(white['upper_wavelength'])), f)
+    with open(out_json + '.part', 'w') as f:
+        json.dump(dict(lower=float(white['lower_wavelength']), upper=float(white['upper_wavelength']),
+                       parameters=parameters_hash()), f)
+    os.replace(out_csv + '.part', out_csv)
+    os.replace(out_json + '.part', out_json)
 
 
 def run_iraclis(workdir, visit):
@@ -374,6 +385,21 @@ class IraclisReduction(Reduction):
 
     def unit_name(self, unit):
         return unit['visit']
+
+    def is_reduced(self, workdir, unit):
+        '''
+        A visit is reduced when its csv and its json are both there and the json records the Iraclis parameters that are
+        in force now (PARAMETERS): the raw data are kept, a reduction made with other settings is done again.
+        '''
+        visit = unit['visit']
+        csv_path, json_path = (os.path.join(workdir, f'{visit}.{ext}') for ext in ('csv', 'json'))
+        if not (os.path.exists(csv_path) and os.path.exists(json_path)):
+            return False
+        try:
+            with open(json_path) as f:
+                return json.load(f).get('parameters') == parameters_hash()
+        except (OSError, ValueError):
+            return False
 
     def empty_message(self, name):
         return f'No {GRISM} visit of {name} holds a whole transit.'

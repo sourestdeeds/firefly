@@ -151,7 +151,8 @@ def test_only_the_g141_spectra_and_the_direct_images_are_chosen():
 def write_visit(folder, visit, upper=16500., start=0.):
     pd.DataFrame(dict(Time=2456605.2 + start + np.arange(3.), Flux=1e6, Flux_err=1e3,
                       ScanDirection=[1, -1, 1])).to_csv(folder / f'{visit}.csv', index=False)
-    (folder / f'{visit}.json').write_text(json.dumps(dict(lower=11000., upper=upper)))
+    (folder / f'{visit}.json').write_text(json.dumps(dict(lower=11000., upper=upper,
+                                                             parameters=hst_reduction.parameters_hash())))
 
 
 def test_the_reduced_visits_are_read_in_the_order_asked_with_their_band_in_nm(tmp_path):
@@ -319,7 +320,8 @@ def test_the_run_reduces_in_process_in_the_work_directory_and_writes_the_curve(t
     assert list(out.columns) == ['Time', 'Flux', 'Flux_err', 'ScanDirection']
     assert (out['Time'] == 2456605.2 + 0.0016 * np.arange(6)).all()           # exact: written with repr
     assert out['ScanDirection'].tolist() == [1, -1, 1, -1, 1, -1]
-    assert json.loads((work / 'iccz30.json').read_text()) == dict(lower=11000., upper=16500.)
+    assert json.loads((work / 'iccz30.json').read_text()) == dict(lower=11000., upper=16500.,
+                                                                  parameters=hst_reduction.parameters_hash())
 
 
 def test_a_failing_reduction_names_its_log_and_restores_the_directory(tmp_path, monkeypatch):
@@ -351,3 +353,44 @@ def test_without_iraclis_the_message_says_to_install_it(tmp_path, monkeypatch):
     monkeypatch.setitem(sys.modules, 'iraclis', None)           # an import of it fails
     with pytest.raises(ValueError, match='pip install iraclis'):
         run_iraclis(str(tmp_path), 'iccz30')
+
+
+def test_a_visit_is_reduced_only_when_both_files_are_there_and_the_parameters_match(tmp_path):
+    """Advisor review 2026-12-15: a csv without its json (an interruption) was 'already reduced' for ever, and a changed
+    Iraclis parameter file reused the old reduction."""
+    unit = dict(visit='iccz30')
+    red = hst_reduction.IraclisReduction('wasp43b')
+    assert not red.is_reduced(str(tmp_path), unit)                                  # nothing
+    write_visit(tmp_path, 'iccz30')
+    assert red.is_reduced(str(tmp_path), unit)                                      # both, current parameters
+    (tmp_path / 'iccz30.json').unlink()
+    assert not red.is_reduced(str(tmp_path), unit)                                  # the csv alone
+    write_visit(tmp_path, 'iccz30')
+    (tmp_path / 'iccz30.json').write_text(json.dumps(dict(lower=11000., upper=16500., parameters='0000000000')))
+    assert not red.is_reduced(str(tmp_path), unit)                                  # made with other settings
+    (tmp_path / 'iccz30.json').write_text(json.dumps(dict(lower=11000., upper=16500.)))
+    assert not red.is_reduced(str(tmp_path), unit)                                  # made before the settings were recorded
+    (tmp_path / 'iccz30.json').write_text('{not json')
+    assert not red.is_reduced(str(tmp_path), unit)                                  # a damaged json
+
+
+def test_an_interrupted_export_leaves_a_visit_that_is_not_reduced(tmp_path, monkeypatch):
+    folder = tmp_path / 'visit_iccz30' / 'results'
+    folder.mkdir(parents=True)
+    white = dict(flux=np.ones(3), error=np.ones(3), lower_wavelength=11000., upper_wavelength=16500.)
+    with open(folder / 'extracted_light_curves.pickle', 'wb') as f:
+        pickle.dump(dict(white=white, bjd_tdb_array=2456605.2 + np.arange(3.), spectrum_direction_array=np.array([1, -1, 1])), f)
+    real = os.replace
+
+    def interrupted(src, dst):
+        if str(dst).endswith('.json'):
+            raise KeyboardInterrupt
+        return real(src, dst)
+    monkeypatch.setattr(os, 'replace', interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        export_light_curve(str(tmp_path / 'visit_iccz30'), str(tmp_path / 'iccz30.csv'), str(tmp_path / 'iccz30.json'))
+    assert not hst_reduction.IraclisReduction('wasp43b').is_reduced(str(tmp_path), dict(visit='iccz30'))
+    monkeypatch.setattr(os, 'replace', real)
+    export_light_curve(str(tmp_path / 'visit_iccz30'), str(tmp_path / 'iccz30.csv'), str(tmp_path / 'iccz30.json'))
+    assert hst_reduction.IraclisReduction('wasp43b').is_reduced(str(tmp_path), dict(visit='iccz30'))
+    assert not list(tmp_path.glob('*.part'))                                       # nothing left under a temporary name

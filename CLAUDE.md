@@ -157,7 +157,8 @@ The pipeline writes to `firefly/` relative to the current directory. A directory
 Always grep the log for `Traceback` and look at the folded plots. Pass criteria used
 for WASP-39 b: no traceback, `a/r*` about 11.4, inclination about 87.8, Rp/R* about
 0.145, every folded panel centred at phase 0, and fitted jitter not pinned at its
-limits. Compare the three modes (`tess`, `jwst`, `['tess', 'jwst']`) with each other
+limits (the jitter is `escale`, one per curve, in `output_parameters/filter_N_parameters/filter_N_summary.csv`; it is
+not in `Complete_results.csv` or `summary_output.csv`). Compare the three modes (`tess`, `jwst`, `['tess', 'jwst']`) with each other
 and with sourced literature values (`docs/jwst-fitting-research.md`).
 
 exoplanet.eu streams at about 7 KB/s. Without a cached `eu.csv.gz` the first archive
