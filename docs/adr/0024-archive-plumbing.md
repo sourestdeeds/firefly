@@ -1,6 +1,6 @@
 # 0024: Eccentricity limits and errors from the archives, and exoplanets.org off by default
 
-- Status: Proposed (2026-12-11; steps 2 and 3 of ADR 0021). Code and tests written; parity and the full suite pending
+- Status: Accepted 2026-12-15 (0.27.0; steps 2 and 3 of ADR 0021) **with one stated gap**: the full suite passes (495 tests) and the code was exercised by the 14 TESS-only refits of ADR 0025, but those do not use the eccentricity rule, which only changes multi-mission fits; **a real multi-mission fit of a planet whose NASA eccentricity is an upper limit has not been run** (parity was dropped with the legacy code, PR #49)
 - Date: 2026-12-11
 
 ## Feature

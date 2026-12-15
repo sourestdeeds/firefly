@@ -29,7 +29,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0021](0021-archive-review.md) | Which exoplanet archives to read | Accepted | 2026-12-10 | archive, prior_builder |
 | [0022](0022-joint-folding-ephemeris.md) | Fold with a period and t0 that were combined together | Accepted | 2026-12-11 | TransitFit, alignment |
 | [0023](0023-scoreboard-and-held-out-planets.md) | The scoreboard and the held-out planets | Accepted | 2026-12-11 | validation/scoreboard |
-| [0024](0024-archive-plumbing.md) | Eccentricity limits and errors from the archives, and exoplanets.org off by default | Proposed | 2026-12-11 | archive, prior_builder |
+| [0024](0024-archive-plumbing.md) | Eccentricity limits and errors from the archives, and exoplanets.org off by default | Accepted | 2026-12-11 | archive, prior_builder |
 | [0025](0025-exoclock-ephemeris.md) | ExoClock as the default source of P and t0, chosen planet by planet | Proposed | 2026-12-12 | archive, retrieval |
 | [0026](0026-inclination-prior.md) | The width of the prior on the inclination | Proposed | 2026-12-12 | prior_builder |
 | [0027](0027-a-prior-from-stellar-density.md) | Should the prior on a/R\* come from the stellar density? | Proposed (recommends no change) | 2026-12-13 | prior_builder, validation/priors |
