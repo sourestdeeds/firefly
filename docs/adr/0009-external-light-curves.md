@@ -17,7 +17,8 @@ the telescopes within SPEARNET", is a file on the journal site,
 rows (epoch, filter, BJD (TDB), normalised flux and error), already detrended and in BJD_TDB. For WASP-43 b
 (arXiv:2604.05907) and WASP-11 b (arXiv:2604.05570) the tables are "in the online journal" and their file names are
 not known. The TransitFit paper's WASP-127 b curves are "at the CDS"; its `vizier.submit` link returned errors on
-2026-12-06 and no catalogue was found (the planned WASP-127 b real-data test needs them). HST, TESS and JWST data in
+2026-12-06, but the data were found later as VizieR catalogue J/MNRAS/527/4936 (downloaded 2026-12-11; they are the
+fixtures of `tests/test_wasp127b.py`, see `tests/fixtures/README.md`). HST, TESS and JWST data in
 all these papers come from MAST (DOIs 10.17909/T97P46, 10.17909/t9-nmc8-f686 and 10.17909/pmhe-db52 are cited as the
 observation catalogues; Iraclis spectra "from Exo.MAST"). Not public, as far as the papers say: some HAT-P-26 b
 transit times whose "raw light curves have yet to be published", and MuSCAT2 data supplied by a collaborator. The

@@ -18,7 +18,11 @@ The rewrite introduces no new method. It preserves the existing ones:
 - A-thano et al., [arXiv:2604.05907](https://arxiv.org/abs/2604.05907) (SPEARNET):
   WASP-43 b with TESS and JWST, the like-for-like comparison. It fits the missions
   separately; **fitting them jointly in one run is Firefly's own extension, with no
-  published precedent found.**
+  published precedent found.** *(Correction 2026-12-15: found since, in the raw text of Carter et al.,
+  [arXiv:2407.13893](https://arxiv.org/abs/2407.13893), Methods, "White Light Curve Analysis": one joint fit of seven
+  JWST white-light curves, six NGTS curves, one TESS light curve of three transits and radial velocities, with shared
+  orbital parameters, 84 free parameters and dynesty. It is not a TransitFit fit, so the extension stands for TransitFit;
+  the claim of no precedent does not. See `docs/priors-in-the-literature.md`.)*
 
 Neither paper was re-read for this ADR. The method-by-method literature check is in
 `docs/jwst-fitting-research.md`.

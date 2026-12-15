@@ -1,9 +1,10 @@
 """
 TESS and JWST in one TransitFit run: WASP-39 b.
 
-This joint fit is Firefly's own extension. No published precedent was found: the SPEARNET
-WASP-43 b paper (A-thano et al., arXiv:2604.05907) fitted TESS and JWST separately and combined
-the results. Each mission is at least one filter, so the shared P, t0, a/R* and inclination
+This joint fit is Firefly's own extension for TransitFit: the SPEARNET WASP-43 b paper (A-thano et al.,
+arXiv:2604.05907) fitted TESS and JWST separately and combined the results. A joint fit of TESS, JWST, ground
+curves and radial velocities with shared orbital parameters was published with another code (Carter et al.,
+arXiv:2407.13893). Each mission is at least one filter, so the shared P, t0, a/R* and inclination
 are set by both and Rp/R* and limb darkening are per filter.
 
 The ephemeris prior is narrowed to the archive uncertainty and t0 is moved to the epoch nearest
