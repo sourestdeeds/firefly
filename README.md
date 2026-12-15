@@ -529,8 +529,9 @@ Things to know:
 quarter has it), CHEOPS from the DACE archive (needs `dace-query`; the pipeline's default aperture, the newest version of
 each visit, BJD in TT). Long cadence points are modelled as integrated over their exposure, with the number of sub-exposures
 chosen so that the model's own integration error stays under half a sigma (Kipping, arXiv:1004.3741). Each telescope is
-one TransitFit filter with its own band (the response curve of Koch et al. for Kepler; **no CHEOPS response curve was
-obtained, so its band is a stand-in**).
+one TransitFit filter with its own band, taken from the response table shipped with pycheops (GPL-3.0, with no stated
+origin): above 5% of its maximum the Kepler band runs from 415 to 890 nm (Koch et al., arXiv:1001.0268, give 423 to 897) and the CHEOPS band
+from 365 to 1015 nm (**not compared with a published number**).
 
 ```python
 from firefly import firefly
