@@ -81,6 +81,7 @@ def firefly(
         # Mission selection
         mission='tess',
         jwst_instruments=None,
+        kepler_cadence='long',
         hst_visits=None,
         inclination_prior='wide',
         a_prior_width=0.2,
@@ -166,13 +167,22 @@ def firefly(
         Processes for TransitFit. Limit BLAS threads (OPENBLAS_NUM_THREADS=1 and
         OMP_NUM_THREADS=1) before starting Python if above 1.
     mission : str or list
-        'tess', 'jwst', 'hst', 'external' or a list such as ['tess', 'jwst']. 'hst' fits the WFC3/IR G141
-        transit visits of the planet, found on MAST and reduced with Iraclis (ADR 0032). With JWST,
+        'tess', 'jwst', 'hst', 'kepler', 'k2', 'cheops', 'external' or a list such as ['tess', 'jwst'].
+        'hst' fits the WFC3/IR G141 transit visits of the planet, found on MAST and reduced with Iraclis (ADR 0032).
+        'cheops' takes the public visits from the DACE archive (needs dace-query; BJD in TT, the
+        pipeline's default aperture, the newest version of each visit).
+        'kepler' and 'k2' take the public light curves from MAST (PDCSAP flux, quality
+        0; Kepler uses short cadence where a quarter has it) and model the 30 minute
+        points as integrated over their exposure (ADR 0028). With JWST,
         public white-light curves are used, each instrument mode is its own
         filter, and P, t0, a and inc are shared. JWST fitting is experimental:
         flux errors are estimated and fit_ttv is not supported. 'external' fits
         the curves in `external_curves` and needs them; they need 'external'
         here too.
+    kepler_cadence : str
+        'long' (about 29.4 minutes, every quarter; modelled as integrated over its
+        exposure) or 'short' (about 1 minute, only the quarters that have it) for
+        mission 'kepler'. One cadence per fit, so that a filter has one exposure.
     a_prior_width : float
         Width of the Gaussian prior on the semi-major axis, as a fraction of the archive value: 0.2 (default) is the original rule. The host's density goes
         as the cube of a/R*, so a smaller width is a tighter density prior (ADR 0026).

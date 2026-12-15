@@ -32,6 +32,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0025](0025-exoclock-ephemeris.md) | ExoClock as the default source of P and t0, chosen planet by planet | Proposed | 2026-12-12 | archive, retrieval |
 | [0026](0026-inclination-prior.md) | The width of the prior on the inclination | Proposed | 2026-12-12 | prior_builder |
 | [0027](0027-a-prior-from-stellar-density.md) | Should the prior on a/R\* come from the stellar density? | Proposed (recommends no change) | 2026-12-13 | prior_builder, validation/priors |
+| [0028](0028-kepler-k2-cheops.md) | Kepler, K2 and CHEOPS light curves | Accepted (Kepler and K2 built, CHEOPS not) | 2026-12-13 | missions |
 | [0029](0029-one-pipeline.md) | One pipeline: TessRetrieval folded into MultiRetrieval | Proposed | 2026-12-13 | retrieval, config |
 | [0030](0030-detrending-limits.md) | The limits on the detrending coefficients | Proposed (future plan) | 2026-12-13 | config, retrieval |
 | [0031](0031-test-campaign.md) | A test campaign for the features added in 2026-12 | Proposed (future plan) | 2026-12-13 | validation |
@@ -63,3 +64,10 @@ shown. That check does not mean the paper was read.
 | [1203.5537](https://arxiv.org/abs/1203.5537) | Dawson & Johnson, The Photoeccentric Effect and Proto-Hot Jupiters I | no | 2026-12-10 | 0020 |
 | [1505.02814](https://arxiv.org/abs/1505.02814) | Van Eylen & Albrecht, Eccentricity from transit photometry | no | 2026-12-10 | 0020 |
 | [2511.14407](https://arxiv.org/abs/2511.14407) | Kokori et al., ExoClock Project IV: A homogeneous catalogue of 620 updated exoplanet ephemerides (id and title checked; not read) | no | 2026-12-10 | 0021 |
+| [1001.0268](https://arxiv.org/abs/1001.0268) | Koch et al., Kepler Mission Design, Realized Photometric Performance, and Early Science (passbands and cadences read) | no | 2026-12-13 | 0028 |
+| [1402.5163](https://arxiv.org/abs/1402.5163) | Howell et al., The K2 Mission: Characterization and Early Results (cadences and pointing read) | no | 2026-12-13 | 0028 |
+| [1408.3853](https://arxiv.org/abs/1408.3853) | Vanderburg & Johnson, A Technique for Extracting Highly Precise Photometry for the Two-Wheeled Kepler Mission (arclength section read) | no | 2026-12-13 | 0028 |
+| [2009.11633](https://arxiv.org/abs/2009.11633) | Benz et al., The CHEOPS mission (partly read) | no | 2026-12-13 | 0028 |
+| [2111.08828](https://arxiv.org/abs/2111.08828) | Maxted et al., Analysis of Early Science observations with CHEOPS using pycheops (Sec. 2.1 and 2.4 read) | no | 2026-12-13 | 0028 |
+| [2409.07865](https://arxiv.org/abs/2409.07865) | Yang et al., K2-237 b (K2 and TESS timings; detrending and 30-minute cadence passages read) | yes | 2026-12-13 | 0028 |
+| [1004.3741](https://arxiv.org/abs/1004.3741) | Kipping, Binning is sinning: morphological light-curve distortions due to finite integration time (title checked; not read) | no | 2026-12-13 | 0028 |
