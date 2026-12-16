@@ -257,6 +257,7 @@ class PriorBuilder:
         self.inc = s.loc['pl_orbincl']
         self.inc_err = s.get('pl_orbinclerr1', np.nan)
         self.w = s.loc['pl_orblper']
+        self.w_err = s.get('pl_orblpererr1', np.nan)
         self.ecc = s.loc['pl_orbeccen']
         # the error toward zero is the one that matters for 'is e above zero' (ADR 0024); the
         # upper error where there is no lower one (an older cache, exoplanet.eu)
@@ -303,7 +304,10 @@ class PriorBuilder:
 
     def fill_missing(self):
         '''Defaults and estimates for values the archive does not give.'''
-        if (np.isnan(self.w) or self.w == 0):
+        # omega is known if the archive gives one (not 0, the placeholder for none) and, if it gives exactly 90, also an
+        # error: 18 of the 20 NASA rows with e above 0 and omega 90 have none, so that 90 is the default for 'unknown'
+        self.w_known = bool(np.isfinite(self.w) and self.w != 0 and not (self.w == 90 and not np.isfinite(self.w_err)))
+        if not self.w_known:
             self.w = 90
         if np.isnan(self.ecc):
             self.ecc = 0
@@ -329,7 +333,7 @@ class PriorBuilder:
         nothing to decide).
         '''
         e, error = self.ecc, self.ecc_err
-        self.eccentric = e != 0 and self.w != 90      # as the archive has it
+        self.eccentric = e != 0 and self.w_known      # as the archive has it
         if self.fit_eccentricity is True or not self.eccentric:
             return                               # as asked, or circular already
         limit = self.archive == 'nasa' and self.ecc_lim in (1, -1)
@@ -355,7 +359,7 @@ class PriorBuilder:
         else:
             reason = (f"because the archive's e = {e:.3g} +- {error:.2g} is under {ECC_SIGNIFICANCE} "
                       'times its error, so not a detection')
-        self.ecc, self.w = 0, 90
+        self.ecc, self.w, self.w_known = 0, 90, False
         self.ecc_note = (f'Eccentricity fixed at 0 {reason} (ADR 0020). The uncertainties assume a '
                          'circular orbit.')
         if self.fit_eccentricity is None:
@@ -385,7 +389,7 @@ class PriorBuilder:
         Prior width on the argument of periastron; empty when it is fixed.
         '''
         w = self.w
-        if w == 90 or self.ecc == 0:
+        if not self.w_known or self.ecc == 0:
             return ''
         if 180 < w < 270:
             return (360 - np.abs(w)) / 2
@@ -398,7 +402,7 @@ class PriorBuilder:
         spearnet = self.archive == 'spearnet'
         P, a, i, w, ecc, rp = self.P, self.a, self.inc, self.w, self.ecc, self.rp
         radius_const = 0.1027626851
-        circular = ecc == 0 or w == 90
+        circular = ecc == 0 or not self.w_known
         return [
             ['P', 'fixed' if spearnet else 'gaussian', P,
              '' if spearnet else P * 1e-3, ''],
@@ -406,9 +410,9 @@ class PriorBuilder:
             ['a', 'gaussian', a, a * self.a_prior_width, ''],
             ['inc', 'gaussian', i, self._inc_width(), ''],
             ['w', 'fixed' if circular else 'gaussian',
-             90 if ecc == 0 else w, self._w_width(), ''],
+             90 if circular else w, self._w_width(), ''],
             ['ecc', 'fixed' if circular else 'gaussian',
-             0 if w == 90 else ecc, '' if circular else ecc * 0.5, ''],
+             0 if circular else ecc, '' if circular else ecc * 0.5, ''],
             ['rp', 'uniform',
              0.5 * rp if spearnet else (0.5 * radius_const * rp / self.rs),
              1.5 * rp if spearnet else (1.5 * radius_const * rp / self.rs), 0]]

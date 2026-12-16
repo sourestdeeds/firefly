@@ -61,7 +61,12 @@ def _nasa(row):
         return None
     if not (t0 > 0 and P > 0):
         return None
-    err = lambda k: abs(float(row[k])) if k in row and np.isfinite(float(row[k])) else np.nan
+    def err(k):
+        try:
+            value = float(row[k])
+        except (KeyError, TypeError, ValueError):       # absent, None, pd.NA or text: no error stated
+            return np.nan
+        return abs(value) if np.isfinite(value) else np.nan
     return Ephemeris('NASA', t0, err('pl_tranmiderr1'), P, err('pl_orbpererr1'))
 
 
