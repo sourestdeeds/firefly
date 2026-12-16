@@ -171,6 +171,40 @@ transit and a 20% inclination prior, ADR 0026) is a reading of the numbers, not 
 **What it changes.** The "no worse than the baseline's scatter" rules of ADRs 0023, 0026 and 0030 now have numbers. 55 Cnc e is the
 case ADR 0026 needs to be tested on. KOI-94 d's offset from the consensus is the next item to explain.
 
+## Finding during test A (2026-12-16): every non-transit fit has curves normalised to the wrong level
+Found while reading the WASP-127 b run of test A (all from the saved outputs of finished runs; no new fit). It **revises the reading of
+the non-transit results above and in ADR 0026**, which attributed them to the inclination prior and the b-k-density ridge of low-signal planets.
+
+| Run | Curves | Curves whose fitted flux level is wrong (median more than 5% from 1) |
+|---|---|---|
+| WASP-39 b, GJ 436 b, KOI-94 d (4 runs each), HAT-P-26 b | 8, 14, 9, 3 | **0 in all 13 runs** (all are transits) |
+| 55 Cnc e, runs 1 to 4 | 122 | 102, 93, 105, 100 (medians as low as 0.50) |
+| KELT-11 b | 21 | 18 (medians from 0.63) |
+| WASP-127 b | 30 | 6 (medians 0.60, 0.63, 0.84, 0.89, 1.16, 1.31) |
+
+- **The separation is complete over 19 runs:** the six runs with wrong-level curves are the six that fit no transit, and the 13 runs with none are
+  all transits. The 0.22.1 baseline's failures are the same three planets.
+- **WASP-127 b in detail.** The folded data show a clear dip (6997 +- 18 ppm in the 2131 points with |phase| below 0.012), yet the model of the reported
+  "best fit" is exactly flat. TransitFit reports `Best` as `results.samples[np.argmax(results.logl)]` (`output_handler.py`), so a flat best fit means the
+  last stage never found the transit. On the 35,017 points within 5% of 1, the published geometry beats a flat line by delta chi-squared = 383,626.
+  The first stage of this run had 5 of 7 batches at the transit (a/R\* 7.9 to 8.15, i 88.3 to 89.9, Rp/R\* about 0.099, b below 0.25, the published
+  values) and 2 batches (3 and 6) at non-transit solutions (b 1.75 and 1.91). The six wrong-level curves could be the curves of those two batches (two batches hold about 8 or 9 of the 30 curves); that match was not checked.
+  For each of them the fitted normalisation constant `norm` differs from the typical one by exactly the level offset (0.60, 0.63, 0.83, 0.90, 1.17,
+  1.32 times it), spread over the whole of its uniform prior (0.5 to 1.5 times the median flux): it looks like an unconstrained prior draw. No detrending coefficient is at
+  its limit of +-1000, so this is not the runaway of ADR 0030. In 55 Cnc e 39 to 40 of 40 first-stage batches are non-transit; in KELT-11 b 5 of 5.
+- **What this does not show.** *Why* those batches leave `norm` unconstrained is **not known**. Candidates, none tested: the likelihood is flat there; the
+  sampler stops early; a batch that begins on the non-transit plateau never leaves it; the normalisation is handled differently in a failing batch. No
+  dynesty plateau warning is in any log (the console hides some warnings, so that is not evidence). The folded stage then inherits curves that are not
+  at 1, which is consistent with a flat final model but is also untested.
+- **What it changes.** ADR 0026's "low-signal planet" reading does not fit KELT-11 b (target depth 0.26%) and WASP-127 b (1%): both have strong signals.
+  ADR 0026's A5 arm rescued WASP-127 b with tight priors, which fits a sampler that is only trapped when the prior volume of the plateau is large,
+  but that is also a reading, not a test. The "cause of 55 Cnc e's non-transit" paragraph above (a shallow transit and a 20% inclination prior) is
+  superseded as a hypothesis by this one, which the data separate better.
+- **Pre-registered next steps.** (1) Read TransitFit's handling of `norm` in the first stage (no fit). (2) Run TransitFit directly on one failing batch of
+  WASP-127 b (batch 3: its split curves and priors are in the run folder), with nothing changed, three times; if `norm` comes back at the prior draw
+  each time, the failure is reproducible and cheap to study. (3) Only then change anything, on its own branch, with the failing batch as the test.
+  (4) Whether the failure rate depends on the planet is read from the rest of test A (the ten planets queued).
+
 ## Expected behaviour
 No change to Firefly itself: this is a plan and a log. The bugs it finds become `fix:` changes with their own tests and version bumps.
 
