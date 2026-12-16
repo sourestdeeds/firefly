@@ -96,6 +96,8 @@ agreeing with the targets proves nothing. The test shows whether a valid transit
 - **What this means:** a 5% prior on a/R\* (with i at 3 degrees) turns one invalid baseline into a valid fit and leaves the well-constrained planet alone; it does not fix the planet whose data pull the geometry away. The priors are centred on the archive's own geometry, so for WASP-127 b the agreement of a/R\* and i with the consensus is not evidence (the caveat above); the evidence is that the fit is a transit and its Rp/R\* has a sensible value.
 - **Decision (this ADR stays Proposed): the defaults do not change.** Both switches (`inclination_prior`, `a_prior_width`) are merged as options, off by default; a default change waits for the held-out planets scored with b and for the 55 Cnc e result.
 
+**Update 2026-12-16 (ADR 0031, "Finding during test A"):** the non-transit fits of 55 Cnc e, KELT-11 b and WASP-127 b all have many curves normalised to the wrong level in the first stage, and no run with a transit has any. That points at the batch fits, not the width of the inclination prior, and WASP-127 b's signal is strong (a 0.7% dip), so "low-signal planet" does not describe it. The A5 result above stands as measured; its explanation does not. Read the two together before deciding the default.
+
 ## Acceptance test (written before any fit)
 **Proposal:** Gaussian centred on the archive's inclination with width max(3 x the archive's stated error, 3 degrees), still
 clipped at 90; planets with no stated error use 3 degrees. Alternatives scored: 2 degrees and 5 degrees. The inclination is
