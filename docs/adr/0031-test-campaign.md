@@ -212,6 +212,33 @@ the non-transit results above and in ADR 0026**, which attributed them to the in
   each time, the failure is reproducible and cheap to study. (3) Only then change anything, on its own branch, with the failing batch as the test.
   (4) Whether the failure rate depends on the planet is read from the rest of test A (the ten planets queued).
 
+- **Step (1) done, and what the saved runs say (2026-12-17; reading and re-analysing existing output, no fit, `validation/scoreboard/flat_models.py`, output in
+  `flat_models_2026-12-17.txt`, 78 zipped runs of 14 planets).**
+  - **A wrong-level curve is a flat-model curve.** All 1,213 curves more than 5% from 1 have a fitted model with no transit in it (every point of `Best fit curve`
+    within 1e-7 of 1). A further 425 flat-model curves happen to lie near 1, so the level check is a lower bound on the flat ones. No curve with a transit in its model is
+    at a wrong level (0 of 2,117).
+  - **A flat model is a planet that misses the star.** In 19 of 19 runs with flat models the fitted impact parameter b = a/R* cos i exceeds 1 + Rp/R* (55 Cnc e 12 of 12 runs, KELT-11 b
+    4 of 4, WASP-127 b 3 of 4); in 0 of 59 other runs. So the failing fit is not a shallow transit it could not see: its answer is a geometry (WASP-127 b: a/R* 6.4, i 61.8, b 3.1) that
+    has no transit at all, and `norm` is wrong because a curve with a flat model feels no pull on it.
+  - **The failing first-stage batches never constrained their nuisance parameters.** The detrending coefficients of the batches whose own geometry misses the star (b above 1.2; 365 batches)
+    have a median |d| of 472 and a 68% interval 1,329 wide; for a uniform prior on [-1000, 1000] those would be 500 and 1,360. The other 752 batches have a median |d| of 9 and a width of 19.
+    The failing batches therefore return their prior on those parameters: the likelihood did not depend on them.
+  - **TransitFit's code (read, pinned fork).** `estimate_normalisation_limits` gives `norm` a uniform prior from 0.5/max to 1.5/min of the flux (about 0.5 to 1.5 times 1/median: batch 3 of
+    WASP-127 b returned 2.8e-5 to 6.3e-5 for curves whose 1/median is 4.4e-5). The nth-order detrending function has no free constant, so `norm` is the only level parameter. In
+    `_likelihood.find_likelihood` a curve whose model is flat (every point within 1e-7 of 1) adds 1e7 to chi-squared **instead of** the chi-squared of the data, so on a flat model the
+    likelihood does not depend on the curve's `norm` or detrending coefficients: a flat likelihood in exactly the parameters that came back at their prior.
+  - **A candidate mechanism that the data reject.** That the flat branch (1e7) could beat a transit model with badly chosen coefficients was tested on real curves of WASP-127 b, KELT-11 b, WASP-39 b and 55 Cnc e:
+    with the two coefficients drawn uniformly from [-1000, 1000], chi-squared against a flat model is about 1e6 (2e3 for 55 Cnc e), always below 1e7. The 1e7 plateau is therefore the worse place to
+    be for every curve, and the sampler should climb off it. **Why a failing batch ends on the plateau is still not known.** A second candidate is also rejected: that the run starts with every live
+    point on the plateau. From the priors in each run's `Priors.csv` (a and the inclination Gaussian, a/R* from the run's own ratio, inclination capped at 90), the prior mass with b below 1 + Rp/R* is 0.34 for
+    WASP-127 b, 0.47 for KELT-11 b and 0.60 for 55 Cnc e (0.25 for WASP-39 b, which fits), so 800 live points drawn from the prior could not all be flat (0.66^800). What is left: the sampler stops
+    before it climbs, or the first-stage batch that failed is not behaving as its priors and the likelihood above imply (its a and inclination posteriors are wide, 5.2 +3.5/-0.8 and 70 +8/-11 for batch 3,
+    while its detrending coefficients and `norm` are at their prior, so the likelihood there is flat in them even where the model has a transit).
+  - **Next (still before anything is changed).** Step (2) now has a sharper question: for batch 3 of WASP-127 b, the log-likelihood of the live points at the start and the end (is every one of them at
+    -n x 5e6?, and does the likelihood of a b < 1 draw depend on its detrending coefficients at all?). The second can be answered without a fit: evaluate TransitFit's `find_likelihood` for batch 3's curves
+    at a good geometry (a/R* 7.95, i 88.3, Rp/R* 0.099) with the coefficients varied. The level check of ADR 0034 stands; a b > 1 + Rp/R* check on the fitted
+    result is a candidate second detector that separates these 78 runs perfectly, but it is measured on the same runs it was found on, so it is not yet a test.
+
 ## Expected behaviour
 No change to Firefly itself: this is a plan and a log. The bugs it finds become `fix:` changes with their own tests and version bumps.
 
