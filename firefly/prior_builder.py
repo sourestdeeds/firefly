@@ -106,6 +106,31 @@ INCLINATION_FLOOR = 3.     # degrees
 INCLINATION_ERRORS = 3.    # times the archive's stated error
 INCLINATION_PRIORS = ('wide', 'scatter')
 A_WIDTH = 0.2                # the Gaussian width of the prior on a, as a fraction of its value (the original rule, no source)
+# ADR 0035: an inclination the archive lacks. From the transit duration the width is the floor above; with no duration the
+# population of archived inclinations (median 88.73 degrees; a Gaussian of 5 degrees at 88.7 covers 90% of them within one
+# sigma below and 95.5% within two; validation/priors/missing_values_2026-12-16.txt).
+INCLINATION_POPULATION = (88.7, 5.0)         # centre and width, degrees
+
+
+def a_from_kepler(P, mass):
+    '''
+    Semi-major axis in AU from the period `P` (days) and the stellar mass (solar masses) by Kepler's third law, the planet's mass ignored
+    (Winn, arXiv:1001.2010, Eq. 30 is the same law written for the stellar density). Returns a float.
+    '''
+    return float((mass * (P / 365.25) ** 2) ** (1 / 3))
+
+
+def inclination_from_duration(P, a_over_rstar, k, t14_hours):
+    '''
+    The inclination in degrees of a circular orbit from the total transit duration `t14_hours`, with period `P` (days), a/R* and
+    k = Rp/R*: Winn (arXiv:1001.2010) Eq. 14, T = (P/pi) asin[(R*/a) sqrt((1+k)^2 - b^2) / sin i], solved for b (b^2 = ((1+k)^2 - A^2 s^2) / (1 - s^2)
+    with A = a/R*, s = sin(pi T / P)) and then cos i = b / A. Returns NaN if there is no real b: the duration is longer than a central transit.
+    '''
+    s = np.sin(np.pi * (t14_hours / 24.) / P)
+    b2 = ((1 + k) ** 2 - (a_over_rstar * s) ** 2) / (1 - s ** 2)
+    if not (np.isfinite(b2) and b2 > 0):
+        return float('nan')
+    return float(np.degrees(np.arccos(min(np.sqrt(b2) / a_over_rstar, 1.))))
 
 
 def inclination_width(error):
@@ -163,6 +188,8 @@ class PriorBuilder:
         self.ephemeris = ephemeris
         self.ephemeris_note = ''
         self.catalog = archives.catalog if catalog is None else catalog
+        self.derived = []                  # what was derived because the archive lacks it, as sentences (ADR 0035)
+        self.inc_source = 'archive'        # 'archive', 'duration' or 'population'
         self.exoplanet = exoplanet
         # TTV fits always use the SPEARNET results
         self.archive = 'spearnet' if fit_ttv == True else archive
@@ -272,6 +299,7 @@ class PriorBuilder:
         self.ms = s.loc['st_mass']
         self.T = s.loc['st_teff']
         self.t14 = s.loc['pl_trandur'] * 60
+        self.t14_given = bool(np.isfinite(self.t14) and self.t14 > 0)
         self.logg = s.loc['st_logg']
         if self.archive == 'nasa':
             self.sky = (s.loc['ra'], s.loc['dec'], s.loc['sy_dist'], s.loc['sy_tmag'])
@@ -311,6 +339,7 @@ class PriorBuilder:
             self.w = 90
         if np.isnan(self.ecc):
             self.ecc = 0
+        self.derive_geometry()
         if np.isnan(self.t14):
             self.t14 = estimate_t14(self.rp, self.rs, self.a, self.P)
         if np.isnan(self.logg):
@@ -321,6 +350,41 @@ class PriorBuilder:
             self.host_z = (self.z, 0.05)
         if (np.isnan(self.z) or self.z == 0):
             self.host_z = (0, 0.05)
+
+    def derive_geometry(self):
+        '''
+        ADR 0035: derive an `a` or an inclination the archive lacks, and only those. a comes from Kepler's third law (needs the stellar
+        mass). The inclination comes from the archive's stated transit duration (Winn 2010, Eq. 14, circular orbit), or, with no duration or
+        none that a central transit allows, from the population of archived inclinations. Sets self.inc_source ('duration' or 'population')
+        and appends a sentence to self.derived for each. Nothing for the SPEARNET archive, whose rows hold fitted values and whose radius
+        column is Rp/R*. What is still missing afterwards stays NaN, and the run stops at the priors prompt.
+        '''
+        if self.archive == 'spearnet':
+            return
+        if not np.isfinite(self.a) and np.isfinite(self.ms) and self.ms > 0 and np.isfinite(self.P) and self.P > 0:
+            self.a = a_from_kepler(self.P, self.ms)
+            self.derived.append(f"a = {self.a:.4g} AU from Kepler's third law (stellar mass {self.ms:.3g} solar masses, "
+                                f'period {self.P:.7g} d; ADR 0035).')
+        if np.isfinite(self.inc):
+            return
+        why = 'no transit duration'
+        if self.t14_given:
+            needed = (self.a, self.rp, self.rs, self.P)
+            if all(np.isfinite(x) and x > 0 for x in needed):
+                a_over_rstar = self.a * AU / (self.rs * R_SUN)
+                k = self.rp * R_JUP / (self.rs * R_SUN)
+                inc = inclination_from_duration(self.P, a_over_rstar, k, self.t14 / 60)
+                if np.isfinite(inc):
+                    self.inc, self.inc_source = inc, 'duration'
+                    self.derived.append(f'Inclination {inc:.2f} degrees derived from the stated transit duration '
+                                        f'({self.t14 / 60:.3g} h; Winn 2010, Eq. 14; ADR 0035), prior {INCLINATION_FLOOR:g} degrees wide.')
+                    return
+                why = 'a transit duration that is longer than a central transit allows'
+            else:
+                why = 'too few values (a, the radii, the period) to use the transit duration'
+        self.inc, self.inc_source = INCLINATION_POPULATION[0], 'population'
+        self.derived.append(f'Inclination {self.inc:g} degrees from the population of archived inclinations '
+                            f'({INCLINATION_POPULATION[1]:g} degrees wide; ADR 0035): the archive has no inclination and {why}.')
 
     def choose_orbit(self):
         '''
@@ -370,6 +434,10 @@ class PriorBuilder:
         Prior width on the inclination in degrees: 20% of the value ('wide', the original rule, which has no
         source) or inclination_width() of the archive's error ('scatter', ADR 0026).
         '''
+        if self.inc_source == 'duration':
+            return INCLINATION_FLOOR                      # ADR 0035
+        if self.inc_source == 'population':
+            return INCLINATION_POPULATION[1]
         if self.inclination_prior == 'scatter':
             return inclination_width(self.inc_err)
         return self.inc * 2e-1
@@ -466,6 +534,8 @@ class PriorBuilder:
         in_stellar_radii = a_in_stellar_radii(repack)
         if in_stellar_radii:
             say(in_stellar_radii)
+        for sentence in self.derived:
+            say(sentence)
         if self.ephemeris_note:
             say(self.ephemeris_note)
         if self.ecc_note:

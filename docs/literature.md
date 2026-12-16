@@ -68,7 +68,7 @@ a lower bound).
 | 1306.4982 | Kipping 2013, Beta distribution for e | **agent** (the notes cite it for e = 0 as the short-period expectation); ADR 0020 says downloaded, not used | e = 0 as a population expectation | `literature-notes` |
 | 1206.5798, 1907.09480 | Eastman et al. 2012 (EXOFAST), 2019 (EXOFASTv2) | **raw**, one passage on parameterisation only (2026-12-10) | Parameterisation | ADR 0020 |
 | 0805.0238 | Carter et al. 2008, analytic transit observables | **id only**, downloaded, not used | None yet | ADR 0020 |
-| 1001.2010 | Winn 2010, Transits and Occultations | **raw**, through ar5iv (ADR 0026); ADR 0003 (earlier) said not read | a/R\* and stellar density relation; no paper recommends a prior width on i or a/R\* | ADR 0003, 0026, 0027 |
+| 1001.2010 | Winn 2010, Transits and Occultations | **raw**, through ar5iv (ADR 0026) and the PDF text, Eqs. 7, 14, 19 and 30 (2026-12-16); ADR 0003 (earlier) said not read | Eq. 14: T_tot = (P/pi) asin[(R*/a) sqrt((1+k)^2 - b^2) / sin i] for a circular orbit; Eq. 7: b = a cos i / R*; Eq. 30 the stellar density from a/R*, "derived from Kepler's third law"; no paper recommends a prior width on i or a/R\* | ADR 0003, 0026, 0027, 0035 |
 | astro-ph/0206228 | Seager and Mallen-Ornelas 2002 | **raw** (2026-12-13) | For noisy data b is underestimated and the density overestimated; the b-k-density degeneracy; density priors 10 to 20% | ADR 0003, 0027 |
 | 1710.07293 | Sandford and Kipping 2017, stellar densities from Kepler | **raw** (2026-12-13) | b uniform on [0, 2], grazing included; density precision about 5% | ADR 0026, 0027 |
 

@@ -1,0 +1,22 @@
+6476 rows; 5169 with a period and a mid-time (what a fit can start from)
+  missing pl_orbsmax :   448 ( 8.7%)
+  missing pl_orbincl :   587 (11.4%)
+  missing pl_radj    :    12 ( 0.2%)
+  missing st_rad     :     1 ( 0.0%)
+  missing st_mass    :     1 ( 0.0%)
+  missing pl_trandur :   429 ( 8.3%)
+  lacking at least one of the inclination, a, the planet radius and the stellar radius: 847
+
+a from Kepler's third law, 5626 planets with the archived a: derived/archived median 0.9999, 16th-84th 0.9846 to 1.0173; within 5% for 89.3%, within 20% for 98.6%
+
+inclination from the duration, 4409 planets with all inputs, derivable for 3496 (913 have no b: the duration is longer than a central transit)
+  derived - archived: median -0.13 deg, 16th-84th -1.46 to +0.66, robust sd 0.75; within 1 deg 65.4%, within 3 deg 90.5%, beyond 10 deg 0.7%
+
+archived inclination of the 4582 planets that have one: median 88.73, 16th-84th 85.81 to 89.83, robust sd 1.54
+  share of them between 85.7 and 90 deg (a Gaussian of 3 deg at 88.7 deg, one sigma below, cut at 90): 83.2%
+  share of them between 82.7 and 90 deg (two sigma below): 91.9%
+  share of them between 83.7 and 90 deg (a Gaussian of 5 deg at 88.7 deg, one sigma below, cut at 90): 90.2%
+  share of them between 78.7 and 90 deg (two sigma below): 95.5%
+
+planets that lack the inclination: 587; with a stated duration 329; with a stellar mass and radius 587; with a planet radius 585; with a: 388
+planets that lack a: 448; with a stellar mass: 447
