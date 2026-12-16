@@ -137,6 +137,40 @@ sectors, so J4 waits for that (its own ADR) or is run on all sectors and reporte
   in sigma is not used; differences are in absolute units, against the spread of published analyses.
 - Cost: not measured. J1 is about 12,000 points and nine filters; a pilot of one run is timed first. It starts after test C.
 
+## Result of test C (2026-12-16; `validation/scoreboard/test_c_2026-12-15.txt`, `.json` and `_PLAN.md`)
+Sixteen runs, four each of WASP-39 b, 55 Cnc e, GJ 436 b and KOI-94 d on main 0.28.3, nothing set but `nlive=800` and `nprocs=8`,
+from 2026-12-15 22:50 to 2026-12-16 13:16. Every run exited 0 with no traceback and every planet saw identical data in its four runs.
+The criterion was written before the first run (roadmap 0.4): sample standard deviation over the four runs divided by the mean
+reported error, at most 0.5. Four runs make each ratio uncertain by about 40%.
+
+| Planet | a/R\* | i | Rp/R\* | Transit (b below 1 + k) |
+|---|---|---|---|---|
+| WASP-39 b | **0.21** | **0.22** | **0.22** | 4 of 4 (b 0.42) |
+| KOI-94 d | **0.42** | **0.33** | **0.48** | 4 of 4 (b 0.45) |
+| GJ 436 b | 0.65 (fails) | 0.73 (fails) | **0.16** | 4 of 4 (b 0.83) |
+| 55 Cnc e | 0.64 (fails) | 1.13 (fails) | 0.79 (fails) | **0 of 4** (b 1.9) |
+
+**What the numbers show.**
+- The sampler's scatter alone is under half the reported error for WASP-39 b and KOI-94 d, and over it for the geometry of GJ 436 b and
+  for everything on 55 Cnc e. A single run's best-fit a/R\* and i for GJ 436 b is reproducible to about two thirds of its own error.
+- GJ 436 b's impact parameter is stable (sd 0.015) while a/R\* and i move together: the scatter is along the a/R\*-i degeneracy.
+- **55 Cnc e fails ADR 0031's own rule in every run: b is above 1 + k, so the fitted geometry is not a transit** (inclination 48 to
+  72 degrees against a consensus of 84.65). The inclination scatter (9.9 degrees) is as large as its reported error (8.8).
+- The four-run means differ from the scoreboard consensus by more than the scatter for KOI-94 d (a/R\* -2.7, i -0.96 degrees, Rp/R\*
+  +0.0027: 3.3, 6 and 4.3 times the run-to-run sd), so that offset is systematic, not sampler noise. GJ 436 b's offsets are about its
+  scatter. WASP-39 b is 0.135 above Carter et al.'s a/R\*, two sd of its scatter and 0.4 of one run's error.
+- The 0.24 refit of KOI-94 d (a/R\* 27.17) is 1.6 above the highest of the four runs (25.56) and 3.2 sd above their mean, with identical
+  ephemeris lines in the log: unexplained (a tail of the sampler, or a change between 0.24 and 0.28; neither was tested).
+- Runtimes were stable (WASP-39 b 45 to 48 minutes, GJ 436 b 49 to 52, KOI-94 d 74 to 79) except 55 Cnc e run 2, 88.5 against about 30.
+
+**What it does not show.** One code version and one `nlive`; whether `nlive` 1600 lowers the ratios was not run (roadmap 0.4); four planets
+chosen for cost, not at random; the ratio of the reported error to the true error needs the planet's truth, which these planets lack, so
+"over 0.5" says the best-fit value is not reproducible, not that the error is wrong. The cause of 55 Cnc e's non-transit (a shallow
+transit and a 20% inclination prior, ADR 0026) is a reading of the numbers, not a test.
+
+**What it changes.** The "no worse than the baseline's scatter" rules of ADRs 0023, 0026 and 0030 now have numbers. 55 Cnc e is the
+case ADR 0026 needs to be tested on. KOI-94 d's offset from the consensus is the next item to explain.
+
 ## Expected behaviour
 No change to Firefly itself: this is a plan and a log. The bugs it finds become `fix:` changes with their own tests and version bumps.
 

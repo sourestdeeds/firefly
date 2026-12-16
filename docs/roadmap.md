@@ -58,7 +58,7 @@ Each stage ends with a measurable statement. The numbers are proposals for the o
 
 | Stage | Work | Done when | State |
 |---|---|---|---|
-| 1. A scoreboard | The tuning set scripted and scored, run-to-run scatter measured, a held-out set of about 10 planets chosen in advance | One command produces the table; we know the scatter of every number in it | **Table done** (ADR 0023, 14 planets, one baseline run each); **scatter not yet**: measured for WASP-39 b and WASP-43 b only (`validation/overnight/variance_2026-12-11.md`), and HAT-P-26 b's two baseline runs differ by 1.56 in a/R\*. The campaign's test C does the rest |
+| 1. A scoreboard | The tuning set scripted and scored, run-to-run scatter measured, a held-out set of about 10 planets chosen in advance | One command produces the table; we know the scatter of every number in it | **Table done** (ADR 0023, 14 planets, one baseline run each); **scatter measured for four planets** (test C, 2026-12-16, four runs each; `validation/scoreboard/test_c_2026-12-15.txt`): the sd over the reported error is 0.2 for WASP-39 b, 0.3 to 0.5 for KOI-94 d, 0.65 to 0.73 for GJ 436 b's a/R\* and i (over the 0.5 criterion) and 0.6 to 1.1 for 55 Cnc e, whose four runs are all non-transits; the other ten scoreboard planets have one run |
 | 2. Priors that come from measurements | Replace each arbitrary width with a rule, one ADR each, worst first (table below) | Every prior's width traces to a published error or a stated population rule; no tuning planet gets worse | **In progress**: eccentricity, archives, ephemeris done; inclination, a, detrending limits and the limb-darkening multiplier proposed or untested |
 | 3. A fit that judges itself | The diagnostics report in every run, calibrated thresholds, a plain verdict: trust, caution or do not use, with the reason | On injected failures it says "do not use" at the false-alarm and miss rates fixed in advance | **Partly**: the batch and fold checks warn (0010, 0016). No single verdict, no calibrated thresholds |
 | 4. A fit that repairs itself | When a check fails, one automatic, announced retry chosen by the cause | Fewer held-out failures than stage 3, with no silent change of any setting | **Not started** beyond ADR 0010's switch to `all` before the fit |
@@ -85,9 +85,9 @@ What `PriorBuilder` and `FitConfig` do today.
    joint TESS and JWST planet, K2). C: run-to-run scatter, four runs each, the number every "no worse than the
    scatter" rule needs. D: failure injection. E: a clean install. F: the terminal. G: physics cross-checks.
    H: the limb-darkening multiplier. J: comparison with published fits whose data and priors are known (the addendum to
-   ADR 0031: Carter et al.'s released curves, priors and posteriors for WASP-39 b are the first target). Bugs go in their own `fix:` branches. Begun: the code review of main
-   (PRs #59 to #61), a faster test suite (a `slow` marker; see CLAUDE.md), and test C (16 runs from 2026-12-15, plan
-   in `~/DEV/firefly-runs/scoreboard/scatter_c_1215/PLAN.md`, about 14 hours).
+   ADR 0031: Carter et al.'s released curves, priors and posteriors for WASP-39 b are the first target). Bugs go in their own `fix:` branches. Done: the code review of main
+   (PRs #59 to #61), a faster test suite (a `slow` marker; see CLAUDE.md), and test C (16 runs, 2026-12-15 to 16: the result is in
+   ADR 0031). Next: A and B, then the 55 Cnc e and KOI-94 d findings.
 2. **A survey of how published transit fits choose their priors** (the owner, 2026-12-15; reading, needs no compute, so
    it can run beside the campaign). For each prior in the table above (a/R\*, i, e and omega, Rp/R\*, P and t0,
    limb darkening, detrending and its limits, error inflation, the host star): what each paper does, in what form
@@ -126,7 +126,7 @@ The numbers are kept so that references such as "roadmap 0.5" in `validation/REA
 | 0.1 | A diagnostics report in every run | **Partly**: the data ephemeris and fold shifts (0015), the batch check (0016). No single report |
 | 0.2 | A reference register | **Done** (v1): `docs/reference-values.csv` |
 | 0.3 | Pre-registered thresholds, with the rates accepted | **Open** |
-| 0.4 | Run-to-run variance | **Partly**: first part 2026-12-11 (`validation/overnight/variance_2026-12-11.md`); the rest is campaign test C |
+| 0.4 | Run-to-run variance | **Partly done**: test C (ADR 0031) measured four planets with four runs each; the `nlive` ladder and HAT-P-26 b ground fits are not done |
 | 0.5 | Injection and recovery | **Tier A done** (`validation/estimator_montecarlo.py`); Tier B (real `firefly()` on synthetic curves) not done |
 | 0.6 | A validation table | **Replaced** by the scoreboard (ADR 0023) |
 | 1.1 | Settle the all-missions fit | **Cause found and fixed** (the folding of single-visit filters, ADRs 0020 and 0022); the HAT-P-26 b all-missions refit is campaign test B |
