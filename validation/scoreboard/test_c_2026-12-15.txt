@@ -1,0 +1,34 @@
+Test C of ADR 0031: run-to-run scatter. Main 0.28.3 (commit 6c8cebe), TransitFit-firefly 2f38e2f, 16 runs from 2026-12-15 22:50 to 2026-12-16 13:16,
+firefly(<planet>, nlive=800, nprocs=8), nothing else set; identical archive tables; every run exit 0 with no traceback; the data (MAST line, curve count) identical across the four runs of each planet.
+The criterion of roadmap 0.4 (written before the runs, PLAN.md): sample sd over the runs / mean reported error <= 0.5. Four runs make each ratio uncertain by about 40%.
+
+planet     param        mean         sd   mean err  sd/err  <=0.5?
+WASP-39_b  a/R*      11.52516    0.06497   0.303039    0.21     yes
+WASP-39_b  i (deg)   87.90529    0.07356   0.341480    0.22     yes
+WASP-39_b  Rp/R*      0.14177    0.00023   0.001043    0.22     yes
+WASP-39_b  P (d)      4.05528    0.00000   0.000000    0.15     yes
+WASP-39_b  b       mean 0.421 sd 0.012; runs with b > 1 + k (no transit): 0 of 4; runtime (min) [47.7, 48.2, 45.1, 45.5]
+
+55_Cnc_e   a/R*       3.80254    0.41542   0.645757    0.64      NO
+55_Cnc_e   i (deg)   59.11539    9.94170   8.794965    1.13      NO
+55_Cnc_e   Rp/R*      0.02123    0.00417   0.005293    0.79      NO
+55_Cnc_e   P (d)      0.73655    0.00000   0.000000    0.56      NO
+55_Cnc_e   b       mean 1.924 sd 0.594; runs with b > 1 + k (no transit): 4 of 4; runtime (min) [29.6, 88.5, 29.9, 29.4]
+
+GJ_436_b   a/R*      13.94740    0.23702   0.362470    0.65      NO
+GJ_436_b   i (deg)   86.57156    0.12263   0.167635    0.73      NO
+GJ_436_b   Rp/R*      0.08263    0.00007   0.000448    0.16     yes
+GJ_436_b   P (d)      2.64390    0.00000   0.000000    0.20     yes
+GJ_436_b   b       mean 0.834 sd 0.015; runs with b > 1 + k (no transit): 0 of 4; runtime (min) [49.8, 49.0, 48.8, 51.5]
+
+KOI-94_d   a/R*      24.58474    0.81126   1.952445    0.42     yes
+KOI-94_d   i (deg)   88.94035    0.15947   0.486858    0.33     yes
+KOI-94_d   Rp/R*      0.07162    0.00062   0.001287    0.48     yes
+KOI-94_d   P (d)     22.34297    0.00000   0.000010    0.05     yes
+KOI-94_d   b       mean 0.453 sd 0.054; runs with b > 1 + k (no transit): 0 of 4; runtime (min) [74.9, 74.9, 78.7, 74.4]
+
+Offset of the four-run mean from the scoreboard consensus (validation/scoreboard/consensus_2026-12-11.csv); WASP-39 b has none, Carter et al. (arXiv:2407.13893) a/R* 11.390 is used:
+  55_Cnc_e  a/R* +0.283 (+0.4 of one run's error)   i -25.535 (-2.9)   Rp/R* +0.00253 (+0.5)
+  GJ_436_b  a/R* -0.192 (-0.5 of one run's error)   i -0.165 (-1.0)   Rp/R* -0.00047 (-1.0)
+  KOI-94_d  a/R* -2.712 (-1.4 of one run's error)   i -0.960 (-2.0)   Rp/R* +0.00265 (+2.1)
+  WASP-39_b a/R* +0.135 (+0.4 of one run's error) against Carter et al.
