@@ -1,0 +1,37 @@
+1. curves: wrong level (rows) against flat fitted model (columns)
+flat_model   False  True 
+wrong_level              
+False         2117    425
+True             0   1213 
+
+2. runs: fitted geometry misses the star (rows) against flat models (columns)
+flat_models  False  True 
+misses_star              
+False           59      0
+True             0     19 
+
+   by planet
+            runs  miss_star
+planet                     
+55_Cnc_e      12         12
+GJ_3470_b      3          0
+GJ_436_b      11          0
+HAT-P-26_b     4          0
+KELT-11_b      4          4
+KOI-94_d      11          0
+Kepler-7_b     2          0
+TrES-2_b       3          0
+TrES-3_b       2          0
+WASP-127_b     4          3
+WASP-18_b      2          0
+WASP-39_b     16          0
+WASP-43_b      2          0
+WASP-4_b       2          0 
+
+3. first-stage batches: detrending coefficients (median over the batch), by whether the batch misses the star
+             batches  median_abs_d     width_68   q05_abs_d   max_abs_d
+misses_star                                                            
+False            752      8.988703    18.669387    1.315664  846.057497
+True             365    472.265155  1328.659285  228.991652  832.368373
+
+For a uniform prior on [-1000, 1000] the median |d| is 500 and the 68% interval is 1360 wide.
