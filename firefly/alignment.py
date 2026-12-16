@@ -11,6 +11,8 @@ import re
 
 from pandas import DataFrame, read_csv
 
+from .curves import ranges
+
 SECONDS_PER_DAY = 86400.0
 THRESHOLD = 3.0        # sigma of the filter's own fit
 # A shift of the folded curve is reported only if it is also this large, whatever its sigma: a
@@ -18,6 +20,10 @@ THRESHOLD = 3.0        # sigma of the filter's own fit
 # recorded WASP-39 b joint fit has NIRISS 17 +- 2 s from the folded model). Chosen from that
 # case, not derived.
 MIN_SHIFT_S = 60.0
+# A fitted, detrended curve is normalised, so its median is 1 to within noise. Over 48 saved runs the largest deviation of any
+# curve in a fit that is a transit was 0.0008, and the smallest, over the fits that are not, of the largest was 0.38
+# (ADR 0034): 5% is in the empty range between.
+LEVEL_TOLERANCE = 0.05
 
 
 def _number(value):
@@ -250,3 +256,47 @@ def batches_disagree(gaps):
     return [f"The folded batches {int(r.batch_a)} and {int(r.batch_b)} disagree about "
             f"'{r.parameter}': {r.value_a:.4g} and {r.value_b:.4g} ({r.gap_sigma:.1f} sigma)."
             for r in gaps.itertuples() if r.flagged]
+
+
+def curve_levels(exo_folder):
+    '''
+    The median normalised flux of every fitted, detrended curve of a run: `exo_folder`/fitted_lightcurves/
+    t0_f<filter>_e<epoch>_detrended.csv. Returns a DataFrame with columns filter, epoch, median and points,
+    sorted by filter and epoch, or None if there are no such files.
+    '''
+    import glob
+
+    import numpy as np
+    rows = []
+    for path in glob.glob(os.path.join(exo_folder, 'fitted_lightcurves', 't0_f*_e*_detrended.csv')):
+        found = re.search(r't0_f(\d+)_e(\d+)_detrended\.csv$', path)
+        if not found:
+            continue
+        flux = read_csv(path, usecols=['Normalised flux'])['Normalised flux'].to_numpy(float)
+        flux = flux[np.isfinite(flux)]
+        if len(flux):
+            rows.append(dict(filter=int(found.group(1)), epoch=int(found.group(2)), median=float(np.median(flux)),
+                             points=len(flux)))
+    if not rows:
+        return None
+    return DataFrame(rows, columns=['filter', 'epoch', 'median', 'points']).sort_values(
+        ['filter', 'epoch']).reset_index(drop=True)
+
+
+def wrong_level(levels, labels, tolerance=LEVEL_TOLERANCE):
+    '''
+    The warnings a table of `curve_levels` deserves: one string for each filter with a curve whose median is more than
+    `tolerance` from 1, naming the epochs and the range of medians. `labels` is the name of each filter by index.
+    Returns a list of strings, empty when every curve is at 1.
+    '''
+    out = []
+    for filter_idx, group in levels.groupby('filter'):
+        bad = group[(group['median'] - 1).abs() > tolerance]
+        if bad.empty:
+            continue
+        name = labels[int(filter_idx)] if int(filter_idx) < len(labels) else filter_idx
+        out.append(f"Filter '{name}': {len(bad)} of {len(group)} curves have a median normalised flux more than "
+                   f"{tolerance:.0%} from 1 (epochs {ranges(bad['epoch'].tolist())}; medians {bad['median'].min():.2f} to "
+                   f"{bad['median'].max():.2f}): their normalisation did not converge, so the fitted geometry and depth are "
+                   'not to be trusted (ADR 0034).')
+    return out

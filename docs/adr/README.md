@@ -39,6 +39,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0031](0031-test-campaign.md) | A test campaign for the features added in 2026-12 | Proposed (future plan) | 2026-12-13 | validation |
 | [0032](0032-hst-as-a-mission.md) | HST as a mission: visits found, reduced and cached by `HstMission`; WFC3 leaves external entries | Accepted | 2026-12-13 | missions, config, retrieval, hst |
 | [0033](0033-light-curve-splitting.md) | Light-curve splitting: checked, left alone, with one known gap | Accepted | 2026-12-15 | curves |
+| [0034](0034-wrong-level-curve-check.md) | Say when curves came out of the first stage at the wrong flux level | Accepted (warning only; out-of-sample test pending) | 2026-12-16 | alignment, retrieval |
 
 ## References used across ADRs
 

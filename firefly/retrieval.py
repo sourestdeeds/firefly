@@ -27,8 +27,8 @@ from . import archive as archives
 from .plotting import oc_fold, density_scatter
 from .console import (curve_table, pinned_paused, plural, progress, say, sector_of, stage, transitfit_figures,
                       transitfit_output)
-from .alignment import (batch_gaps, batches_disagree, fold_alignment, folded_batches, folded_shifts,
-                        late_filters, misaligned)
+from .alignment import (batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts,
+                        late_filters, misaligned, wrong_level)
 from .curves import CurveSet
 from . import ephemeris_source
 from .ephemeris import data_ephemeris, fit_midtime, shape_from_priors
@@ -193,6 +193,30 @@ class Retrieval(ABC):
             extra.append(r)
         concat([pr, DataFrame(extra)], ignore_index=True
                ).to_csv(self.priors_csv, index=False)
+
+    def check_curve_levels(self, labels):
+        '''
+        Warn if a fitted curve's median normalised flux is more than 5% from 1 (ADR 0034): the normalisation of that curve did not
+        converge, as in every run that has fitted no transit (ADR 0031). `labels` is the name of each filter by index. Writes
+        curve_levels.csv to the run folder, changes no result and never stops the run. Returns the list of warnings.
+        '''
+        try:
+            levels = curve_levels(self.exo_folder)
+            if levels is None:
+                return []
+            os.makedirs(self.exo_folder, exist_ok=True)
+            levels.to_csv(f'{self.exo_folder}/curve_levels.csv', index=False)
+            lines = wrong_level(levels, labels)
+        except Exception as e:                  # a check must never turn a finished fit into a failed run
+            print(f'Could not check the levels of the fitted curves: {e!r}')
+            return []
+        for line in lines:
+            print(f'Warning: {line}')
+        if lines:
+            print("The cause is not known (ADR 0031). A narrower geometry prior rescued one such planet, WASP-127 b "
+                  "(inclination_prior='scatter', a_prior_width=0.05; ADR 0026), and did not help two others; "
+                  'curve_levels.csv in the run folder lists every curve.')
+        return lines
 
     def check_inclination(self):
         '''
@@ -622,6 +646,7 @@ class TessRetrieval(Retrieval):
         self.fit(FILTER_PATH)
         stage('Results')
         self.check_inclination()
+        self.check_curve_levels(['TESS'])
         return self.post_process(len(curves))
 
     def priors_locked(self):
@@ -920,6 +945,7 @@ class MultiRetrieval(Retrieval):
         stage('Results')
         self.check_fold(labels, len(curves))
         self.check_inclination()
+        self.check_curve_levels(labels)
         return self.post_process(labels, owners)
 
     def chosen_missions(self):
