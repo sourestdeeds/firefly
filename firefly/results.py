@@ -222,7 +222,7 @@ def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None, with_epoch=Fa
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # Zoom in on transits, symmetrically in phase (ADR 0006)
     fit_combined = df['Best fit curve']
-    df_transit_mask = near_transit(df)
+    df_transit_mask = near_transit(df).copy()      # a copy: a column is added to it below
     # Check if the data masked leaves a significant transit
     if len(df_transit_mask) < int(0.05*len(fit_combined)):
         df_transit_mask = df

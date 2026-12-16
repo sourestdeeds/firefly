@@ -116,6 +116,17 @@ def oc(t0, t0_err, file='Complete_Results.csv', exoplanet=None):
                     bbox_inches='tight')
 
     
+def oc_limits(values):
+    '''
+    The y limits of an O-C panel that hold every one of `values` (minutes). Mixed signs get 1.5 times the lowest and twice the
+    highest, as before; when all the values lie on one side of zero, scaling them would cut some off (all between 4 and 6 gave
+    limits of 6 and 12), so half the range is added beyond the end instead. Returns (low, high).
+    '''
+    low, high = float(np.nanmin(values)), float(np.nanmax(values))
+    span = (high - low) or abs(high) or 1.
+    return (low * 1.5 if low < 0 else low - span / 2), (high * 2 if high > 0 else high + span / 2)
+
+
 def make_epoch_converter(exoplanet):
     '''
     Converts between the epoch idx used in TF and the epoch idx used in
@@ -286,7 +297,7 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
                         loc='upper right', frameon=False,
                         prop=dict(fontweight="bold"))
     oc_ax.add_artist(txt)
-    oc_ax.set_ylim([np.nanmin(ominusc)*1.5, np.nanmax(ominusc)*2])
+    oc_ax.set_ylim(oc_limits(ominusc))
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # Phase Plot
     phase_ax.errorbar(epoch_phase, ominusc, ominuscerr, marker='.',

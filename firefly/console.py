@@ -227,7 +227,7 @@ def progress(title):
 @contextlib.contextmanager
 def quiet_known_warnings():
     '''
-    Leave out four warnings that say nothing about the user's run, for the duration of the block:
+    Leave out three warnings that say nothing about the user's run, for the duration of the block:
     - pandas' DtypeWarning on the archives, whose mixed-type columns are the reference urls nothing reads;
     - pandas' ParserWarning from TransitFit's reading of a filter profile with sep=None (it falls back to
       the python engine, which gives the same table);
