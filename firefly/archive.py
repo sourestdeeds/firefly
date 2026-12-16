@@ -65,6 +65,45 @@ ORG_COLUMNS = ['pl_orbeccen', 'st_met', 'st_meterr1', 'pl_orbincl',
                'pl_orbper', 'pl_radj', 'st_rad', 'st_raderr1', 'pl_orbsmax',
                'st_teff', 'st_tefferr1', 'pl_tranmid']
 
+# Each archive's own column names, mapped to the common ones. A file is read by these names (pandas returns the columns in
+# the file's order, not in the order asked for, so renaming by position scrambled a table if an archive reordered its columns).
+EU_MAP = {'radius': 'pl_radj', 'orbital_period': 'pl_orbper', 'semi_major_axis': 'pl_orbsmax', 'eccentricity': 'pl_orbeccen',
+          'eccentricity_error_min': 'pl_orbeccenerr2', 'inclination': 'pl_orbincl', 'omega': 'pl_orblper',
+          'tzero_tr': 'pl_tranmid', 'star_metallicity': 'st_met', 'star_metallicity_error_max': 'st_meterr1',
+          'star_mass': 'st_mass', 'star_radius': 'st_rad', 'star_radius_error_max': 'st_raderr1', 'star_teff': 'st_teff',
+          'star_teff_error_max': 'st_tefferr1'}
+OEC_MAP = {'name': 'pl_name', 'radius': 'pl_radj', 'period': 'pl_orbper', 'semimajoraxis': 'pl_orbsmax',
+           'eccentricity': 'pl_orbeccen', 'periastron': 'pl_orblper', 'inclination': 'pl_orbincl',
+           'hoststar_mass': 'st_mass', 'hoststar_radius': 'st_rad', 'hoststar_metallicity': 'st_met',
+           'hoststar_temperature': 'st_teff'}
+ORG_MAP = {'NAME': 'pl_name', 'R': 'pl_radj', 'PER': 'pl_orbper', 'SEP': 'pl_orbsmax', 'ECC': 'pl_orbeccen', 'I': 'pl_orbincl',
+           'TT': 'pl_tranmid', 'MSTAR': 'st_mass', 'RSTAR': 'st_rad', 'RSTARUPPER': 'st_raderr1', 'FE': 'st_met',
+           'FEUPPER': 'st_meterr1', 'LOGG': 'st_logg', 'LOGGUPPER': 'st_loggerr1', 'TEFF': 'st_teff', 'TEFFUPPER': 'st_tefferr1'}
+
+# What a download must hold to be taken for the archive it was asked for. A short error body or an empty table is parsed
+# as a csv without complaint, and would replace a good cache that is then kept for ARCHIVE_MAX_AGE days.
+MIN_ROWS = 50
+REQUIRED_COLUMNS = {'nasa': ('pl_name', 'pl_orbper', 'pl_tranmid'), 'kep': ('pl_name',), 'eu': ('orbital_period',),
+                    'oec': ('name', 'period'), 'org': ('NAME', 'PER')}      # ExoClock's table always has its columns: its rows are checked
+
+
+def check_table(name, table):
+    '''
+    Raise ValueError unless `table` (a download for the archive `name`) has at least MIN_ROWS rows and the columns
+    Firefly reads from that archive (REQUIRED_COLUMNS; exoplanet.eu names its first column 'name' or '# name').
+    '''
+    missing = [c for c in REQUIRED_COLUMNS.get(name, ()) if c not in table.columns]
+    if name == 'eu' and not ({'name', '# name'} & set(table.columns)):
+        missing.append('name')
+    if missing or len(table) < MIN_ROWS:
+        raise ValueError(f'the {name.upper()} download is not the archive: {len(table)} rows, missing columns {missing}, '
+                         f'columns {list(table.columns)[:4]}')
+
+
+def _read_by_name(path, mapping, columns):
+    '''The csv at `path` with the columns of `mapping` (archive name to common name), renamed and in the order `columns`.'''
+    return read_csv(path, usecols=list(mapping)).rename(columns=mapping)[columns]
+
 
 def _fetch_csv(url, timeout=ARCHIVE_TIMEOUT, sock_timeout=15):
     '''
@@ -231,6 +270,7 @@ class ArchiveCatalog:
                 else:
                     # Nothing to fall back on: be patient (exoplanet.eu is very slow).
                     df = fetch(download_link, ARCHIVE_FIRST_TIMEOUT, 120)
+            check_table(name, df)
             tmp = f'{csv}.tmp'
             df.to_csv(tmp, index=False, compression='gzip')
             os.replace(tmp, csv)
@@ -355,30 +395,17 @@ class ArchiveCatalog:
         `path` is the cached csv.gz. Returns a DataFrame with the columns
         EU_COLUMNS (empty if nothing could be read).
         '''
-        columns = ['orbital_period', 'semi_major_axis', 'radius',
-                   'eccentricity', 'eccentricity_error_min', 'inclination', 'tzero_tr', 'star_teff',
-                   'star_teff_error_max', 'star_radius',
-                   'star_radius_error_max', 'star_mass',
-                   'star_metallicity', 'star_metallicity_error_max', 'omega']
         try:
-            try:
-                df = read_csv(path, usecols=['# name'] + columns)
-                df.columns = EU_COLUMNS
-            except ValueError:
-                # Handle case where column names have changed
+            for first in ('# name', 'name'):          # the first column has had both names
                 try:
-                    df = read_csv(path, usecols=['name'] + columns)
-                    df.columns = EU_COLUMNS
+                    return _read_by_name(path, {first: 'pl_name', **EU_MAP}, EU_COLUMNS)
                 except ValueError:
-                    # Create a minimal dataframe with the required structure
-                    full = read_csv(path)
-                    print(f"EU CSV columns: {list(full.columns)}")
-                    df = DataFrame(columns=EU_COLUMNS)
+                    continue
+            full = read_csv(path)                     # the columns are not the ones expected
+            print(f"EU CSV columns: {list(full.columns)}")
+            return DataFrame(columns=EU_COLUMNS)
         except FileNotFoundError:
-            # Only the first attempt is covered: later ones read the same file
-            pass          # refresh() has already said it is unavailable
-            df = DataFrame(columns=EU_COLUMNS)
-        return df
+            return DataFrame(columns=EU_COLUMNS)      # refresh() has already said it is unavailable
 
     @staticmethod
     def _read_oec(path):
@@ -389,11 +416,7 @@ class ArchiveCatalog:
         OEC_COLUMNS (empty if nothing could be read).
         '''
         try:
-            df = read_csv(path, usecols=[
-                'name', 'radius', 'period', 'semimajoraxis', 'eccentricity',
-                'periastron', 'inclination', 'hoststar_mass', 'hoststar_radius',
-                'hoststar_metallicity', 'hoststar_temperature'])
-            df.columns = OEC_COLUMNS
+            df = _read_by_name(path, OEC_MAP, OEC_COLUMNS)
         except FileNotFoundError:
             pass          # refresh() has already said it is unavailable
             df = DataFrame(columns=OEC_COLUMNS)
@@ -412,11 +435,7 @@ class ArchiveCatalog:
         ORG_COLUMNS (empty if nothing could be read).
         '''
         try:
-            df = read_csv(path, usecols=[
-                'NAME', 'R', 'PER', 'SEP', 'ECC', 'I', 'TT', 'MSTAR', 'RSTAR',
-                'RSTARUPPER', 'FE', 'FEUPPER', 'LOGG', 'LOGGUPPER', 'TEFF',
-                'TEFFUPPER'])
-            df.columns = ORG_COLUMNS
+            df = _read_by_name(path, ORG_MAP, ORG_COLUMNS)
         except FileNotFoundError:
             pass          # refresh() has already said it is unavailable
             df = DataFrame(columns=ORG_COLUMNS)
