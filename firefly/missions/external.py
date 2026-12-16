@@ -11,6 +11,7 @@ import re
 
 import numpy as np
 from pandas import DataFrame, read_csv
+from pandas import isna as pd_isna
 
 from ..console import say
 from ..curves import ranges
@@ -120,6 +121,9 @@ def read_table(entry):
             'set `time_offset` to the number to add.')
     for k in ('epoch', 'filter'):
         out[k] = table[columns[k]].to_numpy() if k in columns else None
+    if out['epoch'] is not None and pd_isna(out['epoch']).any():
+        raise ValueError(f"{entry['name']}: {int(pd_isna(out['epoch']).sum())} rows have no value in the epoch column "
+                         f"{columns['epoch']!r}; every row needs its epoch.")
     return out
 
 
@@ -271,6 +275,7 @@ class ExternalMission(Mission):
                 raise ValueError(f"Two external curves entries are called '{name}'; "
                                  'give each its own `name`.')
         self._info = {}         # csv path -> keyword arguments for CurveSet.add
+        self._written = {}      # csv path -> (filter value, epoch) that wrote it
 
     @classmethod
     def from_config(cls, exoplanet, exo_folder, config):
@@ -398,6 +403,10 @@ class ExternalMission(Mission):
         '''
         stem = '_'.join(str(x) for x in (entry['name'], label, epoch) if x is not None)
         path = os.path.join(folder, re.sub(r'[^A-Za-z0-9_.-]+', '_', stem) + '.csv')
+        owner = self._written.setdefault(path, (label, epoch))
+        if owner != (label, epoch):                 # '1 b' and '1_b' make one file name: the second would overwrite the first
+            raise ValueError(f"{entry['_where']}: the filter values {owner[0]!r} and {label!r} (epochs {owner[1]} and {epoch}) "
+                             f'would both be written to {os.path.basename(path)}; rename one in the file.')
         DataFrame({'Time': arrays['time'], 'Flux': arrays['flux'],
                    'Flux_err': arrays['error']}).to_csv(path, index=False)
         info = {'source_epoch': None if epoch is None else int(epoch)}

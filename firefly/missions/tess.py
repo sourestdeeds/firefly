@@ -241,7 +241,11 @@ class TessMission(Mission):
         df['TIME'] = df['TIME'] + 2457000
         df = df[['TIME', 'PDCSAP_FLUX', 'PDCSAP_FLUX_ERR', 'QUALITY']]
         if self.bitmask in ('default', 'hard'):
-            kept = df[~df['QUALITY'].isin(BITMASKS[self.bitmask])].drop('QUALITY', axis=1)
+            # QUALITY is a bit field (a cadence can carry several flags, 36 = 4 + 32): remove it if any bit is in the mask
+            mask = 0
+            for flag in BITMASKS[self.bitmask]:
+                mask |= int(flag)
+            kept = df[(df['QUALITY'].to_numpy().astype(int) & mask) == 0].drop('QUALITY', axis=1)
             self.masked.append((sector_of(mast_name) or mast_name, len(df) - len(kept), len(df)))
         else:
             kept = df.drop('QUALITY', axis=1)

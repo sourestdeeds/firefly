@@ -26,7 +26,7 @@ unknown. `mission` still defaults to `'tess'`: using other missions needs the us
 ADR: no real multi-mission fit of an upper-limit-eccentricity planet (0024); HAT-P-26 b's inclination came out
 86.82899 and 86.82882 in two runs with different other parameters, unexplained (0025); WASP-43 b's HST a/R\* is
 about 3 sigma from the paper's (0011, 0025); K2 never fitted on a real planet and the CHEOPS roll-angle masking
-undecided (0028); HST visit selection with the ExoClock ephemeris untested (0032). **Newly found (2026-12-16, ADR 0031): every run that fits no transit (55 Cnc e, KELT-11 b, WASP-127 b) has many curves normalised to the wrong level in the first stage, and no run with a transit has any; the cause is untested and it comes before the prior work of ADR 0026.**
+undecided (0028); HST visit selection with the ExoClock ephemeris untested (0032). **Also found (2026-12-16): 847 of the 5,169 NASA planets with an ephemeris (16%) lack an inclination, a semi-major axis or a radius, so `firefly('<planet>')` stops at the priors prompt for them; nothing derives the values yet and doing so needs an ADR with sources.** **Newly found (2026-12-16, ADR 0031): every run that fits no transit (55 Cnc e, KELT-11 b, WASP-127 b) has many curves normalised to the wrong level in the first stage, and no run with a transit has any; the cause is untested and it comes before the prior work of ADR 0026.**
 
 ### The loop
 Every improvement goes round this once. It is deliberately slow to accept a change.

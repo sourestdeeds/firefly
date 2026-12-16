@@ -72,6 +72,19 @@ Check what applies where you are running before copying any of this.
   PRISM is not the cause of the old 10.49.
 - `batman` imports `distutils`, so Python 3.12+ may need `setuptools` installed
   (not tested).
+- **Non-transit fits come from wrongly normalised curves (ADR 0031, "Finding during test A").** Every run that fitted no transit
+  (55 Cnc e, KELT-11 b, WASP-127 b) has curves whose median flux is far from 1, and no run with a transit has one; why the
+  first-stage batches leave `norm` unconstrained is not known. No check in the pipeline sees it (`batch_gaps` reads only the folded
+  stage, and applied to the first stage it caught 2 of the 6 failing runs).
+- **16% of planets cannot be fitted from their name alone.** 847 of the 5,169 NASA planets that have a period and a mid-time lack
+  an inclination (587), a semi-major axis (448), a radius or a stellar radius; the priors table then has a blank row and
+  `check_priors` stops to ask for input (it now says which values and stops cleanly without a terminal). Deriving i and a/R\*
+  from b, the duration or Kepler's third law needs an ADR with sources; nothing is derived today.
+- **omega 0 or missing means a circular orbit** (`fill_missing`): 407 NASA rows have e above 0 and no omega, 16 have omega 0, and
+  fitting `e` is impossible for them whatever `fit_eccentricity` says. A fitted omega would need a width rule (`_w_width` gives
+  0 x 0.5 for omega 0). Only an omega of exactly 90 with a stated error is now taken as known (2 of 20 such rows).
+- **The TESS quality mask is now a bit mask** (it compared flag values for equality). In 33 sector files of the default mask the
+  extra cadences it removes (5,645 of 624,813) all have a NaN flux, so no fit changed; the 'hard' mask was not measured.
 
 ## Traps found the hard way (dependencies and downloads)
 

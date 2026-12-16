@@ -127,6 +127,13 @@ given `fit_eccentricity` says it does not apply. Any value but None, True or Fal
 
 Wrong if: any of these fails, or a planet with a published significant eccentricity ends up fixed.
 
+## Update 2026-12-16 (0.28.4): an omega of 90 that the archive states
+`fill_missing` took any omega of 90 as "no omega" and circularised the orbit, which also overrode `fit_eccentricity=True` for a planet whose omega
+really is 90. In the NASA table 20 rows have e above 0 and omega exactly 90, and only 2 state an error for it, so for 18 the 90 is the archive's placeholder (the
+sentinel was right for them). Now an omega is known if it is finite, not 0, and, when it is exactly 90, has a stated error; a known omega keeps its eccentric prior
+(`w` Gaussian with half its value as the width, `ecc` Gaussian). No scoreboard planet is affected. An omega that is missing (407 rows with e above 0) or 0 (16) still
+means a circular orbit, because a fitted omega needs a width rule that has not been chosen.
+
 ## Sources
 Read (raw text extracted from the arXiv PDF, the sections named; ids checked against the arXiv API
 2026-12-10): Hartman et al. 2011 (arXiv:1010.1008), Knutson et al. 2014 (arXiv:1312.2954, Table 7), Wallack et

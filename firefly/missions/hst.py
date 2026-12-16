@@ -78,6 +78,11 @@ class HstMission(Mission):
         idx = filters.add(('hst', (low, high)), low, high, f'HST WFC3 {GRISM} ({low:g}-{high:g} nm)', self)
         out = os.path.join(self.exo_folder, 'hst')
         os.makedirs(out, exist_ok=True)
+        # written here and not by settings(), which the run calls before the visits are known; and before the first visit is
+        # yielded, so that a fit which stops on a visit still says which visits and which Iraclis it was given
+        with open(os.path.join(self.exo_folder, 'hst_settings.json'), 'w') as f:
+            json.dump(dict(planet=name, visits=names, requested=self.visits, band_nm=[low, high],
+                           iraclis=iraclis_version(), cache=folder), f, indent=1)
         rows = []
         for epoch, v in enumerate(visits):
             data = v['data'].dropna(subset=['Time', 'Flux', 'Flux_err']).sort_values('Time', kind='stable')
@@ -99,10 +104,6 @@ class HstMission(Mission):
             rows.append(dict(visit=v['visit'], orbits=orbits, points=len(arrays['time']), dropped=dropped,
                              scatter=scatter(path)))
             yield idx, path
-        # written here and not by settings(), which the run calls before the visits are known
-        with open(os.path.join(self.exo_folder, 'hst_settings.json'), 'w') as f:
-            json.dump(dict(planet=name, visits=names, requested=self.visits, band_nm=[low, high],
-                           iraclis=iraclis_version(), cache=folder), f, indent=1)
         for line in summary(rows):
             print(line)
 

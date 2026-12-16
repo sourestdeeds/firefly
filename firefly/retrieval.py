@@ -638,17 +638,28 @@ class TessRetrieval(Retrieval):
 
         `repack` is the priors summary DataFrame; any missing value in it (or
         auto=False) makes this wait for input, until 'y' is entered ('q' exits).
-        Returns nothing.
+        The message names the parameters whose values are missing. With no
+        terminal to ask (end of input) the run stops with a message that says
+        so, not with a bare EOFError. Returns nothing.
         '''
-        is_nan = repack.isnull().values.any()
-        if self.config.auto == False or is_nan == True:
+        missing = repack.loc[repack.isnull().any(axis=1), 'Parameter'].astype(str).tolist() \
+            if 'Parameter' in repack else []
+        if self.config.auto == False or missing or repack.isnull().values.any():
             self.priors_edited = True
             answer = ''
             while answer != 'y':
-                print('\nMissing values detected in priors located at:')
+                if missing:
+                    print(f"\nMissing values detected in the priors for {', '.join(missing)}, located at:")
+                else:
+                    print('\nPriors located at:')
                 print(f'{os.getcwd()}/{self.exo_folder}')
-                with pinned_paused():            # a live line over the prompt would hide it
-                    answer = input('\nModify your priors file, then enter y to proceed. ')
+                try:
+                    with pinned_paused():            # a live line over the prompt would hide it
+                        answer = input('\nModify your priors file, then enter y to proceed. ')
+                except EOFError:
+                    sys.exit('The priors need to be edited first' + (f" (missing: {', '.join(missing)})" if missing else '') +
+                             ', and there is no terminal to ask: fill them in the priors file above and run again '
+                             'from a terminal, or give y on standard input.')
                 if answer == 'q':
                     sys.exit('Exiting..')
 
