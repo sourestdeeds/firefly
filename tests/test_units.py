@@ -25,7 +25,8 @@ def downloads(tmp_path, monkeypatch):
         calls.append((timeout, sock_timeout))
         if url == 'down':
             raise TimeoutError
-        return pd.DataFrame({'a': [1]})
+        # a table that passes archive.check_table for 'eu' (60 rows, a name and a period) with a marker column
+        return pd.DataFrame({'name': [f'P{i} b' for i in range(60)], 'orbital_period': 1.0, 'a': 1})
 
     monkeypatch.setattr(archive, '_fetch_csv', fetch)
     return calls
@@ -40,7 +41,7 @@ def test_a_missing_archive_is_downloaded_with_the_patient_timeout(downloads, mon
     monkeypatch.setattr(archive, 'ARCHIVE_FIRST_TIMEOUT', 5)
     archive.catalog.refresh_one('url', 'eu')
     assert downloads == [(5, 120)]
-    assert pd.read_csv('firefly/data/eu.csv.gz').a.tolist() == [1]
+    assert pd.read_csv('firefly/data/eu.csv.gz').a.tolist() == [1] * 60
 
 
 def test_a_fresh_cache_is_not_downloaded_and_a_stale_one_is(downloads, monkeypatch):
@@ -57,7 +58,7 @@ def test_a_failed_update_keeps_the_stale_copy(downloads, monkeypatch, capsys):
     archive.catalog.refresh_one('url', 'eu')
     _age('firefly/data/eu.csv.gz', monkeypatch, 30)
     status = archive.catalog.refresh_one('down', 'eu')
-    assert pd.read_csv('firefly/data/eu.csv.gz').a.tolist() == [1]
+    assert pd.read_csv('firefly/data/eu.csv.gz').a.tolist() == [1] * 60
     assert status[0] == 'stale' and status[1]
     assert capsys.readouterr().out == ''          # refresh() reports, not refresh_one
     assert archive.catalog.refresh_one('down', 'oec')[0] == 'missing'
