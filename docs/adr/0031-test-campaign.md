@@ -177,12 +177,12 @@ the non-transit results above and in ADR 0026**, which attributed them to the in
 
 | Run | Curves | Curves whose fitted flux level is wrong (median more than 5% from 1) |
 |---|---|---|
-| WASP-39 b, GJ 436 b, KOI-94 d (4 runs each), HAT-P-26 b | 8, 14, 9, 3 | **0 in all 13 runs** (all are transits) |
+| WASP-39 b, GJ 436 b, KOI-94 d (4 runs each), HAT-P-26 b, GJ 3470 b | 8, 14, 9, 3, 33 | **0 in all 14 runs** (all are transits) |
 | 55 Cnc e, runs 1 to 4 | 122 | 102, 93, 105, 100 (medians as low as 0.50) |
 | KELT-11 b | 21 | 18 (medians from 0.63) |
 | WASP-127 b | 30 | 6 (medians 0.60, 0.63, 0.84, 0.89, 1.16, 1.31) |
 
-- **The separation is complete over 19 runs:** the six runs with wrong-level curves are the six that fit no transit, and the 13 runs with none are
+- **The separation is complete over 20 runs:** the six runs with wrong-level curves are the six that fit no transit, and the 14 runs with none are
   all transits. The 0.22.1 baseline's failures are the same three planets.
 - **WASP-127 b in detail.** The folded data show a clear dip (6997 +- 18 ppm in the 2131 points with |phase| below 0.012), yet the model of the reported
   "best fit" is exactly flat. TransitFit reports `Best` as `results.samples[np.argmax(results.logl)]` (`output_handler.py`), so a flat best fit means the
@@ -196,6 +196,13 @@ the non-transit results above and in ADR 0026**, which attributed them to the in
   sampler stops early; a batch that begins on the non-transit plateau never leaves it; the normalisation is handled differently in a failing batch. No
   dynesty plateau warning is in any log (the console hides some warnings, so that is not evidence). The folded stage then inherits curves that are not
   at 1, which is consistent with a flat final model but is also untested.
+- **Two candidate detectors, measured on the 20 saved runs (2026-12-16; no fit, no code change).** (a) A curve whose median normalised flux is more than 5% from 1:
+  6 of 6 failing runs, 0 of 14 clean (a 5% threshold chosen after seeing the data, with the lowest clean run at 0.99 to 1.01: not yet a tested threshold). (b) The existing
+  `alignment.batch_gaps` (ADR 0016) applied to the first-stage batches (`plots/posteriors/unfolded/`), which today it never reads: 2 of 6 failing runs
+  (WASP-127 b and one run of 55 Cnc e, both on the inclination), 0 of 14 clean, because 55 Cnc e and KELT-11 b fail with every batch non-transit, so the
+  batches agree with one another. **Detector (a) separates these runs and (b) does not**; neither has been tried on a planet outside these four batteries, and the
+  clean runs are few planets (WASP-39 b, GJ 436 b, KOI-94 d, HAT-P-26 b, GJ 3470 b). A check built on (a) needs its own ADR and an acceptance test written first
+  (roadmap stage 3), with the remaining test A planets as the first out-of-sample data.
 - **What it changes.** ADR 0026's "low-signal planet" reading does not fit KELT-11 b (target depth 0.26%) and WASP-127 b (1%): both have strong signals.
   ADR 0026's A5 arm rescued WASP-127 b with tight priors, which fits a sampler that is only trapped when the prior volume of the plateau is large,
   but that is also a reading, not a test. The "cause of 55 Cnc e's non-transit" paragraph above (a shallow transit and a 20% inclination prior) is
