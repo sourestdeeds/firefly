@@ -40,6 +40,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0032](0032-hst-as-a-mission.md) | HST as a mission: visits found, reduced and cached by `HstMission`; WFC3 leaves external entries | Accepted | 2026-12-13 | missions, config, retrieval, hst |
 | [0033](0033-light-curve-splitting.md) | Light-curve splitting: checked, left alone, with one known gap | Accepted | 2026-12-15 | curves |
 | [0034](0034-wrong-level-curve-check.md) | Say when curves came out of the first stage at the wrong flux level | Accepted (warning only; out-of-sample test pending) | 2026-12-16 | alignment, retrieval |
+| [0035](0035-missing-archive-values.md) | Priors for a planet whose archive row lacks an inclination or a semi-major axis | Accepted (no fit of a derived-value planet yet) | 2026-12-16 | prior_builder |
 
 ## References used across ADRs
 

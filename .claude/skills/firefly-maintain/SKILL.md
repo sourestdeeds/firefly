@@ -76,10 +76,11 @@ Check what applies where you are running before copying any of this.
   (55 Cnc e, KELT-11 b, WASP-127 b) has curves whose median flux is far from 1, and no run with a transit has one; why the
   first-stage batches leave `norm` unconstrained is not known. Since 0.29.0 a warning says so (`alignment.wrong_level`, ADR 0034), but nothing
   stops or retries the run (`batch_gaps` reads only the folded stage, and applied to the first stage it caught 2 of the 6 failing runs).
-- **16% of planets cannot be fitted from their name alone.** 847 of the 5,169 NASA planets that have a period and a mid-time lack
-  an inclination (587), a semi-major axis (448), a radius or a stellar radius; the priors table then has a blank row and
-  `check_priors` stops to ask for input (it now says which values and stops cleanly without a terminal). Deriving i and a/R\*
-  from b, the duration or Kepler's third law needs an ADR with sources; nothing is derived today.
+- **A missing inclination or a is now derived, but never fitted for.** 847 of the 5,169 NASA planets that have a period and a mid-time lacked
+  an inclination (587), a semi-major axis (448), a radius or a stellar radius. Since 0.30.0 (ADR 0035) a is taken from Kepler's third law, the
+  inclination from the stated transit duration (3 degrees wide) or the population (88.7 +- 5), and only when the archive lacks it. No fit of such a
+  planet has been run, and the derived inclination has no run-time warning if the fit moves far from it. A planet with no stellar mass or planet
+  radius still stops at the priors prompt, which names the parameter.
 - **omega 0 or missing means a circular orbit** (`fill_missing`): 407 NASA rows have e above 0 and no omega, 16 have omega 0, and
   fitting `e` is impossible for them whatever `fit_eccentricity` says. A fitted omega would need a width rule (`_w_width` gives
   0 x 0.5 for omega 0). Only an omega of exactly 90 with a stated error is now taken as known (2 of 20 such rows).
