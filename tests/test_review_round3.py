@@ -163,3 +163,73 @@ def test_a_missing_epoch_is_named_not_an_int_of_nan(tmp_path):
     table.loc[3, 'Epoch'] = np.nan
     with pytest.raises(ValueError, match="1 rows have no value in the epoch column 'Epoch'"):
         list(external(tmp_path, table).presplit(FilterSet()))
+
+
+# --- ADR 0034: curves at the wrong flux level ------------------------------------------------------------------------
+
+LEVELS = Path(__file__).parent / 'fixtures' / 'curve_levels'
+
+
+def test_the_saved_wasp127b_curves_say_which_are_at_the_wrong_level():
+    """Real curves of the test A run that fitted no transit (medians 0.60 and 1.16 for epochs 1 and 13)."""
+    from firefly.alignment import curve_levels, wrong_level
+    levels = curve_levels(str(LEVELS / 'wasp127b'))
+    assert levels['epoch'].tolist() == [0, 1, 2, 13]
+    assert levels['median'].round(2).tolist() == [1.0, 0.6, 1.0, 1.16]
+    lines = wrong_level(levels, ['TESS'])
+    assert len(lines) == 1 and "Filter 'TESS': 2 of 4 curves" in lines[0] and 'epochs 1, 13' in lines[0]
+    assert 'medians 0.60 to 1.16' in lines[0] and 'ADR 0034' in lines[0]
+
+
+def test_curves_of_a_fit_that_is_a_transit_do_not_warn():
+    from firefly.alignment import curve_levels, wrong_level
+    levels = curve_levels(str(LEVELS / 'wasp39b'))
+    assert len(levels) == 2 and (levels['median'] - 1).abs().max() < 0.01
+    assert wrong_level(levels, ['TESS']) == []
+
+
+def test_a_folder_without_curves_has_no_levels():
+    from firefly.alignment import curve_levels
+    assert curve_levels('/nonexistent/folder') is None
+
+
+def test_the_check_writes_the_levels_and_warns(tmp_path, capsys):
+    import shutil
+    from firefly.retrieval import Retrieval
+    folder = tmp_path / 'firefly' / 'X b'
+    shutil.copytree(LEVELS / 'wasp127b', folder)
+    run = SimpleNamespace(exo_folder=str(folder))
+    lines = Retrieval.check_curve_levels(run, ['TESS'])
+    out = capsys.readouterr().out
+    assert len(lines) == 1 and out.count('Warning: Filter') == 1 and 'The cause is not known' in out
+    assert pd.read_csv(folder / 'curve_levels.csv')['epoch'].tolist() == [0, 1, 2, 13]
+
+
+def test_a_failure_inside_the_check_is_printed_not_raised(tmp_path, monkeypatch, capsys):
+    from firefly import retrieval
+    from firefly.retrieval import Retrieval
+
+    def boom(folder):
+        raise RuntimeError('unreadable')
+    monkeypatch.setattr(retrieval, 'curve_levels', boom)
+    assert Retrieval.check_curve_levels(SimpleNamespace(exo_folder=str(tmp_path)), ['TESS']) == []
+    assert 'Could not check the levels' in capsys.readouterr().out
+
+
+def test_a_clean_run_prints_nothing(tmp_path, capsys):
+    import shutil
+    from firefly.retrieval import Retrieval
+    folder = tmp_path / 'X b'
+    shutil.copytree(LEVELS / 'wasp39b', folder)
+    assert Retrieval.check_curve_levels(SimpleNamespace(exo_folder=str(folder)), ['TESS']) == []
+    assert capsys.readouterr().out == ''
+
+
+def test_both_pipelines_run_the_level_check_after_the_fit():
+    """The run methods are too heavy to execute here: check that each calls it, after the fit and before post_process."""
+    import inspect
+    from firefly.retrieval import MultiRetrieval, TessRetrieval
+    for cls in (TessRetrieval, MultiRetrieval):
+        source = inspect.getsource(cls.run)
+        assert 'self.check_curve_levels(' in source, cls.__name__
+        assert source.index('self.fit(') < source.index('self.check_curve_levels(') < source.index('self.post_process(')
