@@ -38,6 +38,21 @@ Making `fit_ttv=True` run again does not validate its results.
 - A short-term O-C that cannot be computed (curves spread over years leave the periodogram
   no frequencies) prints why and is recorded as NaN in `spear_ttv.csv`, not 0.
 
+## Code review of the O-C plots (2026-12-17, 0.30.2)
+The two O-C functions had been carried over unchanged from the pre-rewrite code (`_plot.py`, checked in git history) and were never read closely.
+Judgement calls, each with a test in `tests/test_review_round4.py` that fails without the change:
+- **Sign.** `oc()` plotted fitted minus reference and `oc_fold()` the reverse. In TTV mode TransitFit fits one t0 per epoch, each near the same reference time shifted by the timing
+  variation (the O-C of an epoch is its fitted t0 minus the reference), so the standard convention, observed minus calculated, is fitted minus reference; `oc_fold` now follows it and a late
+  transit plots above zero. The statistics (reduced chi-squared, the periodogram, its false alarm probability) do not depend on the sign, so `spear_ttv.csv` is not affected.
+  The SPEARNET papers' own convention was not checked.
+- **Periodogram period.** `oc_fold` times are the elapsed whole periods times P, in days, so the periodogram's period is already in days; the plot drew and labelled P times that
+  (90 d for a 30 d signal at P = 3). The returned period, the one in the table, was right. Now drawn and labelled in days.
+- **`oc()`** subtracted the two errors instead of adding them in quadrature, standardised the O-C but not its errors, labelled the standardised values as minutes and left two stray figures open.
+  It now adds the errors in quadrature and plots minutes. It is kept because the README lists it.
+- Both functions close their figures (the TTV summary made four per planet).
+- `append_summary` keeps one row per run (a re-fit of a planet adds a row, nothing is replaced), now in run order within a planet: the table is the history of the fits.
+  Replacing the old row was considered and rejected: the validation campaigns re-run planets to measure scatter.
+
 ## Verification
 `tests/test_bugfixes.py`, and parity with the differences listed in
 `tests/parity/test_parity.py`. A real WASP-43 b TTV fit on the final code is in
