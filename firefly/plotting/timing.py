@@ -27,8 +27,9 @@ def oc(t0, t0_err, file='Complete_Results.csv', exoplanet=None):
         Planet name. If given, the figure is saved under firefly/<exoplanet>/,
         otherwise to 'O-C.jpg' in the current directory. The default is None.
 
-    Writes the figure and returns nothing. The O-C values are in minutes and
-    standardised before the periodogram.
+    Writes the figure and returns nothing. The O-C values are the fitted t0 of
+    each epoch minus `t0`, in minutes, with the two errors added in quadrature;
+    the x axis is the epoch number.
     '''
     path_ttv = file
     data_ttv = pd.read_csv(path_ttv).set_index('Parameter') \
@@ -40,12 +41,8 @@ def oc(t0, t0_err, file='Complete_Results.csv', exoplanet=None):
     t0_cerr = data_ttv['Error'].astype(float) .values
     epoch_no = (data_ttv['Epoch'].astype(int) + 1) . values
     
-    ominusc = t0_c - t0_o
-    ominuscerr = t0_cerr - t0_oerr
-    ominusc *= 24 * 60
-    ominuscerr *= 24 * 60
-    from sklearn.preprocessing import scale
-    ominusc = scale(ominusc)
+    ominusc = (t0_c - t0_o) * (24 * 60)
+    ominuscerr = np.hypot(t0_cerr, t0_oerr) * (24 * 60)
 
     
     # Generalised Lomb Scargle Floating Mean
@@ -63,10 +60,6 @@ def oc(t0, t0_err, file='Complete_Results.csv', exoplanet=None):
     fit_y = ls.model(fit_x, frequency[np.argmax(power)])
     
     
-    fig, ax = plt.subplots(figsize=(15,15))
-    
-    ax=plt.subplot(311)
-        
     # Make figure and axes
     fig = plt.figure(figsize=(12,8))
     gs = gridspec.GridSpec(2, 1)
@@ -114,6 +107,7 @@ def oc(t0, t0_err, file='Complete_Results.csv', exoplanet=None):
     else:
         fig.savefig(f"firefly/{exoplanet}/{exoplanet.lower().replace(' ', '')}_o-c.jpg",
                     bbox_inches='tight')
+    plt.close(fig)
 
     
 def oc_limits(values):
@@ -191,8 +185,9 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
     ----------
     t0, t0err : float
         Reference mid-transit time (BJD, days) and its uncertainty. The O-C
-        values are this reference minus each epoch's fitted t0; `t0err` is not
-        used in the calculation.
+        values are each epoch's fitted t0 minus this reference (observed minus
+        calculated: positive when the transit is late); `t0err` is not used in
+        the calculation.
     P : float
         Orbital period in days.
     file : str
@@ -216,9 +211,9 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
         of epochs as degrees of freedom; its offset from 1 in units of
         sqrt(2/N), "sigma"; the mean absolute difference between the O-C values
         and their uncertainties, in minutes; the Lomb-Scargle false alarm
-        probability of the strongest peak; the period of that peak, in days
-        since the time axis is epochs x P in days. The periodogram panel is
-        drawn against P x this value.)
+        probability of the strongest peak; the period of that peak, in days: the
+        time axis is the elapsed whole periods times P, in days, and the
+        periodogram panel is drawn against the same period.)
     '''
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # Read in TTV Data
@@ -235,9 +230,8 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
     epoch_no = np.array([find_epoch_no(i, t0_o, P, converter)
                          for i in range(len(t0_c))]) * P
     epoch_no = epoch_no - epoch_no[0]
-    ominusc = t0_o  - t0_c
-    # new arrays: pandas 3 hands out read-only views
-    ominusc = ominusc * (24 * 60)
+    # observed (fitted) minus calculated (reference), as in oc(); a new array: pandas 3 hands out read-only views
+    ominusc = (t0_c - t0_o) * (24 * 60)
     ominuscerr = t0_cerr * (24 * 60)
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # Chi 2
@@ -311,19 +305,19 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
     
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # LS Plot
-    ls_ax.plot(P/frequency, power, linestyle='-', linewidth=0.75, zorder=2,
+    ls_ax.plot(1/frequency, power, linestyle='-', linewidth=0.75, zorder=2,
                marker='', color='k')
     
-    pos = P * best_P * 1.97 #len(epoch_no)*0.985
+    pos = best_P * 1.97
     for (level, i) in zip(false_alarm_levels, levels):
             ls_ax.axhline(level, color='r', linestyle='--', alpha=0.8)
             ls_ax.annotate(f'{str(int(i*100))}'+'$\\%$',
                            (pos, level*1.018), color='k', ha='center')
-    ls_ax.annotate(f'Peak: {P*best_P:.2f}\n{fap*100:.2f}$\\%$',
-                        (P*best_P, power.max()*1.03), color='k', weight='bold', ha='center')
+    ls_ax.annotate(f'Peak: {best_P:.2f} d\n{fap*100:.2f}$\\%$',
+                        (best_P, power.max()*1.03), color='k', weight='bold', ha='center')
     #~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#
     # Labels
-    oc_ax.set_xlabel('Period (Days)')
+    oc_ax.set_xlabel('Time since the first epoch (days)')
     oc_ax.set_ylabel('O-C (Minutes)')
     phase_ax.set_xlabel('Phase')
     phase_ax.set_ylabel('O-C (Minutes)')
@@ -335,7 +329,7 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
     phase_ax.tick_params('both', which='both', direction='in', bottom=True, left=True)
     ls_ax.tick_params('both', which='both', direction='in', bottom=True, left=True)
     
-    ls_ax.set_xlim([0, P * best_P * 2])
+    ls_ax.set_xlim([0, best_P * 2])
     
     upper_y_fap = false_alarm_levels[2] * 1.5
     upper_y_pow = max(power) * 1.2
@@ -353,4 +347,5 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
         else:
             fig.savefig(f"firefly/{exoplanet}/{exoplanet} o-c.jpg",
                     bbox_inches='tight')
+    plt.close(fig)
     return chi2_red, nsig, loss, fap, best_P

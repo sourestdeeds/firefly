@@ -126,7 +126,9 @@ def newest_versions(table):
     '''
     if table is None or not len(table):
         return DataFrame(columns=['file_key'])
-    usable = table[table['status_published'].astype(bool) & table['db_lc_available'].astype(bool)].copy()
+    # a missing value is not a yes (NaN would count as True after astype(bool))
+    published, has_curve = (table[c].eq(True) for c in ('status_published', 'db_lc_available'))
+    usable = table[published & has_curve].copy()
     usable['visit'] = usable['file_key'].str.replace(r'_V\d{4}$', '', regex=True)
     usable['version'] = usable['file_key'].str.extract(r'_V(\d{4})$')[0].astype(float)
     newest = usable.sort_values('version').drop_duplicates('visit', keep='last')
