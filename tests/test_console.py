@@ -1,5 +1,5 @@
 """
-The console look (firefly/console.py): rules and the spinner only on a terminal, and the four harmless
+The console look (firefly/console.py): rules and the spinner only on a terminal, and the three harmless
 warnings left out. Nothing here may change what programs read from a log or a pipe.
 """
 import io
