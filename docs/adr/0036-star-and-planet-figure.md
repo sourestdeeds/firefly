@@ -1,4 +1,4 @@
-# 0036: The star and the planet on the density figure, and a system figure
+# 0036: The star and the planet on the density figure
 
 - Status: **Proposed** (2026-12-17); built on `feat/density-star-planet`, draft PR
 - Date: 2026-12-17
@@ -6,7 +6,7 @@
 ## Feature
 Every density figure gets (1) the model's contact lines t1 and t4, muted, and (2) an inset of the host star with the planet on its chord at mid-transit,
 to scale, with the dashed contact circles, the sizes in solar and Jupiter units, the star's temperature and an estimate of the planet's class.
-A second figure per filter, `<planet> system.png`, shows the orbit seen from above (with the star's reflex orbit, enlarged by a printed factor) and as Earth sees it.
+(A second figure per filter, `<planet> system.png`, was built and then dropped at the owner's request: see Round 4.)
 This is the design the owner accepted on 2026-12-13 (prototype of that date), plus the class label, the temperature colour and the orbit, asked for on 2026-12-17.
 Drawing only: no fit changes, nothing is measured that was not.
 
@@ -34,7 +34,7 @@ T_eq = Teff sqrt(R*/2a) (1-A)^(1/4) with A = 0 and heat shared over the whole pl
 The star has faint granulation on its limb-darkened disc, the planet is a lit sphere with the pattern of its class (bands for a gas giant, soft bands for an ice giant, mottling and craters for rock) and a thin atmosphere at the limb for gaseous planets. The patterns are procedural and seeded by the planet's name, so they are made up: only the disc, limb darkening and the class and temperature colours mean anything.
 
 ## The orbit on the density figure (revised 2026-12-17)
-A top-down orbit inset was tried at the lower right and **removed at the owner's request**. The orbit now goes in the star inset as Earth sees it (as in the system figure's right panel): the orbit's projected ellipse from the fit (a/R*, i, e, w), the near side solid in front of the star and the far side dashed behind it, with the star, the chord, the contact circles and the planet kept. The view is out to 1.1 a/R*, between 1.5 and 3 stellar radii (a wider orbit is cut at the edge). The system figure keeps both of its views.
+A top-down orbit inset was tried at the lower right and **removed at the owner's request**. The orbit now goes in the star inset as Earth sees it (as in the dropped system figure's right panel): the orbit's projected ellipse from the fit (a/R*, i, e, w), the near side solid in front of the star and the far side dashed behind it, with the star, the chord, the contact circles and the planet kept. The view is out to 1.1 a/R*, between 1.5 and 3 stellar radii (a wider orbit is cut at the edge).
 
 ## The haze (added 2026-12-17)
 A faint glow just outside the star's limb. **Decoration, not more accurate:** a real limb is sharp and the limb darkening already dims the edge; the glow is a camera-like bloom that also keeps a white star visible on a white background.
@@ -69,3 +69,9 @@ Read again in Chen & Kipping 2017 (arXiv:1603.08614): Section 4.1, the class bou
 - **Rule:** for a planet classed by mass (plain Terran, Neptunian or Jovian, not a boundary), the *look* is the class whose relation (Table 1, extended beyond its own segment: an extrapolation, mine) its radius is closest to, in scatters (the scatter and the radius error combined). A note says "radius like a Jovian" when that differs from the class by mass, (a note "radius above (below) the class relation" for a radius more than 2 scatters off its own class was tried and **removed at the owner's request**: the offsets stay in `validation/density_inset/class_relation_2026-12-17.txt`).
 - **Result on the 14 scoreboard planets** (`validation/density_inset/class_relation_2026-12-17.txt`): WASP-39 b, KELT-11 b are drawn Jovian; HAT-P-26 b (+2.1 scatters) and WASP-43 b (-3.1) are off their relations but say nothing on the figure; Kepler-7 b is a boundary and untouched; the rest are unchanged.
 - **Not changed:** the label itself stays the class by mass (the paper's rule); the picture and the note follow the radius.
+
+## Round 4 (2026-12-17): the system figure dropped
+`<planet> system.png` (the orbit from above, with the star's reflex orbit enlarged by a printed factor, and as Earth sees it) was written for every filter. The owner decided to drop it.
+Removed: the figure, `draw_from_above`, `reflex_ratio` and the reflex orbit's archive-mass factor. Kept: `sky_points` and `orbit_points` (the orbit as Earth sees it, in the inset) in `firefly/plotting/orbit.py`.
+The test of the top-down orientation went with the function; a test of `sky_points` (in front at x = 0 with y = b, behind half an orbit later) replaces it, and a density test checks that no `system` file is written.
+A run writes one file fewer per filter: still a `feat:`, minor bump (0.31.0).

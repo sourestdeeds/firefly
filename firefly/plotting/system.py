@@ -1,5 +1,5 @@
 """
-What the folded figure and the system figure show of the host star and the planet (ADR 0036).
+What the folded figure shows of the host star and the planet (ADR 0036).
 
 Every number carries its source. FROM THE FIT: Rp/R*, a/R*, inclination, eccentricity, w, limb darkening, hence the
 impact parameter and the contacts. FROM THE ARCHIVE: the host's radius and temperature, the planet's mass. ILLUSTRATIVE:
@@ -28,7 +28,7 @@ GAP = (1.5, 2.0)                               # R_earth
 
 @dataclass
 class SystemInfo:
-    """One filter's star and planet as the inset and the system figure draw them."""
+    """One filter's star and planet as the inset draws them."""
     k: float                    # Rp/R*, fit
     a: float                    # a/R*, fit
     inc: float                  # degrees, fit
@@ -39,7 +39,6 @@ class SystemInfo:
     P: float = np.nan           # days, fit
     rstar: float = np.nan       # R_sun, archive
     teff: float = np.nan        # K, archive
-    mstar: float = np.nan       # M_sun, archive
     mass: float = np.nan        # planet mass in M_earth, archive (a transiting planet: M sin i is close to M)
     k_err: float = np.nan       # fit's errors (summary_output.csv); NaN where fixed
     a_err: float = np.nan
@@ -134,7 +133,7 @@ def add_archive(info, row):
     if row is None:
         info.notes.append('no archive row: sizes, colour and class unavailable')
         return info
-    info.rstar, info.teff, info.mstar = get('st_rad'), get('st_teff'), get('st_mass')
+    info.rstar, info.teff = get('st_rad'), get('st_teff')
     info.mass = get('pl_bmasse')
     info.rstar_err = get('st_raderr1')                # the archive's own error, or NaN: never a placeholder
     inc = get('pl_orbincl')

@@ -1,4 +1,4 @@
-"""The star and planet inset and the system figure (ADR 0036): the numbers, the classes, the colour, placement."""
+"""The star and planet inset (ADR 0036): the numbers, the classes, the colour, placement."""
 import os
 import shutil
 
@@ -118,16 +118,17 @@ def test_pictures_are_seeded_and_have_a_disc():
     assert 0 < star[50, 13, 3] < 0.4                                                # a faint haze just outside the limb (r = 1.1)
 
 
-def test_orbit_is_turned_so_earth_is_to_the_right():
-    from matplotlib import pyplot as plt
-    from firefly.plotting.orbit import draw_from_above
-    for ecc, w in ((0.0, 90.0), (0.3, 20.0), (0.3, 250.0)):
-        fig, ax = plt.subplots()
-        info = SystemInfo(k=0.1, a=8.0, inc=88.0, ecc=ecc, w=w, rstar=1.0, teff=5500, mstar=1.0, mass=300.0)
-        draw_from_above(ax, info)
-        planet = ax.patches[0]                          # the star is a picture, the planet the only patch
-        assert planet.center[0] > 0 and abs(planet.center[1]) < 1e-9
-        plt.close(fig)
+def test_the_orbit_crosses_the_star_in_front_at_mid_transit_and_behind_at_eclipse():
+    """sky_points: at true anomaly 90 - w the planet is in front (depth > 0) at x = 0 and y = a cos i (1-e^2)/(1+e sin w) = b."""
+    from firefly.plotting.orbit import sky_points
+    for a, inc, ecc, w in ((8.0, 88.0, 0.0, 90.0), (8.0, 86.0, 0.3, 20.0), (5.0, 85.0, 0.3, 250.0)):
+        x, y, depth = sky_points(a, inc, ecc, w, n=36001)
+        front = depth > 0
+        k = np.argmin(np.where(front, np.abs(x), np.inf))               # the crossing of x = 0 on the near side
+        b = a * np.cos(np.radians(inc)) * (1 - ecc ** 2) / (1 + ecc * np.sin(np.radians(w)))
+        assert abs(x[k]) < 1e-2 and y[k] == pytest.approx(b, abs=2e-3)
+        j = np.argmin(np.where(~front, np.abs(x), np.inf))              # and behind it half an orbit later
+        assert abs(x[j]) < 1e-2 and depth[j] < 0
 
 
 def test_fit_errors_and_b_error(fit_folder):

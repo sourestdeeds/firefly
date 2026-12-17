@@ -16,7 +16,7 @@ from scipy.interpolate import interpn
 
 from ..binning import bin_curve, red_noise_beta
 from ..results import read_fitted_lc, read_model_curve
-from .orbit import sky_points, system_figure
+from .orbit import sky_points
 from .system import planet_class, pm, radius_note, system_info, thermal_class
 from .textures import earth_image, planet_image, star_image
 
@@ -455,9 +455,4 @@ def density_scatter(exoplanet, transits, P, cadence, filter_idx=0,
     _without_errorbars(d, f'{prefix} noerr{suffix}.png')
     _without_residuals_or_errorbars(d, f'{prefix} noresiderr{suffix}.png')
     _without_residuals(d, f'{prefix} noresid{suffix}.png')
-    if d.system is not None:
-        try:
-            system_figure(d.system, exoplanet, f'firefly/{exoplanet}/{exoplanet} system{suffix}.png')
-        except Exception as e:
-            print(f'The system figure was left out: {e}')
     return d.mad, d.madbin, d.obs_depth, d.cadences
