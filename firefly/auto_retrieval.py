@@ -55,6 +55,7 @@ def firefly(
         slices=10,
         cutoff=0.25,
         window=12,
+        window_phase=0.15,
         nlive=2000,
         fit_ttv=False,
         detrending_list=[['nth order', 2]],
@@ -158,6 +159,11 @@ def firefly(
         Passed to TransitFit.
     cutoff, window : float
         Passed to TransitFit's split_lightcurve_file to cut out each transit.
+    window_phase : float, optional
+        Caps the window at this fraction of the orbital period either side of each transit (but never below 1.5
+        transit durations): a window of 12 is six transit durations, the whole orbit for the shortest periods, where
+        the secondary eclipse and the phase curve bias the fit (WASP-18 b's Rp/R* was 1.8% high). 0.15 by default;
+        None keeps `window` as given. A run says when it caps the window. See ADR 0037.
     fit_ttv : bool
         Fit transit timing variations (TESS only; forces the SPEARNET archive).
     detrending_list : list

@@ -541,9 +541,12 @@ class Retrieval(ABC):
 
     def curve_set(self):
         '''Returns an empty CurveSet using this run's ephemeris and window.'''
-        return CurveSet(self.t0, self.P, self.t14,
-                        self.config.cutoff, self.config.window,
-                        seed=self.config.seed)
+        curves = CurveSet(self.t0, self.P, self.t14,
+                          self.config.cutoff, self.config.window,
+                          seed=self.config.seed, window_phase=self.config.window_phase)
+        if curves.window_note():
+            say(curves.window_note())
+        return curves
 
     def transitfit_options(self):
         '''
