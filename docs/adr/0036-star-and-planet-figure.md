@@ -41,8 +41,7 @@ A faint glow just outside the star's limb. **Decoration, not more accurate:** a 
 - Planet radius in the inset comes from Rp/R* times the archive's R*, whose error in the archive is a placeholder, so no error is shown on sizes.
 
 ## Placement
-The inset's box (0.52 x 0.50 of the axes) is tried at four spots (lower left, upper left, upper right, lower middle) at three sizes (1, 0.75, 0.55); the first spot with no plotted point under it is used, else the one with fewest at the smallest size,
-and if even that has points under it the inset goes above the axes (the saved figure grows to hold it: **never rendered, tested only on a synthetic panel full of points**). The upper left is skipped when the figure carries a legend of epochs (**never rendered**).
+The inset's box (0.52 x 0.50 of the axes) is tried at four spots (lower left, upper left, upper right, lower middle) at three sizes (1, 0.75, 0.55); the first spot with no plotted point under it is used, else the one with the fewest points under it (smaller sizes cover fewer, so usually the smallest); it stays inside the axes whatever is under it (an inset above the axes was built and then dropped: Round 5). The upper left is skipped when the figure carries a legend of epochs (**never rendered**).
 
 ## Acceptance tests (written before the build)
 1. Every number in the inset equals the fit's or the archive's value to its printed precision, and carries its label. (`tests/test_star_planet.py`, on a real fit's summary, WASP-43 b)
@@ -59,7 +58,7 @@ This changes every density figure: `feat:`, minor version bump.
 - **Class and radius error:** with no mass, a radius whose interval reaches into the 1.5 to 2.0 R_earth gap is 'radius-gap'.
 - **Mismatch flag:** if the fitted inclination differs from the archive's by more than max(3 combined sigma, 3 degrees) a line in amber says so. The 3 degrees is the width of ADR 0026 (it held 94.9% of independent published values); there is **no flag on a/R***, for which no width has been measured. On the stored baseline fits none is flagged (the largest difference is 55 Cnc e, 13.6 degrees, within 3 sigma of its stripe fit's huge error).
 - **Earth for scale:** a small Earth to the left of the planet's portrait, at the ratio of the radii (never below a tenth of the portrait so it stays visible), labelled.
-- **Placement:** with no clear spot at any size the inset goes above the axes (the saved figure grows to hold it).
+- **Placement:** with no clear spot at any size the inset took a place above the axes (dropped in Round 5).
 - **Glow:** the dayside only (Parmentier et al. 2018), the nightside is not lit by it.
 - **Text:** three short labelled rows, the source in the grey word at the left (*estimate*, *archive*, *fit*), in mathtext. Cut back after the owner found it cluttered: no a/R*, no R* error, no Sudarsky wording and no orbit-cut note on the figure (they stay in this ADR and the data); the only extra line is the amber inclination flag when it fires.
 - **Not done:** an albedo from measurement (no archive column; Evans et al. 2013 give a geometric albedo in a band, not a Bond albedo, so using it for T_eq would be wrong) and the planet's shape (rotation and oblateness are unknown).
@@ -75,3 +74,8 @@ Read again in Chen & Kipping 2017 (arXiv:1603.08614): Section 4.1, the class bou
 Removed: the figure, `draw_from_above`, `reflex_ratio` and the reflex orbit's archive-mass factor. Kept: `sky_points` and `orbit_points` (the orbit as Earth sees it, in the inset) in `firefly/plotting/orbit.py`.
 The test of the top-down orientation went with the function; a test of `sky_points` (in front at x = 0 with y = b, behind half an orbit later) replaces it, and a density test checks that no `system` file is written.
 A run writes one file fewer per filter: still a `feat:`, minor bump (0.31.0).
+
+## Round 5 (2026-12-17): no inset outside the axes
+The owner judged that moving the inset outside the axes when no spot is clear "would look wrong", and that it was probably not necessary. It was never rendered on a real figure, only on a synthetic panel full of points.
+Removed: `INSET_ABOVE` and the branch that returned it (the saved figure no longer grows). With every spot crowded the inset is placed where the fewest points are under it, inside the axes, and covers some of them; a test with a full panel checks that.
+**Not measured:** how often that happens on real fits. On the 14 baseline planets the earlier check found no point under the inset on the final layout for the six looked at; 55 Cnc e (a stripe fold) is known to overlap.

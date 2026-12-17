@@ -33,8 +33,6 @@ MUTED = '#808080'
 # The inset (ADR 0036): its box in axes fractions, tried in these places, first without a point under it
 INSET_BOX = (0.52, 0.50)
 INSET_SPOTS = ((0.02, 0.03), (0.02, 0.46), (0.52, 0.46), (0.22, 0.03))
-# With no clear spot at any size the inset goes above the axes (the saved figure grows to hold it)
-INSET_ABOVE = (0.02, 1.03, 0.75)
 INSET_SCALES = (1.0, 0.75, 0.55)
 
 
@@ -195,7 +193,7 @@ def _count_under(ax, d, box):
 
 
 def inset_place(ax, d):
-    """(x0, y0, scale) of the inset box with no data under it (the fewest, if every spot has some), or None."""
+    """(x0, y0, scale) of the inset box with no data under it; if every spot has some, the one with the fewest (always inside the axes)."""
     best = None
     for scale in INSET_SCALES:
         w, h = INSET_BOX[0] * scale, INSET_BOX[1] * scale
@@ -207,8 +205,6 @@ def inset_place(ax, d):
                 best = (n, x0, y0, scale)
             if n == 0:
                 return x0, y0, scale
-    if best is not None and best[0] > 0:
-        return INSET_ABOVE
     return best[1:] if best else None
 
 

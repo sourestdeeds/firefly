@@ -173,15 +173,22 @@ def test_earth_is_drawn_to_scale_and_the_hot_glow_is_dayside_only():
     assert day > 2 * night
 
 
-def test_inset_goes_above_the_axes_when_the_data_fill_the_panel():
+def test_inset_stays_inside_the_axes_at_the_least_crowded_spot_when_the_data_fill_the_panel():
+    """With no clear spot the inset is not moved outside the axes: it takes the spot with the fewest points under it."""
     from matplotlib import pyplot as plt
     from firefly.plotting import density
-    x = np.random.default_rng(2).uniform(-0.2, 0.2, 60000)
-    y = np.random.default_rng(3).uniform(0.96, 1.04, 60000)
+    rng = np.random.default_rng(2)
+    x = rng.uniform(-0.2, 0.2, 60000)
+    y = rng.uniform(0.96, 1.04, 60000)
     d = type('D', (), dict(x=x, y=y, legend=[], system=None))
     fig, ax = plt.subplots()
     ax.scatter(x, y)
-    assert density.inset_place(ax, d) == density.INSET_ABOVE and density.INSET_ABOVE[1] > 1.0
+    x0, y0, scale = density.inset_place(ax, d)
+    w, h = density.INSET_BOX[0] * scale, density.INSET_BOX[1] * scale
+    assert 0 <= x0 and x0 + w <= 1 and 0 <= y0 and y0 + h <= 1                      # never above or beside the axes
+    counts = [density._count_under(ax, d, (sx, sy, density.INSET_BOX[0] * sc, density.INSET_BOX[1] * sc))
+              for sc in density.INSET_SCALES for sx, sy in density.INSET_SPOTS]
+    assert density._count_under(ax, d, (x0, y0, w, h)) == min(counts) > 0           # the fewest, and the panel really is full
     plt.close(fig)
 
 
