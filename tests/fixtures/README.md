@@ -60,3 +60,7 @@ refuses to time them. Rebuild with `~/DEV/firefly-runs/vizier_4936/make_fixtures
 **Power of the test on it:** our mid-time errors are 50 to 136 s against the published ephemeris' 9 to 17 s, so it can
 only catch timing errors of a few minutes (the check used: 3 sigma and 5 minutes). It is independent data, a planet
 without known timing variations, and not one Firefly was tuned on.
+
+### `wasp43b_summary_output.csv`
+The `output_parameters/summary_output.csv` of the 2026-12-13 baseline fit of WASP-43 b (TESS, Firefly 0.30, TransitFit fork), unchanged. **Earlier Firefly output: a regression check, not independent data.** Used by
+`tests/test_star_planet.py` for the values the figure's inset must print (a/R* 4.826, i 82.04, Rp/R* 0.1583, b 0.67) and the b formula.

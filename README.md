@@ -36,8 +36,9 @@ simultaneously fit transit parameters using nested sampling retrieval.
 ![console](https://user-images.githubusercontent.com/10788239/147519786-e4e1e856-9dca-4350-947b-fc5c16b43763.gif)
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/firefly/data/WASP-100%20b%20density.webp#center">
+  <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/density_star_planet_wasp18b.webp#center">
 </p>
+<p align="center"><sub>WASP-18 b, TESS. The star and planet inset (fitted Rp/R*, b and orbit, archive sizes, an estimated class) is described in <a href="docs/adr/0036-star-and-planet-figure.md">ADR 0036</a>.</sub></p>
 
 #### Installation
 Firefly uses [TransitFit](https://github.com/SPEARNET/TransitFit) from a fork of SPEARNET's

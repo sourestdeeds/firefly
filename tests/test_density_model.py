@@ -159,6 +159,7 @@ def test_the_figures_are_written_in_both_colourings(run, monkeypatch):
     for name in ('density', 'density noerr', 'density noresiderr', 'density noresid'):
         for threshold in (1000, 10):
             assert (run / 'firefly' / 'WASP-43 b' / f'WASP-43 b {name} {threshold}.png').exists()
+    assert not list((run / 'firefly' / 'WASP-43 b').glob('*system*'))     # the system figure was dropped (ADR 0036)
 
 
 def test_beta_is_the_binned_scatter_over_the_white_noise_expectation(run):
