@@ -85,7 +85,7 @@ matches their description; the rules below do not depend on them.
 | `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `ExternalMission`, `FilterSet`, and the `MISSIONS` registry. |
 | `firefly/archive.py` | `ArchiveCatalog` (shared instance `catalog`), download settings, target lists. |
 | `firefly/prior_builder.py` | `PriorBuilder` and `priors()`. |
-| `firefly/plotting/` | `density.py`, `timing.py` (O-C), `style.py`. |
+| `firefly/plotting/` | `density.py` (with the t1/t4 lines and the star and planet inset, ADR 0036), `system.py` (what the inset and the system figure show and where each number comes from: fit, archive or illustrative), `orbit.py` (the system figure), `textures.py` (the procedural pictures of the star, planet and Earth), `timing.py` (O-C), `style.py`. |
 | `firefly/discovery.py` | `mast`. |
 | `legacy/` | The pre-rewrite driver scripts (`main.py`, `run.py`, `runray.py`, a notebook). Not supported. The archived pre-rewrite package and the parity harness were removed on 2026-12-13; they are in git history (`docs/legacy-differences.md`). |
 | `docs/adr/` | Architecture decision records and their index. |
