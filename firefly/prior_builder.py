@@ -545,6 +545,25 @@ class PriorBuilder:
         if self.inclination_prior == 'scatter':
             say(f'Inclination prior width {self._inc_width():.2f} degrees (ADR 0026): {self._inc_source()}.')
 
+    def archive_values(self):
+        '''
+        What the archive says of the fitted geometry, for the Results block (ADR 0038): a/R*, the inclination and Rp/R*, each as
+        (value, error or None), and only a value that came from the archive: not one derived for a missing value (ADR 0035). The
+        inclination's error is the archive's own, where it has one. Returns a dict, empty if the host radius is missing.
+        '''
+        out = {}
+        try:
+            if np.isfinite(self.a) and np.isfinite(self.rs) and self.rs > 0 and not any(s.startswith('a = ') for s in self.derived):
+                out['a/R*'] = (float(self.a * AU / (self.rs * R_SUN)), None)
+            if np.isfinite(self.inc) and self.inc_source == 'archive':
+                err = self.inc_err if np.isfinite(self.inc_err) and self.inc_err > 0 else None
+                out['inc'] = (float(self.inc), float(err) if err is not None else None)
+            if np.isfinite(self.rp) and self.rp > 0:
+                out['Rp/R*'] = (float(self.rp), None)
+        except (TypeError, ValueError):
+            pass
+        return out
+
     def build(self, save=False):
         '''
         Run every step and print the result. If `save` is True the priors file
@@ -558,6 +577,8 @@ class PriorBuilder:
         if save == True:
             self.save()
         repack = self.summary()
+        repack.attrs['archive_values'] = self.archive_values()
+        repack.attrs['archive_name'] = 'archive' if self.archive == 'all' else self.archive.upper()
         self.report(repack)
         return repack
 

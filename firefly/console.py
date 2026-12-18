@@ -20,7 +20,7 @@ from rich.console import Console
 from rich.spinner import SPINNERS
 
 from . import flicker as _flicker
-from .styling import RoleProxy
+from .styling import ROLES as ROLE_STYLES, RoleProxy
 from .workers import WorkerWatch, quiet_pools
 
 # a firefly that drifts and flickers: a dim dot, then the bright and the faint star
@@ -296,6 +296,18 @@ def quiet(function):
         with quiet_known_warnings():
             return function(*args, **kwargs)
     return wrapper
+
+
+def say_parts(parts):
+    '''
+    One line made of (text, style) parts: coloured on a terminal (styles are rich style strings, '' for none), the plain text
+    otherwise. Neither reads [brackets] as markup nor highlights numbers. The line is not wrapped by Firefly.
+    '''
+    if active():
+        from rich.text import Text
+        console.print(Text.assemble(*[(text, ROLE_STYLES.get(style, style)) for text, style in parts]), highlight=False, soft_wrap=True)
+    else:
+        print(''.join(text for text, _ in parts))
 
 
 def say(text=''):

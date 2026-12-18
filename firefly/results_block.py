@@ -1,0 +1,97 @@
+"""
+The block that ends a run: the fit beside the archive's value (ADR 0038).
+
+It uses only what is already in `summary_output.csv` and what the priors were built from. A difference is coloured only where the
+archive gives an error for that value (the inclination, for most planets): amber when the fit and the archive are more than 3 sigma
+apart, with the two errors added, green otherwise. Where it gives none, the difference is in the fit's own error, dim, with no colour:
+a fit's formal error can be far too small (WASP-18 b's was 30 times), and the archive's value is one published solution, not the
+truth. Every number is in the text as well as the colour.
+"""
+import math
+
+import pandas as pd
+
+SOURCES = {'nasa': 'NASA', 'eu': 'EU', 'org': 'ORG', 'oec': 'OEC', 'spearnet': 'SPEARNET', 'all': 'archive'}
+SIGMA_LIMIT = 3.0
+
+
+def digits(error):
+    '''Decimal places that show two significant figures of `error` (at least 0).'''
+    return max(0, 1 - math.floor(math.log10(error))) if error and error > 0 else 3
+
+
+def value(v, e=None, unit=''):
+    '''"0.15836 ± 0.00026" (two figures of the error), or the value alone with no error.'''
+    if e is None or not e > 0:
+        return f'{v:.8g}{unit}'                       # no error to say how many figures: those of a double, trimmed
+    d = digits(e)
+    return f'{v:.{d}f} ± {e:.{d}f}{unit}'
+
+
+def read_fit(path):
+    '''The rows of a summary_output.csv as {parameter: [(filter, best, error or None)]}; a parameter with no error ('-') has None.'''
+    out = {}
+    table = pd.read_csv(path, dtype=str)
+    for _, row in table.iterrows():
+        try:
+            best = float(row['Best'])
+        except (TypeError, ValueError):
+            continue
+        try:
+            err = float(row['Error'])
+        except (TypeError, ValueError):
+            err = None
+        out.setdefault(row['Parameter'], []).append((row['Filter'], best, err))
+    return out
+
+
+def difference(fit, error, archive, archive_error):
+    '''(sigma, role): the fit minus the archive in sigma, and 'warn', 'good' or 'dim'. Colour only if the archive gave an error.'''
+    if error is None or not error > 0:
+        return None, 'dim'
+    if archive_error and archive_error > 0:
+        sigma = (fit - archive) / math.hypot(error, archive_error)
+        return sigma, ('warn' if abs(sigma) > SIGMA_LIMIT else 'good')
+    return (fit - archive) / error, 'dim'
+
+
+def block(path, archive, source='archive', labels=('TESS',), archive_name='archive'):
+    '''
+    The lines of the block as lists of (text, role) parts. `path` is summary_output.csv, `archive` a dict of what the archive says:
+    'a/R*', 'inc' and 'Rp/R*' each as (value, error or None); `labels` names the filters in order, and the archive's Rp/R* is shown against
+    TESS's only. Roles: 'dim', 'bold', 'good', 'warn', 'note' or '' for none.
+    '''
+    fit = read_fit(path)
+    a, inc = fit['a/r*'][0], fit['inc'][0]
+    lines = [[(f'{"":16}{"fit":<26}{archive_name:<20}difference', 'dim')]]
+
+    def row(name, best, err, unit='', arch=None, decimals=None):
+        parts = [(f'{name:<16}', 'dim'), (f'{value(best, err, unit):<26}', 'bold')]
+        if arch is None:
+            return lines.append(parts)
+        text = value(arch[0], arch[1], unit)
+        sigma, role = difference(best, err, arch[0], arch[1])
+        parts.append((f'{text:<20}', 'dim'))
+        if sigma is not None:
+            parts.append((f'{sigma:+.1f} σ'.replace('-', '−'), role))
+        lines.append(parts)
+
+    for filt, best, err in fit.get('rp/r*', []):
+        k = int(filt) if str(filt).lstrip('-').isdigit() else 0
+        label = labels[k] if k < len(labels) else f'filter {k}'
+        name = 'Rp/R*' if len(labels) == 1 else f'Rp/R* ({label})'
+        row(name, best, err, arch=archive.get('Rp/R*') if label == 'TESS' else None)
+    row('a/R*', a[1], a[2], arch=archive.get('a/R*'))
+    row('inclination', inc[1], inc[2], ' °', arch=archive.get('inc'))
+    if a[2] is not None and inc[2] is not None:
+        i = math.radians(inc[1])
+        b = a[1] * math.cos(i)
+        err = math.hypot(math.cos(i) * a[2], a[1] * math.sin(i) * math.radians(inc[2]))
+        row('b', b, err)
+    if 'P' in fit:
+        row('P', fit['P'][0][1], fit['P'][0][2], ' d')
+    if 'ecc' in fit and fit['ecc'][0][2] is not None:
+        row('e', fit['ecc'][0][1], fit['ecc'][0][2])
+    lines.append([('σ: both errors added where the archive gives one (green within 3, amber beyond);', 'note')])
+    lines.append([('otherwise the fit\'s alone, dim. The archive\'s value is one published solution, not the truth.', 'note')])
+    return lines
