@@ -58,3 +58,29 @@ For a planet whose 6 transit durations are under 0.15 of the period nothing is p
 The other 11 planets with a transit re-fitted for real with the cap (item 2 was run for WASP-18 b and WASP-43 b only; the others are checked offline, so a TransitFit-specific effect, such as the quadratic's detrending limits or the batches, would not show);
 a transit the old window kept for a large ephemeris error and the capped one discards (the cutoff asks for data within 0.25 t14 of the predicted transit, so a mid-time wrong by more than the cap is discarded; the cap is
 3.4 h for WASP-18 b, against the 2 h of the synthetic error in ADR 0033); and Kepler, K2 and CHEOPS, which were not looked at.
+
+## Round 2 (2026-12-18, pre-registered before any of these fits): does the cap generalise?
+The 0.15 was chosen from WASP-18 b, and WASP-43 b was the only other real fit. The owner asked for what is needed to make it robust. Four planets the cap was never tuned on:
+
+| Planet | Why | P (d) | 6 T14 / P | 2-min SPOC data | Published (NASA `ps`, median, spread, range, n) |
+|---|---|---|---|---|---|
+| WASP-12 b | hot Jupiter, a large phase curve, a window of 0.69 of the orbit | 1.09 | 0.69 | sectors 20, 43-45, 71-72 | Rp/R* 0.11755 (0.00063; 0.1119 to 0.119; 6), a/R* 3.0195 (0.044; 2.933 to 3.0675; 6), i 83.2 (0.33; 81.8 to 83.52; 10) |
+| WASP-121 b | hot Jupiter, 0.57 of the orbit | 1.28 | 0.57 | 7 sectors | Rp/R* 0.12255 (0.0015; 0.12109 to 0.12454; 7), a/R* 3.7868 (0.049; 3.754 to 3.86; 9), i 88.045 (0.69; 87.557 to 89.1; 6) |
+| WASP-19 b | hot Jupiter, 0.51 of the orbit, faint | 0.79 | 0.51 | 7 sectors | Rp/R* 0.1422 (0.0019; 0.1409 to 0.1519; 6), a/R* 3.553 (0.1; 3.46 to 3.656; 6), i 79.08 (0.47; 78.76 to 80.5; 9) |
+| HD 3167 b | the opposite case: a shallow transit (Rp/R* 0.017), 0.43 of the orbit | 0.96 | 0.43 | sector 70 | Rp/R* 0.017265 (0.00034; 0.01692 to 0.0183; 10), a/R* 4.483 (0.22; 4.082 to 4.7; 8), i 87.695 (2.5; 83.4 to 90.2; 8) |
+
+They were chosen from the NASA `ps` table by: a period under 1.6 d, at least six published values each of a/R*, i and Rp/R*, and 2-min SPOC data on MAST; of the 18 such planets those with the widest window against the orbit that
+were not already in the scoreboard, plus one shallow planet. The published values above were computed before any fit (`ps_all.csv`, the median and the robust spread of the rows, not re-read from the papers).
+
+**Design.** One real fit of each with the cap (the default), nlive 800, nprocs 8. The wide-window arm is not a second real fit: it is an offline re-fit of the same run's own sector light curves cut with the old window
+(`validation/scoreboard/window_rule_check.py` generalised; the offline model reproduced TransitFit for WASP-18 b, WASP-43 b and WASP-4 b to 0.0002 in Rp/R*). That is cheaper than two real fits per planet.
+
+**Criteria (each stated before the data).**
+1. **The offline model is valid for the planet:** the offline re-fit with the cap agrees with the real capped fit within 3 of its errors in Rp/R*, a/R* and i. If it does not, a real fit with `window_phase=None` is run for that planet and used as the wide arm.
+2. **No harm:** for each of Rp/R*, a/R* and i, if the wide arm is inside the published range the capped fit is too.
+3. **Direction:** the distance from the published median in units of the published spread, summed over the three parameters, is smaller with the cap than without for at least two of the three hot Jupiters.
+4. **The shallow planet:** HD 3167 b's capped Rp/R* is inside its published range and its error is at most 1.5 times the wide arm's.
+
+**What would make the cap wrong:** criterion 2 failing for any planet, or criterion 3 failing (the cap no better than the wide window on the planets it was not tuned on). A planet whose offline arm cannot be validated (criterion 1) is reported as untested for that comparison.
+Also queued after these, because the cap applies to them unchecked: a joint WASP-18 b TESS plus CHEOPS fit (the CHEOPS visits are phase-curve visits), and two repeats of the WASP-18 b fit to measure its run-to-run scatter.
+
