@@ -73,14 +73,14 @@ def draw(snap):
     return img
 
 
-def main(raw, out):
+def main(raw, out, real=False):
     chunks = [(t, base64.b64decode(b).replace(HOME, b'~/transits')) for t, b in map(json.loads, open(raw))]
     screen = pyte.Screen(COLS, ROWS)
     stream = pyte.ByteStream(screen)
     frames = []          # (time in the recording, snapshot)
-    # the typed lines, 45 ms a character, before the output
+    # the typed lines, 45 ms a character, before the output (not with --real: a clip of a piece of output)
     t = 0.0
-    for n, line in enumerate(TYPED):
+    for n, line in enumerate([] if real else TYPED):
         for ch in line:
             stream.feed(ch.encode())
             t += 0.045
@@ -91,8 +91,8 @@ def main(raw, out):
     for t, data in chunks:
         stream.feed(data)
         snap = snapshot(screen)
-        if snap != frames[-1][1]:
-            frames.append((t, snap))
+        if not frames or snap != frames[-1][1]:
+            frames.append((t - (0 if frames else t), snap))
     # frames before the recording have negative times (-100 + typing): shift so that the first is 0
     t0 = frames[0][0]
     frames = [(t - t0, s) for t, s in frames]
@@ -100,6 +100,10 @@ def main(raw, out):
     # began (a spinner turning, a status line counting: a download, the sampler) is shown in at most a couple of seconds
     schedule = []        # (snapshot, seconds)
     i = 0
+    while i < len(frames) and real:       # real speed: every screen for as long as it lasted, no waits squeezed, no budget
+        nxt = frames[i + 1][0] if i + 1 < len(frames) else frames[i][0] + 0.2
+        schedule.append((frames[i][1], min(max(nxt - frames[i][0], 0.02), 0.5)))
+        i += 1
     while i < len(frames):
         j = i
         while j + 1 < len(frames) and cells_apart(frames[i][1], frames[j + 1][1]) < QUIET_CELLS:
@@ -118,7 +122,7 @@ def main(raw, out):
         i += 1
     # the whole gif fits BUDGET seconds: if it runs over, every frame is shown proportionally shorter (not under 40 ms)
     total = sum(d for _, d in schedule)
-    if total + HOLD > BUDGET:
+    if total + HOLD > BUDGET and not real:
         scale = (BUDGET - HOLD) / total
         schedule = [(s, max(d * scale, 0.04)) for s, d in schedule]
     schedule.append((schedule[-1][0], HOLD))
@@ -135,4 +139,8 @@ def main(raw, out):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], sys.argv[2])
+    args = [a for a in sys.argv[1:] if not a.startswith('--')]
+    for a in sys.argv[1:]:
+        if a.startswith('--rows='):
+            ROWS = int(a.split('=')[1])
+    main(args[0], args[1], real='--real' in sys.argv)

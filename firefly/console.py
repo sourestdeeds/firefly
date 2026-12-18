@@ -157,7 +157,10 @@ class _PinnedLine:
         from rich.text import Text
         if self.status.hidden:
             return
-        yield firefly_line(self.status.flicker, time.monotonic() - self.status.began, self.status.text(), self.light)
+        try:
+            yield firefly_line(self.status.flicker, time.monotonic() - self.status.began, self.status.text(), self.light)
+        except Exception:                 # a fault in the drawing must never stop a fit from printing: show the text alone
+            yield Text(self.status.text(), style=GLOW)
 
 
 def firefly_line(fly, seconds, text, light=False):

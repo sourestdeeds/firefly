@@ -108,3 +108,13 @@ def test_nothing_is_coloured_off_a_terminal(monkeypatch, capsys):
         assert not pinned.running
         print('Warning: plain')
     assert capsys.readouterr().out == 'Warning: plain\n' and '\x1b' not in out.getvalue()
+
+
+def test_a_fault_in_the_drawing_does_not_stop_a_print(colour, monkeypatch):
+    def broken(*a, **k):
+        raise RuntimeError('the firefly broke')
+    monkeypatch.setattr(look, 'firefly_line', broken)
+    with look.pinned_status():
+        look.stage('Fitting')
+        print('this must still be printed')
+    assert 'this must still be printed' in colour.getvalue() and 'Fitting' in colour.getvalue()

@@ -105,3 +105,27 @@ def test_the_firefly_wanders_a_new_column_for_each_flash_and_stays_through_one()
     changes = np.flatnonzero(np.diff(cols) != 0) + 1
     # a column never changes in the middle of a flash (during a flash's rise, hold or fall)
     assert not any(flashing[k] and flashing[k - 1] for k in changes)
+
+
+def test_two_threads_asking_at_once_get_the_same_answers_as_one():
+    import threading
+    import sys
+    f, g = Flicker(21), Flicker(21)
+    want = [g.at(x) for x in np.arange(0, 300, 0.013)]
+    old = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)          # switch threads as often as possible, so that an unprotected schedule breaks
+    got, errors = {}, []
+
+    def ask(name, offset):
+        try:
+            got[name] = [f.at(x) for x in np.arange(0, 300, 0.013)]
+        except Exception as e:           # pragma: no cover
+            errors.append(e)
+    threads = [threading.Thread(target=ask, args=(n, 0)) for n in range(6)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    sys.setswitchinterval(old)
+    assert not errors and all(v == want for v in got.values())
+    assert len(f.starts) == len(f.segments) + 1

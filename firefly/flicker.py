@@ -10,6 +10,7 @@ which TransitFit's batch trimming uses while the status line is being refreshed 
 """
 import bisect
 import random
+import threading
 
 RISE = 0.1                  # seconds from dark to peak
 HOLD = (0.1, 0.4)           # seconds at the peak (uniform)
@@ -54,6 +55,7 @@ class Flicker:
 
     def __init__(self, seed=None):
         self.rng = random.Random(seed)
+        self._lock = threading.RLock()       # the status line is drawn from two threads (the pulse and whoever prints)
         self.starts = [0.0]       # when each segment begins
         self.segments = []        # (duration, hold or None, column): hold is None for a dark spell
         self._extend()
@@ -76,22 +78,26 @@ class Flicker:
     def _segment(self, t):
         '''The index of the segment that holds time `t` (made if needed).'''
         t = max(float(t), 0.0)
-        while self.starts[-1] <= t:
-            self._extend()
-        return bisect.bisect_right(self.starts, t) - 1
+        with self._lock:
+            while self.starts[-1] <= t:
+                self._extend()
+            return bisect.bisect_right(self.starts, t) - 1
 
     def column(self, t):
         '''Which of the COLUMNS columns the firefly is in at `t`: the same through a dark spell and the flash that ends it.'''
-        return self.segments[self._segment(t)][2]
+        with self._lock:
+            return self.segments[self._segment(t)][2]
 
     def at(self, t):
         '''The intensity, in [0, 1], at `t` seconds after the start (0 before it).'''
         t = max(float(t), 0.0)
-        k = self._segment(t)
-        duration, hold, _ = self.segments[k]
+        with self._lock:
+            k = self._segment(t)
+            duration, hold, _ = self.segments[k]
+            start = self.starts[k]
         if hold is None:
             return 0.0
-        x = t - self.starts[k]
+        x = t - start
         if x < RISE:
             return x / RISE
         if x < RISE + hold:

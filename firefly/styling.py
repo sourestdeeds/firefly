@@ -89,7 +89,14 @@ class RoleProxy:
 
     def _print(self, line, end='\n'):
         from rich.text import Text
-        self.console.print(Text(line, style=self.styler.style(line) if end == '\n' else ''), end=end, highlight=False, soft_wrap=False)
+        if '\r' in line:                        # a line that was rewritten in place (a progress bar): what is left is the last version
+            line = line.rsplit('\r', 1)[-1]
+        if '\x1b' in line:                      # a line that carries colour of its own (a coloured warning): keep it, as rich's proxy did
+            text = Text.from_ansi(line)
+        else:
+            text = Text(line, style=self.styler.style(line) if end == '\n' else '')
+        # soft_wrap: the terminal wraps a long line (a path can still be copied whole); rich does not cut it
+        self.console.print(text, end=end, highlight=False, soft_wrap=True)
 
     def flush(self):
         '''An unfinished line is printed as it is, with no newline (a prompt).'''

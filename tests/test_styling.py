@@ -77,12 +77,27 @@ def test_a_line_is_printed_once_whole_however_the_writes_cut_it_and_a_partial_li
     assert out.getvalue().endswith('next line') and out.getvalue().count('\n') == 1
 
 
-def test_a_line_longer_than_the_terminal_is_one_logical_line_and_a_pipe_has_no_escape_codes():
+def test_a_long_line_is_not_cut_by_the_proxy_and_a_pipe_has_no_escape_codes():
     console, out = make(width=80, terminal=False)
     proxy = RoleProxy(console, io.StringIO())
     long = 'Window: ' + 'word ' * 30 + '[x]'
-    proxy.write(long + '\n')
-    assert '\x1b' not in out.getvalue() and out.getvalue().replace('\n', ' ').split() == long.split()
+    path = '/Users/someone/DEV/firefly-runs/a-very-long-folder-name/firefly/WASP-43 b/plots/posteriors/filter_0_plots/unfolded/batch_0_samples.png'
+    proxy.write(long + '\n' + path + '\n')
+    assert '\x1b' not in out.getvalue() and out.getvalue() == long + '\n' + path + '\n'    # no newline of the proxy's own in the middle
+
+
+def test_a_line_with_colour_of_its_own_keeps_it_and_a_rewritten_line_keeps_its_last_version():
+    console, out = make()
+    proxy = RoleProxy(console, io.StringIO())
+    seen = []
+    real = console.print
+    console.print = lambda text, **k: (seen.append(text), real(text, **k))[1]
+    proxy.write('\x1b[31mred warning\x1b[0m and more\n')
+    assert '\x1b[31mred warning\x1b[0m and more' in out.getvalue()
+    assert seen[0].plain == 'red warning and more'                  # decoded: the codes are style, not characters of the text
+    out.truncate(0); out.seek(0)
+    proxy.write('Sampling 10%\rSampling 50%\rSampling 100%\n')
+    assert 'Sampling 100%' in out.getvalue() and '10%' not in out.getvalue() and '\r' not in out.getvalue()
 
 
 def test_it_does_not_print_into_itself():
@@ -105,3 +120,15 @@ def test_the_proxy_passes_other_attributes_to_the_stream():
     assert proxy.isatty() is False and proxy.getvalue() == ''
     with pytest.raises(TypeError):
         proxy.write(b'bytes')
+
+
+def test_the_roles_of_a_real_run_are_the_ones_reviewed():
+    """The first 50 or so lines and the end of the real output of firefly 0.32.0 on WASP-43 b (tests/fixtures/README.md), with the role
+    each line was given when the file was written and read through by eye (tables, notes, the check, the dim supporting lines)."""
+    import os
+    path = os.path.join(os.path.dirname(__file__), 'fixtures', 'console_roles_wasp43b.tsv')
+    rows = [l.rstrip('\n').split('\t', 1) for l in open(path)]
+    got = styles(*[line for _, line in rows])
+    assert [g or '-' for g in got] == [role for role, _ in rows]
+    roles = {role for role, _ in rows}
+    assert {'bold', 'dim', 'cyan', 'green', 'yellow', '-'} <= roles          # every kind of line is in the fixture
