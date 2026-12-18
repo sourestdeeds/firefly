@@ -31,6 +31,7 @@ class FitConfig:
     slices: int = 10
     cutoff: float = 0.25
     window: float = 12
+    window_phase: float = 0.15
     nlive: int = 2000
     fit_ttv: bool = False
     detrending_list: list = field(default_factory=lambda: [['nth order', 2]])

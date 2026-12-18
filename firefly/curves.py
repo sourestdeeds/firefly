@@ -46,22 +46,46 @@ def normalise(path):
     d.to_csv(path, index=False)
 
 
+# The window around each transit is capped at this fraction of the period either side (ADR 0037), but never below
+# WINDOW_FLOOR transit durations either side, so that a long transit keeps a baseline
+WINDOW_PHASE = 0.15
+WINDOW_FLOOR = 1.5
+
+
+def capped_window(window, P, t14, phase=WINDOW_PHASE):
+    '''
+    The window to give TransitFit's splitter, which keeps data within t0 +- 0.5 t14 window: `window` itself, or less when that
+    reaches further than max(phase * P, WINDOW_FLOOR * t14) from the transit.
+
+    A window of 12 is six transit durations each side, which for a short period is the whole orbit: the curve then holds the
+    secondary eclipse and the phase curve, which a per-epoch quadratic cannot follow (WASP-18 b's Rp/R* came out 1.8% high,
+    ADR 0037). `P` is in days, `t14` in minutes. `phase` None, a window that is None, or a t14 that is not a positive number
+    leave `window` as it was. Returns a float or the `window` given.
+    '''
+    if phase is None or window is None or not (t14 and t14 > 0) or not P:
+        return window
+    reach = max(phase * P * 1440.0, WINDOW_FLOOR * t14)         # minutes each side
+    return min(window, 2.0 * reach / t14)
+
+
 class CurveSet:
 
     '''
     The split light curves of a run as (path, filter index) pairs, with the
     ephemeris and window used to split them.
     '''
-    def __init__(self, t0, P, t14, cutoff, window, seed=None):
+    def __init__(self, t0, P, t14, cutoff, window, seed=None, window_phase=None):
         '''
         t0 and P in days, t14 in minutes; cutoff and window are passed to
-        TransitFit's split_lightcurve_file. A `seed` (int) gives the sampling
+        TransitFit's split_lightcurve_file, the window first capped at `window_phase` of the
+        period either side (capped_window; None, the default here, leaves it as given). A `seed` (int) gives the sampling
         its own random generator, so the choice of curves repeats whatever else
         draws from Python's `random`; None uses the shared one.
         '''
         self.rng = random if seed is None else random.Random(int(seed))
         self.t0, self.P, self.t14 = t0, P, t14
-        self.cutoff, self.window = cutoff, window
+        self.cutoff, self.window_asked = cutoff, window
+        self.window = capped_window(window, P, t14, window_phase)
         self.curves = []
         self.cuts = []          # (label, kept, discarded epochs) per file cut, for cut_summary()    # (split csv path, filter index)
         self.meta = {}      # path -> dict(detrending, source_epoch, timed)
@@ -99,6 +123,14 @@ class CurveSet:
         self.cuts.append((label, len(out), discarded))
         for path in out:
             self.add(path, filter_idx, normalised, **info)
+
+    def window_note(self):
+        '''One line saying the window was capped and by how much (ADR 0037), or '' when it was not.'''
+        if self.window == self.window_asked:
+            return ''
+        half = 0.5 * self.t14 * self.window / 60
+        return (f'Window: +-{half:.1f} h ({half / (self.P * 24):.2f} of the orbit) around each transit, not +-'
+                f'{0.5 * self.t14 * self.window_asked / 60:.1f} h: a longer one would hold the secondary eclipse and the phase curve.')
 
     def cut_summary(self):
         '''

@@ -42,6 +42,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0034](0034-wrong-level-curve-check.md) | Say when curves came out of the first stage at the wrong flux level | Accepted (warning only; out-of-sample test pending) | 2026-12-16 | alignment, retrieval |
 | [0035](0035-missing-archive-values.md) | Priors for a planet whose archive row lacks an inclination or a semi-major axis | Accepted (no fit of a derived-value planet yet) | 2026-12-16 | prior_builder |
 | [0036](0036-star-and-planet-figure.md) | The star and the planet on the density figure | Proposed (built; draft PR) | 2026-12-17 | plotting |
+| [0037](0037-window-cap-for-short-periods.md) | Cap the per-epoch window for short periods | Accepted | 2026-12-17 | curves, TESS |
 
 ## References used across ADRs
 
@@ -78,3 +79,4 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [2111.08828](https://arxiv.org/abs/2111.08828) | Maxted et al., Analysis of Early Science observations with CHEOPS using pycheops (Sec. 2.1 and 2.4 read) | no | 2026-12-13 | 0028 |
 | [2409.07865](https://arxiv.org/abs/2409.07865) | Yang et al., K2-237 b (K2 and TESS timings; detrending and 30-minute cadence passages read) | yes | 2026-12-13 | 0028 |
 | [1004.3741](https://arxiv.org/abs/1004.3741) | Kipping, Binning is sinning: morphological light-curve distortions due to finite integration time (title checked; not read) | no | 2026-12-13 | 0028 |
+| [1811.06020](https://arxiv.org/abs/1811.06020) | Shporer et al., TESS full orbital phase curve of the WASP-18b system (abstract only; body not read) | no | 2026-12-17 | 0037 |
