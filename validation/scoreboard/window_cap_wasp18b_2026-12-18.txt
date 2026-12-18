@@ -1,0 +1,13 @@
+WASP-18 b, TESS-only, firefly 0.32.0 (the window capped at 0.15 of the orbit, ADR 0037), nlive 800, nprocs 8, one run.
+Run folder ~/DEV/firefly-runs/window_cap_1217/WASP-18_b_1 (snapshot of PR #83 at 5cfe7d1); 224 curves, 279.6 min, no traceback.
+Log: "Window: +-3.4 h (0.15 of the orbit) around each transit, not +-13.3 h".
+
+                     baseline (0.22.1, whole orbit)   0.32.0 (capped)      offline re-fit +-0.15    published (consensus, range)
+Rp/R*                0.09919 +- 0.00007               0.09752 +- 0.00008   0.09751                  0.09716 (0.09576 .. 0.1018)
+a/R*                 3.394 +- 0.012                   3.487 +- 0.012       3.468                    3.566 (3.195 .. 3.578)
+inclination (deg)    83.14 +- 0.14                    84.10 +- 0.16        83.97                    84.95 (80.6 .. 86)
+b                    0.406                            0.358 +- 0.010       0.364                    about 0.31
+beta (density plot)  7.89                             1.39
+sigma unbinned       0.000624                         0.000597
+binned residual vs phase (12 bins across +-0.15, 10 ppm standard error each): -28 to +26 ppm (was +-250 ppm across +-0.5)
+The wrong-level warning (ADR 0034) did not fire.

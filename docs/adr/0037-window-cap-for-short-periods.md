@@ -1,6 +1,6 @@
 # 0037: Cap the per-epoch window for short periods
 
-- Status: **Proposed** (2026-12-17); built, offline-checked, not yet checked by a fit (see Acceptance test)
+- Status: **Proposed** (2026-12-17); built, offline-checked, WASP-18 b checked by a fit (2026-12-18); WASP-43 b pending
 - Date: 2026-12-17
 
 ## Feature
@@ -29,7 +29,10 @@ cannot follow. WASP-18 b's TESS-only fit came out with Rp/R* 0.0992 +- 0.00007, 
 - **Item 1: met** (`validation/scoreboard/window_rule_check_2026-12-17.txt`, 12 baseline runs, the 9 with a transit and a window that changes or not). WASP-18 b: Rp/R* 0.09920 to 0.09751 (-23 sigma of its error), a/R* 3.396 to 3.468,
   i 83.16 to 83.97. The other planets whose window the rule narrows: Kepler-7 b (0.262 to 0.15) 0.0 sigma, TrES-2 b +0.1, TrES-3 b -0.2, WASP-43 b +0.4, WASP-4 b -0.4, WASP-39 b 0.0 (a/R* and i within 0.2 sigma for all);
   the other four (GJ 3470 b, GJ 436 b, HAT-P-26 b, KOI-94 d) are not changed by the rule. 55 Cnc e, KELT-11 b and WASP-127 b have no transit in their fits and are not testable this way (ADR 0031).
-- **Item 2: not yet run.** A fit of WASP-18 b is hours long and test A holds the machine.
+- **Item 2, WASP-18 b: met** (2026-12-18, one real fit, 0.32.0, nlive 800, 280 minutes, `validation/scoreboard/window_cap_wasp18b_2026-12-18.txt`). Rp/R* 0.09752 +- 0.00008 (the offline re-fit said 0.09751; published 0.09716, range 0.0958 to 0.1018),
+  a/R* 3.487 (3.195 to 3.578), i 84.10 (80.6 to 86), b 0.358, beta 1.39 (7.89 before), the folded residuals within +-30 ppm (+-250 before). The result moves 0.0017 in Rp/R*, 0.093 in a/R* and 0.96 degrees in i from the baseline, as the offline re-fit predicted.
+  One run: its own scatter is not measured (ADR 0031, test C).
+- **Item 2, WASP-43 b: pending** (the next job in the queue).
 
 ## Decisions
 | Decision | Why | Rejected |
