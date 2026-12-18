@@ -137,12 +137,19 @@ good result looks like; see `examples/README.md`.
 
 # Console output
 
-In a terminal a run draws a rule between its stages (priors, light curves, fitting, results) and a small
-flickering firefly while it waits for an archive or MAST. In a log file or a pipe none of that is written,
-so the output is the same plain text as before. `NO_COLOR=1` or `FIREFLY_PLAIN=1` turns it off in a terminal
-too. Three warnings that say nothing about your run (a pandas mixed-type notice on the archives, a pandas
-parser notice from TransitFit and a dynesty notice about `walks` with a slice sampler) are left out;
-every other warning is shown.
+In a terminal a run draws a rule between its stages (priors, light curves, fitting, results), colours its text by what
+a line is (a note in cyan, a check in green, a warning in amber) and keeps one status line at the bottom with a firefly
+that flashes at random, wandering, while Firefly works; the line says what it is doing and how far it is. The run ends with the
+fit beside the archive's values (Rp/R\*, a/R\*, the inclination, b and P), a difference coloured only where the archive gives an
+error for that value. In a log file or a pipe none of the colour or the firefly is written, so the output is plain text.
+`NO_COLOR=1` or `FIREFLY_PLAIN=1` turns them off in a terminal too, and `FIREFLY_THEME=light` gives the firefly an amber
+colour that shows on a light background.
+
+TransitFit's own progress messages ("Extracting results dict", "Quicksaving ...") are kept in `firefly/<planet>/transitfit.log`
+and not shown. With `nprocs` above 1 each worker process writes to its own file in `firefly/<planet>/worker_logs/` and the status line
+counts the batches (`Sampling batches: 14 of 40 done · 1:12:03 elapsed · about 2:05 left · 8 processes`; off a terminal, one line at each
+tenth). Three warnings that say nothing about your run (a pandas mixed-type notice on the archives, a pandas parser notice from
+TransitFit and a dynesty notice about `walks` with a slice sampler) are left out; every other warning is shown. See ADR 0038.
 
 # Mast
 

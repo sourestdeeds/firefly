@@ -1,6 +1,6 @@
 # 0038: Console colour, a firefly that flickers, and quiet worker processes
 
-- Status: **Accepted** (2026-12-18). The owner chose flicker style **B** (the erratic firefly) and said yes to every proposal below; the design was then reviewed by the advisor, whose five points are in "Amendments after review" and change the worker mechanism, the random stream, the colour plumbing, the results block's amber rule and how the flicker is judged.
+- Status: **Accepted and built** (2026-12-18; 0.33.0). The owner chose flicker style **B** (the erratic firefly) and said yes to every proposal below; the design was then reviewed by the advisor, whose five points are in "Amendments after review" and change the worker mechanism, the random stream, the colour plumbing, the results block's amber rule and how the flicker is judged.
 - Date: 2026-12-18
 
 ## Feature
@@ -59,4 +59,16 @@ The acceptance tests above; **no code is written yet and none of them has been r
 
 **Build order** (the advisor again after each piece, before each commit): (1) this ADR; (2) the flash state machine and its tests; (3) the colour-role helper; (4) the chatter allowlist in `TransitFitOutput`, kept in `transitfit.log`; (5) the worker initializer and a batch counter read once a second (`Sampler time:` lines in the worker logs; `Running batch k of N` for N, per pool, since N changes per filter); (6) the results block in `TessRetrieval` and `MultiRetrieval`; (7) pseudo-terminal acceptance tests under spawn and fork, as a slow test on the synthetic retrieval of `tests/test_transitfit_compat.py` with a small `max_batch_parameters` (at least three batches, `nprocs=2`), **not** a real fit while WASP-121 b and WASP-19 b are running; (8) version 0.33.0.
 **Constraints:** a worker crash must still give the parent a traceback that names the worker log folder (`queue.sh` counts `Traceback` in `log.txt`); the progress checks that grep for `Plotting batch` change to the new batch-count line.
+
+## What was built (2026-12-18, 0.33.0)
+`firefly/flicker.py` (flash model: dark 0.4 to 2.4 s, a flash of 0.1 + hold 0.1 to 0.4 + 0.3 s, one flash in four doubled, a column in five that changes with each flash, its own `random.Random` and a lock), `firefly/styling.py` (`LineStyler`, `RoleProxy`), `firefly/workers.py` (`quiet_worker`, `WorkerWatch`, `PoolProxy`, `quiet_pools`), `firefly/results_block.py` and `PriorBuilder.archive_values`; `console.py` draws the pinned line at 20 Hz, filters TransitFit's chatter into `transitfit.log` and wires the pools. Differences from the design above, all deliberate:
+- the firefly wanders over five columns (not in the mock-up), and the dark spells are 0.4 to 2.4 s (the 31% bright share of the first model was over the test's 30%);
+- the colour is applied to a whole line by its first words (`LineStyler`), with tables and warning paragraphs tracked, and checked against 57 lines of a real run (`tests/fixtures/console_roles_wasp43b.tsv`); the results block is printed with per-cell styles;
+- the status line at 20 Hz, not 10, so that a flash of 0.1 s has two steps (judged on a real-speed recording, see the clip); the fork gate is kept; the drawing falls back to plain text on any error;
+- a worker initializer never raises (a pool whose initializer fails restarts its workers for ever: found by a mutation that hung the test);
+- a single-batch retrieval with `nprocs` above 1 runs dynesty's own pool in the parent: its workers are quiet too, and no batch count is shown (there is one batch).
+## Verification
+- 77 unit tests (flash model, styling, the console, the workers, the results block), each key line mutated and caught; the proxy, the thread lock, the pool initializer and the amber rule were each found to need a second test by a surviving mutant.
+- `tests/test_console_acceptance.py` (slow), in a pseudo-terminal of 100 by 30 fed to pyte, a real TransitFit retrieval of six synthetic curves in `folded` mode with `max_batch_parameters=11` and two processes, **under spawn and under fork**: the run ends with status 0; no `Priors:`, `Extracting results dict`, `Quicksaving`, `Plotting batch`, `UserWarning` or `Sampler time:` is on the screen or in its scrollback; the worker logs hold them; at least three batches ran and one line says `Sampled N batches in M:SS (2 processes)`; TransitFit's own messages are in `transitfit.log`; the recovered semi-major axis and Rp/R* are within 15% and 10% of the truth. Three mutations (no initializer, no chatter filter, no watch) each failed it.
+- Not run: a real fit of a planet with the new console under `nprocs` above 1 (WASP-19 b is still occupying the machine); the look of the flicker on a real 24-bit terminal and on a light background (only the 256-colour render of a real-speed clip was seen); a worker that crashes (the parent's error names the folder: tested with a fake pool, not a real crash).
 

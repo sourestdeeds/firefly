@@ -1,0 +1,39 @@
+HD 3167 b: 22 capped curves (4379 points); 21 wide curves (11941 points)
+         published median (spread; range; n)             real capped  offline capped  offline wide
+Rp/R*     0.017265 (0.00034; 0.01692 to 0.0183; 10)         0.02011        0.020907      0.020644
+a/R*         4.483 (0.22; 4.082 to 4.7; 8)                   2.8039          2.2806        2.3213
+i           87.695 (2.5; 83.4 to 90.2; 8)                    72.975          66.876        67.443
+criterion 1 (offline capped within 3 errors of the real fit): True  [np.True_, np.True_, np.True_]
+criterion 2 (no harm: inside the published range when the wide arm is): True  [True, True, True]
+criterion 3 (distance in published spreads, summed; capped 21.87 against wide 27.84): improved
+criterion 4 (the shallow planet): capped Rp/R* inside its published range: False; error against the wide arm: see the runs (the offline arms give no errors)
+
+WASP-12 b: 121 capped curves (32200 points); 121 wide curves (91573 points)
+         published median (spread; range; n)             real capped  offline capped  offline wide
+Rp/R*      0.11755 (0.00063; 0.1119 to 0.119; 6)            0.11579         0.11574        0.1166
+a/R*        3.0195 (0.044; 2.933 to 3.0675; 6)                3.257           3.266        3.2352
+i             83.2 (0.33; 81.8 to 83.52; 10)                 83.967          84.103         83.75
+criterion 1 (offline capped within 3 errors of the real fit): True  [np.True_, np.True_, np.True_]
+criterion 2 (no harm: inside the published range when the wide arm is): True  [np.True_, True, True]
+criterion 3 (distance in published spreads, summed; capped 10.48 against wide 8.05): worse
+criterion 4 (the shallow planet): capped Rp/R* inside its published range: True; error against the wide arm: see the runs (the offline arms give no errors)
+
+WASP-12 b, not pre-registered: the offline fit of the run's own wide curves at several window half-widths (in orbits), e and w as fitted (0.079, 278 degrees):
+half-width  Rp/R*   a/R*    i     N
+ 0.50   0.11660 3.235 83.75 91573
+ 0.35   0.11589 3.260 84.04 64802
+ 0.25   0.11565 3.269 84.14 46673
+ 0.17   0.11572 3.267 84.11 31864
+ 0.12   0.11556 3.271 84.16 22581
+ 0.09   0.11573 3.267 84.12 16966
+The same with a circular orbit (e 0, w 90): 0.50: 0.11654 3.017 82.93; 0.17: 0.11567 3.046 83.36.
+The real capped fit's own errors: Rp/R* +- 0.00024, a/R* +- 0.098, i +- 0.58, e 0.0786 +- 0.0203, w 278 +- 86.
+WASP-121 b: 126 capped curves (33788 points); 126 wide curves (111718 points)
+         published median (spread; range; n)             real capped  offline capped  offline wide
+Rp/R*      0.12255 (0.0015; 0.12109 to 0.12454; 7)          0.12159         0.12156       0.12173
+a/R*        3.7868 (0.049; 3.754 to 3.86; 9)                 3.7653          3.7701        3.7628
+i           88.045 (0.69; 87.557 to 89.1; 6)                 87.962          88.121        87.956
+criterion 1 (offline capped within 3 errors of the real fit): True  [np.True_, np.True_, np.True_]
+criterion 2 (no harm: inside the published range when the wide arm is): True  [np.True_, np.True_, np.True_]
+criterion 3 (distance in published spreads, summed; capped 1.21 against wide 1.17): no change (under 1 summed spread)
+criterion 4 (the shallow planet): capped Rp/R* inside its published range: True; error against the wide arm: see the runs (the offline arms give no errors)
