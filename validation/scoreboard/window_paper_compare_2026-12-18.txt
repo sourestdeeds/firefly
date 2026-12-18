@@ -1,0 +1,15 @@
+half-width in orbits: old / cap / paper;  change from the old window in units of the fit error (Rp/R*, a/R*, i): cap | paper
+55 Cnc e: skipped (the fitted geometry has no transit)
+GJ 3470 b   0.142 0.142 0.058 | cap   +0.0   +0.0   +0.0 | paper   -0.2   +0.0   -0.5 | Rp/R* old 0.07529 cap 0.07529 paper 0.07523 | distance from published, in spreads: old 10.8 cap 10.8 paper 9.5
+GJ 436 b    0.095 0.095 0.062 | cap   +0.0   +0.0   +0.0 | paper   +0.1   -0.0   -0.0 | Rp/R* old 0.08272 cap 0.08272 paper 0.08278 | distance from published, in spreads: old 1.9 cap 1.9 paper 1.8
+HAT-P-26 b  0.145 0.145 0.068 | cap   +0.0   +0.0   +0.0 | paper   +0.8   -0.2   -0.1 | Rp/R* old 0.07312 cap 0.07312 paper 0.07467 | distance from published, in spreads: old 40.5 cap 40.5 paper 50.3
+KELT-11 b: skipped (the fitted geometry has no transit)
+KOI-94 d    0.075 0.075 0.035 | cap   +0.0   +0.0   +0.0 | paper   +0.7   -0.2   -0.1 | Rp/R* old 0.07195 cap 0.07195 paper 0.07287 | distance from published, in spreads: old 51.4 cap 51.4 paper 58.3
+Kepler-7 b  0.262 0.150 0.125 | cap   -0.0   +0.0   +0.0 | paper   +0.1   -0.0   -0.0 | Rp/R* old 0.08016 cap 0.08012 paper 0.08024 | distance from published, in spreads: old 1.2 cap 1.3 paper 1.1
+TrES-2 b    0.176 0.150 0.112 | cap   +0.1   -0.0   -0.0 | paper   +0.2   -0.1   -0.0 | Rp/R* old 0.12475 cap 0.12478 paper 0.12481 | distance from published, in spreads: old 0.7 cap 0.7 paper 0.7
+TrES-3 b    0.271 0.150 0.158 | cap   -0.2   +0.2   +0.1 | paper   -0.2   +0.2   +0.1 | Rp/R* old 0.16503 cap 0.16479 paper 0.16482 | distance from published, in spreads: old 4.2 cap 4.2 paper 4.2
+WASP-127 b: skipped (the fitted geometry has no transit)
+WASP-18 b   0.499 0.150 0.258 | cap  -23.4   +5.9   +5.9 | paper  -19.3   +5.0   +5.0 | Rp/R* old 0.09920 cap 0.09751 paper 0.09781 | distance from published, in spreads: old 13.6 cap 6.8 paper 8.0
+WASP-39 b   0.157 0.150 0.079 | cap   +0.0   -0.0   -0.0 | paper   +1.2   -0.4   -0.3 | Rp/R* old 0.14221 cap 0.14223 paper 0.14343 | distance from published, in spreads: old 4.6 cap 4.6 paper 0.6
+WASP-43 b   0.355 0.150 0.191 | cap   +0.4   -0.2   -0.1 | paper   -0.1   +0.0   +0.0 | Rp/R* old 0.15819 cap 0.15831 paper 0.15818 | distance from published, in spreads: old 3.6 cap 3.9 paper 3.5
+WASP-4 b    0.404 0.150 0.168 | cap   -0.4   +0.2   +0.1 | paper   -0.4   +0.2   +0.1 | Rp/R* old 0.15235 cap 0.15218 paper 0.15220 | distance from published, in spreads: old 1.7 cap 1.8 paper 1.8
