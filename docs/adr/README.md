@@ -43,6 +43,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0035](0035-missing-archive-values.md) | Priors for a planet whose archive row lacks an inclination or a semi-major axis | Accepted (no fit of a derived-value planet yet) | 2026-12-16 | prior_builder |
 | [0036](0036-star-and-planet-figure.md) | The star and the planet on the density figure | Proposed (built; draft PR) | 2026-12-17 | plotting |
 | [0037](0037-window-cap-for-short-periods.md) | Cap the per-epoch window for short periods | Accepted | 2026-12-17 | curves, TESS |
+| [0038](0038-console-colour-flicker-quiet-workers.md) | Console colour, a firefly that flickers, and quiet worker processes | Proposed | 2026-12-18 | console |
 
 ## References used across ADRs
 
