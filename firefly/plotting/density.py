@@ -17,7 +17,7 @@ from scipy.interpolate import interpn
 from ..binning import bin_curve, red_noise_beta
 from ..results import read_fitted_lc, read_model_curve
 from .orbit import sky_points
-from .system import planet_class, pm, radius_note, system_info, thermal_class
+from .system import planet_class, pm, radius_look, system_info, thermal_class
 from .textures import earth_image, planet_image, star_image
 
 # The residuals are binned to a fixed width, whatever the instrument's cadence, so that the
@@ -255,7 +255,7 @@ def _star_planet_inset(ax, d):
         earth.axis('off')
         ax.text(x0 - 0.002, y0 - 0.004 * ss, 'Earth', **{**text, 'fontsize': 8 * ss, 'va': 'top', 'color': '#444444'})
     chip = ax.inset_axes([cx, y0, chip_w, chip_h])
-    look, note = radius_note(label, i.rp_earth, i.mass, i.rp_earth_err) if how == 'mass' else (label, '')
+    look = radius_look(label, i.rp_earth, i.mass, i.rp_earth_err) if how == 'mass' else label
     chip.imshow(planet_image(look, i.teq, 160, d.name), extent=[-1, 1, -1, 1], origin='lower')
     chip.set_aspect('equal')
     chip.axis('off')
@@ -277,13 +277,9 @@ def _star_planet_inset(ax, d):
         yy = y0 + 0.032 * n * ss
         ax.text(tx, yy + 0.004 * ss, name, **{**text, 'fontsize': 7 * ss, 'color': '#999999'})
         ax.text(tx + 0.05 * ss, yy, value, **{**text, 'fontsize': 8 * ss})
-    extra = 0
-    if note:
-        ax.text(tx + 0.05 * ss, y0 + 0.032 * len(rows) * ss, note, **{**text, 'fontsize': 7.5 * ss, 'color': '#888888'})
-        extra = 1
     diff, flagged = i.inclination_mismatch()
     if flagged:                                  # the one thing worth a line of its own
-        ax.text(tx, y0 + 0.032 * (len(rows) + extra) * ss,
+        ax.text(tx, y0 + 0.032 * len(rows) * ss,
                 f'inclination: fit ${min(i.inc, 180 - i.inc):.1f}^\\circ$, archive ${i.inc_archive:.1f}^\\circ$',
                 **{**text, 'fontsize': 7.5 * ss, 'color': '#b36b00'})
 

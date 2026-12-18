@@ -14,6 +14,6 @@ planets = {'WASP-39 b': (89.3, 14.6), 'WASP-43 b': (565.7, 10.4), 'HAT-P-26 b': 
 for name, (m, r) in planets.items():
     label = system.planet_class(mass_earth=m)[0]
     z = system.radius_offsets(r, m)
-    look, note = system.radius_note(label, r, m)
+    look = system.radius_look(label, r, m)
     print(f'{name:11s} {label:27s} M {m:7.1f} R {r:5.1f}  offsets (Terran, Neptunian, Jovian) '
-          + ' '.join(f'{z[c]:+6.1f}' for c in ('Terran', 'Neptunian', 'Jovian')) + f'   look {look:10s} {note}')
+          + ' '.join(f'{z[c]:+6.1f}' for c in ('Terran', 'Neptunian', 'Jovian')) + f'   look {look}')
