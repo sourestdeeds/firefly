@@ -78,7 +78,7 @@ were not already in the scoreboard, plus one shallow planet. The published value
 **Criteria (each stated before the data).**
 1. **The offline model is valid for the planet:** the offline re-fit with the cap agrees with the real capped fit within 3 of its errors in Rp/R*, a/R* and i. If it does not, a real fit with `window_phase=None` is run for that planet and used as the wide arm.
 2. **No harm:** for each of Rp/R*, a/R* and i, if the wide arm is inside the published range the capped fit is too.
-3. **Direction:** the distance from the published median in units of the published spread, summed over the three parameters, is smaller with the cap than without for at least two of the three hot Jupiters.
+3. **Direction:** the distance from the published median in units of the published spread, summed over the three parameters, is smaller with the cap than without for at least two of the three hot Jupiters. **Clarified 2026-12-18, before any of these fits, after trying the tool on WASP-43 b** (where the cap changes nothing and the sum still differed by 1.0, because the published inclination spread is only 0.036 degrees): a difference under 1 summed spread counts as no change, so "smaller" means by more than 1.
 4. **The shallow planet:** HD 3167 b's capped Rp/R* is inside its published range and its error is at most 1.5 times the wide arm's.
 
 **What would make the cap wrong:** criterion 2 failing for any planet, or criterion 3 failing (the cap no better than the wide window on the planets it was not tuned on). A planet whose offline arm cannot be validated (criterion 1) is reported as untested for that comparison.
