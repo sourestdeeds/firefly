@@ -427,7 +427,7 @@ TRANSITFIT_CHATTER = re.compile(
     r'^(Extracting results dict|Combining results dicts|Calculating best values for this run|Quicksaving (best results|full results|priors) to |'
     r'Saving (full results\.\.\.|full results to |summary results to |final results|final light curves|filter \d+ quicklooks)|Plotting (batch \d+ samples|final curves)|'
     r'Results saved|Initialising best (fit|batman) model|filter files detected|Sampler time: |Phase plot saved to |Data file saved to |'
-    r'Running dynesty on \d+ cores for this batch\.|b/(plots|fitted_lightcurves|output_parameters)/\S+$)')
+    r'Running dynesty on \d+ cores for this batch\.)')
 
 _terminals = []          # the real terminal while TransitFit runs (transitfit_output sets it): where bars are drawn
 _main = []               # the pid of the process that owns the terminal: a worker never draws

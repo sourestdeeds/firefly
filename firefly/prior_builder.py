@@ -559,7 +559,11 @@ class PriorBuilder:
                 err = self.inc_err if np.isfinite(self.inc_err) and self.inc_err > 0 else None
                 out['inc'] = (float(self.inc), float(err) if err is not None else None)
             if np.isfinite(self.rp) and self.rp > 0:
-                out['Rp/R*'] = (float(self.rp), None)
+                # the radius column is Rp/R* in the SPEARNET tables and the planet's radius in Jupiter radii in the others
+                if self.archive == 'spearnet':
+                    out['Rp/R*'] = (float(self.rp), None)
+                elif np.isfinite(self.rs) and self.rs > 0:
+                    out['Rp/R*'] = (float(self.rp * R_JUP / (self.rs * R_SUN)), None)
         except (TypeError, ValueError):
             pass
         return out
