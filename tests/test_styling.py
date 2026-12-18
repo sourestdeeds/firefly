@@ -1,0 +1,107 @@
+"""Colour roles for the lines of a run (ADR 0038): which style each kind of line gets, and the proxy that prints them."""
+import io
+
+import pytest
+from rich.console import Console
+
+from firefly.styling import LineStyler, RoleProxy
+
+
+def styles(*lines):
+    s = LineStyler()
+    return [s.style(l) for l in lines]
+
+
+def test_the_kinds_of_line_get_their_roles():
+    assert styles('Warning: Filter TESS: 76 of 122 curves are wrong') == ['bold yellow']
+    assert styles('Window: +-2.9 h (0.15 of the orbit) around each transit, not +-7.0 h: a longer one') == ['cyan']
+    assert styles('Ephemeris from ExoClock (Kokori et al. 2025): P = 0.81 +- 1e-08 d') == ['cyan']
+    assert styles('  NASA predicts the transit 6.0 min from ExoClock at the data') == ['cyan']
+    assert styles('Light curves: 138 generated, all used.') == ['green']
+    assert styles('Light curves: 138 generated, 14 used (curve_sample 0.1).') == ['']
+    assert styles('Priors generated from the NASA Archive for WASP-43 b (TIC 36734222).') == ['bold']
+    assert styles('Quality mask \'default\': removed 7897 of 94510 cadences (8.4%)') == ['dim']
+    assert styles('Could not compare the ephemerides (ValueError()); NASA is used.') == ['yellow']
+    assert styles('Passing 14 curves in 1 filter to TransitFit: nlive 500, 1 process.') == ['dim']
+    assert styles('Target: WASP-43 b.', 'something else') == ['bold', '']
+
+
+def test_a_table_has_a_bold_header_dim_borders_and_dim_fixed_rows():
+    table = ['+-----------+--------------+',
+             '| Parameter | Distribution |',
+             '|-----------+--------------|',
+             '| P         | gaussian     |',
+             '| ecc       | fixed        |',
+             '| t14       |              |',
+             '+-----------+--------------+',
+             'After the table.']
+    assert styles(*table) == ['dim', 'bold', 'dim', '', 'dim', '', 'dim', '']
+    # a row after the closing border, with no table open, is not a header
+    assert styles('+--+', '| a |', '+--+', '| stray |') == ['dim', 'bold', 'dim', '']
+    # a second table starts again with its own header
+    assert styles(*table, *table)[8:] == ['dim', 'bold', 'dim', '', 'dim', '', 'dim', '']
+
+
+def test_a_warning_paragraph_and_a_traceback_keep_their_colour_to_the_blank_line():
+    out = styles('Warning: the fit is not to be trusted', 'The cause is not known (ADR 0031).', 'and one more line of it', '', 'Window: +-2.9 h')
+    assert out == ['bold yellow', 'yellow', 'yellow', '', 'cyan']
+    # a line of another kind ends the warning even with no blank line
+    assert styles('Warning: x', 'continued', 'Light curves: 3 generated, all used.', 'plain') == ['bold yellow', 'yellow', 'green', '']
+    out = styles('Traceback (most recent call last):', '  File "x.py", line 1, in <module>', 'ValueError: no', '', 'Target: X.')
+    assert out == ['red', 'red', 'red', '', 'bold']
+
+
+def make(width=60, terminal=True):
+    out = io.StringIO()
+    console = Console(file=out, force_terminal=terminal, width=width, color_system='standard' if terminal else None)
+    return console, out
+
+
+def test_the_proxy_prints_whole_lines_in_their_style_without_markup_or_highlighting():
+    console, out = make()
+    proxy = RoleProxy(console, io.StringIO())
+    proxy.write('Window: +-2.9 h [x] in 43 b\nTarget: WASP-43 b.\n')
+    text = out.getvalue()
+    assert '\x1b[36mWindow: +-2.9 h [x] in 43 b\x1b[0m' in text          # cyan, the bracket kept, the number not coloured separately
+    assert '\x1b[1mTarget: WASP-43 b.\x1b[0m' in text
+    assert text.count('\x1b[') == 4                                         # one style opened and closed per line, nothing else
+
+
+def test_a_line_is_printed_once_whole_however_the_writes_cut_it_and_a_partial_line_waits_for_flush():
+    console, out = make()
+    proxy = RoleProxy(console, io.StringIO())
+    for piece in ('Light cur', 'ves: 3 gene', 'rated, all used.', '\nnext', ' line'):
+        proxy.write(piece)
+    assert out.getvalue().count('\n') == 1 and 'Light curves: 3 generated, all used.' in out.getvalue()
+    proxy.flush()
+    assert out.getvalue().endswith('next line') and out.getvalue().count('\n') == 1
+
+
+def test_a_line_longer_than_the_terminal_is_one_logical_line_and_a_pipe_has_no_escape_codes():
+    console, out = make(width=80, terminal=False)
+    proxy = RoleProxy(console, io.StringIO())
+    long = 'Window: ' + 'word ' * 30 + '[x]'
+    proxy.write(long + '\n')
+    assert '\x1b' not in out.getvalue() and out.getvalue().replace('\n', ' ').split() == long.split()
+
+
+def test_it_does_not_print_into_itself():
+    """The console writes to the real stream: the proxy tells it which (rich_proxied_file)."""
+    import sys
+    real = io.StringIO()
+    console = Console(file=None, force_terminal=True, width=60, color_system=None)
+    old = sys.stdout
+    sys.stdout = proxy = RoleProxy(console, real)
+    try:
+        print('Target: X.')
+    finally:
+        sys.stdout = old
+    assert 'Target: X.' in real.getvalue()
+
+
+def test_the_proxy_passes_other_attributes_to_the_stream():
+    s = io.StringIO()
+    proxy = RoleProxy(make()[0], s)
+    assert proxy.isatty() is False and proxy.getvalue() == ''
+    with pytest.raises(TypeError):
+        proxy.write(b'bytes')

@@ -19,10 +19,14 @@ from rich import get_console
 from rich.console import Console
 from rich.spinner import SPINNERS
 
+from . import flicker as _flicker
+from .styling import RoleProxy
+
 # a firefly that drifts and flickers: a dim dot, then the bright and the faint star
 SPINNERS['firefly'] = dict(interval=170, frames=[
     '·    ', ' ✦   ', '  ✧  ', '   ✦ ', '    ·', '   ✧ ', '  ✦  ', ' ✧   '])
 GLOW = 'yellow'
+PULSE = 0.05            # seconds between two redraws of the pinned line (20 a second, so that a flash of 0.1 s has two steps)
 
 # the console that rich.print uses, so that a spinner and the prints made while it runs share one display
 console = get_console()
@@ -50,6 +54,7 @@ class PinnedStatus:
         self.live, self.stack, self.stage_title = None, [], ''
         self.pid, self.streams, self.hidden = None, None, False
         self.gate, self.stopping, self.thread = threading.Lock(), threading.Event(), None
+        self.flicker, self.began = _flicker.Flicker(), time.monotonic()      # the firefly of the line (ADR 0038) and when it started
 
     @property
     def running(self):
@@ -60,16 +65,19 @@ class PinnedStatus:
             return False
         from rich.live import Live
         self.pid, self.streams, self.hidden = os.getpid(), (sys.stdout, sys.stderr), False
+        self.flicker, self.began = _flicker.Flicker(), time.monotonic()
+        # our own stand-ins for stdout and stderr, not rich's: they colour each line and do not read [brackets] as markup
         self.live = Live(_PinnedLine(self), console=console, transient=True, auto_refresh=False,
-                         redirect_stdout=True, redirect_stderr=True)
+                         redirect_stdout=False, redirect_stderr=False)
         self.live.start(refresh=True)
+        sys.stdout, sys.stderr = RoleProxy(console, sys.stdout), RoleProxy(console, sys.stderr)
         self.stopping.clear()
         self.thread = threading.Thread(target=self._pulse, daemon=True)
         self.thread.start()
         return True
 
     def _pulse(self):
-        while not self.stopping.wait(0.1):
+        while not self.stopping.wait(PULSE):
             with self.gate:
                 live = self.live
                 if live is not None and not self.stopping.is_set():
@@ -82,7 +90,12 @@ class PinnedStatus:
             thread.join(2)
         live, self.live = self.live, None
         if live is not None:
-            live.stop()                  # puts sys.stdout and sys.stderr back and clears the line
+            for name in ('stdout', 'stderr'):        # an unfinished line is printed, then the real streams are put back
+                stand_in = getattr(sys, name)
+                if isinstance(stand_in, RoleProxy):
+                    stand_in.flush()
+                    setattr(sys, name, stand_in.stream)
+            live.stop()                  # clears the line
 
     def hide(self):
         '''Blank the line (worker processes are about to print): the cursor is then at the start of an empty line.'''
@@ -137,15 +150,30 @@ class _PinnedLine:
     '''What rich draws for the pinned line: the spinner and the text of the task on top, worked out at each refresh.'''
 
     def __init__(self, status):
-        from rich.spinner import Spinner
-        self.status, self.spinner = status, Spinner('firefly', style=GLOW)
+        self.status = status
+        self.light = os.environ.get('FIREFLY_THEME', '').lower() == 'light'
 
     def __rich_console__(self, console_, options):
         from rich.text import Text
         if self.status.hidden:
             return
-        self.spinner.text = Text(self.status.text(), style=GLOW)
-        yield self.spinner
+        yield firefly_line(self.status.flicker, time.monotonic() - self.status.began, self.status.text(), self.light)
+
+
+def firefly_line(fly, seconds, text, light=False):
+    '''
+    The pinned line at `seconds` into the run: the firefly (a glyph in one of five columns, coloured by how bright its flash is, ADR 0038)
+    and the task's `text`, dim in the dark, plain in a flash and bold at its peak. `fly` is a Flicker. Returns a rich Text.
+    '''
+    from rich.text import Text
+    i, column = fly.at(seconds), fly.column(seconds)
+    line = Text(no_wrap=True, overflow='ellipsis')
+    line.append(' ' * column)
+    line.append(_flicker.glyph(i), style=f'bold {_flicker.colour(i, light)}' if i >= 0.6 else _flicker.colour(i, light))
+    line.append(' ' * (_flicker.COLUMNS - column))
+    weight = _flicker.weight(i)
+    line.append(text, style=GLOW if weight == 'normal' else f'{weight} {GLOW}')
+    return line
 
 
 @contextlib.contextmanager
@@ -180,7 +208,8 @@ def stage(title):
     if active():
         pinned.stage_title = title
         console.print()
-        console.rule(f'[bold {GLOW}]✦[/] [bold]{title}[/]', style=f'dim {GLOW}', align='left')
+        from rich.text import Text
+        console.rule(Text.assemble(('✦ ', f'bold {GLOW}'), (title, 'bold')), style=f'dim {GLOW}', align='left')
 
 
 @contextlib.contextmanager
