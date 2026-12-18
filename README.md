@@ -33,7 +33,10 @@ wavelengths. It was primarily designed for use with transmission spectroscopy st
 and employs transit observations at various wavelengths from different telescopes to
 simultaneously fit transit parameters using nested sampling retrieval.
 
-![console](https://user-images.githubusercontent.com/10788239/147519786-e4e1e856-9dca-4350-947b-fc5c16b43763.gif)
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/console_wasp43b.gif" alt="A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result">
+</p>
+<p align="center"><sub>A real run of <code>firefly('wasp43b', curve_sample=0.1, seed=43, nlive=500)</code> (a tenth of the curves and 500 live points so that it is quick), recorded in a terminal. The two typed lines are drawn; everything under them is the recorded output, with the waits (downloads, the sampler) sped up: 46 minutes in 31 seconds.</sub></p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/density_star_planet_wasp43b.webp#center">
@@ -66,7 +69,7 @@ full completion of a target.
 
 Background tasks for feeding data to TransitFit include:
 - Set the filter path to the TESS Filter.
-- Download EU/NASA/ORG/OEC exoplanet archive data every 2 days (checks the file age).
+- Download the EU/NASA/ORG/OEC/ExoClock exoplanet archive data when the cached copy is over 7 days old (checks the file age).
 - Download MAST lightcurve data for target TESS Sectors.
 - Split the lightcurves into seperate transits or epochs.
 - Create the data paths to each seperate epoch.
@@ -81,46 +84,49 @@ from firefly import firefly
 firefly('wasp43b')
 ```
 ```python
-Target search chose WASP-43 b.
+Target: WASP-43 b.
 
-Priors generated from the EU Archive for WASP-43 b (TIC 36734222).
+Priors generated from the NASA Archive for WASP-43 b (TIC 36734222).
 
-+-------------+----------------+----------------+---------------+----------+
-| Parameter   | Distribution   |        Input A |       Input B | Filter   |
-|-------------+----------------+----------------+---------------+----------|
-| P           | gaussian       |    0.813478    |   8.13478e-05 |          |
-| t0          | gaussian       |    2.45573e+06 |   0.007       |          |
-| a           | gaussian       |    0.01526     |   0.0001526   |          |
-| inc         | gaussian       |   82.33        |   0.8233      |          |
-| w           | gaussian       |  328           |  20           |          |
-| ecc         | gaussian       |    0.0035      |   0.00175     |          |
-| rp          | uniform        |    0.143652    |   0.175575    | 0        |
-| host_T      | fixed          | 4520           |  90.4         |          |
-| host_z      | fixed          |   -0.01        |   0.012       |          |
-| host_r      | fixed          |    0.667       |   0.03335     |          |
-| host_logg   | fixed          |    4.64544     |   0.00971112  |          |
-+-------------+----------------+----------------+---------------+----------+
-
-Splitting the lightcurve into seperate epochs using the following parameters.
-
-+-------------+--------------+
-| Parameter   |        Value |
-|-------------+--------------|
-| t0          |  2.45573e+06 |
-| P           |  0.813478    |
-| t14         | 87.89        |
-+-------------+--------------+
-
-Searching MAST for WASP-43 b (TIC 36734222).
-
-Query from MAST returned 1 data products for WASP-43 b (TIC 36734222).
-
++-------------+----------------+--------------+---------------+----------+
+| Parameter   | Distribution   |      Input A |       Input B |   Filter |
+|-------------+----------------+--------------+---------------+----------|
+| P           | gaussian       |   0.81347406 | 0.00081347406 |          |
+| t0          | gaussian       | 2457650.4091 |         0.007 |          |
+| a           | gaussian       |       0.0142 |       0.00284 |          |
+| inc         | gaussian       |         82.6 |         16.52 |          |
+| w           | fixed          |           90 |               |          |
+| ecc         | fixed          |            0 |               |          |
+| rp          | uniform        |  0.079641081 |    0.23892324 |        0 |
+| t14         |                |       69.552 |               |          |
+| host_T      |                |         4400 |           220 |          |
+| host_z      |                |        -0.05 |          0.17 |          |
+| host_r      |                |          0.6 |          0.03 |          |
+| host_logg   |                |         4.65 |        0.2325 |          |
++-------------+----------------+--------------+---------------+----------+
+a = 0.0142 AU is a/R* = 5.09 for a host radius of 0.6 solar radii.
+Ephemeris from ExoClock (Kokori et al. 2025, arXiv:2511.14407): P = 0.81347406 +- 1.4e-08 d, T0 = 2457650.40909 +- 2.7e-05.
+MAST: 5 TESS light curves for WASP-43 b (TIC 36734222), 120 s cadence, SPOC, sectors 9, 35, 62, 89, 100.
 +-------------------------------------------------+----------+-----------+--------+-----------+
 | Product                                         |   TIC ID |   Cadence | HLSP   | Mission   |
 |-------------------------------------------------+----------+-----------+--------+-----------|
 | tess2019058134432-s0009-0000000036734222-0139-s | 36734222 |       120 | SPOC   | TESS      |
+| tess2021039152502-s0035-0000000036734222-0205-s | 36734222 |       120 | SPOC   | TESS      |
+| tess2023043185947-s0062-0000000036734222-0254-s | 36734222 |       120 | SPOC   | TESS      |
+| tess2025042113628-s0089-0000000036734222-0286-s | 36734222 |       120 | SPOC   | TESS      |
+| tess2026033082000-s0100-0000000036734222-0302-s | 36734222 |       120 | SPOC   | TESS      |
 +-------------------------------------------------+----------+-----------+--------+-----------+
+Quality mask 'default': removed 7897 of 94510 cadences (8.4%) in 5 files (from 2.7% in sector 62 to 21.3% in sector 35).
 
+Splitting up the lightcurves into separate epochs:
+Window: +-2.9 h (0.15 of the orbit) around each transit, not +-7.0 h: a longer one would hold the secondary eclipse and the phase curve.
+Cut 145 epochs from 5 files: kept 138, discarded 7 with no data within 0.25 x T14 of a predicted transit (sector 9: epochs 13, 29; sector 35: epochs 19; sector 62: epochs 30; sector 89: epochs 33; sector 100: epochs 7, 30).
+Light curves: 138 generated, all used.
+
+  NASA predicts the transit 6.0 min from ExoClock at the data (0.1 sigma, errors inflated): ExoClock kept.
+Ephemeris priors: P sigma 1.00e-07 d (ExoClock uncertainty x2.05, as measured in ADR 0025); t0 moved 2875 epochs from 2457650.4091 to 2459989.1470 to sit on the data.
+Ephemeris from the data (138 of 138 curves): P = 0.81347405 +- 1.8e-08 d (archive 0.81347406), T0 = 2459963.92925 +- 2.0e-05.
+  priors now centred on it: P sigma 1.0e-07 d, t0 sigma 1.0e-04 d.
 ```
 # Examples
 
@@ -134,9 +140,9 @@ good result looks like; see `examples/README.md`.
 In a terminal a run draws a rule between its stages (priors, light curves, fitting, results) and a small
 flickering firefly while it waits for an archive or MAST. In a log file or a pipe none of that is written,
 so the output is the same plain text as before. `NO_COLOR=1` or `FIREFLY_PLAIN=1` turns it off in a terminal
-too. Four warnings that say nothing about your run (a pandas mixed-type notice on the archives, a pandas
-parser notice from TransitFit, a dynesty notice about `walks` with a slice sampler, and the closest-match
-notice that was printed twice) are left out; every other warning is shown.
+too. Three warnings that say nothing about your run (a pandas mixed-type notice on the archives, a pandas
+parser notice from TransitFit and a dynesty notice about `walks` with a slice sampler) are left out;
+every other warning is shown.
 
 # Mast
 
@@ -166,17 +172,24 @@ from firefly import mast
 mast('wasp43b')
 ```
 ```python
+Target: WASP-43 b, the closest match to 'wasp43b' (88%); also close: WASP-3 b (80%), WASP-4 b (80%), WASP-13 b (75%).
+
 Searching MAST for WASP-43 b (TIC 36734222).
 
-Query from MAST returned 3 data products for WASP-43 b (TIC 36734222).
+Query from MAST returned 29 data products for WASP-43 b (TIC 36734222).
 
-+----------------------------------------------------------------+----------+-----------+----------+-----------+
-| Product                                                        |   TIC ID |   Cadence | HLSP     | Mission   |
-|----------------------------------------------------------------+----------+-----------+----------+-----------|
-| hlsp_diamante_tess_lightcurve_tic-0000000036734222_tess_v1_llc | 36734222 |      1800 | DIAMANTE | TESS      |
-| hlsp_qlp_tess_ffi_s0009-0000000036734222_tess_v01_llc          | 36734222 |      1800 | QLP      | TESS      |
-| tess2019058134432-s0009-0000000036734222-0139-s                | 36734222 |       120 | SPOC     | TESS      |
-+----------------------------------------------------------------+----------+-----------+----------+-----------+
++--------------------------------------------------------------------------------+----------+-----------+-------------------+-----------+
+| Product                                                                        |   TIC ID |   Cadence | HLSP              | Mission   |
+|--------------------------------------------------------------------------------+----------+-----------+-------------------+-----------|
+| hlsp_cdips_tess_ffi_gaiatwo0003767805209112436736-s0035-cam1-ccd2_tess_v01_llc | 36734222 |      1800 | CDIPS             | TESS      |
+| hlsp_diamante_tess_lightcurve_tic-0000000036734222_tess_v1_llc                 | 36734222 |      1800 | DIAMANTE          | TESS      |
+| hlsp_gsfc-eleanor-lite_tess_ffi_s0009-0000000036734222_tess_v1.0_lc            | 36734222 |      1800 | GSFC-ELEANOR-LITE | TESS      |
+... 22 more products ...
+| tess2025042113628-s0089-0000000036734222-0286-a_fast                           | 36734222 |        20 | SPOC              | TESS      |
+| tess2025042113628-s0089-0000000036734222-0286-s                                | 36734222 |       120 | SPOC              | TESS      |
+| tess2026033082000-s0100-0000000036734222-0302-a_fast                           | 36734222 |        20 | SPOC              | TESS      |
+| tess2026033082000-s0100-0000000036734222-0302-s                                | 36734222 |       120 | SPOC              | TESS      |
++--------------------------------------------------------------------------------+----------+-----------+-------------------+-----------+
 ```
 # Priors
 
@@ -199,22 +212,23 @@ priors('wasp190b', 'spearnet')
 ```python
 Priors generated from the SPEARNET Archive for WASP-190 b (TIC 116156517).
 
-+-------------+----------------+---------------+---------------------+----------+
-| Parameter   | Distribution   |       Input A | Input B             | Filter   |
-|-------------+----------------+---------------+---------------------+----------|
-| P           | fixed          |    5.36773    |                     |          |
-| t0          | gaussian       |    2.4578e+06 | 0.007               |          |
-| a           | gaussian       |    0.0643173  | 0.0032913001497495  |          |
-| inc         | gaussian       |   86.5471     | 0.1529545135471545  |          |
-| w           | fixed          |   90          |                     |          |
-| ecc         | fixed          |    0          |                     |          |
-| rp          | uniform        |    0.0730344  | 0.08926423524371321 | 0        |
-| t14         |                |  286.121      |                     |          |
-| host_T      |                | 6400          | 128.0               |          |
-| host_z      |                |   -0.02       | 0.05                |          |
-| host_r      |                |    1.6        | 0.08000000000000002 |          |
-| host_logg   |                |    4.17       | 0.0834              |          |
-+-------------+----------------+---------------+---------------------+----------+
++-------------+----------------+--------------+-------------+----------+
+| Parameter   | Distribution   |      Input A |     Input B |   Filter |
+|-------------+----------------+--------------+-------------+----------|
+| P           | fixed          |    5.3677337 |             |          |
+| t0          | gaussian       | 2457799.1336 |       0.007 |          |
+| a           | gaussian       |  0.064317315 | 0.012863463 |          |
+| inc         | gaussian       |    86.547126 |   17.309425 |          |
+| w           | fixed          |           90 |             |          |
+| ecc         | fixed          |            0 |             |          |
+| rp          | uniform        |  0.040574652 |  0.12172396 |        0 |
+| t14         |                |    307.73573 |             |          |
+| host_T      |                |         6400 |         320 |          |
+| host_z      |                |        -0.02 |        0.05 |          |
+| host_r      |                |          1.6 |        0.08 |          |
+| host_logg   |                |         4.17 |      0.2085 |          |
++-------------+----------------+--------------+-------------+----------+
+a = 0.064317 AU is a/R* = 8.64 for a host radius of 1.6 solar radii.
 ```
 
 # JWST
@@ -609,7 +623,7 @@ config.resolve()      # fills in the defaults that depend on the missions
 print(config.missions, config.detrending_limits, config.error_scaling)
 ```
 ```
-['jwst', 'tess']
+['cheops', 'external', 'hst', 'jwst', 'k2', 'kepler', 'tess']
 ['tess', 'jwst'] [[-1, 1]] True
 ```
 
