@@ -14,8 +14,10 @@ cannot follow. WASP-18 b's TESS-only fit came out with Rp/R* 0.0992 +- 0.00007, 
 - **Hayes et al., arXiv:2103.12139 (TransitFit)**, TESS case (lines 764-776 and 897 of the extracted text, read 2026-12-13): "data more than 2.5 t14 from the predicted mid-transit discarded". That is a window of 5 (TransitFit's own
   default), not Firefly's 12 (ADR 0033 kept 12 to tolerate an error in the predicted mid-time). **It supports a narrower window; it does not give the 0.15 of the period**, which has no published support and rests on the
   measurement below.
-- **Shporer et al., arXiv:1811.06020** (title and abstract checked against the arXiv API 2026-12-17; **the body was not read**): a full orbital phase curve of WASP-18 b from TESS, a secondary eclipse 341 (+17, -18) ppm
-  deep, beaming and ellipsoidal modulations. This is the signal the residuals show (-300 ppm at +-0.5 phase, structure of +-250 ppm between); the amplitudes of the modulations were not read.
+- **Shporer et al., arXiv:1811.06020** (title and abstract checked against the arXiv API 2026-12-17; **Table 2, Section 3.5 and the discussion of the results read from the PDF text on 2026-12-18**): a joint fit of TESS sectors 2 and 3 of WASP-18 b
+  with a full phase curve model. Table 2: secondary eclipse f_p 341 (+17, -18) ppm; beaming A1 21.0 +- 4.5 ppm; atmospheric brightness B1 -174.4 (+6.4, -6.2) ppm; ellipsoidal B2 -190.5 (+5.8, -5.9) ppm. This is the signal the
+  residuals showed with the old window (-300 ppm at +-0.5 phase where the eclipse is, structure of +-250 ppm between, i.e. the sum of the ellipsoidal and atmospheric terms of about 190 and 175 ppm). The same table gives the transit
+  parameters used in Round 4 below. Not read: Sections 1 to 2 (the data and reduction) beyond what the table and Section 3.5 say, and the appendices.
 
 ## Acceptance test (written before the work)
 1. **Offline, before the code** (`validation/scoreboard/window_refit.py`, `window_rule_check.py`; re-fits of each saved run's own raw curves with batman and a per-epoch quadratic, no TransitFit; with the old window it
@@ -96,4 +98,25 @@ Read from the extracted PDF text (pypdf, 2026-12-18): Section 4 on the TESS fits
   - **Long periods, where the cap does nothing:** the paper's window moves Rp/R* by +0.8 sigma for HAT-P-26 b (0.07312 to 0.07467), +1.2 sigma for WASP-39 b (0.14221 to 0.14343), +0.7 for KOI-94 d, and a/R* and i by 0.5 sigma at most. It brings WASP-39 b to the published median (4.6 to 0.6 spreads) and takes HAT-P-26 b (40 to 50 spreads) and KOI-94 d (51 to 58) away from it. **No consistent gain**; the published spreads of HAT-P-26 b and KOI-94 d are tiny (a few ppm), which makes the metric very sensitive.
 - **Verdict.** The cap is suitable for the case it was made for, and consistent with the paper in kind (a narrower window because a polynomial cannot follow the out-of-transit trends); where both narrow they agree. The paper does not support adopting 2.5 T14 for every planet (the long-period results above are mixed), and it says nothing about short periods that would confirm 0.15.
   **Open:** whether a narrower window (the paper's) improves long-period planets such as WASP-39 b is a separate question that would need real fits and its own ADR; not part of this change.
+
+## Round 4 (2026-12-18): WASP-18 b against Shporer et al.'s independent fit of the same TESS data
+The owner asked for Shporer et al. to be read in full. It is an independent analysis of **the same data** (TESS sectors 2 and 3, 120 s) with a phase curve model, so it is the best check on the WASP-18 b numbers.
+**Its Table 2 is the source of the "published" Rp/R* of 0.09716 used above** (the NASA `ps` median of six solutions equals it), and of b 0.318 and i 84.88; the scoreboard's other WASP-18 b values (a/R* 3.566) come from the NASA median, not from that paper.
+Table 2 (Shporer et al.): Rp/R* 0.09716 (+0.00014, -0.00013), b 0.318 (+0.018, -0.019), a/R* 3.562 (+0.022, -0.023), i 84.88 +- 0.33, transit depth (Rp/R*)^2 9439 (+27, -26) ppm; e 0.0091 and omega 269 degrees **fixed** (Nymeyer et al. 2011), quadratic limb darkening **fixed** from Claret (u1 0.2192, u2 0.3127),
+a uniform error per orbit, and a polynomial per orbit (up to 8 coefficients in the first orbit; Section 3.5).
+
+| | Shporer et al. | old window (0.22.1) | distance (combined error) | capped (0.32.0) | distance |
+|---|---|---|---|---|---|
+| Rp/R* | 0.09716 +0.00014/-0.00013 | 0.09919 +- 0.00007 | +0.00203 (13.3 sigma) | 0.09752 +- 0.00008 | +0.00036 (2.4 sigma) |
+| a/R* | 3.562 +- 0.023 | 3.394 +- 0.012 | -0.168 (6.6 sigma) | 3.487 +- 0.013 | -0.075 (2.9 sigma) |
+| i (deg) | 84.88 +- 0.33 | 83.14 +- 0.14 | -1.74 (4.9 sigma) | 84.10 +- 0.16 | -0.78 (2.1 sigma) |
+| b | 0.318 +- 0.019 | 0.406 | +0.088 (4.2 sigma) | 0.358 +- 0.010 | +0.040 (1.9 sigma) |
+| depth (ppm) | 9439 +27/-26 | 9839 | +400 | 9511 | +72 |
+
+- **The cap moves the fit most of the way to the independent analysis** (the distances fall by factors of 4.8 to 5.6 in Rp/R* and 2.2 to 2.3 in the others) but **does not close it**: 2 to 3 combined sigma remain in every parameter, and the depth is still 72 ppm (2.7 sigma of their error) deeper.
+- **What could account for what is left, untested:** Shporer et al. fix e = 0.0091 with omega 269 degrees (Firefly's TESS-only fit has e free, 0.0002 +- 0.0023 here) and fix the limb darkening (Firefly fits it, coupled to LDTk, u1 0.235 and u2 0.263); they fit the whole orbit with a phase curve and eclipse model, where Firefly's window now ends at +-0.15 with a quadratic.
+  **The eccentricity was computed, not guessed:** a batman transit with Shporer et al.'s e 0.0091, omega 269 degrees, Rp/R* 0.09716, a/R* 3.562, i 84.88 and their limb darkening, fitted with a circular orbit (the noise-free curves agree to 0.5 ppm), gives a/R* 3.5325, i 84.81 and b 0.320 with the same Rp/R*.
+  So the fixed eccentricity accounts for 0.030 of the 0.075 gap in a/R* (40%) and 0.07 degrees of the 0.78 in i, and none of the gap in Rp/R*. Against that circular equivalent the capped fit is 1.8 sigma in a/R* (3.487 against 3.533) and 1.9 sigma in i (84.10 against 84.81); the Rp/R* gap (2.4 sigma) stays.
+  What is left in Rp/R* (0.00036, 72 ppm of depth) is not explained by the eccentricity; the limb darkening (fitted, against fixed) and the phase-curve treatment are the remaining differences, untested.
+- **The acceptance test of this ADR is unaffected** (it asked for the published spread, which the capped fit meets), but "agrees with the published value" should be read as inside the NASA range, not as agreeing with Shporer et al. within errors.
 
