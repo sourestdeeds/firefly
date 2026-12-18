@@ -1,6 +1,6 @@
 # 0037: Cap the per-epoch window for short periods
 
-- Status: **Proposed** (2026-12-17); built, offline-checked, WASP-18 b checked by a fit (2026-12-18); WASP-43 b pending
+- Status: **Accepted** (2026-12-18): WASP-18 b and WASP-43 b checked by real fits and the other planets offline only (see What would make this wrong)
 - Date: 2026-12-17
 
 ## Feature
@@ -32,7 +32,8 @@ cannot follow. WASP-18 b's TESS-only fit came out with Rp/R* 0.0992 +- 0.00007, 
 - **Item 2, WASP-18 b: met** (2026-12-18, one real fit, 0.32.0, nlive 800, 280 minutes, `validation/scoreboard/window_cap_wasp18b_2026-12-18.txt`). Rp/R* 0.09752 +- 0.00008 (the offline re-fit said 0.09751; published 0.09716, range 0.0958 to 0.1018),
   a/R* 3.487 (3.195 to 3.578), i 84.10 (80.6 to 86), b 0.358, beta 1.39 (7.89 before), the folded residuals within +-30 ppm (+-250 before). The result moves 0.0017 in Rp/R*, 0.093 in a/R* and 0.96 degrees in i from the baseline, as the offline re-fit predicted.
   One run: its own scatter is not measured (ADR 0031, test C).
-- **Item 2, WASP-43 b: pending** (the next job in the queue).
+- **Item 2, WASP-43 b: met** (2026-12-18, one real fit, 0.32.0, the window 0.36 to 0.15 of an orbit, 135 minutes against 192 with the whole window). Rp/R* 0.15836 +- 0.00026 against the baseline's 0.15826 +- 0.00027 (+0.4 sigma, the offline re-fit said +0.4),
+  a/R* 4.820 against 4.826 (-0.3 sigma), i 82.02 against 82.04, the errors 0.98 to 1.02 of the baseline's. No wrong-level warning. Its distance from the (single-band) target is unchanged.
 
 ## Decisions
 | Decision | Why | Rejected |
@@ -54,6 +55,6 @@ For a planet whose 6 transit durations are under 0.15 of the period nothing is p
 - Offline re-fits above (a regression-style check on our own earlier output, not a fit).
 
 ## What would make this wrong
-The real fit of item 2; the other 12 planets re-fitted for real with the cap (only checked offline, so a TransitFit-specific effect, such as the quadratic's detrending limits or the batches, would not show);
+The other 11 planets with a transit re-fitted for real with the cap (item 2 was run for WASP-18 b and WASP-43 b only; the others are checked offline, so a TransitFit-specific effect, such as the quadratic's detrending limits or the batches, would not show);
 a transit the old window kept for a large ephemeris error and the capped one discards (the cutoff asks for data within 0.25 t14 of the predicted transit, so a mid-time wrong by more than the cap is discarded; the cap is
 3.4 h for WASP-18 b, against the 2 h of the synthetic error in ADR 0033); and Kepler, K2 and CHEOPS, which were not looked at.

@@ -11,3 +11,10 @@ beta (density plot)  7.89                             1.39
 sigma unbinned       0.000624                         0.000597
 binned residual vs phase (12 bins across +-0.15, 10 ppm standard error each): -28 to +26 ppm (was +-250 ppm across +-0.5)
 The wrong-level warning (ADR 0034) did not fire.
+
+WASP-43 b, the same version and settings (138 curves, window +-2.9 h = 0.15 of the orbit, not +-7.0 h), 135 min (192 min with the whole window in test A), no traceback, no wrong-level warning.
+                     baseline (0.22.1)        0.32.0 (capped)          change / error
+Rp/R*                0.15826 +- 0.00027       0.158361 +- 0.00026      +0.4 sigma (offline re-fit predicted +0.4)
+a/R*                 4.826 +- 0.022           4.820 +- 0.022           -0.3 sigma (offline -0.2)
+inclination (deg)    82.04 +- 0.094           82.02 +- 0.093           -0.2 sigma (offline -0.1)
+errors new/old       0.98 to 1.02 (compare.py)
