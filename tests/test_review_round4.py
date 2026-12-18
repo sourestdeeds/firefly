@@ -135,3 +135,22 @@ def test_a_planet_run_again_keeps_both_rows_in_run_order(tmp_path):
     t = pd.read_csv(path)
     assert t['pl_name'].tolist() == ['A b'] * 30 + ['B b'] * 30
     assert t['a_rs'].tolist() == list(range(0, 60, 2)) + list(range(1, 60, 2))
+
+
+def test_mast_prints_its_table_without_wrapping_it(capsys, monkeypatch):
+    """The table was printed with rich's print, which wrapped every row at 80 columns when not on a terminal (the long HLSP names of a real planet)."""
+    import types
+    from astropy.table import Table
+    from firefly import discovery
+    names = ['hlsp_cdips_tess_ffi_gaiatwo0003767805209112436736-s0035-cam1-ccd2_tess_v01_llc',
+             'tess2019058134432-s0009-0000000036734222-0139-s']
+    table = Table({'obs_id': names, 'target_name': ['36734222'] * 2, 't_exptime': [1800., 120.],
+                   'provenance_name': ['CDIPS', 'SPOC'], 'project': ['TESS'] * 2})
+    fake = types.SimpleNamespace(load=lambda: None, search=lambda q: (('WASP-43 b', 100), [('WASP-43 b', 100)]),
+                                 tic=lambda p: 'TIC 36734222')
+    monkeypatch.setattr(discovery.archives, 'catalog', fake)
+    monkeypatch.setattr(discovery.obs, 'query_criteria', lambda **k: table)
+    discovery.mast('wasp43b')
+    rows = [l for l in capsys.readouterr().out.splitlines() if l.startswith(('+', '|'))]
+    assert len(rows) == 6 and len({len(r) for r in rows}) == 1 and len(rows[0]) > 80
+    assert all(r[0] == r[-1] for r in rows)
