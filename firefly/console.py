@@ -21,6 +21,7 @@ from rich.spinner import SPINNERS
 
 from . import flicker as _flicker
 from .styling import RoleProxy
+from .workers import WorkerWatch, quiet_pools
 
 # a firefly that drifts and flickers: a dim dot, then the bright and the faint star
 SPINNERS['firefly'] = dict(interval=170, frames=[
@@ -409,6 +410,13 @@ TRANSITFIT_BOILERPLATE = (
 )
 
 
+# TransitFit's own progress messages: said on the terminal by nobody who is running a fit, and kept in transitfit.log (ADR 0038)
+TRANSITFIT_CHATTER = re.compile(
+    r'^(Extracting results dict|Combining results dicts|Calculating best values for this run|Quicksaving (best results|full results|priors) to |'
+    r'Saving (full results\.\.\.|full results to |summary results to |final results|final light curves|filter \d+ quicklooks)|Plotting (batch \d+ samples|final curves)|'
+    r'Results saved|Initialising best (fit|batman) model|filter files detected|Sampler time: |Phase plot saved to |Data file saved to |'
+    r'Running dynesty on \d+ cores for this batch\.|b/(plots|fitted_lightcurves|output_parameters)/\S+$)')
+
 _terminals = []          # the real terminal while TransitFit runs (transitfit_output sets it): where bars are drawn
 _main = []               # the pid of the process that owns the terminal: a worker never draws
 
@@ -595,8 +603,10 @@ class TransitFitOutput:
     Nothing else is changed, so a message TransitFit adds later still shows.
     '''
 
-    def __init__(self, target, log_path):
-        self.target, self.log_path = target, log_path
+    def __init__(self, target, log_path, watch=None):
+        self.target, self.log_path, self.watch = target, log_path, watch
+        self.chatter_path = os.path.join(os.path.dirname(log_path), 'transitfit.log')
+        self.chatter = 0              # lines of TransitFit's own messages kept in the file and not shown
         self.partial = ''
         self.block = None
         self.ldtk = LdtkSpinner(target)
@@ -632,19 +642,40 @@ class TransitFitOutput:
                 self.download = None
         elif line.strip() in TRANSITFIT_BOILERPLATE:
             return
+        elif TRANSITFIT_CHATTER.match(line.strip()):
+            self.keep(line)
+            return
         elif self.ldtk_size(line):
             return
         elif re.match(r'TransitFit is spawning n_procs = \d+ processes', line.strip()):
             n = re.search(r'n_procs = (\d+)', line)[1]
             self.finish_ldtk()
-            self.target.write(f'Sampling the batches in {n} processes (the progress of each is not shown).\n')
-            pinned.hide()           # the workers print straight to the terminal: not onto the end of the status line
+            if self.watch is not None:
+                self.watch.expect(n)
+                self.target.write(f'Sampling the batches in {n} processes; what they print is in {self.relative(self.watch.folder)}.\n')
+            else:
+                self.target.write(f'Sampling the batches in {n} processes (the progress of each is not shown).\n')
             return
         elif not line.strip() and self.ldtk.live is not None:
             return          # the blank lines between LDTk's messages
         else:
             self.finish_ldtk()
             self.target.write(line + '\n')
+    def keep(self, line):
+        '''A line of TransitFit's own messages: written to transitfit.log and counted, not shown.'''
+        self.chatter += 1
+        try:
+            with open(self.chatter_path, 'a') as f:
+                f.write(line + '\n')
+        except OSError:
+            pass
+
+    @staticmethod
+    def relative(path):
+        '''A path as the user will find it from where they ran Firefly: relative to the current folder if it is inside it.'''
+        here = os.getcwd() + os.sep
+        return path[len(here):] if path.startswith(here) else path
+
     def finish_ldtk(self):
         """The first line that is not LDTk's ends its spinner and leaves one summary line if it downloaded."""
         if self.ldtk.stop() and self.download:
@@ -683,6 +714,9 @@ class TransitFitOutput:
         if self.partial:
             self.target.write(self.partial)
             self.partial = ''
+        if self.chatter:
+            self.target.write(f"TransitFit's own messages ({plural(self.chatter, 'line')}) are in {self.relative(self.chatter_path)}.\n")
+            self.chatter = 0
         self.target.flush()
 
     def __getattr__(self, name):
@@ -698,7 +732,9 @@ def transitfit_output(log_path):
     '''
     import types
     original = sys.stdout
-    sys.stdout = filtered = TransitFitOutput(original, log_path)
+    folder = os.path.join(os.path.dirname(log_path), 'worker_logs')
+    watch = WorkerWatch(folder, original, pinned)
+    sys.stdout = filtered = TransitFitOutput(original, log_path, watch)
     _terminals.append(original)
     _main.insert(0, os.getpid())
     previous_env = os.environ.get('TQDM_DISABLE')
@@ -710,7 +746,7 @@ def transitfit_output(log_path):
     except Exception:           # dynesty without a tqdm hook: its own bar stays
         dynesty_utils, kept_bar = None, None
     try:
-        with quiet_ldtk_bars():
+        with quiet_ldtk_bars(), quiet_pools(folder, watch):
             try:
                 yield
             finally:
