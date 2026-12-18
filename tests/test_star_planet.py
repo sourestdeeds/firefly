@@ -218,23 +218,23 @@ def test_class_relation_is_the_continuous_broken_power_law_of_table_1():
     assert system.relation_radius('Neptunian', 17.15) == pytest.approx(1.008 * 2.04 ** 0.279 * (17.15 / 2.04) ** 0.589)
 
 
-@pytest.mark.parametrize('name, mass, radius, label, look, note', [
-    ('KELT-11 b', 65.2, 13.7, 'Neptunian', 'Jovian', 'radius like a Jovian'),         # a Saturn-mass giant is not an ice giant
-    ('WASP-39 b', 89.3, 14.6, 'Neptunian', 'Jovian', 'radius like a Jovian'),
-    ('HAT-P-26 b', 22.2, 6.8, 'Neptunian', 'Neptunian', ''),   # +2.1 scatters off its relation, still a Neptune in size: no text
-    ('GJ 3470 b', 13.9, 4.5, 'Neptunian', 'Neptunian', ''),
-    ('WASP-43 b', 565.7, 10.4, 'Jovian', 'Jovian', ''),
-    ('TrES-3 b', 607.0, 14.9, 'Jovian', 'Jovian', ''),
+@pytest.mark.parametrize('name, mass, radius, label, look', [
+    ('KELT-11 b', 65.2, 13.7, 'Neptunian', 'Jovian'),         # a Saturn-mass giant is not drawn as an ice giant
+    ('WASP-39 b', 89.3, 14.6, 'Neptunian', 'Jovian'),
+    ('HAT-P-26 b', 22.2, 6.8, 'Neptunian', 'Neptunian'),     # +2.1 scatters off its relation, still a Neptune in size
+    ('GJ 3470 b', 13.9, 4.5, 'Neptunian', 'Neptunian'),
+    ('WASP-43 b', 565.7, 10.4, 'Jovian', 'Jovian'),
+    ('TrES-3 b', 607.0, 14.9, 'Jovian', 'Jovian'),
 ])
-def test_radius_decides_the_look_and_flags_outliers(name, mass, radius, label, look, note):
+def test_radius_decides_the_look(name, mass, radius, label, look):
     assert planet_class(mass_earth=mass)[0] == label
-    assert system.radius_note(label, radius, mass) == (look, note)
+    assert system.radius_look(label, radius, mass) == look
 
 
-def test_radius_note_leaves_boundaries_and_unknowns_alone():
-    assert system.radius_note('Neptunian/Jovian boundary', 17.3, 140.0) == ('Neptunian/Jovian boundary', '')
-    assert system.radius_note('Neptunian', np.nan, 50.0) == ('Neptunian', '')
-    assert system.radius_note('rocky', 1.0, np.nan) == ('rocky', '')
+def test_radius_look_leaves_boundaries_and_unknowns_alone():
+    assert system.radius_look('Neptunian/Jovian boundary', 17.3, 140.0) == 'Neptunian/Jovian boundary'
+    assert system.radius_look('Neptunian', np.nan, 50.0) == 'Neptunian'
+    assert system.radius_look('rocky', 1.0, np.nan) == 'rocky'
 
 
 def test_a_drawing_failure_prints_a_line_and_keeps_the_plot(monkeypatch, capsys):

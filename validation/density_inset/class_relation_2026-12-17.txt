@@ -1,14 +1,14 @@
-WASP-39 b   Neptunian                   M    89.3 R  14.6  offsets (Terran, Neptunian, Jovian)  +35.2   +1.7   +0.0   look Jovian     radius like a Jovian
-WASP-43 b   Jovian                      M   565.7 R  10.4  offsets (Terran, Neptunian, Jovian)  +14.0   -8.1   -3.5   look Jovian     
-HAT-P-26 b  Neptunian                   M    22.2 R   6.8  offsets (Terran, Neptunian, Jovian)  +25.9   +2.1  -11.2   look Neptunian  
-TrES-2 b    Jovian                      M   473.6 R  15.2  offsets (Terran, Neptunian, Jovian)  +24.7   -4.8   +1.6   look Jovian     
-GJ 436 b    Neptunian                   M    22.1 R   4.1  offsets (Terran, Neptunian, Jovian)  +13.4   -1.4  -18.0   look Neptunian  
-TrES-3 b    Jovian                      M   607.0 R  14.9  offsets (Terran, Neptunian, Jovian)  +22.5   -5.9   +1.5   look Jovian     
-Kepler-7 b  Neptunian/Jovian boundary   M   140.2 R  17.3  offsets (Terran, Neptunian, Jovian)  +36.3   +1.0   +2.6   look Neptunian/Jovian boundary 
-KOI-94 d    Neptunian                   M   106.0 R  11.9  offsets (Terran, Neptunian, Jovian)  +29.0   -0.4   -2.6   look Neptunian  
-55 Cnc e    Neptunian                   M     8.0 R   2.4  offsets (Terran, Neptunian, Jovian)   +7.1   -0.9  -25.9   look Neptunian  
-GJ 3470 b   Neptunian                   M    13.9 R   4.5  offsets (Terran, Neptunian, Jovian)  +18.9   +1.1  -17.0   look Neptunian  
-WASP-18 b   Jovian                      M  3241.8 R  14.3  offsets (Terran, Neptunian, Jovian)   +9.8  -12.9   +1.9   look Jovian     
-KELT-11 b   Neptunian                   M    65.2 R  13.7  offsets (Terran, Neptunian, Jovian)  +35.8   +2.5   -1.0   look Jovian     radius like a Jovian
-WASP-4 b    Jovian                      M   381.4 R  15.2  offsets (Terran, Neptunian, Jovian)  +26.2   -3.9   +1.5   look Jovian     
-WASP-127 b  Neptunian                   M    52.3 R   7.7  offsets (Terran, Neptunian, Jovian)  +23.1   -0.5   -9.0   look Neptunian  
+WASP-39 b   Neptunian                   M    89.3 R  14.6  offsets (Terran, Neptunian, Jovian)  +35.2   +1.7   +0.0   look Jovian
+WASP-43 b   Jovian                      M   565.7 R  10.4  offsets (Terran, Neptunian, Jovian)  +14.0   -8.1   -3.5   look Jovian
+HAT-P-26 b  Neptunian                   M    22.2 R   6.8  offsets (Terran, Neptunian, Jovian)  +25.9   +2.1  -11.2   look Neptunian
+TrES-2 b    Jovian                      M   473.6 R  15.2  offsets (Terran, Neptunian, Jovian)  +24.7   -4.8   +1.6   look Jovian
+GJ 436 b    Neptunian                   M    22.1 R   4.1  offsets (Terran, Neptunian, Jovian)  +13.4   -1.4  -18.0   look Neptunian
+TrES-3 b    Jovian                      M   607.0 R  14.9  offsets (Terran, Neptunian, Jovian)  +22.5   -5.9   +1.5   look Jovian
+Kepler-7 b  Neptunian/Jovian boundary   M   140.2 R  17.3  offsets (Terran, Neptunian, Jovian)  +36.3   +1.0   +2.6   look Neptunian/Jovian boundary
+KOI-94 d    Neptunian                   M   106.0 R  11.9  offsets (Terran, Neptunian, Jovian)  +29.0   -0.4   -2.6   look Neptunian
+55 Cnc e    Neptunian                   M     8.0 R   2.4  offsets (Terran, Neptunian, Jovian)   +7.1   -0.9  -25.9   look Neptunian
+GJ 3470 b   Neptunian                   M    13.9 R   4.5  offsets (Terran, Neptunian, Jovian)  +18.9   +1.1  -17.0   look Neptunian
+WASP-18 b   Jovian                      M  3241.8 R  14.3  offsets (Terran, Neptunian, Jovian)   +9.8  -12.9   +1.9   look Jovian
+KELT-11 b   Neptunian                   M    65.2 R  13.7  offsets (Terran, Neptunian, Jovian)  +35.8   +2.5   -1.0   look Jovian
+WASP-4 b    Jovian                      M   381.4 R  15.2  offsets (Terran, Neptunian, Jovian)  +26.2   -3.9   +1.5   look Jovian
+WASP-127 b  Neptunian                   M    52.3 R   7.7  offsets (Terran, Neptunian, Jovian)  +23.1   -0.5   -9.0   look Neptunian

@@ -294,16 +294,13 @@ def radius_offsets(rp_earth, mass_earth, rp_err=np.nan):
     return {c: float(np.log(rp_earth / relation_radius(c, mass_earth)) / np.hypot(SCATTER[c], e)) for c in SCATTER}
 
 
-def radius_note(label, rp_earth, mass_earth, rp_err=np.nan):
+def radius_look(label, rp_earth, mass_earth, rp_err=np.nan):
     """
-    (look, note) for a planet classed by mass. `look` is the class whose mass-radius relation its radius is closest to, in scatters
-    (the class itself unless the radius is plainly another's), so that a Saturn-mass giant is not drawn as an ice giant; `note` says
-    so (nothing is said when the radius merely differs from its own class's relation: that is in the ADR, not on the figure). Only for the plain classes.
+    The class to draw a planet classed by mass as: the class whose mass-radius relation its radius is closest to, in scatters (the class
+    itself unless the radius is plainly another's), so that a Saturn-mass giant is not drawn as an ice giant. The label stays the class by
+    mass. Only for the plain classes; anything else, or a missing mass or radius, is drawn as its label.
     """
     if label not in SCATTER or not (np.isfinite(rp_earth) and rp_earth > 0 and np.isfinite(mass_earth) and mass_earth > 0):
-        return label, ''
+        return label
     z = radius_offsets(rp_earth, mass_earth, rp_err)
-    look = min(z, key=lambda c: abs(z[c]))
-    if look != label:
-        return look, f'radius like a {look}'
-    return label, ''
+    return min(z, key=lambda c: abs(z[c]))
