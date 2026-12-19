@@ -157,6 +157,19 @@ def clock(seconds):
     return f'{hours}:{minutes:02d}:{secs:02d}' if hours else f'{minutes}:{secs:02d}'
 
 
+class WorkerDied(RuntimeError):
+    '''A worker process of a pool ended abruptly while the batches were being sampled.'''
+
+    def __init__(self, processes, folder):
+        what = []
+        for p in processes:
+            code = p.exitcode
+            what.append(f'process {p.pid} was killed by signal {-code}' + (' (the usual sign of running out of memory)' if code == -9 else '')
+                        if code < 0 else f'process {p.pid} exited with code {code}')
+        super().__init__(f'A worker died while sampling: {"; ".join(what)}. The batch it held is lost, so the fit cannot finish; '
+                         f'fewer processes (nprocs) or fewer live points may fit in the memory. What the workers printed is in {folder}.')
+
+
 class PoolProxy:
     '''
     Stands in for the `multiprocessing` module inside `transitfit.retriever`: everything is the real module's except `Pool`, which gets
@@ -177,9 +190,27 @@ class PoolProxy:
         watched = self._watch.begin()
         folder, map_, close, terminate = self._folder, pool.map, pool.close, pool.terminate
 
+        procs = list(getattr(pool, '_pool', []))          # the workers as made; the pool replaces one that dies, and a dead one's exit code stays
+
+        def died():
+            return [p for p in procs if p.exitcode not in (None, 0)]
+
         def mapping(*a, **k):
+            # pool.map waits for ever if a worker is killed (an out-of-memory kill, a crash in C code): the task is lost and nobody says.
+            # Waiting a second at a time lets the parent look at the workers between waits.
             try:
-                return map_(*a, **k)
+                result = pool.map_async(*a, **k)
+                while True:
+                    result.wait(1.0)                           # returns None whether or not it is ready: ask
+                    if result.ready():
+                        break
+                    gone = died()
+                    if gone:
+                        raise WorkerDied(gone, folder)
+                return result.get()
+            except WorkerDied:
+                terminate()
+                raise
             except Exception as e:
                 e.add_note(f'The output of the worker processes is in {folder}')
                 raise
