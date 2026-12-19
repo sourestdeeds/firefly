@@ -21,6 +21,12 @@ TransitFit can sample with UltraNest instead of dynesty (`use_ultranest=True`); 
 - **Caution (7):** the author's own comparison says its cost ranking "is not representative of high-dimensional problems, where the ranking of methods may be different and even reversed", and finds MLFriends promising "for low-d" and the auto-tuned step sampler "for low and high-d".
 So the paper gives reasons to try it and no reason to expect it to be faster in 25 dimensions. Not read: UltraNest's own documentation (the `ReactiveNestedSampler` options) and the JOSS paper.
 
+**Why TransitFit has it, and what its authors tested (Priyadarshi, Manchester thesis 2025, read in the raw text, 2026-12-19; Section 6.4.2, pp. 179 to 180, and Section 3.6.1, p. 79):**
+- Section 6.4 opens: "Although not directly used in the analyses presented here, these features are included in TransitFit to ensure flexibility and broader applicability for future studies." So **UltraNest was added to TransitFit but not used in any of the thesis's TransitFit analyses.**
+- The reason given (6.4.2): retrieval problems "can yield posterior landscapes that are non-Gaussian, degenerate, and sometimes multimodal. In such regimes, posterior sampling and (when needed) principled model comparison are as important as raw speed. We include UltraNest as an alternative nested sampling model, which was designed for non-Gaussian and multimodal inference (Buchner, 2021)" (the JOSS paper, volume 6, 3001, per its reference list). Differential evolution is added for "fast global optimisation and large-scale initialisation".
+- The one comparison in the thesis is not a transit fit: in the demography retrieval of Chapter 3 (dynesty on binned planet counts), "we also did some testing with Ultranest (Buchner, 2021), which was found to be consistent with but slower than Dynesty" (3.6.1). No numbers are given.
+So the stated motive (degenerate, possibly multimodal posteriors) is the HD 3167 b case, and the only measured comparison says "consistent but slower", which is what the pilot also suggests.
+
 ## Pilot (before the criteria, recorded so it cannot be hidden)
 A six-curve synthetic retrieval (`tests/test_console_acceptance.py`'s inputs, nlive 60, two processes, 11 parameters per batch) with `use_ultranest=True` had not finished after ten minutes on a machine shared with a running fit; the same retrieval takes about 20 seconds per batch with dynesty. **The cost may be too high before any accuracy question is asked**; the experiment is still run, because the real fits are the point.
 
