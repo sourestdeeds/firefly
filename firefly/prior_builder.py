@@ -169,12 +169,13 @@ class PriorBuilder:
     '''
 
     def __init__(self, exoplanet, archive='eu', fit_ttv=False, catalog=None, fit_eccentricity=True,
-                 inclination_prior='wide', a_prior_width=A_WIDTH, ephemeris='auto'):
+                 inclination_prior='wide', a_prior_width=A_WIDTH, ephemeris='auto', transit_only=False):
         '''
         fit_ttv forces the SPEARNET archive. catalog defaults to the shared
         one. fit_eccentricity: see choose_orbit. inclination_prior is 'wide' (20% of the value) or 'scatter'
         (ADR 0026: see inclination_width); anything else raises ValueError. ephemeris: 'auto', 'exoclock' or 'nasa', whose
-        period and mid-time the 'nasa' archive's priors start from (ADR 0025).
+        period and mid-time the 'nasa' archive's priors start from (ADR 0025). transit_only: the fit has nothing but
+        transits (a TESS-only run), so with fit_eccentricity=None the orbit is circular whatever the archive says (ADR 0039).
         '''
         if inclination_prior not in INCLINATION_PRIORS:
             raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {inclination_prior!r}.")
@@ -183,6 +184,7 @@ class PriorBuilder:
         self.inclination_prior = inclination_prior
         self.a_prior_width = float(a_prior_width)
         self.fit_eccentricity = fit_eccentricity
+        self.transit_only = transit_only
         self.eccentric = False
         self.ecc_note = ''
         self.ephemeris = ephemeris
@@ -401,7 +403,11 @@ class PriorBuilder:
         if self.fit_eccentricity is True or not self.eccentric:
             return                               # as asked, or circular already
         limit = self.archive == 'nasa' and self.ecc_lim in (1, -1)
-        if self.fit_eccentricity is False:
+        adr = 'ADR 0020'
+        if self.fit_eccentricity is None and self.transit_only:
+            reason = 'because a fit of transits alone cannot measure it'
+            adr = 'ADR 0039'
+        elif self.fit_eccentricity is False:
             reason = 'because fit_eccentricity=False'
         elif limit and self.ecc_lim == 1:
             reason = 'because the archive gives it as an upper limit, so not a detection'
@@ -424,7 +430,7 @@ class PriorBuilder:
             reason = (f"because the archive's e = {e:.3g} +- {error:.2g} is under {ECC_SIGNIFICANCE} "
                       'times its error, so not a detection')
         self.ecc, self.w, self.w_known = 0, 90, False
-        self.ecc_note = (f'Eccentricity fixed at 0 {reason} (ADR 0020). The uncertainties assume a '
+        self.ecc_note = (f'Eccentricity fixed at 0 {reason} ({adr}). The uncertainties assume a '
                          'circular orbit.')
         if self.fit_eccentricity is None:
             self.ecc_note += ' fit_eccentricity=True fits it.'
@@ -589,7 +595,7 @@ class PriorBuilder:
 
 @quiet
 def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=False,
-           fit_eccentricity=True, inclination_prior='wide', a_prior_width=A_WIDTH, ephemeris='auto'):
+           fit_eccentricity=True, inclination_prior='wide', a_prior_width=A_WIDTH, ephemeris='auto', transit_only=False):
     '''
     Print the priors Firefly would use for a planet, from the exoplanet archives.
 
@@ -625,6 +631,9 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
     ephemeris : {'auto', 'exoclock', 'nasa'}
         Whose period and mid-time the 'nasa' archive's priors start from: 'auto' (default) is ExoClock's where it has
         the planet and NASA's otherwise (ADR 0025), 'nasa' is NASA's only. The other archives are not affected.
+    transit_only : bool
+        True for a fit of transits alone (what a TESS-only run passes): with fit_eccentricity=None the orbit is then circular
+        whatever the archive gives (ADR 0039). False (default) leaves the rule of ADR 0020.
 
     Returns
     -------
@@ -634,7 +643,7 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
     '''
     builder = PriorBuilder(exoplanet, archive=archive, fit_ttv=fit_ttv,
                            fit_eccentricity=fit_eccentricity, inclination_prior=inclination_prior,
-                           a_prior_width=a_prior_width, ephemeris=ephemeris)
+                           a_prior_width=a_prior_width, ephemeris=ephemeris, transit_only=transit_only)
     if user == True:
         builder.match_name()
     repack = builder.build(save=save)

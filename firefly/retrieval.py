@@ -132,19 +132,19 @@ class Retrieval(ABC):
     def run(self):
         '''Fit the planet and return the zip's path under firefly/ without the extension (str).'''
 
-    def load_priors(self, archive, fit_eccentricity=True):
+    def load_priors(self, archive, fit_eccentricity=True, transit_only=False):
         '''
         Build and save the priors. Sets the host star and ephemeris.
 
         `archive` is the archive name passed to priors(), and
         `fit_eccentricity` is passed on too (ADR 0020; True, the default, keeps
-        the archive's eccentricity, as TESS-only runs do). Sets host_T, host_z,
+        the archive's eccentricity), and `transit_only` (ADR 0039; a TESS-only run: circular unless fit_eccentricity is True). Sets host_T, host_z,
         host_r, host_logg, t0, P and t14 on self and returns the summary table
         of the priors, a DataFrame.
         '''
         result = priors(self.exoplanet, archive=archive, save=True, user=False,
                         auto=self.config.auto, fit_ttv=self.config.fit_ttv,
-                        fit_eccentricity=fit_eccentricity, ephemeris=self.config.ephemeris_source,
+                        fit_eccentricity=fit_eccentricity, transit_only=transit_only, ephemeris=self.config.ephemeris_source,
                         inclination_prior=self.config.inclination_prior,
                         a_prior_width=self.config.a_prior_width)
         (self.host_T, self.host_z, self.host_r, self.host_logg,
@@ -654,7 +654,7 @@ class TessRetrieval(Retrieval):
         os.makedirs(self.exo_folder, exist_ok=True)
         write_filter_path()
         stage('Priors')
-        self.check_priors(self.load_priors(self.archive))
+        self.check_priors(self.load_priors(self.archive, self.config.fit_eccentricity, transit_only=True))
         stage('Light curves')
         curves = self.prepare_curves()
         self.adapt_priors(curves)

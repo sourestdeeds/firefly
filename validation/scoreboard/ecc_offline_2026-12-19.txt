@@ -1,0 +1,72 @@
+WASP-12 b: 121 curves; archive e 0.0447 +- 0.0043 (e/error 10.4), omega 273.0; the 2.45 rule keeps e free
+         published median (spread; range; n)            real fit    R0 circular R1 archive e,w R2 today (0.5  R3 2.45 rule +
+Rp/R*      0.11755 (0.00063; 0.1119 to 0.119; 6)        0.11579        0.11569        0.11572        0.11572        0.11572
+a/R*        3.0195 (0.044; 2.933 to 3.0675; 6)            3.257         3.0454         3.1692         3.1683         3.1645
+i             83.2 (0.33; 81.8 to 83.52; 10)             83.967         83.356         83.793         83.789         83.776
+e                                                        0.07858              0         0.0447        0.04604        0.04475
+summed distance in published spreads: R0 circular 4.02, R1 archive e,w fixed 8.09, R2 today (0.5 e0) 8.06, R3 2.45 rule + archive width 7.93
+criterion 1 (R2 offline within 3 errors of the real fit, Rp/R*, a/R*, i): True [np.True_, np.True_, np.True_]
+  R0 circular: better than today by +4.04 spreads
+  R1 archive e,w fixed: no change than today by -0.03 spreads
+  R3 2.45 rule + archive width: no change than today by +0.12 spreads
+
+WASP-121 b: 126 curves; archive e 0.0085 +- 0.0012 (e/error 7.1), omega 89.0; the 2.45 rule keeps e free
+         published median (spread; range; n)            real fit    R0 circular R1 archive e,w R2 today (0.5  R3 2.45 rule +
+Rp/R*      0.12255 (0.0015; 0.12109 to 0.12454; 7)      0.12159        0.12157        0.12156        0.12156        0.12156
+a/R*        3.7868 (0.049; 3.754 to 3.86; 9)             3.7653         3.7902         3.7605         3.7605         3.7607
+i           88.045 (0.69; 87.557 to 89.1; 6)             87.962         88.123         88.131          88.13          88.13
+e                                                        0.01161              0         0.0085       0.008572       0.008506
+summed distance in published spreads: R0 circular 0.85, R1 archive e,w fixed 1.33, R2 today (0.5 e0) 1.33, R3 2.45 rule + archive width 1.33
+criterion 1 (R2 offline within 3 errors of the real fit, Rp/R*, a/R*, i): True [np.True_, np.True_, np.True_]
+  R0 circular: no change than today by +0.48 spreads
+  R1 archive e,w fixed: no change than today by -0.00 spreads
+  R3 2.45 rule + archive width: no change than today by +0.00 spreads
+
+WASP-19 b: 209 curves; archive e 0.0126 +- 0.0089 (e/error 1.4), omega 51.0; the 2.45 rule fixes e = 0
+         published median (spread; range; n)            real fit    R0 circular R1 archive e,w R2 today (0.5  R3 2.45 rule +
+Rp/R*       0.1422 (0.0019; 0.1409 to 0.1519; 6)        0.14536        0.14559        0.14559        0.14559        0.14559
+a/R*         3.553 (0.1; 3.46 to 3.656; 6)               3.5542         3.5885         3.5566         3.5568         3.5885
+i            79.08 (0.47; 78.76 to 80.5; 9)              79.459         79.661         79.465         79.466         79.661
+e                                                        0.01384              0         0.0126        0.01224              0
+summed distance in published spreads: R0 circular 3.33, R1 archive e,w fixed 2.61, R2 today (0.5 e0) 2.61, R3 2.45 rule + archive width 3.33
+criterion 1 (R2 offline within 3 errors of the real fit, Rp/R*, a/R*, i): True [np.True_, np.True_, np.True_]
+  R0 circular: no change than today by -0.72 spreads
+  R1 archive e,w fixed: no change than today by +0.00 spreads
+  R3 2.45 rule + archive width: no change than today by -0.72 spreads
+
+WASP-4 b: 125 curves; archive e 0.0053 +- 0.0038 (e/error 1.4), omega 247.0; the 2.45 rule fixes e = 0
+         published median (spread; range; n)            real fit    R0 circular R1 archive e,w R2 today (0.5  R3 2.45 rule +
+Rp/R*       0.1524 (0.0012; 0.1512 to 0.15495; 8)         0.152         0.1521         0.1521         0.1521         0.1521
+a/R*         5.451 (0.042; 5.41 to 5.5313; 11)           5.4787          5.442         5.4676         5.4674          5.442
+i           88.935 (0.43; 86.8 to 89.47; 14)             88.412         88.358         88.367         88.367         88.358
+e                                                       0.009097              0         0.0053       0.005305              0
+summed distance in published spreads: R0 circular 1.81, R1 archive e,w fixed 1.97, R2 today (0.5 e0) 1.96, R3 2.45 rule + archive width 1.81
+criterion 1 (R2 offline within 3 errors of the real fit, Rp/R*, a/R*, i): True [np.True_, np.True_, np.True_]
+  R0 circular: no change than today by +0.15 spreads
+  R1 archive e,w fixed: no change than today by -0.00 spreads
+  R3 2.45 rule + archive width: no change than today by +0.15 spreads
+
+WASP-18 b: 223 curves; archive e 0.0051 +- 0.0037 (e/error 1.4), omega -85.0; the 2.45 rule fixes e = 0
+         published median (spread; range; n)            real fit    R0 circular R1 archive e,w R2 today (0.5  R3 2.45 rule +
+Rp/R*      0.09716 (0.00087; 0.09576 to 0.1018; 6)     0.097524       0.097399       0.097402       0.097401       0.097399
+a/R*         3.566 (0.017; 3.195 to 3.578; 10)           3.4874         3.4939         3.5098         3.5104         3.4939
+i            84.95 (1.2; 80.6 to 86; 12)                 84.105         84.176          84.22         84.225         84.176
+e                                                      0.0001809              0         0.0051       0.005185              0
+summed distance in published spreads: R0 circular 5.05, R1 archive e,w fixed 4.10, R2 today (0.5 e0) 4.06, R3 2.45 rule + archive width 5.05
+criterion 1 (R2 offline within 3 errors of the real fit, Rp/R*, a/R*, i): True [np.True_, np.True_, np.True_]
+  R0 circular: no change than today by -0.99 spreads
+  R1 archive e,w fixed: no change than today by -0.04 spreads
+  R3 2.45 rule + archive width: no change than today by -0.99 spreads
+
+55 Cnc e: 122 curves; archive e 0.05 +- 0.03 (e/error 1.7), omega 86.0; the 2.45 rule fixes e = 0
+         published median (spread; range; n)            real fit    R0 circular R1 archive e,w R2 today (0.5  R3 2.45 rule +
+Rp/R*       0.0187 (0.00074; 0.018016 to 0.0202; 10)   0.011396       0.011396       0.011396       0.011396       0.011396
+a/R*          3.52 (0.0044; 3.47 to 3.6114; 7)           3.9664         3.9664         3.9664         3.9664         3.9664
+i            84.65 (2.2; 83 to 90.36; 10)                68.683         68.683         68.683         68.683         68.683
+e                                                        0.03608              0           0.05           0.05              0
+summed distance in published spreads: R0 circular 117.41, R1 archive e,w fixed 117.41, R2 today (0.5 e0) 117.41, R3 2.45 rule + archive width 117.41
+criterion 1 (R2 offline within 3 errors of the real fit, Rp/R*, a/R*, i): True [np.True_, np.True_, np.True_]
+  R0 circular: no change than today by +0.00 spreads
+  R1 archive e,w fixed: no change than today by +0.00 spreads
+  R3 2.45 rule + archive width: no change than today by +0.00 spreads
+

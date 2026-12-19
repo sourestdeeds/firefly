@@ -61,6 +61,8 @@ a lower bound).
 |---|---|---|---|---|
 | 1704.00373 | Bonomo et al. 2017, GAPS XIV | **raw** (2026-12-10 and 2026-12-13) | "an eccentricity should be considered significant at a level of 95% if e >= 2.45 sigma_e"; a Bayes factor of 20 for 2 to 3.5 sigma cases; HAT-P-26 b not found in the text | ADR 0020, 0024 |
 | 1203.5537 | Dawson and Johnson 2012, photoeccentric effect | **raw** (2026-12-10, 2026-12-13) | What it gave is recorded in ADR 0020 | ADR 0020 |
+| 1911.09131 | Yee et al. 2020, The Orbit of WASP-12b is Decaying | **raw**, the radial-velocity refit paragraph (e = 0.0317 +- 0.0087, omega -89.9, "Most likely, the orbit is circular, and the apparently nonzero eccentricity is due to an unmodeled systematic effect"; 2026-12-19) | The nonzero eccentricity of WASP-12 b from radial velocities is probably spurious (a tidal-bulge signal at half the orbital period, after Arras et al. 2012) | ADR 0039 |
+| 1912.01360 | Maciejewski et al. 2020, An apparently eccentric orbit of WASP-12 b as a radial velocity signature of planetary-induced tides | **id only** (title and authors checked against the arXiv API, 2026-12-19; body not read) | Same conclusion as Yee et al., on new HARPS-N velocities: not read for numbers | ADR 0039 |
 | 1312.2954 | Knutson et al. 2014, Friends of Hot Jupiters | **raw**, Table 7 (2026-12-10) | Eccentricity values (register rows) | ADR 0020; register |
 | 1908.00014 | Wallack et al. 2019, Spitzer eclipses | **raw** (2026-12-10) | What it gave is recorded in ADR 0020 and the register | ADR 0020; register |
 | 1105.3179 | Anderson et al. 2011, WASP-44 b, 45 b, 46 b | **raw** (2026-12-10) | What it gave is recorded in ADR 0020 | ADR 0020 |

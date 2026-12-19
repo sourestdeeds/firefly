@@ -118,9 +118,6 @@ class FitConfig:
             if self.ldtk_uncertainty_multiplier is not None or self.error_scaling is not None:
                 print('ldtk_uncertainty_multiplier and error_scaling only apply to fits that include a mission '
                       'other than TESS; ignoring them.')
-            if self.fit_eccentricity is not None:
-                print('fit_eccentricity only applies to fits with JWST, HST or external curves; '
-                      'a TESS-only fit takes the eccentricity from the archive, as before.')
         else:
             if self.ldtk_uncertainty_multiplier is None:
                 # the TransitFit paper used 10 for all five of its systems, ground-based and TESS included
