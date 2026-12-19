@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Bash(*Co-Authored-By*)",
+      "Bash(*Co-authored-by*)",
+      "Bash(*co-authored-by*)",
+      "Bash(*CO-AUTHORED-BY*)",
+      "Bash(*Generated with*Claude*)",
+      "Bash(*generated with*claude*)",
+      "Bash(*Claude-Session*)"
+    ]
+  },
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  }
+}
