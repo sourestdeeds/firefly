@@ -1,6 +1,6 @@
 # 0037: Cap the per-epoch window for short periods
 
-- Status: **Accepted** (2026-12-18): WASP-18 b and WASP-43 b checked by real fits and the other planets offline only (see What would make this wrong)
+- Status: **Accepted** (2026-12-18): WASP-18 b and WASP-43 b checked by real fits and the other planets offline only (see What would make this wrong). **Default kept by the owner, 2026-12-19, with the caveat that its benefit is shown for one planet** (Round 6)
 - Date: 2026-12-17
 
 ## Feature
@@ -136,3 +136,15 @@ Run as pre-registered in Round 2 (`validation/scoreboard/window_outofsample.py`;
 - **Post hoc, not pre-registered, so read as hypotheses:** (a) for WASP-12 b the answer stops changing once the window is +-0.25 of the orbit or narrower (Rp/R* 0.1166 for the whole orbit, 0.1159 at +-0.35, 0.1157 to 0.1155 from +-0.25 down to +-0.09): the cap removes the dependence on the window, in the same direction as for WASP-18 b, and the published median (0.11755) lies above both arms; (b) the a/R* and inclination that put WASP-12 b outside its published ranges (3.26 and 83.97, against 2.93 to 3.07 and 81.8 to 83.5) come from the free eccentricity of a TESS-only fit (e = 0.079 +- 0.020 for a planet taken to be circular); fitted circular, offline, both arms are inside the ranges (a/R* 3.02 to 3.05, i 82.9 to 83.4). That is ADR 0020's TESS-only gap, not the window.
 - **What this leaves for the owner to decide** (the ADR does not decide it): keep `window_phase=0.15` as the default (no harm found, one large benefit, the rest unchanged), make it opt-in (`window_phase=None` by default) until more planets show a benefit, or tune the value. The evidence for the 0.15 itself is still one planet.
 
+## Round 6 (2026-12-19): WASP-19 b, and the owner's decision
+WASP-19 b ran (229 minutes, ExoClock ephemeris, 209 curves, no traceback) and was read with `window_outofsample.py` (`validation/scoreboard/window_outofsample_wasp19b_2026-12-19.txt`). Published, from `ps_all.csv`: Rp/R* 0.1422 (spread 0.0019, 6 values), a/R* 3.553 (0.1, 6), i 79.08 (0.47, 9).
+
+| Planet | Criterion 1 | 2 (no harm) | 3 (summed distance in published spreads) | 4 |
+|---|---|---|---|---|
+| WASP-19 b | met (all three within 3 errors) | met | **no change**: 2.45 capped against 2.71 wide (under one summed spread) | not applicable |
+
+Real capped fit: Rp/R* 0.14536, a/R* 3.5542, i 79.459; offline capped 0.14559, 3.5475, 79.408; offline wide 0.14605, 3.5341, 79.334. Rp/R* is 1.5 spreads above the published median whichever window is used; a/R* and i are inside the published range in both arms.
+
+- **The tally of criterion 3 is final: WASP-12 b worse, WASP-121 b and WASP-19 b unchanged, none better.** Criterion 3 was not met, and no later planet can change that for this set. What the evidence supports is unchanged from Round 5: one large benefit on the planet the value was tuned on, no harm on the four others that ran, and no demonstrated benefit on them.
+- **Decision (owner, 2026-12-19): keep `window_phase=0.15` as the default.** The reasons: a whole-orbit window plainly biases short-period fits (WASP-18 b), nothing measured says the cap hurts, and an opt-in default would leave the default pipeline wrong for the planets that need it most. **The caveat travels with it: the value 0.15 rests on one planet, and the cap is not shown to improve any other.** Documentation must not say that it improves fits generally. What would change the decision: a planet where the cap moves the answer away from the published values by more than a published spread (criterion 2 failing), or a better-tuned value found on several planets.
+- WASP-12 b's extra distance in Round 5 is read (post hoc) as the free eccentricity of a TESS-only fit, not the window; that is taken up as its own piece of work (ADR 0020's TESS-only gap).

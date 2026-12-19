@@ -1,0 +1,9 @@
+WASP-19 b: 209 capped curves (35051 points); 209 wide curves (114961 points)
+         published median (spread; range; n)             real capped  offline capped  offline wide
+Rp/R*       0.1422 (0.0019; 0.1409 to 0.1519; 6)            0.14536         0.14559       0.14605
+a/R*         3.553 (0.1; 3.46 to 3.656; 6)                   3.5542          3.5475        3.5341
+i            79.08 (0.47; 78.76 to 80.5; 9)                  79.459          79.408        79.334
+criterion 1 (offline capped within 3 errors of the real fit): True  [np.True_, np.True_, np.True_]
+criterion 2 (no harm: inside the published range when the wide arm is): True  [np.True_, np.True_, np.True_]
+criterion 3 (distance in published spreads, summed; capped 2.45 against wide 2.71): no change (under 1 summed spread)
+criterion 4 (the shallow planet): capped Rp/R* inside its published range: True; error against the wide arm: see the runs (the offline arms give no errors)
