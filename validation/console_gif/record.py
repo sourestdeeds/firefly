@@ -8,7 +8,7 @@ if pid == 0:
     env = dict(os.environ, TERM='xterm-256color', COLORTERM='', OPENBLAS_NUM_THREADS='1', MKL_NUM_THREADS='1', OMP_NUM_THREADS='1', PYTHONUNBUFFERED='1')
     for k in ('NO_COLOR', 'FIREFLY_PLAIN'):
         env.pop(k, None)
-    os.execvpe('sys.executable', ['python', '-u', 'run.py'], env)
+    os.execvpe(sys.executable, ['python', '-u', 'run.py'], env)
 start = time.time()
 with open(out_path, 'w') as f:
     while True:

@@ -22,8 +22,8 @@ PAD = 12
 FONT = '/System/Library/Fonts/Menlo.ttc'
 BG, FG = (24, 24, 27), (220, 220, 224)
 QUIET_SECONDS, QUIET_CELLS, HOLD, BUDGET = 1.5, 160, 4.0, 75.0     # BUDGET is soft: about a minute, a little over if the pacing needs it
-HOME = b'/Users/scharles/DEV/firefly-runs/readme_gif_1218'      # the folder the demo ran in: shown as ~/transits
-TYPED = [">>> from firefly import firefly", ">>> firefly('wasp43b', curve_sample=0.1, seed=43, nlive=500)"]
+HOME = b'/path/to/the/folder/the/demo/ran/in'      # the folder the demo ran in: shown as ~/transits
+TYPED = [">>> from firefly import firefly", ">>> firefly('wasp43b', curve_sample=0.25, seed=43, nlive=500, nprocs=2)"]
 NAMES = {'black': (24, 24, 27), 'red': (232, 98, 98), 'green': (120, 200, 120), 'brown': (230, 190, 70), 'yellow': (230, 190, 70),
          'blue': (110, 150, 235), 'magenta': (200, 130, 220), 'cyan': (90, 200, 210), 'white': (220, 220, 224),
          'brightblack': (120, 120, 128), 'brightred': (255, 120, 120), 'brightgreen': (140, 230, 140), 'brightbrown': (255, 215, 90),

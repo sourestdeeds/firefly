@@ -36,7 +36,7 @@ simultaneously fit transit parameters using nested sampling retrieval.
 <p align="center">
   <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/console_wasp43b.gif" alt="A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result">
 </p>
-<p align="center"><sub>A real run of <code>firefly('wasp43b', curve_sample=0.1, seed=43, nlive=500)</code> (a tenth of the curves and 500 live points so that it is quick), recorded in a terminal. The two typed lines are drawn; everything under them is the recorded output, with the waits (downloads, the sampler) sped up: 46 minutes in 31 seconds.</sub></p>
+<p align="center"><sub>A real run of <code>firefly('wasp43b', curve_sample=0.25, seed=43, nlive=500, nprocs=2)</code> (a quarter of the curves, 500 live points and two processes so that it is quick), recorded in a terminal. The two typed lines are drawn; everything under them is the recorded output, with the waits (downloads, the sampler) sped up: an hour in 23 seconds. The recording is two takes of the command joined where sampling starts (<a href="validation/console_gif/README.md">how it was made</a>).</sub></p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/density_star_planet_wasp43b.webp#center">
