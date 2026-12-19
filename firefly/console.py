@@ -147,12 +147,25 @@ if hasattr(os, 'register_at_fork'):
                         after_in_child=lambda: pinned.after_fork_child())
 
 
+def light_background():
+    '''
+    True if the terminal has a light background: FIREFLY_THEME=light or dark says so, else the COLORFGBG hint some terminals set
+    ("15;0" is white on black, "0;15" black on white; its last number is the background, 7 and 15 being light). With neither, dark: there
+    is no reliable way to ask a terminal (an OSC query hangs on some), and macOS Terminal does not set COLORFGBG.
+    '''
+    theme = os.environ.get('FIREFLY_THEME', '').strip().lower()
+    if theme in ('light', 'dark'):
+        return theme == 'light'
+    background = os.environ.get('COLORFGBG', '').rsplit(';', 1)[-1].strip()
+    return background in ('7', '15')
+
+
 class _PinnedLine:
     '''What rich draws for the pinned line: the spinner and the text of the task on top, worked out at each refresh.'''
 
     def __init__(self, status):
         self.status = status
-        self.light = os.environ.get('FIREFLY_THEME', '').lower() == 'light'
+        self.light = light_background()
 
     def __rich_console__(self, console_, options):
         from rich.text import Text

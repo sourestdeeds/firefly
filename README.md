@@ -143,7 +143,7 @@ that flashes at random, wandering, while Firefly works; the line says what it is
 fit beside the archive's values (Rp/R\*, a/R\*, the inclination, b and P), a difference coloured only where the archive gives an
 error for that value. In a log file or a pipe none of the colour or the firefly is written, so the output is plain text.
 `NO_COLOR=1` or `FIREFLY_PLAIN=1` turns them off in a terminal too, and `FIREFLY_THEME=light` gives the firefly an amber
-colour that shows on a light background.
+colour that shows on a light background (and `dark` the green one; with neither, the `COLORFGBG` hint some terminals set is used, else dark).
 
 TransitFit's own progress messages ("Extracting results dict", "Quicksaving ...") are kept in `firefly/<planet>/transitfit.log`
 and not shown. With `nprocs` above 1 each worker process writes to its own file in `firefly/<planet>/worker_logs/` and the status line
