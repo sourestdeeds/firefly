@@ -36,12 +36,10 @@ simultaneously fit transit parameters using nested sampling retrieval.
 <p align="center">
   <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/console_wasp43b.gif" alt="A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result">
 </p>
-<p align="center"><sub>A real run of <code>firefly('wasp43b', curve_sample=0.25, seed=43, nlive=500, nprocs=2)</code> (a quarter of the curves, 500 live points and two processes so that it is quick), recorded in a terminal. The two typed lines are drawn; everything under them is the recorded output, with the waits (downloads, the sampler) sped up: an hour in 23 seconds. The recording is two takes of the command joined where sampling starts (<a href="validation/console_gif/README.md">how it was made</a>).</sub></p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/density_star_planet_wasp43b.webp#center">
 </p>
-<p align="center"><sub>WASP-43 b, TESS (138 transits). The star and planet inset (fitted Rp/R*, b and orbit, archive sizes, an estimated class) is described in <a href="docs/adr/0036-star-and-planet-figure.md">ADR 0036</a>.</sub></p>
 
 #### Installation
 Firefly uses [TransitFit](https://github.com/SPEARNET/TransitFit) from a fork of SPEARNET's
