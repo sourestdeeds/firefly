@@ -145,3 +145,68 @@ def test_priors_the_user_was_asked_to_edit_are_kept(tmp_path, monkeypatch):
     retrieval.priors_edited = True
     assert retrieval.priors_locked()
     assert not MultiRetrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst'])).priors_locked()
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Step 3 of ADR 0029: one post_process shell, the pipelines fill its hooks
+# ---------------------------------------------------------------------------------------------------------
+def test_both_pipelines_end_through_the_one_shell():
+    assert TessRetrieval.post_process is Retrieval.post_process and MultiRetrieval.post_process is Retrieval.post_process
+
+
+def test_the_shell_runs_its_steps_in_order_and_returns_the_archive_below_firefly(tmp_path, monkeypatch):
+    from firefly import retrieval
+    monkeypatch.chdir(tmp_path)
+    seen = []
+
+    class Steps(Retrieval):
+        def run(self):
+            pass
+
+        def write_variables(self):
+            seen.append('variables')
+
+        def make_plots(self, labels, owners, transits):
+            seen.append(('plots', labels, transits))
+            return 'made'
+
+        def archive_name(self, now):
+            seen.append('name')
+            return 'folded', f'WASP-43 b {now}'
+
+        def clear_quicksaves(self):
+            seen.append('clear')
+
+        def summarise(self, made, transits, now):
+            seen.append(('summary', made, transits))
+
+        def remove_run_folder(self):
+            seen.append('remove')
+
+    monkeypatch.setattr(retrieval, 'zip_target', lambda name, planet: seen.append(('zip', name)))
+    monkeypatch.setattr(retrieval, 'timestamp', lambda: 'NOW')
+    run = Steps('WASP-43 b', FitConfig())
+    assert run.post_process(['TESS'], [None], 9) == 'folded/WASP-43 b NOW'
+    assert seen == ['variables', ('plots', ['TESS'], 9), 'name', 'clear', ('summary', 'made', 9), ('zip', 'firefly/folded/WASP-43 b NOW'), 'remove']
+    assert (tmp_path / 'firefly' / 'folded').is_dir()
+
+
+def test_the_zip_is_named_and_placed_as_each_pipeline_always_did():
+    tess = TessRetrieval('WASP-43 b', FitConfig(fitting_mode='folded'))
+    assert tess.archive_name('NOW') == ('folded', 'WASP-43 b NASA SPOC NOW')
+    ttv = TessRetrieval('WASP-43 b', FitConfig(fit_ttv=True, fitting_mode='individual'))
+    assert ttv.archive_name('NOW') == ('ttv/individual', 'WASP-43 b SPEARNET SPOC NOW')
+    cfg = FitConfig(mission=['tess', 'jwst'], jwst_instruments=['NIRISS'])
+    cfg.resolve()
+    assert MultiRetrieval('WASP-39 b', cfg).archive_name('NOW') == ('', 'WASP-39 b TESS+JWST NOW')
+
+
+def test_the_run_folder_goes_always_for_a_tess_only_run_and_only_when_clean_for_the_others(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    for cls, cfg, goes in ((TessRetrieval, FitConfig(clean=False), True), (MultiRetrieval, FitConfig(mission=['tess', 'jwst'], clean=False), False),
+                           (MultiRetrieval, FitConfig(mission=['tess', 'jwst'], clean=True), True)):
+        cfg.resolve()
+        run = cls('P b', cfg)
+        (tmp_path / run.exo_folder).mkdir(parents=True, exist_ok=True)
+        run.remove_run_folder()
+        assert (not (tmp_path / run.exo_folder).exists()) is goes

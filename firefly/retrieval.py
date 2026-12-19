@@ -183,6 +183,47 @@ class Retrieval(ABC):
                         [('target', self.exoplanet), ('archive', getattr(self, 'archive', self.config.archive))]
                         + [(n, v) for n, v in self.config.record() if n != 'archive'])
 
+    def post_process(self, labels, owners, transits):
+        '''
+        The end of a finished fit, the same steps for every pipeline (ADR 0029, step 3): plots (`make_plots`), the variables file,
+        the archive's name and where it goes (`archive_name`), the quicksaves cleared if `clean`, the summaries (`summarise`), the zip and
+        the run folder removed (`remove_run_folder`). `labels` names the filters, `owners` is the Mission of each and `transits` the
+        number of curves fitted. Returns the archive's name below firefly/ without the extension (a str).
+        '''
+        self.write_variables()
+        made = self.make_plots(labels, owners, transits)
+        now = timestamp()
+        group, name = self.archive_name(now)
+        self.clear_quicksaves()
+        self.summarise(made, transits, now)
+        if group:
+            os.makedirs(f'firefly/{group}', exist_ok=True)
+        archive = f'{group}/{name}' if group else name
+        zip_target(f'firefly/{archive}', self.exoplanet)
+        self.remove_run_folder()
+        return archive
+
+    def make_plots(self, labels, owners, transits):
+        '''The pipeline's own plots and files before the zip. Returns what `summarise` needs (anything).'''
+        return None
+
+    def archive_name(self, now):
+        '''(group, name): the folder below firefly/ the zip goes in ('' for none) and its file name without the extension.'''
+        raise NotImplementedError
+
+    def clear_quicksaves(self):
+        '''Delete TransitFit's quicksave folders if the run was asked to `clean`.'''
+        if self.config.clean:
+            rmtree(f'{self.results_folder}/quicksaves', ignore_errors=True)
+
+    def summarise(self, made, transits, now):
+        '''The summary tables the pipeline appends a row to. None by default.'''
+
+    def remove_run_folder(self):
+        '''The run folder is not kept once it is in the zip if the run was asked to `clean`.'''
+        if self.config.clean:
+            rmtree(self.exo_folder)
+
     def priors_locked(self):
         '''
         Whether the priors file is the user's and must be kept as it is. Never here; the TESS-only
@@ -668,7 +709,7 @@ class TessRetrieval(Retrieval):
         self.check_inclination()
         self.check_curve_levels(['TESS'])
         self.show_results(['TESS'])
-        return self.post_process(len(curves))
+        return self.post_process(['TESS'], [None], len(curves))
 
     def priors_locked(self):
         '''
@@ -756,11 +797,10 @@ class TessRetrieval(Retrieval):
         print('\nSplit curve quick plots to check the transit window are located at:')
         print(f'{os.getcwd()}/{folder}')
 
-    def post_process(self, transits):
+    def make_plots(self, labels, owners, transits):
         '''
-        Statistics, plots, summary table and zip for a finished fit.
-        `transits` is the number of curves fitted. Returns the archive name
-        (a str, the zip's file name without folder or extension).
+        The folded and density plots copied below firefly/plots, and the sensitivity numbers of the density plot. Returns
+        (FitResults, the sensitivity dict).
         '''
         c = self.config
         exoplanet, exo_folder = self.exoplanet, self.exo_folder
@@ -788,30 +828,36 @@ class TessRetrieval(Retrieval):
             'Observation Depth': obs_depth, 'Observation Sensitivity': obs_depth/mad,
             'Binned Observation Sensitivity': obs_depth/madbin,
             'Total Cadences': cadences}
-        self.write_variables()
-        now = timestamp()
-        sci_prod = ' '.join(c.hlsp)
-        archive_name = f"{exoplanet} {self.archive.upper()} {sci_prod} {now}"
-        if c.clean == True:
+        return results, sensitivity
+
+    def archive_name(self, now):
+        '''The zip goes in firefly/<fitting mode>/ (firefly/ttv/<mode>/ for a TTV fit), named for the archive and the HLSP.'''
+        c = self.config
+        name = f"{self.exoplanet} {self.archive.upper()} {' '.join(c.hlsp)} {now}"
+        return (f'ttv/{c.fitting_mode}' if c.fit_ttv == True else c.fitting_mode), name
+
+    def clear_quicksaves(self):
+        if self.config.clean == True:
             try:
                 rmtree(f'{self.results_folder}/quicksaves')
                 rmtree(f'{self.results_folder}/filter_0_parameters/quicksaves')
             except Exception:
                 pass
+
+    def summarise(self, made, transits, now):
+        '''One row in firefly/data/spear.csv, or the O-C plots and firefly/data/spear_ttv.csv for a TTV fit.'''
+        results, sensitivity = made
         row = {**results.parameters(), 'Transits': int(transits),
                'Date': now, 'Archive': self.archive.upper(), **sensitivity,
                **results.asymmetric}        # last, so older files keep their order
-        if c.fit_ttv == True:
+        if self.config.fit_ttv == True:
             self.summarise_ttv(results, row)
-            group = f'ttv/{c.fitting_mode}'
             os.makedirs('firefly/ttv', exist_ok=True)
         else:
-            append_summary('firefly/data/spear.csv', {'pl_name': exoplanet, **row})
-            group = c.fitting_mode
-        os.makedirs(f'firefly/{group}', exist_ok=True)
-        zip_target(f'firefly/{group}/{archive_name}', exoplanet)
-        rmtree(exo_folder)
-        return f'{group}/{archive_name}'
+            append_summary('firefly/data/spear.csv', {'pl_name': self.exoplanet, **row})
+
+    def remove_run_folder(self):
+        rmtree(self.exo_folder)         # always, as the TESS-only run has always done
 
     def summarise_ttv(self, results, row):
         '''
@@ -968,7 +1014,7 @@ class MultiRetrieval(Retrieval):
         self.check_inclination()
         self.check_curve_levels(labels)
         self.show_results(labels)
-        return self.post_process(labels, owners)
+        return self.post_process(labels, owners, len(curves))
 
     def chosen_missions(self):
         '''
@@ -1174,25 +1220,16 @@ class MultiRetrieval(Retrieval):
                   'OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 '
                   'before starting Python.')
 
-    def post_process(self, labels, owners):
-        '''
-        Filter labels, per-filter plots and the zip for a finished fit.
-        `labels` is the name of each filter and `owners` the Mission of each.
-        Returns the archive name.
-        '''
+    def make_plots(self, labels, owners, transits):
+        '''The filter labels, a density plot per filter and the folded plots of each.'''
         DataFrame({'filter_idx': range(len(labels)), 'label': labels}
                   ).to_csv(f'{self.exo_folder}/filter_labels.csv', index=False)
-        self.write_variables()
         self.density_plots(owners)
         self.collect_folded_plots(len(labels))
-        if self.config.clean:
-            rmtree(f'{self.results_folder}/quicksaves', ignore_errors=True)
-        names = '+'.join(m.upper() for m in self.missions)
-        archive_name = f"{self.exoplanet} {names} {timestamp()}"
-        zip_target(f'firefly/{archive_name}', self.exoplanet)
-        if self.config.clean:
-            rmtree(self.exo_folder)
-        return archive_name
+
+    def archive_name(self, now):
+        '''The zip goes in firefly/, named for the planet and the missions.'''
+        return '', f"{self.exoplanet} {'+'.join(m.upper() for m in self.missions)} {now}"
 
     def fitted_period(self):
         '''

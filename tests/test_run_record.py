@@ -56,7 +56,7 @@ def test_a_finished_multi_mission_run_writes_variables_before_it_zips(tmp_path, 
     monkeypatch.setattr(run, 'collect_folded_plots', lambda n: None)
     monkeypatch.setattr(retrieval, 'zip_target', lambda name, planet: seen.update(
         text=Path(run.exo_folder, 'variables.txt').read_text()))
-    run.post_process(['TESS', 'JWST NIRISS'], [])
+    run.post_process(['TESS', 'JWST NIRISS'], [], 2)
     v = parse(seen['text'])
     assert v['mission'] == "['tess', 'jwst']" and v['jwst_instruments'] == "['NIRISS']" and v['nprocs'] == '4'
     assert v['ldtk_uncertainty_multiplier'] == '10.0'                       # as resolved, not as passed

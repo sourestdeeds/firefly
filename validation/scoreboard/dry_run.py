@@ -100,7 +100,16 @@ def capture_fit(retrieval, filter_file):
         else (retrieval.config.detrending_list, retrieval.config.detrending_limits)
     return dict(describe_models(models, limits), filters=read_filters(filter_file),
                 ldtk_uncertainty_multiplier=retrieval.config.ldtk_uncertainty_multiplier,
-                error_scaling=retrieval.config.error_scaling)
+                error_scaling=retrieval.config.error_scaling,
+                transitfit_options=retrieval.transitfit_options(),     # what run_retrieval is given besides the files (ADR 0029)
+                fitting_mode_used=retrieval.fitting_mode())
+
+
+def normalise_console(text):
+    '''The console of a dry run as a list of lines, with what changes from run to run (folders, times) made constant. Compared line by line.'''
+    text = re.sub(r'/[^\s]*/firefly/', '<run>/firefly/', text)
+    text = re.sub(r'\d{2}-[A-Z][a-z]{2}-\d{4} \d{2}:\d{2}:\d{2}', '<time>', text)
+    return [line.rstrip() for line in text.splitlines()]
 
 
 def read_state(planet, workdir, log_text, fit=None):
@@ -131,6 +140,7 @@ def read_state(planet, workdir, log_text, fit=None):
         'fit': fit,
         'fitting_mode': json.loads(mode_file.read_text())['used'] if mode_file.exists() else None,
         'ephemeris_lines': [m.group(1).strip() for m in EPHEMERIS.finditer(log_text)],
+        'console': normalise_console(log_text),
     }
 
 
@@ -160,6 +170,8 @@ def child(args):
         retrieval.run()
     except Stop:
         pass
+    sys.stdout.flush()                    # the log is read below: what is still buffered (the Fitting stage) would be missing from it
+    sys.stderr.flush()
     import transitfit
     state = read_state(args.planet, os.getcwd(), Path('dry.log').read_text() if Path('dry.log').exists() else '',
                        fit=taken or None)
@@ -201,7 +213,7 @@ def run_all(args):
         command = [sys.executable, '-I', str(Path(__file__).resolve()), '--child', '--code', args.code,
                    '--planet', planet, '--kwargs', args.kwargs]
         with open(workdir / 'dry.log', 'w') as log:
-            code = subprocess.run(command, cwd=workdir, stdout=log, stderr=subprocess.STDOUT, timeout=args.timeout,
+            code = subprocess.run(command, cwd=workdir, stdout=log, stderr=subprocess.STDOUT, timeout=args.timeout, input=b'y\n' * 5,
                                   env={**os.environ, 'OPENBLAS_NUM_THREADS': '1', 'MKL_NUM_THREADS': '1',
                                        'OMP_NUM_THREADS': '1'}).returncode
         ok = (workdir / 'dry.json').exists()
@@ -255,6 +267,10 @@ def compare(a, b):
                     notes.append(f"  {key}: {(x.get('fit') or {}).get(key)} -> {(y.get('fit') or {}).get(key)}")
         if x['fitting_mode'] != y['fitting_mode']:
             notes.append(f"  fitting mode: {x['fitting_mode']} -> {y['fitting_mode']}")
+        if x.get('console') != y.get('console') and x.get('console') is not None and y.get('console') is not None:
+            import difflib
+            diff = [l for l in difflib.unified_diff(x['console'], y['console'], 'first', 'second', n=0, lineterm='') if not l.startswith(('---', '+++', '@@'))]
+            notes.append(f'  console: {len(diff)} lines differ' + ''.join(f'\n    {l}' for l in diff[:12]))
         if x['ephemeris_lines'] != y['ephemeris_lines']:
             notes.append(f"  ephemeris lines: {x['ephemeris_lines']} -> {y['ephemeris_lines']}")
         if notes:

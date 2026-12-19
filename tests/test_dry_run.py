@@ -193,10 +193,13 @@ def test_the_stopped_fit_is_captured_with_its_models_bands_and_settings(dry, tmp
     path = tmp_path / 'filters.csv'
     path.write_text('filter_idx,low_wl,high_wl\n0,1135.0,1158.0\n')
     retrieval = SimpleNamespace(detrending_models=lambda: ([['nth order', 2], ['custom', Scan([1])]], [[-1, 1], [-1, 1]]),
-                                config=SimpleNamespace(ldtk_uncertainty_multiplier=10., error_scaling=True))
+                                config=SimpleNamespace(ldtk_uncertainty_multiplier=10., error_scaling=True),
+                                transitfit_options=lambda: dict(allow_ttv=False, error_scaling=True), fitting_mode=lambda: 'folded')
     got = dry.capture_fit(retrieval, path)
     assert got['filters'] == [['0', '1135.0', '1158.0']] and got['ldtk_uncertainty_multiplier'] == 10.
+    assert got['transitfit_options'] == dict(allow_ttv=False, error_scaling=True) and got['fitting_mode_used'] == 'folded'
     assert got['error_scaling'] is True and got['limits'] == [[-1, 1], [-1, 1]] and len(got['models']) == 2
     tess = SimpleNamespace(config=SimpleNamespace(detrending_list=[['nth order', 2]], detrending_limits=[[-1000, 1000]],
-                                                  ldtk_uncertainty_multiplier=None, error_scaling=None))
+                                                  ldtk_uncertainty_multiplier=None, error_scaling=None),
+                      transitfit_options=lambda: dict(allow_ttv=False), fitting_mode=lambda: 'folded')
     assert dry.capture_fit(tess, path)['models'] == [['nth order', 2]]          # a TESS-only retrieval has no detrending_models
