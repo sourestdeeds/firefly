@@ -170,6 +170,8 @@ def child(args):
         retrieval.run()
     except Stop:
         pass
+    sys.stdout.flush()                    # the log is read below: what is still buffered (the Fitting stage) would be missing from it
+    sys.stderr.flush()
     import transitfit
     state = read_state(args.planet, os.getcwd(), Path('dry.log').read_text() if Path('dry.log').exists() else '',
                        fit=taken or None)
