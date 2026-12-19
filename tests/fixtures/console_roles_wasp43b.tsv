@@ -41,7 +41,7 @@ green	Light curves: 138 generated, all used.
 cyan	NASA predicts the transit 6.0 min from ExoClock at the data (0.1 sigma, errors inflated): ExoClock kept.
 cyan	Ephemeris priors: P sigma 1.00e-07 d (ExoClock uncertainty x2.05, as measured in ADR 0025); t0 moved 2875 epochs from 2457650.4091 to 2459989.1470 to sit on the data.
 cyan	Ephemeris from the data (138 of 138 curves): P = 0.81347405 +- 1.8e-08 d (archive 0.81347406), T0 = 2459963.92925 +- 2.0e-05.
-cyan	Priors now centred on it: P sigma 1.0e-07 d, t0 sigma 1.0e-04 d.
+cyan	Gaussian priors on P and t0 set at the data ephemeris: sigma 1.0e-07 d and 1.0e-04 d (5 x its errors, with a floor).
 -	
 dim	Generating quick plots for 138 lightcurves.
 -	

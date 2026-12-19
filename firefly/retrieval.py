@@ -453,7 +453,7 @@ class Retrieval(ABC):
             ['gaussian', f.P, width_P]
         pr.loc[pr['Parameter'] == 't0', ['Distribution', 'Input_A', 'Input_B']] = \
             ['gaussian', f.T0, width_t0]
-        say(f'Priors now centred on it: P sigma {width_P:.1e} d, t0 sigma {width_t0:.1e} d.')
+        say(f'Gaussian priors on P and t0 set at the data ephemeris: sigma {width_P:.1e} d and {width_t0:.1e} d (5 x its errors, with a floor).')
         return f.T0, width_P
 
     def warn_if_period_can_drift(self, curves, t0_ref, sigma_P):
