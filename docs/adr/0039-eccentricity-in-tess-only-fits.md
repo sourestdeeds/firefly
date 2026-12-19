@@ -1,6 +1,6 @@
 # 0039: The eccentricity in TESS-only fits
 
-- Status: **Accepted** (2026-12-19): R0, circular, built in 0.34.0 on the owner's "merge when done" after the recommendation was put to them (the owner did not name a rule); merged only after the real fits below were read
+- Status: **Accepted** (2026-12-19): R0, circular, built in 0.34.0 on the owner's "merge when done" after the recommendation was put to them (the owner did not name a rule); merged after the real fits below were read (2026-12-19)
 - Date: 2026-12-19
 
 ## Feature
@@ -66,4 +66,13 @@ A TESS-only fit of a planet whose archive gives a non-zero `e` prints "Eccentric
 ## Verification
 - Unit and real-data tests (`tests/test_eccentricity.py`, on the real NASA rows of HAT-P-17 b and HAT-P-26 b): a detected eccentricity is fixed in a TESS-only build and not in a multi-mission one, `True` keeps it, `False` gives its own reason, a circular planet says nothing, `TessRetrieval` passes `transit_only=True`, and the config note is gone. Four mutations (the rule off, the ADR cited wrongly, the retrieval not saying it, the builder dropping the flag) are each caught.
 - Offline MAP fits (above): independent published medians, not our own output; the limits are listed there.
-- **Real fits with 0.34.0, one at a time (run folder `~/DEV/firefly-runs/ecc_1219`):** WASP-12 b (earlier 0.32.0 fit: Rp/R\* 0.11579, a/R\* 3.257 +- 0.098, i 83.97, e 0.079; published ranges 0.1119 to 0.119, 2.933 to 3.0675, 81.8 to 83.52) and WASP-4 b (earlier: Rp/R\* 0.1520, a/R\* 5.479, i 88.41, e 0.0091; published 0.1512 to 0.15495, 5.41 to 5.5313, 86.8 to 89.47). Results to be filled in below.
+- **Real fits with 0.34.0, one at a time (run folder `~/DEV/firefly-runs/ecc_1219`):** WASP-12 b (earlier 0.32.0 fit: Rp/R\* 0.11579, a/R\* 3.257 +- 0.098, i 83.97, e 0.079; published ranges 0.1119 to 0.119, 2.933 to 3.0675, 81.8 to 83.52) and WASP-4 b (earlier: Rp/R\* 0.1520, a/R\* 5.479, i 88.41, e 0.0091; published 0.1512 to 0.15495, 5.41 to 5.5313, 86.8 to 89.47). Results (0.34.0, `nlive=800`, 8 processes, no traceback, "P and t0 combined jointly" in both logs, the folded density plots read: flat residuals, beta 0.93 and 1.08), distance from the published median in published spreads (`ps_all.csv`), the earlier free-e fit in brackets:
+
+| | Rp/R\* | a/R\* | i | summed |
+|---|---|---|---|---|
+| WASP-12 b (published 0.11755, 3.0195, 83.2) | 0.11581 +- 0.00023: 2.76 (2.79) | **3.0386 +- 0.022: 0.43 (5.34), inside the range 2.933 to 3.0675** | **83.18 +- 0.44: 0.05 (2.35), inside 81.8 to 83.52** | **3.24 (10.48)** |
+| WASP-4 b (published 0.1524, 5.451, 88.935) | 0.1522 +- 0.0004: 0.17 (0.34) | 5.442 +- 0.037: 0.21 (0.66) | 88.35 +- 0.63: 1.36 (1.22) | 1.74 (2.22) |
+
+- **WASP-12 b moves from outside the published ranges in a/R\* and i to inside both**, as the offline fit predicted (3.045 and 83.36). Rp/R\* is unchanged and still 2.8 spreads below the published median, but inside the published range, so the window and eccentricity are not what holds it there. **WASP-4 b improves slightly (1.74 against 2.22)**, no harm. Both runs used the same seed-free settings as the earlier fits; the scatter between two identical runs has not been measured, so differences under about a spread are not claimed.
+- The fits ran faster (123 and 120 minutes against 244 and 204): two fewer parameters per batch. That is an observation, not a claim.
+- **Not verified:** a TESS-only planet whose archive eccentricity is real (a planet with a measured eccentric orbit, for example HAT-P-17 b or HD 80606 b, were it observed by TESS) would be forced circular here; no such fit was run, and the printed line says what was done. The rule for fits with other data is unchanged and not tested for this change.
