@@ -31,7 +31,7 @@ from transitfit import run_retrieval
 
 if __name__ == '__main__':
     multiprocessing.set_start_method({method!r}, force=True)
-    with look.pinned_status():
+    with look.quiet_known_warnings(), look.pinned_status():      # as firefly() runs it
         look.stage('Fitting')
         look.say('Passing 6 curves in 1 filter to TransitFit: nlive 60, 2 processes.')
         with look.transitfit_output('transitfit_priors.txt'):
