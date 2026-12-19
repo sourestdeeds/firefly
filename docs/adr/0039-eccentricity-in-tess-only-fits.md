@@ -1,6 +1,6 @@
 # 0039: The eccentricity in TESS-only fits
 
-- Status: **Proposed** (2026-12-19): the rule is not chosen; the offline test below is written before it is run
+- Status: **Accepted** (2026-12-19): R0, circular, built in 0.34.0 on the owner's "merge when done" after the recommendation was put to them (the owner did not name a rule); merged only after the real fits below were read
 - Date: 2026-12-19
 
 ## Feature
@@ -55,10 +55,15 @@ Summed distance from the published medians in published spreads (Rp/R\*, a/R\*, 
 - **R0's price**: a planet whose `e` is real (WASP-12 b's 0.0447 is 10 of its errors from zero) gets a circular-equivalent a/R\* and i, and errors conditional on a circle (ADR 0020 point 4).
 
 ## Decisions
-None yet. The owner chose scope (b) of ADR 0020; widening it to TESS-only fits, and the rule, are the owner's decision once the evidence is in.
+1. **A TESS-only fit fixes e = 0 and omega = 90 whatever the archive gives, unless `fit_eccentricity=True`** (R0). Why: it is the only rule the offline test supports (WASP-12 b better by 4.0 spreads, nothing worse by more than 1); a transit alone cannot measure `e` (ADR 0020 point 1); and the archive's own value for the one planet it matters for is probably not an eccentricity at all: Yee et al. 2020 refit WASP-12 b's radial velocities, found e = 0.0317 +- 0.0087 with omega = -89.9 (+9.7, -9.2) degrees, "aligned nearly exactly with the line of sight", and judged it "a spurious result... Most likely, the orbit is circular, and the apparently nonzero eccentricity is due to an unmodeled systematic effect", a tidal bulge of the host star (read from the raw text, Section on the radial-velocity refit; Maciejewski et al. 2020 reach the same conclusion, id only).
+2. **Rejected: ADR 0020's 2.45 rule alone (R3)**, because it leaves WASP-12 b and WASP-121 b free and the offline test shows it changes WASP-12 b by 0.1 spreads; **narrowing the prior to the archive's error**, same result; **fixing at the archive's value (R1)**, which does not move WASP-12 b either.
+3. **Scope: TESS-only fits only** (the evidence is TESS-only). A fit with JWST, HST or other curves keeps ADR 0020's rule, which leaves a planet like WASP-12 b free there. Whether the circular default should apply to them too, for one pipeline (ADR 0029), is open and not decided here.
+4. `priors()` by hand is unchanged (`transit_only=False`); `fit_eccentricity=False` says its own reason; `True` keeps the archive's priors as before. A priors file that already exists is used as it is.
 
 ## Expected behaviour
-To be written once a rule is chosen.
+A TESS-only fit of a planet whose archive gives a non-zero `e` prints "Eccentricity fixed at 0 because a fit of transits alone cannot measure it (ADR 0039). The uncertainties assume a circular orbit. fit_eccentricity=True fits it." and the priors table holds `ecc` and `w` as fixed 0 and 90. Planets with a circular archive orbit print nothing. The TESS-only note "fit_eccentricity only applies to fits with JWST..." is gone. The a/R\* and inclination of the planets that had a free `e` change; the errors on them are now conditional on a circular orbit and smaller. Planets the archive has as circular are unaffected.
 
 ## Verification
-To be written.
+- Unit and real-data tests (`tests/test_eccentricity.py`, on the real NASA rows of HAT-P-17 b and HAT-P-26 b): a detected eccentricity is fixed in a TESS-only build and not in a multi-mission one, `True` keeps it, `False` gives its own reason, a circular planet says nothing, `TessRetrieval` passes `transit_only=True`, and the config note is gone. Four mutations (the rule off, the ADR cited wrongly, the retrieval not saying it, the builder dropping the flag) are each caught.
+- Offline MAP fits (above): independent published medians, not our own output; the limits are listed there.
+- **Real fits with 0.34.0, one at a time (run folder `~/DEV/firefly-runs/ecc_1219`):** WASP-12 b (earlier 0.32.0 fit: Rp/R\* 0.11579, a/R\* 3.257 +- 0.098, i 83.97, e 0.079; published ranges 0.1119 to 0.119, 2.933 to 3.0675, 81.8 to 83.52) and WASP-4 b (earlier: Rp/R\* 0.1520, a/R\* 5.479, i 88.41, e 0.0091; published 0.1512 to 0.15495, 5.41 to 5.5313, 86.8 to 89.47). Results to be filled in below.

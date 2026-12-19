@@ -418,7 +418,8 @@ with JWST or your own curves now fixes a circular orbit when the NASA Archive's 
 under 2.45 times its error, which means it was not detected, and prints a line saying so (the other
 archives give no measured error, so nothing changes with them). The
 uncertainties then assume a circular orbit. `fit_eccentricity=True` takes the archive's eccentricity
-priors as before and `False` always fixes a circular orbit. TESS-only fits are unchanged.
+priors as before and `False` always fixes a circular orbit. A TESS-only fit (version 0.34, ADR 0039) now fixes a circular
+orbit whatever the archive gives, for the same reason and with the same line saying so, unless `fit_eccentricity=True`.
 - Ephemeris (version 0.24, ADR 0025): the period and mid-time priors now start from ExoClock's ephemeris (Kokori et al.,
 arXiv:2511.14407) where it has the planet, and from NASA's otherwise. On TESS transits from 2024 on it was closer than NASA's for
 85% of 318 planets. NASA's replaces it only when the two disagree and the planet's own timings favour NASA. The run prints which
