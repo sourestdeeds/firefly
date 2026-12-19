@@ -1,6 +1,7 @@
 """Quiet worker processes and the batch count (ADR 0038): output to files, spawn and fork, the watch, the pool proxy."""
 import io
 import multiprocessing
+import multiprocessing.pool
 import os
 import sys
 import time
@@ -149,14 +150,31 @@ def test_on_a_terminal_the_count_is_a_task_on_the_pinned_line_and_is_removed_at_
         pinned.stop()
 
 
+class FakeResult:
+    def __init__(self, fail, value):
+        self.fail, self.value = fail, value
+
+    def wait(self, timeout=None):
+        return None                          # as multiprocessing's does, ready or not
+
+    def ready(self):
+        return True
+
+    def get(self):
+        if self.fail:
+            raise ValueError('a batch failed')
+        return self.value
+
+
 class FakePool:
     def __init__(self, fail=False):
         self.fail, self.closed, self.terminated = fail, 0, 0
 
+    def map_async(self, f, items):
+        return FakeResult(self.fail, [f(i) for i in items] if not self.fail else None)
+
     def map(self, f, items):
-        if self.fail:
-            raise ValueError('a batch failed')
-        return [f(i) for i in items]
+        return self.map_async(f, items).get()
 
     def close(self):
         self.closed += 1
@@ -225,3 +243,49 @@ def test_quiet_pools_patches_transitfit_for_the_block_and_puts_it_back(watch):
         with quiet_pools('/x', watch):
             raise KeyError
     assert retriever.mp is real
+
+
+# ---------------------------------------------------------------------------------------------------------
+# A worker that dies (an out-of-memory kill, a crash in C code): multiprocessing's map waits for ever
+# ---------------------------------------------------------------------------------------------------------
+def die_on_three(x):
+    if x == 3:
+        os._exit(1)
+    time.sleep(0.1)
+    return x
+
+
+def killed_on_three(x):
+    import signal
+    if x == 3:
+        os.kill(os.getpid(), signal.SIGKILL)
+    time.sleep(0.1)
+    return x
+
+
+def fine(x):
+    time.sleep(0.05)
+    return x * 2
+
+
+@pytest.mark.skipif('fork' not in multiprocessing.get_all_start_methods(), reason='no fork on this platform')
+@pytest.mark.parametrize('task, said', [(die_on_three, 'exited with code 1'), (killed_on_three, 'killed by signal 9 (the usual sign of running out of memory)')])
+def test_a_worker_that_dies_ends_the_map_with_an_error_naming_the_folder_instead_of_hanging(tmp_path, watch, task, said):
+    proxy = PoolProxy(multiprocessing.get_context('fork'), str(tmp_path / 'worker_logs'), watch)
+    pool = proxy.Pool(2)
+    began = time.time()
+    with pytest.raises(workers.WorkerDied) as e:
+        pool.map(task, range(8))
+    assert time.time() - began < 30                                       # the plain pool.map would never come back
+    assert said in str(e.value) and str(tmp_path / 'worker_logs') in str(e.value) and 'nprocs' in str(e.value)
+    assert pool._state == multiprocessing.pool.TERMINATE                   # the survivors are not left running
+    pool.terminate()
+
+
+@pytest.mark.skipif('fork' not in multiprocessing.get_all_start_methods(), reason='no fork on this platform')
+def test_a_pool_whose_workers_live_returns_the_results_in_order(tmp_path, watch):
+    proxy = PoolProxy(multiprocessing.get_context('fork'), str(tmp_path / 'worker_logs'), watch)
+    pool = proxy.Pool(2)
+    assert pool.map(fine, range(6)) == [0, 2, 4, 6, 8, 10]
+    assert pool.map(fine, [7]) == [14]                                    # and again: the dynesty pool is mapped over and over
+    pool.terminate()
