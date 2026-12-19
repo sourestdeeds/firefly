@@ -1,0 +1,48 @@
+# 0040: Bound each curve's normalisation constant to the data's level
+
+- Status: **Proposed** (2026-12-19): the mechanism is read from TransitFit's code and checked against the saved runs (in-sample); the test below is written before the runs that decide it have finished
+- Date: 2026-12-19
+
+## Feature
+TransitFit fits a multiplicative normalisation constant `norm` for every curve, with a uniform prior from `0.5 / max(flux)` to `1.5 / min(flux)` (`LightCurve.estimate_normalisation_limits`, read in the installed 4.3.0): about 0.5 to 1.5 times the data's own level, for every star. Firefly leaves it alone. The proposal is to bound it to a few percent around the level of the data (`normalise_limits`), because for a star whose photometric precision is better than a few percent of that range a fit can fail in a way that returns a geometry with no transit (b above 1 + Rp/R\*, ADR 0031) and curves at the wrong level (ADR 0034), with nothing wrong in the data.
+
+## What is known (ADR 0031, "Finding during test A", read again)
+- Every run that fitted no transit had many curves at a wrong level (a median more than 5% from 1) and every run with a transit had none (20 runs, later 78: 1,213 wrong-level curves, all with a flat fitted model).
+- In `_likelihood.find_likelihood` a curve whose model is flat (every point within 1e-7 of 1) adds **1e7 to chi-squared instead of the chi-squared of the data**: a constant, independent of `norm` and the detrending coefficients. A planet that misses the star (b above 1 + k) therefore sits on a plateau of log-likelihood -5e6 per curve.
+- Open then: why a failing batch ends on the plateau. ADR 0031 rejected two candidates (that a transit model with badly drawn detrending coefficients is worse than 1e7; that every live point starts on the plateau).
+
+## The mechanism proposed here (a calculation, not yet a test)
+ADR 0031 drew the detrending coefficients at random but not `norm`. A transit model with `norm` drawn from its prior, 0.5 to 1.5 times the level, is off by a fraction d of the flux, and its chi-squared for a curve of N points of relative precision s is about N d^2 / s^2. That is **below the plateau's 1e7 only if d is smaller than sqrt(1e7 s^2 / N)**. For 55 Cnc e (s = 94 ppm, N = 530 points) that is **1.3%**: a transit-model draw beats the plateau only if `norm` is within 1.3% of the truth on every curve of the batch, a needle of about 2.6% of the prior's width per curve, so for a batch of four curves 5e-7 of the prior; 800 live points do not find it, the likelihood of the non-transit region is constant, and the sampler stays on the plateau with `norm` and the detrending coefficients returned at their prior. For a faint star (WASP-4 b, s = 2.9e-3) the tolerance is 33% and the transit region is easy to find.
+
+In-sample check on the saved runs (all TESS-only, one curve per epoch; s is the median of Flux_err / Flux over the curves, N the median number of points; "wrong" is the share of a run's curves whose fitted, detrended median is more than 5% from 1; planets with several runs show the range):
+
+| Planet | s (ppm) | N | tolerance sqrt(1e7 s^2 / N) | curves | wrong-level share |
+|---|---|---|---|---|---|
+| 55 Cnc e | 94 | 530 | 1.3% | 122 | 0.62 to 0.82 (3 runs) |
+| KELT-11 b | 255 | 2518 | 1.6% | 21 | 0.86 |
+| WASP-18 b | 538 | 678 | 6.5% | 224 | 0 (2 runs; a 1% deep transit) |
+| WASP-127 b | 879 | 1566 | 7.0% | 30 | 0.20 |
+| GJ 436 b | 461 | 362 | 7.7% | 14 | 0 |
+| HD 3167 b | 412 | 207 | 9.0% | 22 | 0 |
+| GJ 3470 b, HAT-P-26 b, TrES-2 b, WASP-121 b, KOI-94 d, WASP-39 b, WASP-43 b, WASP-4 b, Kepler-7 b, WASP-12 b, TrES-3 b, WASP-19 b | 1065 to 4728 | 170 to 2299 | 15% to 70% | 3 to 209 | 0 in every run |
+
+Every run below about 7% fails and every run above 7.7% is clean, with WASP-18 b (6.5%, a deep transit) the one clean run below. The ordering was found after the runs, from numbers already on disk: it is **evidence for the mechanism, not a test of it**.
+
+## Scientific basis
+**None published; no paper was used.** The prior range of `norm` is TransitFit's (Hayes et al., arXiv:2103.12139, read for its normalisation constant; the paper states no limits), and the flat-model branch is in its code. The calculation above is arithmetic. A normalisation fixed or tightly bounded to the data's own level is ordinary practice (the independent sample of `docs/priors-in-the-literature.md`, second pass, fits no normalisation constant at all in the papers that detrend, but that sample is not about this); that is stated as an observation, not as support.
+
+## Acceptance test (written before the runs that decide it have finished)
+Arms, each one TESS-only fit of the same planet, nlive 800, 8 processes, the 0.34.2 snapshot, the only change `normalise_limits = [(1 - t) / f, (1 + t) / f]` with f the median flux of the star's curves: **D5** t = 0.05, **D1** t = 0.01 (55 Cnc e and KELT-11 b only). Planets: 55 Cnc e and KELT-11 b (the two with tolerances under 2%), WASP-127 b (7%), HD 3167 b (9%), and WASP-39 b as a clean control. The baseline arm A is the existing runs (55 Cnc e five times, HD 3167 b once more being repeated).
+- **Right:** (1) in D5, no curve of 55 Cnc e, KELT-11 b or WASP-127 b is more than 5% from 1, and each of them fits a transit (b below 1 + k); (2) on WASP-39 b, and on HD 3167 b where the mechanism predicts nothing, Rp/R\*, a/R\* and i move by less than the larger of one combined sigma and the known scatter (ADR 0031, test C); (3) for 55 Cnc e and KELT-11 b the answer is closer to the published medians than the baseline's (`ps_all.csv`, in published spreads); (4) the sampling time is no more than twice the baseline's.
+- **Wrong if:** a failing planet still has wrong-level curves with the bound (then the needle is not the mechanism, or not all of it); or a planet that fitted a transit moves away from the published values by more than the criterion; or the bound excludes the data's level (a curve whose fitted `norm` is at a bound: reported, with the planet, as a sign that the bound is too tight).
+- **Prediction that could fail:** HD 3167 b, whose tolerance (9%) is above the others' and whose curves are all at level, is **not** rescued by D5. Its failure (a/R\* 2.8 against 4.5, i 73 against 87.7) has some other cause, to be studied separately (roadmap item 1).
+- If D5 leaves 55 Cnc e failing and D1 does not, the number is chosen from D1 and the planets between; if both fail, this ADR is wrong about the mechanism and is withdrawn.
+
+## Decisions
+None yet. If the test passes: the bound enters the TESS-only path (and the multi-mission path, where the curves are divided by their median and the bound is [0.95, 1.05] or the tighter value found) as a default with an argument to change it; the version is bumped as a `feat:` or a `fix:` by what moves.
+
+## Expected behaviour
+A fit of a bright star no longer ends with a flat model and wrong-level curves; the console line of ADR 0034 does not fire for it. For a faint star, nothing changes.
+
+## Verification
+By the arms above, with the published medians (independent) and the baseline runs (regression). **Not covered:** a star whose level changes by more than the bound inside a window (a flare, a strong spot modulation): such a curve would hit the bound, which the check above reports.
