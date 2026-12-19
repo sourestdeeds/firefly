@@ -1,6 +1,6 @@
 # 0040: Bound each curve's normalisation constant to the data's level
 
-- Status: **Proposed** (2026-12-19): the mechanism is read from TransitFit's code and checked against the saved runs (in-sample); the test below is written before the runs that decide it have finished
+- Status: **Proposed** (2026-12-19): the mechanism is read from TransitFit's code and checked against the saved runs; the test below was written before the runs. The runs (Results) met criteria 1 and 2 and failed 3 for 55 Cnc e and 4 for two planets; the owner has not decided
 - Date: 2026-12-19
 
 ## Feature
@@ -40,21 +40,37 @@ Arms, each one TESS-only fit of the same planet, nlive 800, 8 processes, the 0.3
 - **Prediction that could fail:** HD 3167 b, whose tolerance (9%) is above the others' and whose curves are all at level, is **not** rescued by D5. Its failure (a/R\* 2.8 against 4.5, i 73 against 87.7) has some other cause, to be studied separately (roadmap item 1).
 - If D5 leaves 55 Cnc e failing and D1 does not, the number is chosen from D1 and the planets between; if both fail, this ADR is wrong about the mechanism and is withdrawn.
 
-## Results so far (2026-12-19; read with `validation/scoreboard/norm_arms.py`; arms for the other planets still running, to be added here)
-All arms: TESS-only, 0.34.2 snapshot, nlive 800, 8 processes, `normalise_limits` the only change. A is the unbounded baseline, D5 and D1 bound `norm` to +-5% and +-1% of 1/f with f the median flux of **all** the star's curves.
+## Results (2026-12-19; read with `validation/scoreboard/norm_arms.py`; the baseline repeats of 55 Cnc e and HD 3167 b were still running)
+All arms: TESS-only, the 0.34.2 snapshot, nlive 800, 8 processes, `normalise_limits` the only change. A is the unbounded baseline (for 55 Cnc e and HD 3167 b a 0.34.2 run of this week; for KELT-11 b and WASP-127 b the **0.22.1 and 0.24 runs of ADR 0023**, the only ones on disk, so their code is older and the comparison is looser; WASP-39 b the same). D5 and D1 bound `norm` to +-5% and +-1% of 1/f, f the median flux of **all** the star's curves. "Spreads" are published spreads of `ps_all.csv` (for KELT-11 b's inclination and WASP-39 b's Rp/R\* the published spread is 0 and half the range is used, which the script prints).
 
-| 55 Cnc e (published: Rp/R\* 0.0187, range 0.0180 to 0.0202; a/R\* 3.52, 3.47 to 3.61; i 84.65, 83 to 90.4) | wrong-level curves | Rp/R\* | a/R\* | i | b | first-stage sampling |
-|---|---|---|---|---|---|---|
-| A (baseline, this week) | 0.72 of 122 | 0.0214 +- 0.0053 (outside) | 3.92 +- 0.66 (outside) | 55.0 +- 9.2 (outside) | 2.25: **no transit** | 22 min |
-| D5 | **0.00** of 122 | **0.01956 +- 0.00019 (inside)** | 2.61 +- 0.10 (outside) | 73.3 +- 1.3 (outside) | 0.75: a transit | 59 min |
-| D1 | 0.00 of 122, **but see below** | 0.027 +- 3.03 | 0.0014 +- 0.0018 | 72.9 +- 7.6 | 0.00 | 3 h 32 min |
+| Planet, arm | wrong-level curves | transit fitted (b against 1 + k) | Rp/R\* | a/R\* | i | summed distance | first-stage sampling |
+|---|---|---|---|---|---|---|---|
+| **55 Cnc e** (pub. 0.0187; 3.52; 84.65) A | 0.72 of 122 | no (2.25) | 0.0214 +- 0.0053 out | 3.92 +- 0.66 out | 55.0 +- 9.2 out | 107 | 22 min |
+| D5 | **0.00** | **yes (0.75)** | **0.01956 +- 0.00019 in** | 2.61 +- 0.10 out | 73.3 +- 1.3 out | **211** | 59 min |
+| D1 | 0.00 (forced) | no sense: a/R\* 0.0014 | | | | invalid, below | 3 h 32 min |
+| **KELT-11 b** (pub. 0.0512; 4.93; 85.3) A (0.22.1) | not recorded (ADR 0031: 18 of 21) | no (2.63) | 0.0468 +- 0.0149 in | 6.27 +- 0.93 out | 65.2 +- 9.0 out | 47 | (6 min in ADR 0030) |
+| A (0.24) | not recorded | no (1.85) | 0.0262 out | 7.65 out | 76.0 out | 72 | |
+| D5 | **0.00** of 21 | **yes (0.40)** | 0.04633 +- 0.00018 out (by 0.2%) | 4.980 +- 0.087 out (by 0.0004) | **85.44 +- 0.53 in** | **5.5** | 44 min |
+| D1 | 0.00 (forced) | b 0.98, a/R\* 2.30: not a fit of the planet | | | | invalid, below | 1 h 9 min |
+| **WASP-127 b** (pub. 0.1004; 7.95; 88.2) A (0.22.1) | not recorded (ADR 0031: 6 of 30 in a later run) | no (1.65) | 0.053 +- 0.029 out | 9.57 +- 1.50 out | 80.1 +- 9.6 out | 205 | not recorded |
+| D5 | **0.00** of 30 | **yes (0.17)** | 0.09925 +- 0.00021 out (by 0.7%) | 8.065 +- 0.062 **in** | 88.78 +- 0.42 out (by 0.08) | **7.1** | 42 min |
+| **HD 3167 b** (pub. 0.0173; 4.48; 87.7) A (0.32.0) | 0.00 of 22 | yes (0.82), geometry wrong | 0.0201 out | 2.80 out | 73.0 out | 21.9 | |
+| A (0.34.2, this week) | 0.00 of 22 | yes (0.16) | 0.01779 +- 0.00065 in | 4.62 +- 0.44 in | 88.06 +- 3.9 in | 2.3 | 18.5 min |
+| D5 | 0.00 of 22 | yes (0.22) | 0.01786 +- 0.00068 in | 4.71 +- 0.54 out (by 0.008) | 87.36 +- 4.3 in | 2.9 | 16 min |
+| **WASP-39 b** (pub. 0.1457; 11.37; 87.77) A (0.22.1) | | yes | 0.14213 +- 0.00104 out | 11.50 +- 0.30 in | 87.86 +- 0.34 in | 8.0 | (0.8 h in ADR 0030) |
+| A (0.24) | | yes | 0.14208 out | 11.45 in | 87.82 in | 5.8 | |
+| D5 | 0.00 of 8 | yes | 0.14208 +- 0.00104 out | 11.48 +- 0.30 in | 87.85 +- 0.34 in | 7.3 | 38 min |
 
-Against the criteria written above, for 55 Cnc e:
-- **Criterion 1 (no wrong-level curve, a transit is fitted): met by D5.** The failure the ADR describes (wrong levels, `b` above `1 + k`, a flat model) is gone, with nothing changed but the bound. This is the first test of the mechanism and it passed for the planet with the smallest tolerance (1.3%).
-- **Criterion 3 (closer to the published medians than the baseline, summed in published spreads): NOT met by D5 as written.** The sum is 211 against the baseline's 107. The a/R\* term dominates (published spread 0.0044: 205 against 90), and the baseline's a/R\* was not a measurement (its error, 0.66, is its prior). Rp/R\* moved from 3.7 to 1.2 spreads and into the published range; i from 13.3 to 5.1 spreads, still outside. **The pre-registered criterion fails, and it stays recorded as failed.**
-- **Criterion 4 (sampling no more than twice the baseline's): NOT met.** 59 minutes against 22 (D5) and 3.5 hours (D1). Part of the D5 time is two fits sharing the machine for 20 minutes; the D1 time is not.
-- **What D5 leaves unexplained.** With a transit now fitted and a depth error of about 0.5%, the geometry is a/R\* 2.61 and i 73.3 (b = 0.75) against 3.52 and 84.65 in the literature. The data may prefer it, or the window (a whole orbit for this planet at 1.00, capped at +-0.15 phase by ADR 0037), the planet's variable thermal emission or the quadratic baseline may bias it; none of these was tested. That is a second problem, not the one this ADR set out to fix.
-- **D1 is not a valid test of a tighter bound, by my design.** `normalise_limits` is one pair for the whole retrieval, and the bound was set round the median flux of all curves. The three sectors of 55 Cnc e sit at +0.40%, between -0.68% and +0.02%, and -1.28% from that median, so 21% of the curves (all of sector 23) have a true level **outside** the +-1% bound. The fit is then forced to a wrong level for those curves and returns a/R\* near zero. Its "no wrong-level curve" is empty (the bound forces it). A bound relative to each curve's own level needs the curves divided by their median first (the multi-mission path does that); D1 says nothing about whether +-1% would work there.
+No fitted `norm` of any D5 arm is within 0.5% of a bound (the extremes, `norm` times f: 55 Cnc e 0.996 to 1.013, KELT-11 b 0.984 to 1.001, WASP-127 b 0.983 to 1.028, HD 3167 b 1.000, WASP-39 b 0.974 to 1.002).
+
+**Against the pre-registered criteria**
+1. **Met.** In D5 no curve of 55 Cnc e, KELT-11 b or WASP-127 b is more than 5% from 1 and each now fits a transit (b 0.75, 0.40, 0.17). This is the test the ADR could have failed, on the planet with the smallest tolerance (1.3%) and the next two. The only change was the bound.
+2. **Met.** WASP-39 b D5 against both of its baselines moves by under 0.1 combined sigma in each of Rp/R\*, a/R\* and i; HD 3167 b D5 against this week's baseline by 0.1 to 0.2.
+3. **Met for KELT-11 b (5.5 against 47 and 72), not met for 55 Cnc e (211 against 107).** For 55 Cnc e Rp/R\* and i moved towards the published values and a/R\* did not (the baseline's a/R\* was its prior, not a measurement, so the sum is a poor yardstick there, but the criterion as written failed and stays failed). For WASP-127 b, which the criterion did not name, 7.1 against 205.
+4. **Not met for 55 Cnc e (59 min against 22) and KELT-11 b (44 min of first-stage sampling against a whole 6-minute baseline run of ADR 0030, whose own first stage was not recorded here); met for HD 3167 b (16 against 18.5) and WASP-39 b (38 against about 48 in ADR 0030); not read for WASP-127 b.** A fit that finds the transit takes longer than one that sits on the plateau, so this is not a defect of the bound, but the criterion said twice and the runs say 2.7 times and about 7 times.
+- **The prediction that could fail did not get a fair test.** HD 3167 b was predicted not to be rescued by D5 (its tolerance, 9%, is above the others'). Its baseline of this week fits well without any bound, so there was nothing to rescue; the failure of the 0.32.0 run (a/R\* 2.80, i 73) was **not reproduced** by a second run of the same planet, which makes it look like run-to-run scatter (one failing run in two) rather than a fixed property. A third run (the `HD_3167_b_b` baseline) was queued; the code versions differ (0.32.0 against 0.34.2) and no difference between them was shown to matter. **So the earlier suspicion that HD 3167 b has a separate, shallow-planet failure is not supported by the evidence we now have.**
+- **D1 arms are invalid (my design).** `normalise_limits` is one pair for the whole retrieval, set round the median flux of all curves. The sectors of 55 Cnc e sit between -1.28% and +0.43% of that median, of KELT-11 b between -0.13% and +1.61%, so 21% and 24% of the curves have a true level outside +-1%; the fits return a/R\* of 0.0014 and 2.30, and their "no wrong-level curve" is empty. D1 says nothing about a tighter bound. D5's global bound was within range for every planet (the largest sector offset is WASP-127 b's -2.7%).
+- **What the evidence now is.** The mechanism of this ADR (the normalisation constant's wide prior against the flat-model plateau, a needle for precise photometry) predicted which planets fail and made a prediction that could fail on three planets; it held on all three. That is strong support, and it is still correlational on the saved runs plus these arms: no run was made that shows the plateau being left (the dynesty logs were not read). **What it does not settle:** 55 Cnc e's geometry; whether a smaller bound than 5% helps; what a per-curve bound does (curves divided by their median first); and the sampling time cost.
 
 ## Decisions
 None yet. If the test passes: the bound enters the TESS-only path (and the multi-mission path, where the curves are divided by their median and the bound is [0.95, 1.05] or the tighter value found) as a default with an argument to change it; the version is bumped as a `feat:` or a `fix:` by what moves.
