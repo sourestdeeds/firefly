@@ -45,6 +45,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0037](0037-window-cap-for-short-periods.md) | Cap the per-epoch window for short periods | Accepted | 2026-12-17 | curves, TESS |
 | [0038](0038-console-colour-flicker-quiet-workers.md) | Console colour, a firefly that flickers, and quiet worker processes | Accepted | 2026-12-18 | console |
 | [0039](0039-eccentricity-in-tess-only-fits.md) | The eccentricity in TESS-only fits | Accepted | 2026-12-19 | priors, TESS |
+| [0040](0040-bound-the-normalisation-constant.md) | Bound each curve's normalisation constant to the data's level | Proposed | 2026-12-19 | fitting, TESS |
 
 ## References used across ADRs
 
