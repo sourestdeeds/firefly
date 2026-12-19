@@ -44,6 +44,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0036](0036-star-and-planet-figure.md) | The star and the planet on the density figure | Proposed (built; draft PR) | 2026-12-17 | plotting |
 | [0037](0037-window-cap-for-short-periods.md) | Cap the per-epoch window for short periods | Accepted | 2026-12-17 | curves, TESS |
 | [0038](0038-console-colour-flicker-quiet-workers.md) | Console colour, a firefly that flickers, and quiet worker processes | Accepted | 2026-12-18 | console |
+| [0039](0039-eccentricity-in-tess-only-fits.md) | The eccentricity in TESS-only fits | Proposed | 2026-12-19 | priors, TESS |
 
 ## References used across ADRs
 
