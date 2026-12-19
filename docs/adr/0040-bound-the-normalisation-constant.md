@@ -40,6 +40,22 @@ Arms, each one TESS-only fit of the same planet, nlive 800, 8 processes, the 0.3
 - **Prediction that could fail:** HD 3167 b, whose tolerance (9%) is above the others' and whose curves are all at level, is **not** rescued by D5. Its failure (a/R\* 2.8 against 4.5, i 73 against 87.7) has some other cause, to be studied separately (roadmap item 1).
 - If D5 leaves 55 Cnc e failing and D1 does not, the number is chosen from D1 and the planets between; if both fail, this ADR is wrong about the mechanism and is withdrawn.
 
+## Results so far (2026-12-19; read with `validation/scoreboard/norm_arms.py`; arms for the other planets still running, to be added here)
+All arms: TESS-only, 0.34.2 snapshot, nlive 800, 8 processes, `normalise_limits` the only change. A is the unbounded baseline, D5 and D1 bound `norm` to +-5% and +-1% of 1/f with f the median flux of **all** the star's curves.
+
+| 55 Cnc e (published: Rp/R\* 0.0187, range 0.0180 to 0.0202; a/R\* 3.52, 3.47 to 3.61; i 84.65, 83 to 90.4) | wrong-level curves | Rp/R\* | a/R\* | i | b | first-stage sampling |
+|---|---|---|---|---|---|---|
+| A (baseline, this week) | 0.72 of 122 | 0.0214 +- 0.0053 (outside) | 3.92 +- 0.66 (outside) | 55.0 +- 9.2 (outside) | 2.25: **no transit** | 22 min |
+| D5 | **0.00** of 122 | **0.01956 +- 0.00019 (inside)** | 2.61 +- 0.10 (outside) | 73.3 +- 1.3 (outside) | 0.75: a transit | 59 min |
+| D1 | 0.00 of 122, **but see below** | 0.027 +- 3.03 | 0.0014 +- 0.0018 | 72.9 +- 7.6 | 0.00 | 3 h 32 min |
+
+Against the criteria written above, for 55 Cnc e:
+- **Criterion 1 (no wrong-level curve, a transit is fitted): met by D5.** The failure the ADR describes (wrong levels, `b` above `1 + k`, a flat model) is gone, with nothing changed but the bound. This is the first test of the mechanism and it passed for the planet with the smallest tolerance (1.3%).
+- **Criterion 3 (closer to the published medians than the baseline, summed in published spreads): NOT met by D5 as written.** The sum is 211 against the baseline's 107. The a/R\* term dominates (published spread 0.0044: 205 against 90), and the baseline's a/R\* was not a measurement (its error, 0.66, is its prior). Rp/R\* moved from 3.7 to 1.2 spreads and into the published range; i from 13.3 to 5.1 spreads, still outside. **The pre-registered criterion fails, and it stays recorded as failed.**
+- **Criterion 4 (sampling no more than twice the baseline's): NOT met.** 59 minutes against 22 (D5) and 3.5 hours (D1). Part of the D5 time is two fits sharing the machine for 20 minutes; the D1 time is not.
+- **What D5 leaves unexplained.** With a transit now fitted and a depth error of about 0.5%, the geometry is a/R\* 2.61 and i 73.3 (b = 0.75) against 3.52 and 84.65 in the literature. The data may prefer it, or the window (a whole orbit for this planet at 1.00, capped at +-0.15 phase by ADR 0037), the planet's variable thermal emission or the quadratic baseline may bias it; none of these was tested. That is a second problem, not the one this ADR set out to fix.
+- **D1 is not a valid test of a tighter bound, by my design.** `normalise_limits` is one pair for the whole retrieval, and the bound was set round the median flux of all curves. The three sectors of 55 Cnc e sit at +0.40%, between -0.68% and +0.02%, and -1.28% from that median, so 21% of the curves (all of sector 23) have a true level **outside** the +-1% bound. The fit is then forced to a wrong level for those curves and returns a/R\* near zero. Its "no wrong-level curve" is empty (the bound forces it). A bound relative to each curve's own level needs the curves divided by their median first (the multi-mission path does that); D1 says nothing about whether +-1% would work there.
+
 ## Decisions
 None yet. If the test passes: the bound enters the TESS-only path (and the multi-mission path, where the curves are divided by their median and the bound is [0.95, 1.05] or the tighter value found) as a default with an argument to change it; the version is bumped as a `feat:` or a `fix:` by what moves.
 
