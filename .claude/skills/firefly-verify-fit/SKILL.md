@@ -26,6 +26,21 @@ limits (the jitter is `escale`, one per curve, in `output_parameters/filter_N_pa
 not in `Complete_results.csv` or `summary_output.csv`). Compare the three modes (`tess`, `jwst`, `['tess', 'jwst']`) with each other
 and with sourced literature values (`docs/jwst-fitting-research.md`).
 
+**What to read first in a finished fit** (the failures that look fine on the console, in the order they were found):
+1. **The zip's `curve_levels.csv` and the warning of ADR 0034.** Curves whose fitted, detrended median is more than 5% from 1 mean a
+   flat model: the fit found no transit. Check `b = a/R* cos i` against `1 + Rp/R*` (above it, the planet misses the star).
+   Cause and the proposed fix: ADR 0040 (the normalisation constant's wide prior against TransitFit's flat-model penalty).
+2. **The folded plot's chi-squared per point** (`validation/scoreboard/norm_arms.py` prints the rest): TESS-only fits have no
+   jitter term, so 2 to 3 per point means the errors are too small and any significance is over-stated by that factor.
+3. **Per-sector flux levels.** TESS sectors of one star can differ by 1 to 3% in median flux; `normalise_limits` is one pair for
+   the whole retrieval, so a bound round the median of all curves excludes the true level of an outlying sector.
+4. **Repeat before concluding, for a shallow planet.** The a/R*-inclination-b degeneracy has two modes that the sampler finds by chance
+   (HD 3167 b: two runs of three at b 0.83, same code and settings); 55 Cnc e's geometry (a/R* 2.61 and i 73 against 3.52 and
+   84.65) is still unexplained after the normalisation is fixed.
+5. **The published yardstick.** `~/DEV/firefly-runs/scoreboard/ps_all.csv` holds every published row of the NASA table (median and
+   1.4826 x the MAD as the spread; a spread of 0 happens when most rows are one number: use half the range and say so; the range
+   is the fairer test). Archive values are often one source: do not treat them as truth.
+
 exoplanet.eu streams at about 7 KB/s. Without a cached `eu.csv.gz` the first archive
 refresh waits for it, so test drivers set `firefly.archive.ARCHIVE_FIRST_TIMEOUT = 5`.
 
@@ -51,6 +66,10 @@ Read these before re-researching. Local first:
 - `docs/jwst-fitting-research.md`: the literature check, a verdict per methodological
   choice, WASP-39 b reference values tagged by provenance, limitations and next steps.
 - `docs/hst-support-notes.md`: what was learned about HST data on MAST.
+- `docs/priors-in-the-literature.md`: how published fits choose priors (two passes, 23 papers). The TransitFit authors' own prior
+  tables are in the Manchester thesis, Tables B.1 (WASP-127 b: inclination 20% of the value, t0 0.007 d, P 1e-3 P: Firefly's
+  defaults) and C.1 (WASP-126 b, TESS: inclination 1%, a/R* 8%, circular).
+- `validation/scoreboard/`: the tools that read and compare runs (see CLAUDE.md, Layout).
 - The installed TransitFit source in `.venv/lib/python3.11/site-packages/transitfit/`
   (the pinned GitHub commit)
   answers most "what does this argument do" questions faster than the web. Useful
@@ -140,8 +159,15 @@ opened). PDF text is extracted with `pypdf` in a throwaway virtualenv; arXiv HTM
 - **Archive values:** the NASA Archive period and inclination for WASP-39 b come from a
   single source that is the outlier among published values. Do not treat Archive values
   as ground truth when comparing.
+- **A comparison tool must be shown to fail.** The first dry-run baseline had its console cut before the Fitting stage (the log was
+  read unflushed) and compared two truncated logs as "same". Break a line on purpose and see the tool report it before trusting
+  "identical".
+- **`git add <directory>` stages untracked files in it.** Name the files.
 - **`pkill -f` can kill your own shell** if the pattern appears in the command line.
   Use a bracket pattern (`[t]_new.py`) or kill by PID.
+- **A killed worker no longer hangs a fit (0.34.1):** `multiprocessing.Pool.map` waits for ever for a task whose worker was killed
+  (an out-of-memory kill); `PoolProxy` maps with `map_async`, checks exit codes once a second and raises `WorkerDied` naming the
+  signal. `AsyncResult.wait(timeout)` returns None whether or not it is ready: test `.ready()`, never the return value.
 - **Multiprocess hang:** with `nprocs > 1`, the forked TransitFit workers sat at 0% CPU
   for 20 to 35 minutes right after "TransitFit is spawning n_procs", with no further
   log output. Starting Python with `OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
