@@ -24,7 +24,11 @@ pub = {}
 for key, col in (('rp/r*', 'pl_ratror'), ('a/r*', 'pl_ratdor'), ('inc', 'pl_orbincl')):
     v = ps[col].dropna().values
     med = float(np.median(v))
-    pub[key] = (med, 1.4826 * float(np.median(abs(v - med))), float(v.min()), float(v.max()))
+    spread = 1.4826 * float(np.median(abs(v - med)))
+    if spread == 0:                      # e.g. KELT-11 b's inclination: most published values are the same number; half the range instead, said below
+        spread = (float(v.max()) - float(v.min())) / 2
+        print(f'  ({key}: the published spread is 0, half the range {spread:.3g} is used)')
+    pub[key] = (med, spread, float(v.min()), float(v.max()))
 print(f'{planet}: published ' + '; '.join(f'{k} {m:.5g} (spread {s:.2g}, range {lo:.5g} to {hi:.5g})' for k, (m, s, lo, hi) in pub.items()))
 for folder in folders:
     zs = sorted(glob.glob(f'{folder}/firefly/folded/*.zip'))
@@ -41,7 +45,10 @@ for folder in folders:
     if levels:
         lv = pd.read_csv(io.BytesIO(z.read(levels[0])))
         wrong = f'{(abs(lv["median"] - 1) > 0.05).mean():.2f} of {len(lv)}'
-    log = open(f'{folder}/log.txt').read()
+    try:
+        log = open(f'{folder}/log.txt').read()
+    except OSError:
+        log = ''
     tb = log.count('Traceback')
     m = re.search(r'Sampled (\d+)(?: of \d+)? batches in ([\d:]+)', log)
     k, a, i = rows['rp/r*'][0], rows['a/r*'][0], rows['inc'][0]
