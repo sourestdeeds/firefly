@@ -36,6 +36,37 @@ All fifteen IDs were checked on 2026-12-15 (fourteen against the arXiv API, Haye
 | Hellier et al., WASP-43 b | 1104.2823 | searched for priors: none stated | most of the text |
 | Esposito et al., GAPS XIII | 1702.03136 | searched for priors: none stated (the word occurs only as "priority") | most of the text |
 
+## Second pass: papers chosen by an independent rule (rule written 2026-12-19, before the search was run)
+
+The rule, fixed before any result was seen: **the first eight results, in order of submission, of the arXiv API query
+`cat:astro-ph.EP AND all:"TESS" AND all:"transit" AND all:"limb darkening" AND all:"prior"` submitted from 2025-01-01 to 2025-03-31
+(`sortBy=submittedDate`, `sortOrder=ascending`), keeping a paper only if it fits transit light curves itself (not a review, a
+catalogue, a radial-velocity or a population paper); a paper dropped is listed with the reason, and the next result is taken in its place.**
+It does not look at any planet of the benchmark set, and the window is a quarter chosen because it is the latest full one before this work.
+For each paper read: the passage that says what the priors are (form, centre, width, and where the width comes from). "Read" is as above.
+
+**Amendment, made before any title was read.** The query above returned 0 results when run (the API's `all:` field searches the title and abstract, not the text, and "limb darkening" with "prior" is rarely there; 7 results in all time). It was relaxed to `cat:astro-ph.EP AND all:TESS AND all:transit`, same window and order, which returned 35, and I looked at the count only before fixing the rule. The 35 titles were then listed and the first eight that fit transit light curves themselves were taken (judged from the title and abstract: dropped were a white-dwarf debris paper, a binary-synchronisation paper, a flare paper, a disintegrating-planet paper whose model is a dust tail, a population study, two radial-velocity-led papers, a Trojan paper, 2501.17272 (an atmosphere paper), 2501.14355 (a mass survey) and 2502.09267 (eclipsing binaries)).
+
+| Paper | arXiv | Read |
+|---|---|---|
+| Baliwal et al., TOI-6038 A b | 2501.02272 | every passage that mentions priors (PDF text); the global fit is EXOFASTv2 |
+| Thomas et al., TOI-5108 b and TOI-5786 b | 2501.03803 | the fit set-up passages and the notes of the parameter table (PDF text) |
+| Vowell et al., 11 new brown dwarfs and very low mass stars | 2501.09795 | every passage that mentions priors (PDF text); EXOFASTv2 |
+| Vach et al., a 16 Myr super-Neptune | 2502.00576 | the limb-darkening and free-parameter passages (PDF text) |
+| Balsalobre-Ruza et al., KOBE-1 | 2502.01249 | the prior passages of the radial-velocity and transit fits (PDF text) |
+| Rodrigues et al., TOI-512 | 2502.14472 | the prior passage and its table's caption (PDF text; the table itself not read) |
+| Lee et al., TOI-6324 b | 2502.16087 | the transit-model passage (PDF text) |
+| Barkaoui et al., TOI-6508 b | 2502.19940 | the prior and transit-parameter passages (PDF text) |
+
+What they did (only what the passages say):
+- **The stellar density, or the stellar mass and radius, is constrained by a Gaussian prior or by the model in six of the eight, and none of them puts a width of a fixed fraction on a/R\*.** TOI-5108 and TOI-5786: "Gaussian priors on both the stellar density and the limb-darkening parameters for the TESS lightcurves. The mean of the density prior is calculated from the stellar masses and radii ... with the derived error as the variance"; TOI-6324 b: "Gaussian stellar radius and density priors derived in this work"; TOI-6508 b: Gaussian priors on the limb-darkening coefficients, the stellar mass, radius and temperature, with the stellar density a free transit parameter; TOI-512: a prior on the stellar radius from the stellar analysis; the two EXOFASTv2 papers fit the stellar models together with the transit, so a/R\* follows from the stellar mass and radius rather than from a prior of its own; KOBE-1: a Gaussian prior on the stellar radius. The width of the density prior is the error of the stellar parameters, not a fraction of a/R\*.
+- **Inclination or impact parameter:** a uniform prior on the inclination "allowing for large values not inducing transits" (KOBE-1, for a search for a transit); the impact parameter as the free parameter and the inclination derived from it (TOI-6324 b, TOI-6508 b); the inclination a free parameter with the eccentricity parameters (Vach et al.). None gives a Gaussian prior on the inclination from an archive value.
+- **Eccentricity:** fixed at 0 for an ultra-short period "due to tidal circularization" (TOI-6324 b); a circular and an eccentric fit made and the circular values adopted (TOI-5108, TOI-5786); both fitted and compared by BIC and AIC (TOI-6038 A b, EXOFASTv2); free `sqrt(e) cos w` and `sqrt(e) sin w` (Vach et al.). Four of the eight fix it or adopt the circular fit; the radial-velocity-led ones fit it because they have the velocities.
+- **Limb darkening:** Gaussian priors from tabulated values (Claret 2017 in Vach et al.), or fixed to LDTk values (TOI-512, with Kipping's q1, q2 parametrisation), or fitted with Kipping's parametrisation (TOI-6324 b).
+- **Period and mid-time:** Gaussian or tight uniform priors from a transit-search result or the SPOC report, centred on the data, not on an archive.
+
+**What it adds to the observations below.** The two schools of the first pass (narrow priors at the discovery paper's values, or wide on purpose) are not the only choice: most of this sample, which was not chosen with reference to our planets, constrains the orbit through the stellar density with the stellar parameters' own error as the width, and leaves the impact parameter free. That is a prior on a/R\* that scales with how well the star is known, which Firefly's 20% of the archive value (or 5% by `a_prior_width`) does not; it is the nearest published practice to the 'density prior' idea for the shallow planets of the roadmap. It does not show that it fixes them: no paper here compares two widths on the same data.
+
 ## What each paper did, by parameter
 
 ### Orbit shape: eccentricity
@@ -112,6 +143,6 @@ wide on each side of their middle (0.14 to 0.17, 0.06 to 0.08, 0.11 to 0.15).
 
 ## Gaps, and what to read next
 
-- **Papers chosen by an independent rule are missing.** Next: a sample of transit-fitting papers drawn without reference to our planets (for example the first N results of an ADS or arXiv search for "transit light curve" with TESS, by a rule written down first), and the stage 2 table needs three such papers per prior row.
+- **Papers chosen by an independent rule: eight added on 2026-12-19 (the second pass above); the stage 2 table still needs three per prior row, and these eight have no limb-darkening width or detrending in common to tabulate.** The first pass's next step was: a sample of transit-fitting papers drawn without reference to our planets (for example the first N results of an ADS or arXiv search for "transit light curve" with TESS, by a rule written down first), and the stage 2 table needs three such papers per prior row.
 - **Not read:** Ahrer et al.'s prior tables (needs the PDF figures or the journal's HTML); the widths of the Hayes et al. priors if they are in a table; the WASP-11 b TransitFit text; Patel and Espinoza 2022 and Kreidberg et al. 2018 (cited in ADR 0031 and the register, read there from raw text, not for this survey); Bakos et al. for HAT-P-10 b, Hartman's own priors and the Hellier values the SPEARNET papers centred on.
 - **Not asked of any paper yet:** how a prior width on a/R\* or i should scale with the quality of the discovery data, and whether any paper compares two prior widths on the same data. The stage 2 rules need exactly that, and this pass found no paper that does it.
