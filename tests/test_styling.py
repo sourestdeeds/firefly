@@ -1,3 +1,4 @@
+import re
 """Colour roles for the lines of a run (ADR 0038): which style each kind of line gets, and the proxy that prints them."""
 import io
 
@@ -132,3 +133,16 @@ def test_the_roles_of_a_real_run_are_the_ones_reviewed():
     assert [g or '-' for g in got] == [role for role, _ in rows]
     roles = {role for role, _ in rows}
     assert {'bold', 'dim', 'cyan', 'green', 'yellow', '-'} <= roles          # every kind of line is in the fixture
+
+
+def test_on_a_terminal_a_long_prose_line_breaks_between_words_and_a_path_or_table_row_is_left_whole():
+    console, out = make(width=60)
+    proxy = RoleProxy(console, io.StringIO())
+    prose = 'Window: ' + ' '.join(['secondary'] * 6)
+    path = '/Users/someone/DEV/firefly-runs/a-very-long-folder-name/firefly/WASP-43b/plots/posteriors/batch_0.png'
+    row = '| ' + 'x' * 70 + ' |'
+    proxy.write(prose + '\n' + path + '\n' + row + '\n')
+    plain = re.sub(r'\x1b\[[0-9;]*m', '', out.getvalue()).split('\n')
+    assert all(len(l) <= 60 for l in plain[:2]) and ' '.join(plain[:2]) == prose and all(l.split()[0] in ('Window:', 'secondary') for l in plain[:2])
+    assert '\x1b[36mWindow' in out.getvalue() and out.getvalue().count('\x1b[36m') == 2          # the style holds on both pieces
+    assert path in plain and row in plain

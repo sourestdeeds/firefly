@@ -94,9 +94,23 @@ class RoleProxy:
         if '\x1b' in line:                      # a line that carries colour of its own (a coloured warning): keep it, as rich's proxy did
             text = Text.from_ansi(line)
         else:
-            text = Text(line, style=self.styler.style(line) if end == '\n' else '')
+            style = self.styler.style(line) if end == '\n' else ''
+            pieces = self._words(line) if end == '\n' else [line]
+            if len(pieces) > 1:                 # one print per piece, so the style holds on each
+                for piece in pieces:
+                    self.console.print(Text(piece, style=style), highlight=False, soft_wrap=True)
+                return
+            text = Text(line, style=style)
         # soft_wrap: the terminal wraps a long line (a path can still be copied whole); rich does not cut it
         self.console.print(text, end=end, highlight=False, soft_wrap=True)
+
+    def _words(self, line):
+        '''A prose line longer than the terminal, broken between words, so no word is cut in two (on a terminal only: a pipe keeps one line per message); a table row, a path or a word longer than the line is left to the terminal.'''
+        width = self.console.width
+        if not self.console.is_terminal or len(line) <= width or line.lstrip()[:1] in ('|', '+') or ' ' not in line.strip():
+            return [line]
+        import textwrap
+        return textwrap.wrap(line, width=width, break_long_words=False, break_on_hyphens=False, replace_whitespace=False) or [line]
 
     def flush(self):
         '''An unfinished line is printed as it is, with no newline (a prompt).'''
