@@ -1,0 +1,57 @@
+yellow	Archives: EU unavailable, continuing without it (TimeoutError); KEP unavailable, continuing without it (TimeoutError); EXOCLOCK, NASA, OEC current.
+bold	Target: WASP-43 b.
+-	
+bold	Priors generated from the NASA Archive for WASP-43 b (TIC 36734222).
+-	
+dim	+-------------+----------------+--------------+---------------+----------+
+bold	| Parameter   | Distribution   |      Input A |       Input B |   Filter |
+dim	|-------------+----------------+--------------+---------------+----------|
+-	| P           | gaussian       |   0.81347406 | 0.00081347406 |          |
+-	| t0          | gaussian       | 2457650.4091 |         0.007 |          |
+-	| a           | gaussian       |       0.0142 |       0.00284 |          |
+-	| inc         | gaussian       |         82.6 |         16.52 |          |
+dim	| w           | fixed          |           90 |               |          |
+dim	| ecc         | fixed          |            0 |               |          |
+-	| rp          | uniform        |  0.079641081 |    0.23892324 |        0 |
+-	| t14         |                |       69.552 |               |          |
+-	| host_T      |                |         4400 |           220 |          |
+-	| host_z      |                |        -0.05 |          0.17 |          |
+-	| host_r      |                |          0.6 |          0.03 |          |
+-	| host_logg   |                |         4.65 |        0.2325 |          |
+dim	+-------------+----------------+--------------+---------------+----------+
+dim	a = 0.0142 AU is a/R* = 5.09 for a host radius of 0.6 solar radii.
+cyan	Ephemeris from ExoClock (Kokori et al. 2025, arXiv:2511.14407): P = 0.81347406 +- 1.4e-08 d, T0 = 2457650.40909 +- 2.7e-05.
+-	MAST: 5 TESS light curves for WASP-43 b (TIC 36734222), 120 s cadence, SPOC, sectors 9, 35, 62, 89, 100.
+dim	+-------------------------------------------------+----------+-----------+--------+-----------+
+bold	| Product                                         |   TIC ID |   Cadence | HLSP   | Mission   |
+dim	|-------------------------------------------------+----------+-----------+--------+-----------|
+-	| tess2019058134432-s0009-0000000036734222-0139-s | 36734222 |       120 | SPOC   | TESS      |
+-	| tess2021039152502-s0035-0000000036734222-0205-s | 36734222 |       120 | SPOC   | TESS      |
+-	| tess2023043185947-s0062-0000000036734222-0254-s | 36734222 |       120 | SPOC   | TESS      |
+-	| tess2025042113628-s0089-0000000036734222-0286-s | 36734222 |       120 | SPOC   | TESS      |
+-	| tess2026033082000-s0100-0000000036734222-0302-s | 36734222 |       120 | SPOC   | TESS      |
+dim	+-------------------------------------------------+----------+-----------+--------+-----------+
+dim	Quality mask 'default': removed 7897 of 94510 cadences (8.4%) in 5 files (from 2.7% in sector 62 to 21.3% in sector 35).
+-	
+dim	Splitting up the lightcurves into separate epochs:
+cyan	Window: +-2.9 h (0.15 of the orbit) around each transit, not +-7.0 h: a longer one would hold the secondary eclipse and the phase curve.
+-	Cut 145 epochs from 5 files: kept 138, discarded 7 with no data within 0.25 x T14 of a predicted transit (sector 9: epochs 13, 29; sector 35: epochs 19; sector 62: epochs 30; sector 89: epochs 33; sector 100: epochs 7, 30).
+green	Light curves: 138 generated, all used.
+-	
+cyan	NASA predicts the transit 6.0 min from ExoClock at the data (0.1 sigma, errors inflated): ExoClock kept.
+cyan	Ephemeris priors: P sigma 1.00e-07 d (ExoClock uncertainty x2.05, as measured in ADR 0025); t0 moved 2875 epochs from 2457650.4091 to 2459989.1470 to sit on the data.
+cyan	Ephemeris from the data (138 of 138 curves): P = 0.81347405 +- 1.8e-08 d (archive 0.81347406), T0 = 2459963.92925 +- 2.0e-05.
+cyan	Gaussian priors on P and t0 set at the data ephemeris: sigma 1.0e-07 d and 1.0e-04 d (5 x its errors, with a floor).
+-	
+dim	Generating quick plots for 138 lightcurves.
+-	
+dim	Split curve quick plots to check the transit window are located at:
+dim	~/transits/firefly/WASP-43 
+-	b/quick_plots
+dim	Passing 138 curves in 1 filter to TransitFit: nlive 800, 8 processes.
+dim	Starting transitfit
+-	
+dim	Data location: 
+dim	~/transits/firefly/folded/WASP
+-	-43 b NASA SPOC 18-Dec-2026 07:06:51.zip
+green	A new target has been fully retrieved across all available TESS Sectors.

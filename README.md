@@ -36,7 +36,7 @@ simultaneously fit transit parameters using nested sampling retrieval.
 <p align="center">
   <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/console_wasp43b.gif" alt="A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result">
 </p>
-<p align="center"><sub>A real run of <code>firefly('wasp43b', curve_sample=0.1, seed=43, nlive=500)</code> (a tenth of the curves and 500 live points so that it is quick), recorded in a terminal. The two typed lines are drawn; everything under them is the recorded output, with the waits (downloads, the sampler) sped up: 46 minutes in 31 seconds.</sub></p>
+<p align="center"><sub>A real run of <code>firefly('wasp43b', curve_sample=0.25, seed=43, nlive=500, nprocs=2)</code> (a quarter of the curves, 500 live points and two processes so that it is quick), recorded in a terminal. The two typed lines are drawn; everything under them is the recorded output, with the waits (downloads, the sampler) sped up: an hour in 23 seconds. The recording is two takes of the command joined where sampling starts (<a href="validation/console_gif/README.md">how it was made</a>).</sub></p>
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/density_star_planet_wasp43b.webp#center">
@@ -123,10 +123,10 @@ Window: +-2.9 h (0.15 of the orbit) around each transit, not +-7.0 h: a longer o
 Cut 145 epochs from 5 files: kept 138, discarded 7 with no data within 0.25 x T14 of a predicted transit (sector 9: epochs 13, 29; sector 35: epochs 19; sector 62: epochs 30; sector 89: epochs 33; sector 100: epochs 7, 30).
 Light curves: 138 generated, all used.
 
-  NASA predicts the transit 6.0 min from ExoClock at the data (0.1 sigma, errors inflated): ExoClock kept.
+NASA predicts the transit 6.0 min from ExoClock at the data (0.1 sigma, errors inflated): ExoClock kept.
 Ephemeris priors: P sigma 1.00e-07 d (ExoClock uncertainty x2.05, as measured in ADR 0025); t0 moved 2875 epochs from 2457650.4091 to 2459989.1470 to sit on the data.
 Ephemeris from the data (138 of 138 curves): P = 0.81347405 +- 1.8e-08 d (archive 0.81347406), T0 = 2459963.92925 +- 2.0e-05.
-  priors now centred on it: P sigma 1.0e-07 d, t0 sigma 1.0e-04 d.
+Gaussian priors on P and t0 set at the data ephemeris: sigma 1.0e-07 d and 1.0e-04 d (5 x its errors, with a floor).
 ```
 # Examples
 
@@ -137,12 +137,19 @@ good result looks like; see `examples/README.md`.
 
 # Console output
 
-In a terminal a run draws a rule between its stages (priors, light curves, fitting, results) and a small
-flickering firefly while it waits for an archive or MAST. In a log file or a pipe none of that is written,
-so the output is the same plain text as before. `NO_COLOR=1` or `FIREFLY_PLAIN=1` turns it off in a terminal
-too. Three warnings that say nothing about your run (a pandas mixed-type notice on the archives, a pandas
-parser notice from TransitFit and a dynesty notice about `walks` with a slice sampler) are left out;
-every other warning is shown.
+In a terminal a run draws a rule between its stages (priors, light curves, fitting, results), colours its text by what
+a line is (a note in cyan, a check in green, a warning in amber) and keeps one status line at the bottom with a firefly
+that flashes at random, wandering, while Firefly works; the line says what it is doing and how far it is. The run ends with the
+fit beside the archive's values (Rp/R\*, a/R\*, the inclination, b and P), a difference coloured only where the archive gives an
+error for that value. In a log file or a pipe none of the colour or the firefly is written, so the output is plain text.
+`NO_COLOR=1` or `FIREFLY_PLAIN=1` turns them off in a terminal too, and `FIREFLY_THEME=light` gives the firefly an amber
+colour that shows on a light background.
+
+TransitFit's own progress messages ("Extracting results dict", "Quicksaving ...") are kept in `firefly/<planet>/transitfit.log`
+and not shown. With `nprocs` above 1 each worker process writes to its own file in `firefly/<planet>/worker_logs/` and the status line
+counts the batches (`Sampling batches: 14 of 40 done · 1:12:03 elapsed · about 2:05 left · 8 processes`; off a terminal, one line at each
+tenth). Three warnings that say nothing about your run (a pandas mixed-type notice on the archives, a pandas parser notice from
+TransitFit and a dynesty notice about `walks` with a slice sampler) are left out; every other warning is shown. See ADR 0038.
 
 # Mast
 

@@ -25,12 +25,12 @@ from transitfit.plotting import quick_plot
 
 from . import archive as archives
 from .plotting import oc_fold, density_scatter
-from .console import (curve_table, pinned_paused, plural, progress, say, sector_of, stage, transitfit_figures,
+from .console import (curve_table, pinned_paused, plural, progress, say, say_parts, sector_of, stage, transitfit_figures,
                       transitfit_output)
 from .alignment import (batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts,
                         late_filters, misaligned, wrong_level)
 from .curves import CurveSet
-from . import ephemeris_source
+from . import ephemeris_source, results_block
 from .ephemeris import data_ephemeris, fit_midtime, shape_from_priors
 from .missions import MISSIONS, FilterSet, TessMission
 from .supersample import FALLBACK, required_factor, supersampled
@@ -155,7 +155,24 @@ class Retrieval(ABC):
             self.ephemerides = ephemeris_source.candidates(
                 self.exoplanet, archives.catalog, self.config.ephemeris_source)[:2]
         self._chosen_ephemeris = None
+        attrs = getattr(repack, 'attrs', {})
+        self.archive_values = attrs.get('archive_values', {})
+        self.archive_label = attrs.get('archive_name', 'archive')
         return repack
+
+    def show_results(self, labels):
+        '''
+        Print the fit beside the archive's values (ADR 0038): Rp/R*, a/R*, the inclination, b and P with their errors and the difference in
+        sigma, coloured only where the archive gives an error. `labels` names the filters in order. It reads summary_output.csv and never
+        stops a run: if anything is missing it says so in one line.
+        '''
+        try:
+            for parts in results_block.block(f'{self.results_folder}/summary_output.csv', getattr(self, 'archive_values', {}),
+                                             labels=labels, archive_name=f'archive ({getattr(self, "archive_label", "")})'
+                                             if getattr(self, 'archive_label', '') not in ('', 'archive') else 'archive'):
+                say_parts(parts)
+        except Exception as e:
+            say(f'The results block could not be made ({type(e).__name__}: {e}); the values are in {self.results_folder}/summary_output.csv.')
 
     def write_variables(self):
         '''
@@ -303,7 +320,7 @@ class Retrieval(ABC):
         try:
             differ, gap, sigma = ephemeris_source.disagree(default, other, tmean)
             if not differ:
-                say(f'  {other.source} predicts the transit {gap:.1f} min from {default.source} at the data '
+                say(f'{other.source} predicts the transit {gap:.1f} min from {default.source} at the data '
                     f'({sigma:.1f} sigma, errors inflated): {default.source} kept.')
                 return default
             timings = self.guard_timings(pr, curves, default, other)
@@ -311,7 +328,7 @@ class Retrieval(ABC):
             offsets = (f"offsets of the data from {default.source} {info['offset_default_min']:+.1f} and from "
                        f"{other.source} {info['offset_other_min']:+.1f} min (+-{info['se_min']:.1f})") \
                 if 'se_min' in info else ''
-            say(f'  {other.source} and {default.source} differ by {gap:.0f} min at the data ({sigma:.1f} sigma, '
+            say(f'{other.source} and {default.source} differ by {gap:.0f} min at the data ({sigma:.1f} sigma, '
                 f"errors inflated); {info['timed']} curves timed. {info['branch'].capitalize()}"
                 f"{': ' + offsets if offsets else ''}. {chosen.source} used.")
             return chosen
@@ -386,7 +403,7 @@ class Retrieval(ABC):
                 f'T0 = {f.T0:.5f} +- {f.T0_error:.1e}.')
             dropped = [r['label'] for r in result.rows if r['time'] is not None and not r['kept']]
             if dropped:
-                say(f'  dropped as far from the line: {", ".join(dropped)}')
+                say(f'Dropped as far from the line: {", ".join(dropped)}')
         else:
             print(f'No data ephemeris ({timed} of {len(data)} curves could be timed): '
                   f'{result.reason}; the archive values are used.')
@@ -436,7 +453,7 @@ class Retrieval(ABC):
             ['gaussian', f.P, width_P]
         pr.loc[pr['Parameter'] == 't0', ['Distribution', 'Input_A', 'Input_B']] = \
             ['gaussian', f.T0, width_t0]
-        say(f'  priors now centred on it: P sigma {width_P:.1e} d, t0 sigma {width_t0:.1e} d.')
+        say(f'Gaussian priors on P and t0 set at the data ephemeris: sigma {width_P:.1e} d and {width_t0:.1e} d (5 x its errors, with a floor).')
         return f.T0, width_P
 
     def warn_if_period_can_drift(self, curves, t0_ref, sigma_P):
@@ -650,6 +667,7 @@ class TessRetrieval(Retrieval):
         stage('Results')
         self.check_inclination()
         self.check_curve_levels(['TESS'])
+        self.show_results(['TESS'])
         return self.post_process(len(curves))
 
     def priors_locked(self):
@@ -949,6 +967,7 @@ class MultiRetrieval(Retrieval):
         self.check_fold(labels, len(curves))
         self.check_inclination()
         self.check_curve_levels(labels)
+        self.show_results(labels)
         return self.post_process(labels, owners)
 
     def chosen_missions(self):

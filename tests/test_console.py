@@ -234,9 +234,11 @@ def _through(text, tmp_path, pieces=1):
 
 def test_transitfit_boilerplate_and_priors_blocks_are_condensed_and_kept_in_a_file(tmp_path):
     shown = _through(REAL_BLOCK, tmp_path)
-    assert shown.splitlines() == ['Filter 1 of 9', '', 'Need to download 240 files, approximately 163.44 MB', '',
-                                  'Running batch 1 of 1', '  21 fitting parameters, 3 epochs.',
-                                  'Running dynesty on 8 cores for this batch.']
+    lines = shown.splitlines()
+    assert lines[:6] == ['Filter 1 of 9', '', 'Need to download 240 files, approximately 163.44 MB', '',
+                         'Running batch 1 of 1', '  21 fitting parameters, 3 epochs.']
+    assert lines[6].startswith("TransitFit's own messages (1 line) are in ") and lines[6].endswith('transitfit.log.') and len(lines) == 7
+    assert (tmp_path / 'transitfit.log').read_text() == 'Running dynesty on 8 cores for this batch.\n'
     kept = (tmp_path / 'priors.txt').read_text()
     assert kept.startswith('Priors:') and 'stdev: 2.3' in kept and 'Total 21 fitting parameters' in kept
 
@@ -731,20 +733,18 @@ def test_a_real_fork_while_the_line_is_running_neither_hangs_nor_draws(pinned_ru
         assert pinned.running and not pinned.gate.locked() and sys.stdout is looked_before   # the parent is unchanged
 
 
-def test_the_line_is_blank_while_worker_processes_run_and_back_after(pinned_run, tmp_path):
+def test_a_pool_announced_by_transitfit_is_expected_by_the_watch_and_the_line_is_not_hidden(pinned_run, tmp_path):
     from firefly.console import TransitFitOutput
+    from firefly.workers import WorkerWatch
     target = io.StringIO()
     with look.pinned_status() as pinned:
-        out = TransitFitOutput(target, str(tmp_path / 'p.txt'))
+        watch = WorkerWatch(str(tmp_path / 'worker_logs'), target, pinned)
+        out = TransitFitOutput(target, str(tmp_path / 'p.txt'), watch)
         out.write('TransitFit is spawning n_procs = 2 processes. Dynesty output might look scrambled!\n')
-        assert pinned.hidden                                # the workers' text would land at the end of the line
-        assert 'Sampling the batches in 2 processes' in target.getvalue()
-        out.write('Extracting results dict\n')              # the parent prints again: the workers are done
-        assert not pinned.hidden
-        out.write('TransitFit is spawning n_procs = 3 processes.\n')
-        assert pinned.hidden
+        assert not pinned.hidden and watch._expected == 2                # the workers are quiet: nothing to make room for
+        assert 'Sampling the batches in 2 processes; what they print is in ' in target.getvalue()
         out.close()
-        assert not pinned.hidden
+
 
 
 def test_a_hidden_line_draws_nothing(pinned_run):
