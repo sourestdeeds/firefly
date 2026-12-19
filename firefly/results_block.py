@@ -20,10 +20,10 @@ def digits(error):
     return max(0, 1 - math.floor(math.log10(error))) if error and error > 0 else 3
 
 
-def value(v, e=None, unit=''):
-    '''"0.15836 ± 0.00026" (two figures of the error), or the value alone with no error.'''
+def value(v, e=None, unit='', figures=8):
+    '''"0.15836 ± 0.00026" (two figures of the error), or the value alone with `figures` significant figures when there is no error.'''
     if e is None or not e > 0:
-        return f'{v:.8g}{unit}'                       # no error to say how many figures: those of a double, trimmed
+        return f'{v:.{figures}g}{unit}'               # no error to say how many figures: `figures`, trimmed
     d = digits(e)
     return f'{v:.{d}f} ± {e:.{d}f}{unit}'
 
@@ -69,7 +69,10 @@ def block(path, archive, source='archive', labels=('TESS',), archive_name='archi
         parts = [(f'{name:<16}', 'dim'), (f'{value(best, err, unit):<26}', 'bold')]
         if arch is None:
             return lines.append(parts)
-        text = value(arch[0], arch[1], unit)
+        if (arch[1] is None or not arch[1] > 0) and err:
+            text = f'{arch[0]:.{digits(err)}f}{unit}'     # no archive error: the fit's decimals, so the columns line up
+        else:
+            text = value(arch[0], arch[1], unit, figures=4)   # a catalogue number with no error is not eight figures
         sigma, role = difference(best, err, arch[0], arch[1])
         parts.append((f'{text:<20}', 'dim'))
         if sigma is not None:

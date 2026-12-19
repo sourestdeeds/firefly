@@ -33,6 +33,7 @@ def text(parts):
 def test_the_numbers_are_those_of_the_fit_with_two_figures_of_the_error():
     assert value(0.15836, 0.00026) == '0.15836 ± 0.00026' and value(4.82, 0.0216) == '4.820 ± 0.022'
     assert value(82.02, 0.0926, ' °') == '82.020 ± 0.093 °' and value(1.5) == '1.5' and value(0.81347403) == '0.81347403'
+    assert value(0.15928216, None, figures=4) == '0.1593' and value(5.0890944, None, figures=4) == '5.089'
     assert digits(0.00026) == 5 and digits(0.022) == 3 and digits(1.3) == 1 and digits(None) == 3
 
 
@@ -42,7 +43,7 @@ def test_the_wasp43b_block_has_every_row_and_the_values_of_summary_output():
     assert rows[0].split() == ['fit', 'archive', 'difference']
     names = [r.split()[0] for r in rows[1:-2]]
     assert names == ['Rp/R*', 'a/R*', 'inclination', 'b', 'P']
-    assert '0.15836' in rows[1] and '0.15928' in rows[1]
+    assert '0.15836' in rows[1] and '0.15928' in rows[1] and '0.159282' not in rows[1]     # the archive's digits follow the fit's, not a double's
     assert '4.820' in rows[2] and '5.089' in rows[2]
     assert '82.0' in rows[3] and '82.6 ± 1.3' in rows[3]
     assert rows[-2].startswith('σ: ') and rows[-1].startswith('otherwise')
