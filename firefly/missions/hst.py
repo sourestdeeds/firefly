@@ -31,6 +31,7 @@ class HstMission(Mission):
     '''
 
     name = 'hst'
+    ldtk_multiplier = 10.0
     timed = False
 
     def __init__(self, exoplanet, exo_folder, visits=None, archive='nasa'):

@@ -85,6 +85,15 @@ class FitConfig:
         '''True when the original TESS pipeline is to be used.'''
         return self.missions == ['tess']
 
+    @property
+    def as_before(self):
+        '''
+        True when the earlier pipeline's settings hold: one mission, and that mission says it keeps them when it is alone (TESS;
+        ADR 0029, step 4). The defaults that used to be read off `tess_only` are read off this, and off the missions' own attributes.
+        '''
+        from .missions import MISSIONS
+        return len(self.missions) == 1 and getattr(MISSIONS.get(self.missions[0]), 'alone_as_before', False)
+
     def resolve(self):
         '''
         Fill in the defaults that depend on the missions.
@@ -112,9 +121,9 @@ class FitConfig:
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission
             # fits median-normalise every curve to ~1, which needs tight limits;
             # loose ones let the detrending polynomial run away.
-            self.detrending_limits = [[-1000, 1000]] if self.tess_only \
+            self.detrending_limits = [[-1000, 1000]] if self.as_before \
                 else [[-1, 1]]
-        if self.tess_only:
+        if self.as_before:
             if self.ldtk_uncertainty_multiplier is not None or self.error_scaling is not None:
                 print('ldtk_uncertainty_multiplier and error_scaling only apply to fits that include a mission '
                       'other than TESS; ignoring them.')
@@ -122,7 +131,7 @@ class FitConfig:
             if self.ldtk_uncertainty_multiplier is None:
                 # the TransitFit paper used 10 for all five of its systems, ground-based and TESS included
                 # (docs/literature-notes-2026-12-13.md); the 10 here only for JWST and HST is Firefly's choice
-                self.ldtk_uncertainty_multiplier = 10. if 'jwst' in self.missions or 'hst' in self.missions \
-                    else 1.
+                from .missions import MISSIONS
+                self.ldtk_uncertainty_multiplier = max(getattr(MISSIONS.get(m), 'ldtk_multiplier', 1.0) for m in self.missions)
             if self.error_scaling is None:
                 self.error_scaling = True

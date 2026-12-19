@@ -212,6 +212,7 @@ class JwstMission(Mission):
     '''Every public observation with a known bandpass, one filter per mode.'''
 
     name = 'jwst'
+    ldtk_multiplier = 10.0
 
     def __init__(self, exoplanet, exo_folder, instruments=None):
         '''instruments optionally limits the fit, e.g. ["NIRISS"].'''

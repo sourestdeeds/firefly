@@ -60,6 +60,7 @@ class TessMission(Mission):
 
     '''TESS light curves from MAST, quality-masked, all under one filter.'''
     name = 'tess'
+    alone_as_before = True
     label = 'TESS'
     attempts = 5
 
