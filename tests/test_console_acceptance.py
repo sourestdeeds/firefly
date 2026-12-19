@@ -44,6 +44,25 @@ if __name__ == '__main__':
 '''
 
 
+# the same retrieval, but the first worker to start ends abruptly four seconds later, as the out-of-memory killer would end it
+DRIVER_KILL = DRIVER.replace("import firefly.console as look", """import firefly.console as look
+import firefly.workers as workers
+import os, threading""").replace("if __name__ == '__main__':", """ORIGINAL_WORKER = workers.quiet_worker        # before the patch below, in the parent and, under spawn, in each worker
+
+
+def killing_worker(folder):
+    ORIGINAL_WORKER(folder)
+    try:
+        os.close(os.open(os.path.join(folder, 'killed'), os.O_CREAT | os.O_EXCL))    # only the first worker to get here dies
+    except OSError:
+        return
+    threading.Timer(4.0, lambda: os._exit(9)).start()
+
+
+if __name__ == '__main__':
+    workers.quiet_worker = killing_worker""", 1)
+
+
 def write_inputs(root, n=6):
     batman = pytest.importorskip('batman')
     rng = np.random.default_rng(2)
@@ -67,9 +86,9 @@ def write_inputs(root, n=6):
     pd.DataFrame([[0, 600, 1000]], columns=['filter_idx', 'low_wl', 'high_wl']).to_csv(root / 'filters.csv', index=False)
 
 
-def run_in_terminal(folder, method, timeout=900):
+def run_in_terminal(folder, method, timeout=900, driver=None):
     '''Run the driver in a pseudo-terminal; returns (raw bytes, the screen after it, its scrollback as text, the exit status).'''
-    (folder / 'driver.py').write_text(DRIVER.format(root=ROOT, method=method))
+    (folder / 'driver.py').write_text((driver or DRIVER).format(root=ROOT, method=method))
     pid, fd = pty.fork()
     if pid == 0:
         os.chdir(folder)
@@ -144,3 +163,21 @@ def test_workers_are_quiet_and_the_batches_are_counted_in_a_real_terminal(tmp_pa
     results = pd.read_csv(tmp_path / 'out' / 'Complete_results.csv', index_col='Parameter')
     assert float(results.loc['a/AU', 'Best']) == pytest.approx(TRUE['a_au'], rel=0.15)
     assert float(results.loc['rp/r*', 'Best'].iloc[0] if hasattr(results.loc['rp/r*', 'Best'], 'iloc') else results.loc['rp/r*', 'Best']) == pytest.approx(TRUE['rp'], rel=0.1)
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize('method', ['spawn', 'fork'])
+def test_a_worker_killed_in_a_real_retrieval_ends_the_run_with_a_message_not_a_hang(tmp_path, method):
+    """ADR 0038: a worker that dies used to leave the whole fit waiting for ever; now the parent names the signal and the worker logs."""
+    import multiprocessing
+    if method not in multiprocessing.get_all_start_methods():
+        pytest.skip(f'no {method} on this platform')
+    write_inputs(tmp_path)
+    began = time.time()
+    raw, screen, scrollback, status = run_in_terminal(tmp_path, method, timeout=600, driver=DRIVER_KILL)
+    seen = ' '.join((screen + '\n' + scrollback).split())
+    assert status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) != 0, seen[-1500:]      # it stopped, with an error
+    assert 'A worker died while sampling' in seen and 'exited with code 9' in seen, seen[-1500:]
+    assert 'worker_logs' in seen and 'nprocs' in seen
+    assert time.time() - began < 400
+    assert (tmp_path / 'worker_logs' / 'killed').exists()
