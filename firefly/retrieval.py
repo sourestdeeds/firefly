@@ -320,7 +320,7 @@ class Retrieval(ABC):
         try:
             differ, gap, sigma = ephemeris_source.disagree(default, other, tmean)
             if not differ:
-                say(f'  {other.source} predicts the transit {gap:.1f} min from {default.source} at the data '
+                say(f'{other.source} predicts the transit {gap:.1f} min from {default.source} at the data '
                     f'({sigma:.1f} sigma, errors inflated): {default.source} kept.')
                 return default
             timings = self.guard_timings(pr, curves, default, other)
@@ -328,7 +328,7 @@ class Retrieval(ABC):
             offsets = (f"offsets of the data from {default.source} {info['offset_default_min']:+.1f} and from "
                        f"{other.source} {info['offset_other_min']:+.1f} min (+-{info['se_min']:.1f})") \
                 if 'se_min' in info else ''
-            say(f'  {other.source} and {default.source} differ by {gap:.0f} min at the data ({sigma:.1f} sigma, '
+            say(f'{other.source} and {default.source} differ by {gap:.0f} min at the data ({sigma:.1f} sigma, '
                 f"errors inflated); {info['timed']} curves timed. {info['branch'].capitalize()}"
                 f"{': ' + offsets if offsets else ''}. {chosen.source} used.")
             return chosen
@@ -403,7 +403,7 @@ class Retrieval(ABC):
                 f'T0 = {f.T0:.5f} +- {f.T0_error:.1e}.')
             dropped = [r['label'] for r in result.rows if r['time'] is not None and not r['kept']]
             if dropped:
-                say(f'  dropped as far from the line: {", ".join(dropped)}')
+                say(f'Dropped as far from the line: {", ".join(dropped)}')
         else:
             print(f'No data ephemeris ({timed} of {len(data)} curves could be timed): '
                   f'{result.reason}; the archive values are used.')
@@ -453,7 +453,7 @@ class Retrieval(ABC):
             ['gaussian', f.P, width_P]
         pr.loc[pr['Parameter'] == 't0', ['Distribution', 'Input_A', 'Input_B']] = \
             ['gaussian', f.T0, width_t0]
-        say(f'  priors now centred on it: P sigma {width_P:.1e} d, t0 sigma {width_t0:.1e} d.')
+        say(f'Priors now centred on it: P sigma {width_P:.1e} d, t0 sigma {width_t0:.1e} d.')
         return f.T0, width_P
 
     def warn_if_period_can_drift(self, curves, t0_ref, sigma_P):

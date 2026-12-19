@@ -309,7 +309,7 @@ def test_the_data_period_rule_is_one_named_constant(monkeypatch, tmp_path, capsy
     run, curves, pr = wasp43_run(monkeypatch, tmp_path, (d, o))
     pr = run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
-    assert ('priors now centred on it' in out) is replaced
+    assert ('Priors now centred on it' in out) is replaced
 
 
 def test_the_guard_does_not_time_the_curves_of_a_mission_that_says_they_cannot_be_timed(monkeypatch, tmp_path):

@@ -16,7 +16,7 @@ def test_the_kinds_of_line_get_their_roles():
     assert styles('Warning: Filter TESS: 76 of 122 curves are wrong') == ['bold yellow']
     assert styles('Window: +-2.9 h (0.15 of the orbit) around each transit, not +-7.0 h: a longer one') == ['cyan']
     assert styles('Ephemeris from ExoClock (Kokori et al. 2025): P = 0.81 +- 1e-08 d') == ['cyan']
-    assert styles('  NASA predicts the transit 6.0 min from ExoClock at the data') == ['cyan']
+    assert styles('NASA predicts the transit 6.0 min from ExoClock at the data') == ['cyan']
     assert styles('Light curves: 138 generated, all used.') == ['green']
     assert styles('Light curves: 138 generated, 14 used (curve_sample 0.1).') == ['']
     assert styles('Priors generated from the NASA Archive for WASP-43 b (TIC 36734222).') == ['bold']
