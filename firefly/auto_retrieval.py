@@ -136,13 +136,11 @@ def firefly(
         themselves (a mid-time each and a linear fit) when they can measure it better
         than the archive; False uses the archive's values (ADR 0015).
     fit_eccentricity : bool, optional
-        Fits with JWST or external curves only. None (default) fixes a circular
-        orbit when the NASA archive's eccentricity is under 2.45 times its error, so
-        not a detection, and fits it otherwise (the other archives give no measured
-        error, so with them it is fitted as before); the run prints which, and why. True
-        takes the archive's eccentricity and omega priors whatever their errors,
-        False fixes a circular orbit. A priors file that already exists is used
-        as it is. TESS-only fits are not affected. See ADR 0020.
+        None (default) fixes a circular orbit in a TESS-only fit whatever the archive gives, because a fit of transits alone cannot
+        measure the eccentricity (ADR 0039), and in a fit with JWST, HST or external curves when the NASA archive's eccentricity is
+        under 2.45 times its error, so not a detection, fitting it otherwise (ADR 0020; the other archives give no measured error, so
+        with them it is fitted); the run prints which, and why. True takes the archive's eccentricity and omega priors whatever
+        their errors, False fixes a circular orbit. A priors file that already exists is used as it is. See ADR 0020 and 0039.
     ephemeris_source : {'auto', 'exoclock', 'nasa'}
         Whose period and mid-time the priors start from (NASA archive only). 'auto' (default) uses ExoClock's
         ephemeris where it has the planet (Kokori et al. 2025, arXiv:2511.14407), which was closer to TESS transits

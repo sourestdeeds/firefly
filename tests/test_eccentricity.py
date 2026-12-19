@@ -18,12 +18,12 @@ NOT_SIGNIFICANT = 'HAT-P-26 b'      # e 0.12 +- 0.06: 2 errors
 SIGNIFICANT = 'HAT-P-17 b'          # e 0.35 +- 0.01: 35 errors
 
 
-def build(name, mode, archive='nasa', rows=ROWS, save=False):
+def build(name, mode, archive='nasa', rows=ROWS, save=False, transit_only=False):
     """The priors Firefly makes for `name`, as (builder, {parameter: (distribution, A, B)})."""
     table = rows.copy()
     catalog = SimpleNamespace(nasa=table, eu=table, org=table, oec=table, spearnet=table,
                               spearnet_uncoupled=table.iloc[:0], tic=lambda n: 'N/A', ensure_org=lambda: None)
-    b = PriorBuilder(name, archive=archive, catalog=catalog, fit_eccentricity=mode)
+    b = PriorBuilder(name, archive=archive, catalog=catalog, fit_eccentricity=mode, transit_only=transit_only)
     summary = b.build(save=save)
     return b, {r['Parameter']: (r['Distribution'], r['Input A'], r['Input B'])
                for _, r in summary.iterrows()}
@@ -155,17 +155,17 @@ def asked_for(monkeypatch, tmp_path, cls, **settings):
     config.resolve()
     with pytest.raises(Stop):
         cls(NOT_SIGNIFICANT, config).run()
-    return seen['fit_eccentricity']
+    return seen['fit_eccentricity'], seen['transit_only']
 
 
 @pytest.mark.parametrize('value', [None, True, False])
 def test_a_multi_mission_fit_passes_the_setting_on(monkeypatch, tmp_path, value):
-    assert asked_for(monkeypatch, tmp_path, MultiRetrieval, mission='jwst', fit_eccentricity=value) is value
+    assert asked_for(monkeypatch, tmp_path, MultiRetrieval, mission='jwst', fit_eccentricity=value) == (value, False)
 
 
-@pytest.mark.parametrize('value', [None, False])
-def test_a_tess_only_fit_keeps_the_archive_eccentricity(monkeypatch, tmp_path, value):
-    assert asked_for(monkeypatch, tmp_path, TessRetrieval, fit_eccentricity=value) is True
+@pytest.mark.parametrize('value', [None, True, False])
+def test_a_tess_only_fit_passes_the_setting_on_and_says_it_has_only_transits(monkeypatch, tmp_path, value):
+    assert asked_for(monkeypatch, tmp_path, TessRetrieval, fit_eccentricity=value) == (value, True)
 
 
 @pytest.mark.parametrize('value', ['no', 0, 1])
@@ -174,10 +174,38 @@ def test_only_none_true_and_false_are_accepted(value):
         FitConfig(mission='jwst', fit_eccentricity=value).resolve()
 
 
-@pytest.mark.parametrize('value, said', [(None, False), (False, True), (True, True)])
-def test_a_tess_only_run_says_the_setting_does_nothing(capsys, value, said):
+@pytest.mark.parametrize('value', [None, False, True])
+def test_a_tess_only_run_no_longer_says_the_setting_does_nothing(capsys, value):
     FitConfig(fit_eccentricity=value).resolve()
-    assert ('fit_eccentricity only applies' in capsys.readouterr().out) is said
+    assert 'fit_eccentricity only applies' not in capsys.readouterr().out
+
+
+# ---------------------------------------------------------------------------------------------------------
+# ADR 0039: a fit of transits alone fixes a circular orbit
+# ---------------------------------------------------------------------------------------------------------
+def test_transits_alone_make_a_detected_eccentricity_circular_and_say_why():
+    """HAT-P-17 b's e is 35 errors from zero in the archive; ADR 0020 keeps it free, a TESS-only fit does not (ADR 0039)."""
+    b, p = build(SIGNIFICANT, None)
+    assert p['ecc'][0] == 'gaussian'                                                   # the earlier rule, for a fit with other data
+    b, p = build(SIGNIFICANT, None, transit_only=True)
+    assert_circular(p)
+    assert 'cannot measure it' in b.ecc_note and 'ADR 0039' in b.ecc_note and 'fit_eccentricity=True fits it' in b.ecc_note
+
+
+def test_transits_alone_still_fit_it_when_asked_and_false_says_its_own_reason():
+    b, p = build(SIGNIFICANT, True, transit_only=True)
+    assert p['ecc'][0] == 'gaussian' and p['w'][0] == 'gaussian'
+    b, p = build(SIGNIFICANT, False, transit_only=True)
+    assert_circular(p)
+    assert 'fit_eccentricity=False' in b.ecc_note and 'ADR 0039' not in b.ecc_note
+
+
+def test_transits_alone_say_nothing_for_a_planet_that_is_circular_already():
+    rows = ROWS.copy()
+    rows.loc[rows.pl_name == NOT_SIGNIFICANT, ['pl_orbeccen']] = 0.0
+    b, p = build(NOT_SIGNIFICANT, None, rows=rows, transit_only=True)
+    assert_circular(p)
+    assert b.ecc_note == ''
 
 
 # ---------------------------------------------------------------------------------------------------------
