@@ -77,6 +77,14 @@ class Mission(ABC):
     # and so one exposure.
     exposure = None
 
+    # The run's defaults that depend on which missions are fitted (ADR 0029, step 4; FitConfig.resolve reads them).
+    # `alone_as_before`: when this is the only mission the earlier pipeline's settings hold (curves left in raw flux with wide
+    # detrending limits, no jitter term per curve, no limb-darkening multiplier); only TESS has them, since that pipeline was TESS only.
+    alone_as_before = False
+    # The default of `ldtk_uncertainty_multiplier` the mission asks for; the largest of the fitted missions' is used
+    # (the theoretical profiles of JWST and HST are not instrument specific, the TransitFit paper's reason for 10).
+    ldtk_multiplier = 1.0
+
     def __init__(self, exoplanet, exo_folder):
         '''exo_folder is where downloads for this run belong.'''
         self.exoplanet = exoplanet

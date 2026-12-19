@@ -210,3 +210,35 @@ def test_the_run_folder_goes_always_for_a_tess_only_run_and_only_when_clean_for_
         (tmp_path / run.exo_folder).mkdir(parents=True, exist_ok=True)
         run.remove_run_folder()
         assert (not (tmp_path / run.exo_folder).exists()) is goes
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Step 4 of ADR 0029: the defaults that depend on the missions are properties of the missions
+# ---------------------------------------------------------------------------------------------------------
+@pytest.mark.parametrize('missions, limits, multiplier, jitter', [
+    (['tess'], [[-1000, 1000]], None, None),                          # the earlier pipeline's settings, the two options ignored
+    (['jwst'], [[-1, 1]], 10., True), (['hst'], [[-1, 1]], 10., True),
+    (['tess', 'jwst'], [[-1, 1]], 10., True), (['tess', 'hst'], [[-1, 1]], 10., True),
+    (['kepler'], [[-1, 1]], 1., True), (['k2'], [[-1, 1]], 1., True), (['cheops'], [[-1, 1]], 1., True),
+    (['tess', 'kepler'], [[-1, 1]], 1., True), (['tess', 'cheops', 'jwst'], [[-1, 1]], 10., True),
+])
+def test_the_defaults_follow_the_missions_as_they_did_when_they_were_read_off_the_names(missions, limits, multiplier, jitter):
+    config = FitConfig(mission=missions)
+    config.resolve()
+    assert config.detrending_limits == limits
+    assert config.ldtk_uncertainty_multiplier == multiplier and config.error_scaling == jitter
+    assert config.as_before is (missions == ['tess'])
+
+
+def test_a_given_setting_is_kept_and_a_lone_tess_run_says_it_ignores_the_two_options(capsys):
+    config = FitConfig(mission=['jwst'], detrending_limits=[[-5, 5]], ldtk_uncertainty_multiplier=3., error_scaling=False)
+    config.resolve()
+    assert config.detrending_limits == [[-5, 5]] and config.ldtk_uncertainty_multiplier == 3. and config.error_scaling is False
+    FitConfig(ldtk_uncertainty_multiplier=3.).resolve()
+    assert 'only apply to fits that include a mission other than TESS' in ' '.join(capsys.readouterr().out.split())
+
+
+def test_the_two_attributes_live_on_the_missions():
+    from firefly.missions import MISSIONS
+    assert [n for n, m in MISSIONS.items() if m.alone_as_before] == ['tess']
+    assert {n: m.ldtk_multiplier for n, m in MISSIONS.items() if m.ldtk_multiplier != 1.0} == {'jwst': 10.0, 'hst': 10.0}
