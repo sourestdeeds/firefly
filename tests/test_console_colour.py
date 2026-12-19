@@ -56,6 +56,20 @@ def test_a_light_terminal_gets_the_other_ramp(monkeypatch):
     assert flicker.colour(1.0, light=True) in str(line.spans[0].style)
 
 
+@pytest.mark.parametrize('theme, fgbg, light', [
+    (None, None, False), ('light', None, True), ('LIGHT', '15;0', True), ('dark', '0;15', False),       # the setting wins over the hint
+    (None, '0;15', True), (None, '0;7', True), (None, '15;0', False), (None, '15;default;0', False), (None, '0;default;15', True),
+    (None, 'garbage', False), (None, '', False)])
+def test_the_background_is_told_by_the_setting_then_by_colorfgbg_else_dark(monkeypatch, theme, fgbg, light):
+    for name, value in (('FIREFLY_THEME', theme), ('COLORFGBG', fgbg)):
+        if value is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, value)
+    assert look.light_background() is light
+    assert look._PinnedLine(look.PinnedStatus()).light is light
+
+
 def test_the_status_line_draws_whatever_the_time(colour):
     pinned = look.PinnedStatus()
     pinned.stage_title = 'Fitting'
