@@ -120,3 +120,19 @@ a uniform error per orbit, and a polynomial per orbit (up to 8 coefficients in t
   What is left in Rp/R* (0.00036, 72 ppm of depth) is not explained by the eccentricity; the limb darkening (fitted, against fixed) and the phase-curve treatment are the remaining differences, untested.
 - **The acceptance test of this ADR is unaffected** (it asked for the published spread, which the capped fit meets), but "agrees with the published value" should be read as inside the NASA range, not as agreeing with Shporer et al. within errors.
 
+## Round 5 (2026-12-18): the out-of-sample result, three planets of four
+Run as pre-registered in Round 2 (`validation/scoreboard/window_outofsample.py`; the outputs in `window_outofsample_2026-12-18.txt`). WASP-19 b is still running; the verdict below does not depend on it.
+
+| Planet | Criterion 1 (the offline model agrees with the real fit) | 2 (no harm) | 3 (closer to the published values, summed in published spreads, capped against wide) | 4 (shallow planet) |
+|---|---|---|---|---|
+| WASP-12 b | met | met | **worse**: 10.5 against 8.05 | not applicable |
+| WASP-121 b | met | met | **no change**: 1.21 against 1.17 | not applicable |
+| HD 3167 b | met | met | not applicable (not a hot Jupiter) | **not met**: Rp/R* 0.0201 outside its published range 0.0169 to 0.0183 (the wide arm 0.0206, equally outside) |
+| WASP-19 b | pending | pending | pending | not applicable |
+
+- **Criterion 3 has failed.** It needed the cap to be closer to the published values for at least two of the three hot Jupiters. One is worse and one unchanged, so at most one of three can improve whatever WASP-19 b gives. In the words of Round 2: "What would make the cap wrong: criterion 2 failing for any planet, or criterion 3 failing". **By the pre-registered terms, the claim that the cap improves fits of planets it was not tuned on is not supported.**
+- **Criterion 2 (no harm) held for all three** that have run, and the offline check of ten planets earlier showed no change beyond 0.4 sigma except WASP-18 b. What is shown is therefore: a large improvement for the one planet the cap was tuned on (WASP-18 b: Rp/R* 0.0992 to 0.0975, beta 7.9 to 1.4, and 4.2 to 13.3 sigma from Shporer et al.'s independent fit down to 1.9 to 2.9 sigma), and no demonstrated harm or benefit anywhere else.
+- **HD 3167 b is a separate problem.** The fit of this shallow transit (270 ppm, one sector) gives a/R* 2.80 against a published 4.48 and an inclination of 73 degrees against 87.7, with the cap or without it; the wide arm is as far off. Its cause (a low signal-to-noise, an inclination prior 17 degrees wide and a free impact parameter) is not tested; it is an open problem for `firefly('<planet>')` on shallow planets, not a window problem.
+- **Post hoc, not pre-registered, so read as hypotheses:** (a) for WASP-12 b the answer stops changing once the window is +-0.25 of the orbit or narrower (Rp/R* 0.1166 for the whole orbit, 0.1159 at +-0.35, 0.1157 to 0.1155 from +-0.25 down to +-0.09): the cap removes the dependence on the window, in the same direction as for WASP-18 b, and the published median (0.11755) lies above both arms; (b) the a/R* and inclination that put WASP-12 b outside its published ranges (3.26 and 83.97, against 2.93 to 3.07 and 81.8 to 83.5) come from the free eccentricity of a TESS-only fit (e = 0.079 +- 0.020 for a planet taken to be circular); fitted circular, offline, both arms are inside the ranges (a/R* 3.02 to 3.05, i 82.9 to 83.4). That is ADR 0020's TESS-only gap, not the window.
+- **What this leaves for the owner to decide** (the ADR does not decide it): keep `window_phase=0.15` as the default (no harm found, one large benefit, the rest unchanged), make it opt-in (`window_phase=None` by default) until more planets show a benefit, or tune the value. The evidence for the 0.15 itself is still one planet.
+
