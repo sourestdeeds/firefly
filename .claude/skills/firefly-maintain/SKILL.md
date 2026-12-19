@@ -72,10 +72,20 @@ Check what applies where you are running before copying any of this.
   PRISM is not the cause of the old 10.49.
 - `batman` imports `distutils`, so Python 3.12+ may need `setuptools` installed
   (not tested).
-- **Non-transit fits come from wrongly normalised curves (ADR 0031, "Finding during test A").** Every run that fitted no transit
-  (55 Cnc e, KELT-11 b, WASP-127 b) has curves whose median flux is far from 1, and no run with a transit has one; why the
-  first-stage batches leave `norm` unconstrained is not known. Since 0.29.0 a warning says so (`alignment.wrong_level`, ADR 0034), but nothing
-  stops or retries the run (`batch_gaps` reads only the folded stage, and applied to the first stage it caught 2 of the 6 failing runs).
+- **Non-transit fits come from the normalisation constant's wide prior (ADR 0031, 0034, 0040).** Every run that fitted no transit
+  (55 Cnc e, KELT-11 b, WASP-127 b) has curves whose median flux is far from 1. Mechanism (read from TransitFit's code, then tested):
+  `norm` has a uniform prior from 0.5/max to 1.5/min of the flux and a flat model adds a constant 1e7 to chi-squared, so for
+  photometry more precise than about 7% of that range a transit model with a wrong constant scores worse than the plateau and the
+  sampler stays on it. **Bounding `norm` to +-5% of the data's level removed the failure on all three** (a global bound, in
+  experiments; the shipped version must divide each curve by its median first; the owner prefers +-5% as the default, not yet
+  built, 2026-12-19). Until then a warning says so (`alignment.wrong_level`, ADR 0034) and nothing stops or retries the run.
+- **55 Cnc e's geometry stays wrong after the normalisation is fixed** (a/R* 2.61 and i 73 against 3.52 and 84.65, b 0.75 against about
+  0.37; a fit at the published geometry is worse by chi-squared 139, but the implied stellar density is 2.4 times below the
+  archive's): window (whole orbit), thermal variability or the baseline model are untested suspects.
+- **HD 3167 b is bimodal run to run** (a/R* 4.6 or 2.75): the degeneracy of a 270 ppm transit. A density prior
+  (`a_prior_width=0.05`) is the untested remedy; the normalisation bound does not touch it.
+- **Only synthetic tests exercise the TTV summary** (`summarise_ttv`, `tests/test_ttv_summary.py`): no finished TTV run exists to
+  replay. A killed worker is tested in a real retrieval (`tests/test_console_acceptance.py`), not a real out-of-memory kill.
 - **A missing inclination or a is now derived, but never fitted for.** 847 of the 5,169 NASA planets that have a period and a mid-time lacked
   an inclination (587), a semi-major axis (448), a radius or a stellar radius. Since 0.30.0 (ADR 0035) a is taken from Kepler's third law, the
   inclination from the stated transit duration (3 degrees wide) or the population (88.7 +- 5), and only when the archive lacks it. No fit of such a
@@ -92,6 +102,8 @@ Check what applies where you are running before copying any of this.
 - **pandas 3:** `float(<one-element Series>)` raises `TypeError`; concatenating onto an
   empty `DataFrame(columns=...)` leaves object dtype and breaks `sigma_clip`. Both were
   fixed; avoid reintroducing them.
+- **`git worktree` snapshots for long fits and for comparisons** (`~/DEV/firefly-snap-*`): remove them with `git worktree remove` when
+  done; a detached snapshot is the baseline of every "changes nothing" claim.
 - **TESS downloads** (`TessMission._read`) used to retry forever in a bare `except`. It is now five bounded attempts
   with a `requests` fallback and a clear error.
 - **LDTk cache:** a transient network failure leaves a zero-byte `.fits`, and LDTk then

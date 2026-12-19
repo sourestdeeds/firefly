@@ -13,7 +13,8 @@ there step by step is the first section of `docs/roadmap.md`.
 
 Firefly is a pipeline that fits transit light curves with
 [TransitFit](https://github.com/SPEARNET/TransitFit). It started as TESS only and
-now also fits public JWST white-light curves, alone or jointly with TESS. This file
+now also fits public JWST white-light curves, HST WFC3 G141 white-light curves, Kepler, K2 and CHEOPS, and the user's own
+curves, alone or jointly. This file
 records what was learned while building and checking that, so new work does not
 repeat it. User-facing docs are in `README.md` and `docs/`.
 
@@ -56,7 +57,16 @@ matches their description; the rules below do not depend on them.
 - Cite only numbers read from a paper's text, check arXiv ids against the arXiv API, and say when a choice has
   no published support (full rules in `firefly-verify-fit`). Look in `docs/literature.md` before reading a paper, and
   add every paper you read to it.
-
+- **Write the acceptance test into the ADR before the runs that decide it**, and report the criteria as met or not met
+  as written, even when the result is better than the criteria. A criterion that turns out to be a poor yardstick is
+  recorded as failed with the reason beside it, not rewritten (ADR 0037, 0040).
+- **A refactor that "changes nothing" must be shown to change nothing**: `validation/scoreboard/dry_run.py` (priors,
+  curves, detrending, the options given to TransitFit, the fitting mode and the console up to the fit, also with
+  `fit_ttv` and `auto=False`) and `post_process_compare.py` (what a finished run leaves behind) against a frozen
+  snapshot of the previous release; and show that the comparison can fail (break a line, see it caught).
+- **One run proves little for a shallow planet.** HD 3167 b lands in two different modes from the same code and settings
+  (a/R\* 4.6 or 2.75, two runs of three at the wrong one). Repeat a run before concluding, and read the per-curve levels,
+  b against 1 + Rp/R\* and chi-squared per point (`validation/scoreboard/norm_arms.py`).
 ## Layout
 
 | Path | Role |
@@ -64,11 +74,9 @@ matches their description; the rules below do not depend on them.
 | `firefly/auto_retrieval.py` | `firefly()`, the public entry point. Builds a `FitConfig` and a `FireflyRun`. |
 | `firefly/config.py` | `FitConfig`: every `firefly()` argument except the target, and the mission-dependent defaults. A unit test keeps it in step with the signature. |
 | `firefly/runner.py` | `FireflyRun`: picks the pipeline and zips the output however the run ends. |
-| `firefly/retrieval.py` | `Retrieval` base, `TessRetrieval` (TESS only) and `MultiRetrieval` (anything including JWST). `run_retrieval` is called here. |
+| `firefly/retrieval.py` | `Retrieval` base (with the one `post_process` shell and its hooks, ADR 0029 step 3), `TessRetrieval` (TESS only) and `MultiRetrieval` (anything including JWST). `run_retrieval` is called here. |
 | `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters; `capped_window` stops a transit window from reaching past 0.15 of the period (ADR 0037). |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, summary csv tables. |
-| `firefly/hst.py` | WFC3 spatial-scan systematics (Eq. 29 of the TransitFit paper) as a picklable TransitFit custom detrending model, `Wfc3Systematics`, plus the orbit trimming (ADR 0011). Used through an external entry with `systematics: 'wfc3'`. |
-| `firefly/hst_reduction.py` | `reduce_hst`: finds a planet's WFC3/IR G141 transit visits on MAST, fetches the calibration files over verified TLS, runs the user's own Iraclis in a subprocess with the network closed, and writes an `external_curves` json (ADR 0012). Iraclis is never imported or a dependency. `_iraclis_export.py` is run by Iraclis' interpreter to write the csv. |
 | `firefly/ephemeris_source.py` | Whose ephemeris the priors start from (ADR 0025): ExoClock's where it has the planet, NASA's otherwise, and the guard that lets NASA replace it when both disagree and the planet's own timings favour NASA. `firefly(ephemeris_source=...)`. The ExoClock download and cache are in `archive.py`. |
 | `firefly/missions/hst.py` | `HstMission` (`mission='hst'`, ADR 0032): presplit only (a visit is never cut), `timed = False` (not timed for the data ephemeris), owns the `Wfc3Systematics` model, one filter in Iraclis' white-light band; the LDTk multiplier is 10 when `'hst'` is in the missions; `FitConfig.hst_visits` names visits; WFC3 is no longer an external-curves entry (`systematics` is refused). |
 | `firefly/missions/hst_systematics.py` | Eq. 29 of the TransitFit paper as a picklable TransitFit custom detrending model, `Wfc3Systematics(TableSystematics)`, plus the orbit trimming (`trim_visit`, ADR 0011). |
@@ -79,11 +87,12 @@ matches their description; the rules below do not depend on them.
 | `firefly/missions/systematics.py` | `TableSystematics`, the base of a mission's systematics model (ADR 0032): per-exposure facts recorded against the time while the mission reads the data and looked up again at fit time (TransitFit gives a custom model only the times and flux), a lookup that refuses an unrecorded time, pickling with the table. A subclass spells out its coefficients in `__call__` (TransitFit counts them from the signature). Only WFC3 uses it so far. |
 | `firefly/missions/reduction.py` | `Reduction`, the base of a mission's reduction (ADR 0032): the cache outside the run folder keyed by the reducing software's version, the skip of what is reduced, the refusal before any download. A subclass says how to find, fetch and reduce a unit. Only Iraclis uses it so far. Files are flat in `missions/`: a mission is one file, and `<mission>_systematics.py` and `<mission>_reduction.py` sit beside it when it has them. |
 | `firefly/ephemeris.py` | An ephemeris from the curves themselves (ADR 0015): a mid-time per curve with a fixed shape, a robust weighted linear fit, `shape_from_priors`. `Retrieval.centre_ephemeris` uses it for the P and t0 priors (`data_ephemeris=False` gives the archive's). `firefly/binning.py` has the binning and beta shared with the density plot. `firefly/alignment.py` also has `folded_shifts` for `check_fold`. |
-| `firefly/console.py` | How a run looks in a terminal: `stage()` rules, the `waiting()` firefly spinner (drawn only on a terminal, so logs do not change; `NO_COLOR` and `FIREFLY_PLAIN` turn it off) and `quiet_known_warnings()`, which leaves out three harmless third-party warnings. |
-| `firefly/flicker.py`, `styling.py`, `workers.py`, `results_block.py` | The firefly's flash model (private random stream, thread-safe); one colour role per kind of line and the stdout stand-in that applies it; quiet worker processes (a pool initializer sends each worker's output to `worker_logs/`, the parent counts batches from those files); the Results block, the fit beside the archive (ADR 0038). |
+| `firefly/console.py` | How a run looks in a terminal: `stage()` rules, the `waiting()` firefly spinner (drawn only on a terminal, so logs do not change; `NO_COLOR` and `FIREFLY_PLAIN` turn it off) and `quiet_known_warnings()`, which leaves out three harmless third-party warnings, and `light_background()` (`FIREFLY_THEME` light or dark, else the `COLORFGBG` hint, else dark: macOS Terminal does not set it). |
+| `firefly/flicker.py`, `styling.py`, `workers.py`, `results_block.py` | The firefly's flash model (private random stream, thread-safe); one colour role per kind of line and the stdout stand-in that applies it; quiet worker processes (a pool initializer sends each worker's output to `worker_logs/`, the parent counts batches from those files); the Results block, the fit beside the archive (ADR 0038). `PoolProxy.map` looks at the workers once a second and raises `WorkerDied` (naming the signal and `worker_logs/`) instead of waiting for ever for a killed worker (0.34.1). On a terminal `RoleProxy` breaks a long prose line between words. |
+| `validation/` | Evidence and tools, never imported by the package. `scoreboard/`: `dry_run.py` (what a fit would be given), `post_process_compare.py` (what a run leaves behind), `compare.py` and `score.py` (the scoreboard of ADR 0023), `norm_arms.py` (reads the ADR 0040 arms), `ecc_offline.py` (ADR 0039), `window_*.py` (ADR 0037); `console_gif/` (how the README gif was made); each result file is dated. |
 | `examples/` | One script per mode and mission (TESS, TTV, JWST, joint, ground, HST, every kind at once), each with its own work directory outside the repo (`_setup.py`); `tests/test_examples.py` checks them without a fit. |
 | `firefly/alignment.py` | After a folded fit: `fold_alignment` compares each filter's own fit with the ephemeris it was folded with, `misaligned` words the warnings (ADR 0010); and, for every fit, `curve_levels` and `wrong_level`, which warn about curves whose median is more than 5% from 1 (ADR 0034). |
-| `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `ExternalMission`, `FilterSet`, and the `MISSIONS` registry. |
+| `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `ExternalMission`, `FilterSet`, and the `MISSIONS` registry. The mission-dependent defaults are attributes of the missions (ADR 0029 step 4): `alone_as_before` (TESS: its earlier settings hold when it is the only mission: raw flux, +-1000 detrending limits, no jitter term, no LDTk multiplier), `ldtk_multiplier` (10 for JWST and HST, the largest of the fitted missions wins), `timed` and `exposure`; `FitConfig.as_before` reads them. |
 | `firefly/archive.py` | `ArchiveCatalog` (shared instance `catalog`), download settings, target lists. |
 | `firefly/prior_builder.py` | `PriorBuilder` and `priors()`. |
 | `firefly/plotting/` | `density.py` (with the t1/t4 lines and the star and planet inset, ADR 0036), `system.py` (what the inset shows and where each number comes from: fit, archive or illustrative), `orbit.py` (the orbit as Earth sees it, for the inset), `textures.py` (the procedural pictures of the star, planet and Earth), `timing.py` (O-C), `style.py`. |
@@ -96,6 +105,7 @@ matches their description; the rules below do not depend on them.
 | `docs/priors-in-the-literature.md` | How fifteen published transit fits choose their priors, each entry tagged with where it was read; the evidence for the stage 2 rule ADRs. |
 | `docs/roadmap.md` | The one roadmap (rewritten 2026-12-15): the goal, where we are, the stages and their state, what is next, and the open items carried over from the earlier plans. `docs/review-2026-12-07.md` is the evidence audit of ADRs 0001 to 0015 that the 2026-12-07 plan followed. |
 | `docs/transitfit-4-review.md` | What TransitFit 4.3.0 adds over 3.4.1 and which of it Firefly could use. |
+| `docs/literature-notes-2026-12-13.md`, `docs/reference-values.csv`, `docs/wasp43b-report.md`, `docs/legacy-differences.md` | What the TransitFit paper's case studies did (read 2026-12-13), the register of published values the tests and scoreboard use, the WASP-43 b check against the SPEARNET paper, and what differs from the pre-rewrite code. |
 | `docs/images/` | Example density plots used in the README. |
 
 To add a telescope: subclass `Mission` (`fetch`, and `from_config` /
@@ -109,7 +119,11 @@ evidence that it is better (the scoreboard of ADR 0023, real-data tests), and a 
 The record of what already differs from the old code is `docs/legacy-differences.md`.
 Differences nobody intended are still bugs. **The aim is one pipeline, not two (owner,
 2026-12-13): `TessRetrieval` is to be folded into `MultiRetrieval` so that TESS-only is just
-the one-mission case and no code is duplicated** (ADR 0029).
+the one-mission case and no code is duplicated** (ADR 0029). Steps 1 to 4 are merged (one `cut_curves`, one
+`adapt_priors`, one `post_process` shell, the defaults read off the missions), each shown by the harness to change
+nothing. **Step 5, deleting `TessRetrieval`, waits on purpose**: folding now would give one class with about eight
+"legacy TESS" branches, because TESS still differs in normalisation, detrending limits, jitter and plots; those
+differences are being decided on evidence first (ADR 0030, 0040, roadmap item 4), after which the fold is a deletion.
 
 ## Decisions that matter, and why
 
@@ -123,8 +137,9 @@ the one-mission case and no code is duplicated** (ADR 0029).
   JWST white-light curves, six NGTS curves, one TESS light curve and radial velocities in
   one dynesty run (found 2026-12-15). State both wherever the joint mode is described.
 - **Detrending limits.** `firefly(detrending_limits=None)` resolves to
-  `[[-1000, 1000]]` for TESS and `[[-1, 1]]` when JWST is included. The wide TESS
-  limits let the polynomial run away on flux normalised to 1, giving a steep line.
+  `[[-1000, 1000]]` for TESS alone (raw flux in e-/s) and `[[-1, 1]]` otherwise (curves divided by their median).
+  The wide limits let the polynomial run away on flux normalised to 1, giving a steep line. Whether TESS should use
+  normalised curves and +-1 is ADR 0030's open question (arm B, being run).
 - **Period prior.** Both pipelines move the t0 prior to the transit epoch nearest the
   data and narrow P to the archive uncertainty (fixed if there is none)
   (`Retrieval.centre_ephemeris`, ADR 0004). The TESS-style prior (sigma = P x 1e-3,
@@ -135,6 +150,19 @@ the one-mission case and no code is duplicated** (ADR 0029).
 - **Normalisation.** Split curves are median-normalised in Firefly, not with
   TransitFit's `median_normalisation`, which crashed on `None.flux` in 3.4.1 when there
   was more than one filter. 4.3.0 skips the empty slots; Firefly's own step is kept.
+- **The normalisation constant's prior is the cause of the no-transit fits (ADR 0040, mechanism read from TransitFit's code and
+  tested on 55 Cnc e, KELT-11 b and WASP-127 b).** TransitFit gives each curve a constant with a uniform prior from 0.5/max to
+  1.5/min of its flux, and a flat model (a planet that misses the star) scores a constant 1e7 in chi-squared; for precise
+  photometry a transit model with a wrong constant scores worse than that, so the sampler sits on the plateau and returns
+  wrong-level curves and b above 1 + Rp/R\*. Bounding the constant to +-5% removed the failure on all three (the owner prefers
+  +-5% as the default, 2026-12-19; the per-curve version is being verified before it is built). `normalise_limits` is **one pair
+  for the whole retrieval**: set round the median of all curves it breaks when sectors differ by more than the bound
+  (it did at +-1%), so a shipped bound needs curves divided by their own median first.
+- **Window cap (ADR 0037, 0.32.0).** `window_phase=0.15` limits each transit window to 0.15 of the period either side (never
+  under 1.5 transit durations), because a whole-orbit window holds the secondary eclipse and phase curve, which a per-epoch
+  quadratic cannot follow (WASP-18 b's Rp/R\* 0.0992 became 0.0975, published 0.0972). **Kept as the default by the owner
+  (2026-12-19) with the caveat that the benefit is shown for one planet**: four planets fitted out of sample showed no harm and
+  no benefit. Documentation must not say it improves fits in general.
 - **`error_scaling` and `ldtk_uncertainty_multiplier`.** For JWST-containing fits they
   default to `True` and `10`. `error_scaling` is a per-curve jitter added in quadrature
   as a fraction of the flux, with a log-uniform prior in TransitFit 4.3.0, and the limits are set to
@@ -177,7 +205,7 @@ planets a change touches).
 fetched once, `_tic()` working standalone) with no network.
 `tests/test_transitfit_compat.py` checks Firefly's calls against the installed
 TransitFit signatures and runs a small synthetic retrieval to check the output files
-and columns Firefly reads. Run `python -I -m pytest <repo>/tests` from anywhere. The four slow real TransitFit fits (two in `tests/test_hst.py`, two in `tests/test_transitfit_compat.py`) carry the `slow` marker: `-m 'not slow'` is the quick run (about 2 minutes), and the full suite (about 8 minutes) runs before every merge. pytest
+and columns Firefly reads. Run `python -I -m pytest <repo>/tests` from anywhere. The slow tests carry the `slow` marker (two real TransitFit fits in `tests/test_hst.py`, two in `tests/test_transitfit_compat.py`, and four in `tests/test_console_acceptance.py`: a real retrieval in a pseudo-terminal fed to pyte, under spawn and fork, once as it should run and once with a worker killed): `-m 'not slow'` is the quick run (about 1.5 minutes, 730 tests) and the full suite (about 10 minutes) runs before every merge. pytest
 is not a project dependency; install it into the venv. Neither validates a real fit:
 that is done by running fits and reading the plots (see "Running and checking a fit" in the `firefly-verify-fit` skill).
 
@@ -187,14 +215,20 @@ came from, which are independent data (a journal table, MAST white-light product
 are earlier Firefly or TransitFit output (regression checks only). `tests/test_external.py`
 covers external curves, `tests/test_fitting_mode.py` the mode choice and the fold-alignment
 check, `tests/test_hst_reduction.py` the visit selection (and the five-orbit rule), the cache and the in-process Iraclis call against a stand-in module (no Iraclis needed), `tests/test_reduction_base.py` and `tests/test_systematics_base.py` the shared bases, `tests/test_hst.py` the WFC3 model and `HstMission` (two of its tests run real TransitFit fits
-with `nprocs=2`, about 4 minutes in all). **When adding a feature, add a real-data test with a small fixture and a README
+with `nprocs=2`, about 4 minutes in all), `tests/test_one_pipeline.py` the shared steps of ADR 0029, `tests/test_ttv_summary.py` the O-C summary on a synthetic timing series, and `tests/test_workers.py` and `tests/test_console_colour.py` the quiet workers and the colour of the console. A test that runs a real pool must pass `-o faulthandler_timeout=<seconds>`: a pool that loses a task used to wait for ever. **When adding a feature, add a real-data test with a small fixture and a README
 entry** (source, licence, what was done to it, the paper it is tied to), and run a
 mutation check: break the code in a few places and confirm the tests fail.
 
 ## Working conventions (from the user)
 
 - Do not commit or push unless asked. Use a branch, not `main`. Split TESS-pipeline
-  repairs from feature work where possible.
+  repairs from feature work where possible. The owner's standing instruction since 2026-12-13, repeated 2026-12-19, is to
+  merge what is ready: open a pull request with `gh api repos/<owner>/<repo>/pulls` (`gh pr` is refused in this
+  environment), say what was and was not verified in its body, and merge with a merge commit when the checks it depends on
+  have been read. **No `Co-Authored-By` or "generated with" lines in commits or pull requests** (user, 2026-12-11).
+- **Stage named files, never `git add -A` or a directory** (an untracked figure was swept into a pull request that way,
+  PR #95), and **never `git stash`** in this repository (two old stashes exist; a `pop` with nothing stashed applies the stale
+  one). Use `git worktree add` for a second branch.
 - **Bump the version with every change that is released** (user, 2026-12-06). It lives
   in one place, `__version__` in `firefly/__init__.py`; `pyproject.toml` reads it.
   Follow semantic versioning and name the commit type in the commit message
@@ -216,5 +250,14 @@ mutation check: break the code in a few places and confirm the tests fail.
   depends on have finished and been read.
 - Be explicit about what was and was not verified; do not report a fit as good from the
   exit code alone.
-- Keep scripts and scratch runs outside the repo (`/tmp`); never leave generated
-  `firefly/` output in the working tree.
+- **Long papers may be skimmed by cheap subagents** (Haiku, one page range each, read-only, told to quote exactly with page
+  numbers); the lead then checks the quotes that carry weight against the extracted text and records the paper in
+  `docs/literature.md` as `agent`, naming which quotes were checked. An agent's inference is not the paper's statement
+  (one report suggested a link to our failure mode that the text does not make).
+- Keep scripts and scratch runs outside the repo, runs in `~/DEV/firefly-runs/<name>` (the user watches output there) and
+  throwaway files in the scratchpad; never leave generated `firefly/` output in the working tree.
+- **Long fits run from a frozen snapshot** (`git worktree add --detach ~/DEV/firefly-snap-<name> <sha>`, the run script
+  asserting `firefly.__file__` and `__version__`), one fit at a time, so that editing the package while they run changes
+  nothing (workers import whatever `firefly` is on `sys.path`). Do not edit the package while a dry run or a test that
+  reads the working tree is running. Scheduled follow-ups read the results after the run (the machine sleeps with the lid
+  closed even under Amphetamine: compare CPU time with wall time).
