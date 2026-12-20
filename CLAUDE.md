@@ -51,9 +51,10 @@ matches their description; the rules below do not depend on them.
   shadows the package. Call python with `-I`.
 - `firefly()` catches exceptions and archives them, so an exit code of 0 proves nothing. Grep the log for
   `Traceback` and look at the folded plots before calling a fit good.
-- Any driver or test that uses `nprocs > 1` needs an `if __name__ == '__main__':` guard (macOS spawns workers that
-  re-import the script), and workers import whatever `firefly` is on `sys.path`: put the code folder there by
-  absolute path.
+- **A user's script needs no `if __name__ == '__main__':` guard and no BLAS variables for `nprocs > 1` since 0.35 (ADR 0044): Firefly's
+  pools leave out the import of the main script and set the variables for the workers.** Keep the guard in every driver and test
+  of this repository all the same (a test that makes a pool of its own is not covered, and a custom detrending model defined in the
+  script keeps the import), and workers import whatever `firefly` is on `sys.path`: put the code folder there by absolute path.
 - Cite only numbers read from a paper's text, check arXiv ids against the arXiv API, and say when a choice has
   no published support (full rules in `firefly-verify-fit`). Look in `docs/literature.md` before reading a paper, and
   add every paper you read to it.

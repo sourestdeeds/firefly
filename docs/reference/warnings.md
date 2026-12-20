@@ -20,7 +20,6 @@ that is not on it is shown as it is, except the three hidden ones in [the consol
 | `Warning: Filter '<name>': its folded curve is ... s (... sigma) from the folded model.` | The folded curve of that filter sits off the folded model in time | The same |
 | `Warning: The folded batches A and B disagree about '<parameter>': x and y (N sigma).` | The batches of the folded stage gave different geometries, so the joint value is not one fit ([ADR 0016](../adr/0016-folded-batch-consistency.md)). Followed by the suggestion to try one batch (`max_batch_parameters` above the number of parameters) or `fitting_mode='all'` | Do that, and compare |
 | `Warning: <file> (epoch N) spans ... to ..., but the nearest predicted transit is at ...` | A curve of your own data does not contain the transit the ephemeris predicts | Check its epoch, its time system and the planet |
-| `Warning: nprocs > 1 but OPENBLAS_NUM_THREADS / OMP_NUM_THREADS are not set.` | The workers may hang ([troubleshooting](../troubleshooting.md)) | Set the three BLAS variables before starting Python |
 | `Warning: several JWST observations are fitted together with one set of orbital parameters.` | Their white-light products differ in quality; a poor one can give a depth that disagrees with the others (for WASP-39 b the PRISM curve's scatter is about 50 times NIRISS's and its Rp/R\* about 10% lower) | Check each filter's Rp/R\* and restrict the modes with `jwst_instruments` |
 
 ## Yellow notes

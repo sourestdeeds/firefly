@@ -749,11 +749,12 @@ class TransitFitOutput:
 
 
 @contextlib.contextmanager
-def transitfit_output(log_path):
+def transitfit_output(log_path, keep_main=False):
     '''
     Run the block with TransitFit's printing condensed by TransitFitOutput (see there), and with its progress bars
     replaced: dynesty's tqdm bar by a FireflyBar, LDTk's by nothing, and, through TQDM_DISABLE, those of the worker
-    processes TransitFit starts, which would otherwise print over each other.
+    processes TransitFit starts, which would otherwise print over each other. `keep_main` says that a worker must import the user's
+    script (a detrending model is defined in it); otherwise it does not, so that the script needs no `__main__` guard (ADR 0044).
     '''
     import types
     original = sys.stdout
@@ -771,7 +772,7 @@ def transitfit_output(log_path):
     except Exception:           # dynesty without a tqdm hook: its own bar stays
         dynesty_utils, kept_bar = None, None
     try:
-        with quiet_ldtk_bars(), quiet_pools(folder, watch):
+        with quiet_ldtk_bars(), quiet_pools(folder, watch, keep_main):
             try:
                 yield
             finally:

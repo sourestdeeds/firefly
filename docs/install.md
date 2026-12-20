@@ -31,26 +31,26 @@ Run fits from a directory that is **not** the repository root. A folder named `f
 from shadows the installed package.
 ```
 
-## Before a multi-process fit
+## Multi-process fits
 
-With `nprocs` above 1, two things matter. Both are repeated in [the troubleshooting list](troubleshooting.md).
+With `nprocs` above 1 nothing needs to be set or guarded (version 0.35, [ADR 0044](adr/0044-worker-guards.md)). Firefly
+sets up its worker processes itself:
 
-1. Start Python with the BLAS thread counts limited, or the worker processes can sit idle indefinitely:
-
-   ```bash
-   OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 python run_fit.py
-   ```
-
-2. Call `firefly()` from a script under `if __name__ == '__main__':`. On macOS and Windows each worker process starts
-   by importing your script again, so without the guard every worker runs the whole pipeline too. The guard is not
-   needed with `nprocs=1`.
+1. On macOS and Windows a worker process normally starts by importing the script again, so that a script without
+   `if __name__ == '__main__':` would run the whole pipeline in every worker. Firefly leaves that import out for the life of
+   its pools, so a script of one line is enough.
+2. The BLAS thread variables (`OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS`) are set to 1
+   for the workers, unless the user has set them. An earlier version asked for this before Python was started, because a hang of
+   the workers was once seen without it; that hang has not been reproduced since, and the limit is protective.
 
 ```python
 from firefly import firefly
 
-if __name__ == '__main__':
-    firefly('wasp43b', nprocs=8)
+firefly('wasp43b', nprocs=8)
 ```
+
+The one exception is a script that defines its own detrending model: a worker must import the script to find the model, so the guard
+`if __name__ == '__main__':` is still needed there, and Firefly then leaves the import in.
 
 ## Check the installation
 

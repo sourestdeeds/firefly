@@ -10,6 +10,11 @@ TransitFit makes its pools in `transitfit.retriever` as `mp.Pool(...)`, where `m
 of the fit that name is a proxy (`PoolProxy`) that adds the initializer; a pool is patched where TransitFit looks it up, as Firefly
 already does for dynesty's tqdm. `quiet_worker` is a top-level function so that it can be pickled for a spawned worker, and it
 runs in the child under fork too, which an import-time hook would not.
+
+The same proxy also sets up what a worker process needs, so that the user does not have to (ADR 0044): for the life of a pool the
+parent's `spawn.get_preparation_data` leaves out the import of the user's own script (so that a script without
+`if __name__ == '__main__':` is not run again in every worker), and the BLAS thread variables are set to 1 for the workers unless the
+user set them (a forked worker also limits its threads when it starts).
 """
 import contextlib
 import os
@@ -30,6 +35,11 @@ def quiet_worker(folder):
 
     It never raises: a pool whose initializer fails starts its workers again for ever, and the fit hangs.
     '''
+    try:
+        from threadpoolctl import threadpool_limits
+        threadpool_limits(limits=1)         # a forked worker has loaded its BLAS already: the variables cannot reach it
+    except Exception:
+        pass
     try:
         from . import console
         console.pinned.forked()             # under fork the child inherited the parent's display: it is not this process's
@@ -170,6 +180,75 @@ class WorkerDied(RuntimeError):
                          f'fewer processes (nprocs) or fewer live points may fit in the memory. What the workers printed is in {folder}.')
 
 
+BLAS_VARIABLES = ('OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'OMP_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS')     # the last is Apple's Accelerate
+
+
+def defined_in_main(models):
+    '''
+    True if a detrending model in `models` (TransitFit's `detrending_list`, which holds strings, numbers and, for a custom model, the
+    function or object) is defined in the user's `__main__`. A worker that did not import that script could not unpickle it.
+    '''
+    if isinstance(models, (list, tuple)):
+        return any(defined_in_main(m) for m in models)
+    if isinstance(models, (str, bytes, int, float, bool, type(None))):
+        return False
+    return getattr(models, '__module__', None) == '__main__' or getattr(type(models), '__module__', None) == '__main__'
+
+
+class WorkerGuards:
+    '''
+    What a pool of worker processes needs and the user used to be asked to do (ADR 0044), in force from the first pool made until the last
+    is closed or terminated, and then undone:
+    - `multiprocessing.spawn.get_preparation_data` leaves out `init_main_from_name` and `init_main_from_path`, so that a spawned worker
+      does not import the user's script (and so need no `if __name__ == '__main__':` in it). Not done if `keep_main`, which is for a
+      detrending model defined in that script;
+    - the BLAS thread variables the user did not set are set to 1, which a spawned worker reads when it imports numpy.
+    '''
+
+    def __init__(self, keep_main=False):
+        self.keep_main = keep_main
+        self.depth = 0
+        self.set_variables = []
+        self.original = None
+
+    def enter(self):
+        if self.depth == 0:
+            for name in BLAS_VARIABLES:
+                if name not in os.environ:
+                    os.environ[name] = '1'
+                    self.set_variables.append(name)
+            if not self.keep_main:
+                try:
+                    from multiprocessing import spawn
+                    original = spawn.get_preparation_data
+
+                    def without_main(name):
+                        data = original(name)
+                        data.pop('init_main_from_name', None)
+                        data.pop('init_main_from_path', None)
+                        return data
+                    self.original, spawn.get_preparation_data = original, without_main
+                except (ImportError, AttributeError):
+                    self.original = None
+        self.depth += 1
+
+    def exit(self):
+        self.depth = max(self.depth - 1, 0)
+        if self.depth == 0:
+            self.release()
+
+    def release(self):
+        '''Undo everything now, whatever the depth.'''
+        self.depth = 0
+        for name in self.set_variables:
+            os.environ.pop(name, None)
+        self.set_variables = []
+        if self.original is not None:
+            from multiprocessing import spawn
+            spawn.get_preparation_data = self.original
+            self.original = None
+
+
 class PoolProxy:
     '''
     Stands in for the `multiprocessing` module inside `transitfit.retriever`: everything is the real module's except `Pool`, which gets
@@ -177,8 +256,9 @@ class PoolProxy:
     workers' output is if a batch fails.
     '''
 
-    def __init__(self, real, folder, watch):
+    def __init__(self, real, folder, watch, guards=None):
         self._real, self._folder, self._watch = real, folder, watch
+        self._guards = guards or WorkerGuards()
 
     def __getattr__(self, name):
         return getattr(self._real, name)
@@ -186,7 +266,18 @@ class PoolProxy:
     def Pool(self, *args, **kwargs):
         if 'initializer' not in kwargs:
             kwargs['initializer'], kwargs['initargs'] = quiet_worker, (self._folder,)
-        pool = self._real.Pool(*args, **kwargs)
+        self._guards.enter()
+        try:
+            pool = self._real.Pool(*args, **kwargs)
+        except BaseException:
+            self._guards.exit()
+            raise
+        released = []
+
+        def release():                                    # once for each pool, whichever of close and terminate comes
+            if not released:
+                released.append(True)
+                self._guards.exit()
         watched = self._watch.begin()
         folder, map_, close, terminate = self._folder, pool.map, pool.close, pool.terminate
 
@@ -219,6 +310,7 @@ class PoolProxy:
             try:
                 return close()
             finally:
+                release()
                 if watched:
                     self._watch.end()
 
@@ -226,6 +318,7 @@ class PoolProxy:
             try:
                 return terminate()
             finally:
+                release()
                 if watched:
                     self._watch.end()
         pool.map, pool.close, pool.terminate = mapping, closing, terminating
@@ -233,7 +326,7 @@ class PoolProxy:
 
 
 @contextlib.contextmanager
-def quiet_pools(folder, watch):
+def quiet_pools(folder, watch, keep_main=False):
     '''For the length of the block TransitFit's `mp.Pool` makes quiet, watched pools (see PoolProxy). Nothing is changed if TransitFit is not there.'''
     try:
         import transitfit.retriever as retriever
@@ -241,9 +334,11 @@ def quiet_pools(folder, watch):
         yield
         return
     real = retriever.mp
-    retriever.mp = PoolProxy(real, folder, watch)
+    guards = WorkerGuards(keep_main)
+    retriever.mp = PoolProxy(real, folder, watch, guards)
     try:
         yield
     finally:
         retriever.mp = real
+        guards.release()                    # also if a pool was never closed
         watch.end()

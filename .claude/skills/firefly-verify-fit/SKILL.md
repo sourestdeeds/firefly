@@ -168,22 +168,23 @@ opened). PDF text is extracted with `pypdf` in a throwaway virtualenv; arXiv HTM
 - **A killed worker no longer hangs a fit (0.34.1):** `multiprocessing.Pool.map` waits for ever for a task whose worker was killed
   (an out-of-memory kill); `PoolProxy` maps with `map_async`, checks exit codes once a second and raises `WorkerDied` naming the
   signal. `AsyncResult.wait(timeout)` returns None whether or not it is ready: test `.ready()`, never the return value.
-- **Multiprocess hang:** with `nprocs > 1`, the forked TransitFit workers sat at 0% CPU
+- **Multiprocess hang (not reproduced since):** with `nprocs > 1`, the forked TransitFit workers once sat at 0% CPU
   for 20 to 35 minutes right after "TransitFit is spawning n_procs", with no further
   log output. Starting Python with `OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
   OMP_NUM_THREADS=1` fixed it: the workers ran at about 100% CPU 90 seconds later. The
-  cause (BLAS threads plus fork) is assumed, not isolated. They must be set before
-  numpy is imported, so Firefly can only warn (`MultiRetrieval` does).
-  The old driver `legacy/main.py` set the first two for this reason.
+  cause (BLAS threads plus fork) is assumed, not isolated; on macOS arm64 with numpy 2.4 (Accelerate) no run of 2026-12-20 hung without the
+  variables. Since 0.35 (ADR 0044) Firefly sets the four BLAS variables to 1 for its workers (and limits a forked worker with
+  `threadpoolctl`), so the user does not; this is protective, not shown to be needed.
 - **Tests that spawn workers and a code tree put on `sys.path` by a relative path:** the spawned workers (macOS) import
   whatever `firefly` the interpreter's editable install points at, which may be another worktree. Unpickling then fails
   in every worker (`ModuleNotFoundError`), the pool loses its tasks and `Pool.map` waits for ever with idle workers
   (seen 2026-12-14 on `test_transitfit_fits_injected_visits_each_with_its_own_coefficients`: 3.5 hours, 0% CPU). Insert
   the code folder by **absolute** path, and run a test with `-o faulthandler_timeout=<seconds>` to see where it waits.
-- **`__main__` guard with `nprocs > 1`:** on macOS (spawn) the workers re-import the
-  calling script, so a driver without `if __name__ == '__main__':` runs the whole
-  pipeline again in every worker (seen as a second "lightcurves were generated" in the
-  log). Every driver in `~/DEV/firefly-runs/drivers` has the guard.
+- **`__main__` guard with `nprocs > 1` (not needed since 0.35):** on macOS (spawn) the workers used to re-import the
+  calling script, so a driver without `if __name__ == '__main__':` ran the whole pipeline again in every worker and ended in `WorkerDied`
+  (both workers exit with code 1, "bootstrapping phase" in the worker logs). Firefly's pools now leave that import out (ADR 0044). It is
+  still needed when the script defines its own detrending model (Firefly then keeps the import), and **in a test that starts a pool of
+  its own** (`multiprocessing.Pool` outside Firefly's `PoolProxy`): keep the guard in every driver, as before.
 - **MAST outages:** MAST returned HTTP 500 for a while on 2026-12-06 and killed several
   runs at the search step. The query is now retried five times (`TessMission._query`);
   a longer outage still fails, with the real error in `firefly/Exception/`.
