@@ -35,6 +35,15 @@ a = 0.064317 AU is a/R* = 8.64 for a host radius of 1.6 solar radii.
 For a `gaussian` row, Input A is the mean and Input B the standard deviation; for `uniform`, the lower and upper limits;
 `fixed` has only a value. `t14` is Firefly's estimate of the transit duration in minutes, used to cut the windows.
 
+## What a prior needs
+
+To establish which planets can be fitted, two conditions must be met. The minimum ephemera required for retrieval are the period P, the transit
+mid-point t0, the semi-major axis a, the inclination i and the ratio of the planet to its host star rp. The additional values of the eccentricity
+and the argument of periastron w are optional, and are taken into account if they exist; otherwise the defaults of ecc 0 and w 90 are used. A viable
+target must have both a full set of ephemera and a light curve data product. In lieu of this, each archive was tested to find which provided the most
+candidates with full prior information: the Extrasolar Planets Encyclopaedia (Schneider et al., 2011), the NASA Exoplanet Archive (Akeson et al.,
+2013) and the Exoplanet Orbit Database (Wright et al., 2011). The choice of archive is in [ADR 0021](../adr/0021-archive-review.md).
+
 ## The rules
 
 | Parameter | Prior | Width | Where it comes from |

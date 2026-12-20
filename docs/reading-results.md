@@ -78,7 +78,7 @@ P,-,-,-,1.3382310048348227,-
 
 ## The density plot
 
-![The density plot of WASP-43 b, with the star and the planet inset](images/density_star_planet_wasp43b.webp)
+![The density plot of WASP-4 b (126 transits from 8 TESS sectors), with the star and the planet inset](images/density_wasp4b.webp)
 
 Every transit of the planet is stacked on one phase axis, so that a transit can be seen where each single curve is
 noise. The scatter is plotted as a density, the binned data and the model are drawn over it, and below it are the

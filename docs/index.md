@@ -67,6 +67,7 @@ This documentation describes Firefly {{ release }}.
 install
 first-fit
 reading-results
+examples
 ```
 
 ```{toctree}
