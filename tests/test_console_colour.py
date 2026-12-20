@@ -6,7 +6,7 @@ import pytest
 from rich.console import Console
 
 import firefly.console as look
-from firefly import flicker
+from firefly.console import flicker
 
 
 @pytest.fixture

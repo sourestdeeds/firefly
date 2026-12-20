@@ -1,5 +1,5 @@
 """
-The console look (firefly/console.py): rules and the spinner only on a terminal, and the three harmless
+The console look (firefly/console/): rules and the spinner only on a terminal, and the three harmless
 warnings left out. Nothing here may change what programs read from a log or a pipe.
 """
 import io
@@ -735,7 +735,7 @@ def test_a_real_fork_while_the_line_is_running_neither_hangs_nor_draws(pinned_ru
 
 def test_a_pool_announced_by_transitfit_is_expected_by_the_watch_and_the_line_is_not_hidden(pinned_run, tmp_path):
     from firefly.console import TransitFitOutput
-    from firefly.workers import WorkerWatch
+    from firefly.console.workers import WorkerWatch
     target = io.StringIO()
     with look.pinned_status() as pinned:
         watch = WorkerWatch(str(tmp_path / 'worker_logs'), target, pinned)

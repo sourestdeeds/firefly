@@ -5,7 +5,7 @@ import io
 import pytest
 from rich.console import Console
 
-from firefly.styling import LineStyler, RoleProxy
+from firefly.console.styling import LineStyler, RoleProxy
 
 
 def styles(*lines):

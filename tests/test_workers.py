@@ -9,8 +9,8 @@ import time
 import pytest
 
 import firefly.console as look
-from firefly import workers
-from firefly.workers import PoolProxy, WorkerWatch, quiet_pools, quiet_worker
+from firefly.console import workers
+from firefly.console.workers import PoolProxy, WorkerWatch, quiet_pools, quiet_worker
 
 
 @pytest.mark.parametrize('method', ['spawn', 'fork'])

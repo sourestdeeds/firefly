@@ -5,7 +5,7 @@ import os
 
 import pytest
 
-from firefly.workers import BLAS_VARIABLES, PoolProxy, WorkerGuards, defined_in_main
+from firefly.console.workers import BLAS_VARIABLES, PoolProxy, WorkerGuards, defined_in_main
 
 METHODS = ['spawn', 'fork']
 
