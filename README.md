@@ -1,8 +1,12 @@
 <p align="center">
+  <a href="https://sourestdeeds.github.io/firefly/"><img alt="Documentation" src="https://img.shields.io/badge/docs-online-b6f23c?style=flat-square&labelColor=0b1220" align="absmiddle"></a>
+  <a href="LICENSE"><img alt="Licence: GPL-3.0" src="https://img.shields.io/github/license/sourestdeeds/firefly?color=b6f23c&labelColor=0b1220&style=flat-square" align="absmiddle"></a>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/_static/stars.svg">
-    <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/_static/stars-night.svg" width="420" alt="Stars that flash as the firefly of the terminal does">
+    <img align="absmiddle" src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/_static/stars-night.svg" width="420" alt="Stars that flash as the firefly of the terminal does">
   </picture>
+  <a href="https://sourestdeeds.github.io/firefly/install.html"><img alt="Python 3.10 or newer" src="https://img.shields.io/badge/python-3.10%2B-b6f23c?style=flat-square&labelColor=0b1220" align="absmiddle"></a>
+  <a href="https://github.com/sourestdeeds/firefly/actions/workflows/docs.yml"><img alt="Documentation build" src="https://img.shields.io/github/actions/workflow/status/sourestdeeds/firefly/docs.yml?branch=main&label=docs%20build&labelColor=0b1220&style=flat-square" align="absmiddle"></a>
 </p>
 
 <h1 align="center"><img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/_static/star.svg" width="44" align="absmiddle" alt=""> Firefly</h1>
