@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/_static/stars-night.svg" width="420" alt="Stars that flash as the firefly of the terminal does">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/_static/stars.svg">
+    <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/_static/stars-night.svg" width="420" alt="Stars that flash as the firefly of the terminal does">
+  </picture>
 </p>
 
 # 🛰 **Firefly**
