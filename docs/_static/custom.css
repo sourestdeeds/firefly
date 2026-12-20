@@ -42,11 +42,9 @@ body, .wy-nav-content-wrap, .wy-nav-content { background: var(--ff-bg); color: v
 
 /* the sidebar: night sky, with the current page lit */
 .wy-nav-side, .wy-side-scroll, .wy-menu-vertical { background: var(--ff-night); }
-.wy-side-nav-search, .wy-nav-top {
-  background: radial-gradient(ellipse at 20% 0%, var(--ff-night-2), var(--ff-night) 70%);
-}
+.wy-side-nav-search, .wy-nav-top { background: var(--ff-night); }
 .wy-side-nav-search > a, .wy-side-nav-search .wy-dropdown > a, .wy-nav-top a { color: #eef3fb; font-weight: 600; }
-.wy-side-nav-search > a img.logo { width: 96px; margin: 0 auto .4em; filter: drop-shadow(0 0 10px rgba(182, 242, 60, .45)); }
+.wy-side-nav-search > a img.logo { width: 240px; max-width: 100%; margin: 0 auto .4em; }   /* the stars of stars.gif, on the sidebar's own night */
 .wy-side-nav-search > div.version { color: #98a4b8; }
 .wy-side-nav-search input[type=text] { border-color: #24314d; background: #0e1626; color: #eef3fb; box-shadow: none; }
 .wy-menu-vertical header, .wy-menu-vertical p.caption { color: var(--ff-glow); letter-spacing: .06em; }

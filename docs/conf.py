@@ -55,8 +55,8 @@ html_theme = 'sphinx_rtd_theme'
 html_title = f'Firefly {release}'
 html_static_path = ['_static']
 html_css_files = ['custom.css']
-html_logo = '_static/firefly.svg'
-html_favicon = '_static/firefly.svg'
+html_logo = '_static/stars.gif'      # flickering stars on the firefly's timings (validation/docs_banner/make_stars.py)
+html_favicon = '_static/favicon.svg'
 html_theme_options = {
     'navigation_depth': 3,
     'collapse_navigation': False,
