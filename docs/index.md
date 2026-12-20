@@ -1,8 +1,17 @@
 # Firefly
 
-Firefly fits exoplanet transit light curves with [TransitFit](https://github.com/SPEARNET/TransitFit). Name a
-planet and it finds the priors in the exoplanet archives, downloads the light curves, cuts them into single
-transits, runs the fit and leaves the results, the plots and a zip of the run behind.
+Transit photometry was first suggested as a method of exoplanet discovery by Struve (1952), and expanded upon by
+Rosenblatt (1971). HD 209458 b was the first planet to be found via the transit method (Charbonneau et al., 2000), which
+had previously been confirmed via radial velocity measurements (Mazeh et al., 2000). Combined detections such as these
+allow both the minimum planet mass and the radius to be measured, which can then be compared with planetary evolution
+predictions (Guillot, 2005; Baraffe et al., 2008). For this reason, confirmed exoplanets detected by more than one
+method provide more complete and accurate constraints on their parameters.
+
+Firefly is a pipeline that fits transit light curves with [TransitFit](https://github.com/SPEARNET/TransitFit) (Hayes et
+al., 2021), a program that uses information about the host and planet parameters, alongside the observation filters, to
+couple stellar limb-darkening coefficients across wavelengths and fits the transit parameters simultaneously by nested
+sampling. Given the name of a planet, Firefly finds the priors in the exoplanet archives, downloads the light curves, cuts
+them into single transits and runs the fit. The results, the plots and a zip of the run are left in the working directory.
 
 ```python
 from firefly import firefly
@@ -10,26 +19,27 @@ from firefly import firefly
 firefly('wasp43b')
 ```
 
-It started as a TESS-only pipeline. It now also fits the public JWST white-light curves, HST WFC3 G141 white-light
-curves (reduced for you), Kepler, K2 and CHEOPS, and your own curves, alone or together in one fit.
+Firefly began as a pipeline for the Transiting Exoplanet Survey Satellite (TESS) alone. It now also fits the public JWST
+white-light curves, the HST WFC3 G141 white-light curves (which it reduces itself), and Kepler, K2 and CHEOPS data, as
+well as light curves supplied by the user, either singly or together in one fit.
 
 ```{image} images/console_wasp43b.gif
 :alt: A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result
 :align: center
 ```
 
-**The aim** is that `firefly('<planet>')`, with nothing hand-edited, lands close to the published values for that planet.
-[Checking a fit](checking-a-fit.md) and [what is known to be limited](limitations.md) say how close it gets today
-and where it does not.
+The aim is that `firefly('<planet>')`, with nothing edited by hand, agrees with the published values for that planet.
+[Checking a fit](checking-a-fit.md) and [the limitations](limitations.md) describe how closely it does so at present, and
+where it does not.
 
-**New here?** [Install Firefly](install.md), [run a first fit](first-fit.md) and learn
+**For a first fit**, [install Firefly](install.md), [run a first fit](first-fit.md) and read
 [what the results mean](reading-results.md).
 
-**Fitting another telescope?** [TESS](guide/tess.md), [JWST](guide/jwst.md), [Hubble WFC3](guide/hst.md),
+**For another telescope**, see [TESS](guide/tess.md), [JWST](guide/jwst.md), [Hubble WFC3](guide/hst.md),
 [Kepler, K2 and CHEOPS](guide/kepler-k2-cheops.md), [your own curves](guide/own-curves.md) or
 [several missions at once](guide/joint-fits.md).
 
-**Something looks wrong?** [Check the fit](checking-a-fit.md), read the [troubleshooting list](troubleshooting.md) and
+**If a result looks wrong**, [check the fit](checking-a-fit.md), consult the [troubleshooting list](troubleshooting.md) and
 look the message up in [the warnings](reference/warnings.md).
 
 ## What the documentation holds

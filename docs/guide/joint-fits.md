@@ -43,7 +43,7 @@ One ephemeris is assumed for all the data, which can be years apart. TransitFit'
 transit timing variations are present, and `fit_ttv` is refused with other missions. Nothing in the fit can detect
 timing variations in this mode.
 
-## A caution from the first real run of every kind of data
+## The first fit of every kind of data
 
 The first fit that combined TESS, JWST, HST and ground curves (HAT-P-26 b, `examples/07_every_mission.py`) did not
 converge in its shared geometry, and neither the period-drift warning nor the fold-alignment report noticed. The same

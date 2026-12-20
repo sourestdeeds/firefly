@@ -21,7 +21,7 @@ Fits with many curves have many free parameters. The dynesty documentation sugge
 sampling, so 250 to 340 for the 25 to 34 parameters of a joint fit, and the TransitFit paper warns that high dimensionality makes
 nested sampling unstable. **`nlive=50` with 19 to 34 parameters gave wrong-phase TESS and joint fits, with two identical runs
 disagreeing; 400 to 800 converged.** A JWST-only fit has 5 parameters and gave the same answer at 50 and 400. A shallow
-planet may need more than one run before you believe the result.
+planet may need more than one run before the result can be trusted.
 
 ## Fitting modes
 

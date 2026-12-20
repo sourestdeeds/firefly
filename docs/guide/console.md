@@ -44,6 +44,6 @@ Off a terminal, one line is written at each tenth. TransitFit's own progress mes
 
 ## Warnings that are hidden
 
-Three warnings that say nothing about your run are left out: a pandas mixed-type notice on the archives, a pandas parser notice
+Three warnings that say nothing about the run are left out: a pandas mixed-type notice on the archives, a pandas parser notice
 from TransitFit and a dynesty notice about `walks` with a slice sampler. **Every other warning is shown.** The design is in
 [ADR 0038](../adr/0038-console-colour-flicker-quiet-workers.md) and [ADR 0017](../adr/0017-console-stage-rules-and-warnings.md).

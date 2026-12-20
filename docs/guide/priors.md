@@ -1,6 +1,6 @@
 # Priors
 
-The priors are the part of a fit that the user usually never sees and that decides most of its quality. Firefly builds them
+The priors are the part of a fit that the user does not usually see. Firefly builds them
 from the exoplanet archives, shows them in a table before the fit, saves them as `<planet> Priors.csv` and gives that
 table to TransitFit.
 

@@ -1,7 +1,7 @@
 # Reading the results
 
-A run leaves three kinds of thing behind: a **zip** of the whole run, copies of the main plots in `firefly/plots/`, and
-(TESS-only runs) a row in `firefly/data/spear.csv`. Nothing is returned to Python.
+A run leaves three things behind: a zip of the whole run, copies of the main plots in `firefly/plots/`, and, for a
+TESS-only run, a row in `firefly/data/spear.csv`. Nothing is returned to Python.
 
 ## Where things are
 
@@ -20,7 +20,7 @@ firefly/
   `firefly/ttv/<fitting_mode>/` with `fit_ttv`. Any other run zips straight into `firefly/`, named for the planet, the
   missions and the time (for example `WASP-39 b TESS+JWST 19-Dec-2026 10:33:56.zip`).
 - A run that failed is archived into `firefly/Exception/` and its traceback printed.
-- **The zip is what to keep.** `clean=True` (the default) removes the TransitFit quicksaves (TESS) or the run folder (other
+- The zip is the record of the run. `clean=True` (the default) removes the TransitFit quicksaves (TESS) or the run folder (other
   missions) once the zip is written.
 
 ## Inside the zip
@@ -95,6 +95,6 @@ limb-darkening (`q0`, `q1`, `u0`, `u1` with errors), the number of transits, the
 columns of the density plot, and the lower and upper errors of the period, mid-time, a/R\*, Rp/R\* and inclination
 (`_lower` and `_upper`, empty where TransitFit wrote none).
 
-## What to do next
+## Next step
 
-[Check the fit](checking-a-fit.md) before you use the numbers.
+The numbers should be checked before they are used; see [checking a fit](checking-a-fit.md).
