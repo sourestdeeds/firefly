@@ -72,9 +72,9 @@ def test_a_real_omega_is_unchanged():
 # --- the prompt for missing priors names them, and does not die of an EOFError ---------------------------------------
 
 def fake_run(auto=True):
-    from firefly.retrieval import TessRetrieval
+    from firefly.retrieval import MultiRetrieval
     run = SimpleNamespace(config=SimpleNamespace(auto=auto), exo_folder='firefly/X b', priors_edited=False)
-    return run, lambda repack: TessRetrieval.check_priors(run, repack)
+    return run, lambda repack: MultiRetrieval.check_priors(run, repack)
 
 
 def priors_table(inc_missing):
@@ -225,11 +225,10 @@ def test_a_clean_run_prints_nothing(tmp_path, capsys):
     assert capsys.readouterr().out == ''
 
 
-def test_both_pipelines_run_the_level_check_after_the_fit():
-    """The run methods are too heavy to execute here: check that each calls it, after the fit and before post_process."""
+def test_the_pipeline_runs_the_level_check_after_the_fit():
+    """The run method is too heavy to execute here: check that it calls it, after the fit and before post_process."""
     import inspect
-    from firefly.retrieval import MultiRetrieval, TessRetrieval
-    for cls in (TessRetrieval, MultiRetrieval):
-        source = inspect.getsource(cls.run)
-        assert 'self.check_curve_levels(' in source, cls.__name__
-        assert source.index('self.fit(') < source.index('self.check_curve_levels(') < source.index('self.post_process(')
+    from firefly.retrieval import MultiRetrieval
+    source = inspect.getsource(MultiRetrieval.run)
+    assert 'self.check_curve_levels(' in source
+    assert source.index('self.fit(') < source.index('self.check_curve_levels(') < source.index('self.post_process(')

@@ -13,7 +13,7 @@ import pytest
 
 from firefly import retrieval
 from firefly.config import FitConfig
-from firefly.retrieval import TessRetrieval
+from firefly.retrieval import MultiRetrieval
 
 P, T0, PLANET, N = 3.0, 2458000.0, 'TTV b', 40
 AMPLITUDE_D, PERIOD_EPOCHS = 2e-3, 7          # an O-C of 2.9 minutes repeating every seven epochs
@@ -23,7 +23,7 @@ AMPLITUDE_D, PERIOD_EPOCHS = 2e-3, 7          # an O-C of 2.9 minutes repeating 
 def ttv_run(tmp_path, monkeypatch):
     """A TESS-only TTV run folder: per-epoch t0 rows with an injected sinusoid, the curves' own times, and a SPEARNET row for the planet."""
     monkeypatch.chdir(tmp_path)
-    run = TessRetrieval(PLANET, FitConfig(fit_ttv=True))
+    run = MultiRetrieval(PLANET, FitConfig(fit_ttv=True))
     folder = Path(run.exo_folder)
     folder.mkdir(parents=True)
     epochs = np.arange(N)

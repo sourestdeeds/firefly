@@ -10,7 +10,7 @@ import pytest
 
 from firefly import archive, priors
 from firefly.config import FitConfig
-from firefly.retrieval import MultiRetrieval, TessRetrieval
+from firefly.retrieval import MultiRetrieval
 from firefly.prior_builder import ECC_SIGNIFICANCE, PriorBuilder
 
 ROWS = pd.read_csv(Path(__file__).parent / 'fixtures' / 'nasa_eccentricity_rows.csv')
@@ -150,7 +150,6 @@ def asked_for(monkeypatch, tmp_path, cls, **settings):
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr('firefly.retrieval.priors', fake)
-    monkeypatch.setattr('firefly.retrieval.write_filter_path', lambda: None)
     config = FitConfig(**settings)
     config.resolve()
     with pytest.raises(Stop):
@@ -165,7 +164,7 @@ def test_a_multi_mission_fit_passes_the_setting_on(monkeypatch, tmp_path, value)
 
 @pytest.mark.parametrize('value', [None, True, False])
 def test_a_tess_only_fit_passes_the_setting_on_and_says_it_has_only_transits(monkeypatch, tmp_path, value):
-    assert asked_for(monkeypatch, tmp_path, TessRetrieval, fit_eccentricity=value) == (value, True)
+    assert asked_for(monkeypatch, tmp_path, MultiRetrieval, fit_eccentricity=value) == (value, True)
 
 
 @pytest.mark.parametrize('value', ['no', 0, 1])

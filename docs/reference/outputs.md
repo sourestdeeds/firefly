@@ -28,8 +28,9 @@ Names and columns are listed in [reading the results](../reading-results.md#insi
 |---|---|
 | `fold_alignment.csv` | A folded fit with two or more filters |
 | `batch_consistency.csv` | A folded fit whose batches could be compared (several batches, plotting on) |
-| `fitting_mode.json` | A multi-mission run: records the mode that was used, so that a switch from `'folded'` to `'all'` shows in the zip |
-| `filters.csv`, `filter_labels.csv` | A fit that includes JWST, HST, Kepler, K2, CHEOPS or external curves |
+| `fitting_mode.json` | Every run (since 0.36.0, TESS alone included): records the mode that was asked for and the one used, so that a switch from `'folded'` to `'all'` shows in the zip |
+| `filters.csv` | Every run (since 0.36.0, TESS alone included): the bandpass of each filter, as TransitFit read it |
+| `filter_labels.csv` | A fit that includes JWST, HST, Kepler, K2, CHEOPS or external curves |
 | `ttv_traceback.txt` | `fit_ttv` when the O-C plots failed |
 | `worker_logs/worker_<pid>.log` | `nprocs` above 1 |
 | `jwst/` | JWST in the fit: the downloaded white-light products and the split curves |

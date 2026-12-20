@@ -9,7 +9,7 @@ import pytest
 
 from firefly.config import FitConfig
 from firefly.missions import FilterSet, TessMission
-from firefly.retrieval import MultiRetrieval, Retrieval, TessRetrieval
+from firefly.retrieval import MultiRetrieval, Retrieval
 
 
 class Recorder:
@@ -59,11 +59,12 @@ def test_the_tess_only_path_takes_its_curves_through_fetch_and_does_not_normalis
 
     monkeypatch.setattr(TessMission, 'fetch', fetch)
     monkeypatch.setattr(TessMission, 'download', lambda self: pytest.fail('the TESS-only path must use fetch, as every mission does'))
-    monkeypatch.setattr(TessRetrieval, 'curve_set', lambda self: rec)
+    monkeypatch.setattr(MultiRetrieval, 'curve_set', lambda self: rec)
     monkeypatch.setattr(Recorder, 'cut_summary', lambda self: '', raising=False)
-    monkeypatch.setattr(Recorder, 'sample', lambda self, fraction: None, raising=False)
-    retrieval = TessRetrieval('WASP-39 b', FitConfig())
-    assert retrieval.prepare_curves() is rec
+    monkeypatch.setattr(Recorder, 'sample_each_filter', lambda self, fraction: None, raising=False)
+    monkeypatch.setattr(Recorder, 'compact_filters', lambda self, rows, *rest: (rows, *rest), raising=False)
+    retrieval = MultiRetrieval('WASP-39 b', FitConfig())
+    assert retrieval.prepare_curves()[0] is rec
     assert isinstance(fetched[0], FilterSet)
     assert [c[:4] for c in rec.calls] == [('/x/tess-s0001-a.csv', 0, False, 'sector 1'),
                                           ('/x/tess-s0002-a.csv', 0, False, 'sector 2')]
@@ -122,7 +123,7 @@ def adapt(retrieval_class, tmp_path, n_filters=None, monkeypatch=None, **config)
 
 
 def test_the_tess_only_path_gets_one_rp_row_and_its_priors_are_centred(tmp_path, monkeypatch):
-    table, seen = adapt(TessRetrieval, tmp_path, monkeypatch=monkeypatch)
+    table, seen = adapt(MultiRetrieval, tmp_path, monkeypatch=monkeypatch)
     assert seen == [1] and table['Parameter'].tolist() == ['P', 't0', 'inc', 'rp']
     assert table.iloc[-1].tolist()[:3] == ['rp', 'uniform', 0.04] and table.iloc[-1]['Filter'] == 0
 
@@ -135,12 +136,12 @@ def test_every_filter_of_the_multi_mission_path_gets_its_own_rp_row(tmp_path, mo
 
 @pytest.mark.parametrize('config', [dict(fit_ttv=True), dict(auto=False)])
 def test_a_ttv_fit_or_an_unattended_off_run_keeps_the_users_priors(tmp_path, monkeypatch, config):
-    table, seen = adapt(TessRetrieval, tmp_path, monkeypatch=monkeypatch, **config)
+    table, seen = adapt(MultiRetrieval, tmp_path, monkeypatch=monkeypatch, **config)
     assert seen == [] and table['Parameter'].tolist() == ['P', 't0', 'inc', 'rp']
 
 
 def test_priors_the_user_was_asked_to_edit_are_kept(tmp_path, monkeypatch):
-    retrieval = TessRetrieval('HAT-P-26 b', FitConfig())
+    retrieval = MultiRetrieval('HAT-P-26 b', FitConfig())
     assert not retrieval.priors_locked()
     retrieval.priors_edited = True
     assert retrieval.priors_locked()
@@ -151,7 +152,7 @@ def test_priors_the_user_was_asked_to_edit_are_kept(tmp_path, monkeypatch):
 # Step 3 of ADR 0029: one post_process shell, the pipelines fill its hooks
 # ---------------------------------------------------------------------------------------------------------
 def test_both_pipelines_end_through_the_one_shell():
-    assert TessRetrieval.post_process is Retrieval.post_process and MultiRetrieval.post_process is Retrieval.post_process
+    assert MultiRetrieval.post_process is Retrieval.post_process and MultiRetrieval.post_process is Retrieval.post_process
 
 
 def test_the_shell_runs_its_steps_in_order_and_returns_the_archive_below_firefly(tmp_path, monkeypatch):
@@ -192,9 +193,9 @@ def test_the_shell_runs_its_steps_in_order_and_returns_the_archive_below_firefly
 
 
 def test_the_zip_is_named_and_placed_as_each_pipeline_always_did():
-    tess = TessRetrieval('WASP-43 b', FitConfig(fitting_mode='folded'))
+    tess = MultiRetrieval('WASP-43 b', FitConfig(fitting_mode='folded'))
     assert tess.archive_name('NOW') == ('folded', 'WASP-43 b NASA SPOC NOW')
-    ttv = TessRetrieval('WASP-43 b', FitConfig(fit_ttv=True, fitting_mode='individual'))
+    ttv = MultiRetrieval('WASP-43 b', FitConfig(fit_ttv=True, fitting_mode='individual'))
     assert ttv.archive_name('NOW') == ('ttv/individual', 'WASP-43 b SPEARNET SPOC NOW')
     cfg = FitConfig(mission=['tess', 'jwst'], jwst_instruments=['NIRISS'])
     cfg.resolve()
@@ -203,7 +204,7 @@ def test_the_zip_is_named_and_placed_as_each_pipeline_always_did():
 
 def test_the_run_folder_goes_always_for_a_tess_only_run_and_only_when_clean_for_the_others(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    for cls, cfg, goes in ((TessRetrieval, FitConfig(clean=False), True), (MultiRetrieval, FitConfig(mission=['tess', 'jwst'], clean=False), False),
+    for cls, cfg, goes in ((MultiRetrieval, FitConfig(clean=False), True), (MultiRetrieval, FitConfig(mission=['tess', 'jwst'], clean=False), False),
                            (MultiRetrieval, FitConfig(mission=['tess', 'jwst'], clean=True), True)):
         cfg.resolve()
         run = cls('P b', cfg)
@@ -242,3 +243,96 @@ def test_the_two_attributes_live_on_the_missions():
     from firefly.missions import MISSIONS
     assert [n for n, m in MISSIONS.items() if m.alone_as_before] == ['tess']
     assert {n: m.ldtk_multiplier for n, m in MISSIONS.items() if m.ldtk_multiplier != 1.0} == {'jwst': 10.0, 'hst': 10.0}
+
+
+# ---------------------------------------------------------------------------------------------------------
+# Step 5 of ADR 0029: TessRetrieval is gone, TESS alone is the one-mission case of MultiRetrieval
+# ---------------------------------------------------------------------------------------------------------
+def test_there_is_no_tess_retrieval_and_every_mission_choice_gets_the_one_class():
+    import firefly.retrieval as module
+    from firefly.runner import FireflyRun
+    assert not hasattr(module, 'TessRetrieval')
+    for missions in (['tess'], ['jwst'], ['tess', 'jwst']):
+        config = FitConfig(mission=missions)
+        assert type(FireflyRun('WASP-43 b', config).pipeline()) is MultiRetrieval
+
+
+def steps(monkeypatch, tmp_path, **settings):
+    """The methods run() calls, in order, for the settings given, with every one of them replaced by a recorder."""
+    import pandas as pd
+    monkeypatch.chdir(tmp_path)
+    seen = []
+
+    def note(name, result=None):
+        def method(self, *args, **kwargs):
+            seen.append(name)
+            return result
+        monkeypatch.setattr(MultiRetrieval, name, method)
+
+    for name in ('check_priors', 'check_placement', 'choose_fitting_mode', 'write_fitting_mode', 'adapt_priors', 'quick_plots',
+                 'check_fold', 'check_inclination', 'check_curve_levels', 'show_results', 'fit'):
+        note(name)
+    note('load_priors', pd.DataFrame({'Parameter': ['P']}))
+    note('smearing_factors', {})
+    note('post_process', 'archive')
+    curves = type('Curves', (), {'write_data_paths': lambda self, path: None, '__len__': lambda self: 1, 'curves': [('a.csv', 0)]})()
+    monkeypatch.setattr(MultiRetrieval, 'prepare_curves', lambda self: (curves, [[0, 'f.csv', '']], ['TESS'], [None]))
+    monkeypatch.setattr('firefly.retrieval._clean_ldtk_cache', lambda path: seen.append('clean ldtk'))
+    config = FitConfig(**settings)
+    config.resolve()
+    run = MultiRetrieval('WASP-43 b', config)
+    assert run.run() == 'archive'
+    return seen
+
+
+def test_tess_alone_asks_for_the_priors_and_plots_the_split_curves_and_other_missions_do_not(monkeypatch, tmp_path):
+    tess = steps(monkeypatch, tmp_path)
+    assert tess == ['load_priors', 'check_priors', 'check_placement', 'choose_fitting_mode', 'write_fitting_mode', 'adapt_priors',
+                    'smearing_factors', 'quick_plots', 'clean ldtk', 'fit', 'check_fold', 'check_inclination', 'check_curve_levels',
+                    'show_results', 'post_process']
+    other = steps(monkeypatch, tmp_path, mission=['tess', 'jwst'])
+    assert other == [s for s in tess if s not in ('check_priors', 'quick_plots')]
+
+
+def test_a_ttv_fit_is_refused_for_every_mission_choice_but_tess_alone(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    config = FitConfig(mission=['tess', 'jwst'], fit_ttv=True)
+    config.resolve()
+    with pytest.raises(ValueError, match='fit_ttv is not supported'):
+        MultiRetrieval('WASP-43 b', config).run()
+    assert steps(monkeypatch, tmp_path, fit_ttv=True)[-1] == 'post_process'      # TESS alone gets as far as the end
+
+
+def test_unattended_off_and_ttv_lock_the_priors_of_tess_alone_and_never_those_of_other_missions(tmp_path, monkeypatch):
+    for setting in (dict(auto=False), dict(fit_ttv=True)):
+        assert MultiRetrieval('HAT-P-26 b', FitConfig(**setting)).priors_locked()
+    table, seen = adapt(MultiRetrieval, tmp_path, n_filters=2, monkeypatch=monkeypatch, mission=['tess', 'jwst'], auto=False)
+    assert seen == [1] and table['Parameter'].tolist() == ['P', 't0', 'inc', 'rp', 'rp']          # still adapted: the undecided behaviour of step 2
+
+
+def test_tess_alone_gives_transitfit_its_own_defaults_for_the_options_that_do_not_apply_to_it():
+    import inspect
+    from transitfit import run_retrieval
+    defaults = {k: v.default for k, v in inspect.signature(run_retrieval).parameters.items()}
+    for settings in ({}, dict(fit_ttv=True)):
+        config = FitConfig(**settings)
+        config.resolve()
+        given = MultiRetrieval('WASP-43 b', config).transitfit_options()
+        assert set(given) == {'allow_ttv'} and given['allow_ttv'] is bool(settings)
+        for name in ('ldtk_uncertainty_multiplier', 'error_scaling', 'error_scaling_limits'):
+            assert name not in given and defaults[name] in (1.0, False, None)
+    config = FitConfig(mission=['tess', 'jwst'])
+    config.resolve()
+    assert MultiRetrieval('WASP-39 b', config).transitfit_options() == dict(
+        allow_ttv=False, ldtk_uncertainty_multiplier=10., error_scaling=True, error_scaling_limits=[1e-7, 1e-2])
+
+
+def test_a_single_filter_is_sampled_as_it_was_when_the_curves_were_pooled():
+    """TESS alone used CurveSet.sample; the one pipeline uses sample_each_filter. For one filter the draw must be the same."""
+    from firefly.curves import CurveSet
+    for fraction in (0.1, 0.3, 0.5, 0.99, 1.0):
+        pooled, each = (CurveSet(1.0, 1.0, 0.1, 1, 1, seed=7) for _ in range(2))
+        pooled.curves = each.curves = [(f'/x/c{i:03d}.csv', 0) for i in range(37)]
+        pooled.sample(fraction)
+        each.sample_each_filter(fraction)
+        assert pooled.curves == each.curves and len(pooled.curves) >= 1

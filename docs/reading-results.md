@@ -36,7 +36,8 @@ Real file tree from a WASP-4 b run (126 curves, one filter). Numbers in names (`
 | `data_paths.csv` | Each curve's file, telescope, filter, epoch and detrending index |
 | `curve_levels.csv` | The median flux of every curve the fit returned (`filter, epoch, median, points`); see [the wrong-level check](reference/warnings.md) |
 | `fold_alignment.csv` | Folded fits with several filters only: each filter against the ephemeris it was folded with |
-| `filters.csv`, `filter_labels.csv` | Fits that include JWST, HST or your own curves: the bandpass and the label of each filter |
+| `filters.csv` | The bandpass of each filter (for TESS, its transmission file), as TransitFit read it |
+| `filter_labels.csv` | Fits that include JWST, HST or your own curves: the label of each filter |
 | `output_parameters/summary_output.csv` | **The result**: `Parameter, Telescope, Filter, Epoch, Best, Error` for a/R\*, a/AU, inclination, Rp/R\*, the limb-darkening `q0` and `q1`, P and t0 |
 | `output_parameters/results_with_asymmetric_errors.csv` | The same with lower and upper errors (`Lower_error, Upper_error`), from the posterior |
 | `output_parameters/Complete_results.csv` | Every parameter including the fixed ones (eccentricity, ω) |

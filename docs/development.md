@@ -9,7 +9,7 @@ This page is intended for those who change Firefly. The project's working rules 
 | `firefly/auto_retrieval.py` | `firefly()`, the public entry point. Builds a `FitConfig` and a `FireflyRun` |
 | `firefly/config.py` | `FitConfig`: every `firefly()` argument except the target, and the mission-dependent defaults. A unit test keeps it in step with the signature |
 | `firefly/runner.py` | `FireflyRun`: picks the pipeline and zips the output however the run ends |
-| `firefly/retrieval.py` | The `Retrieval` base (with the one `post_process` shell and its hooks), `TessRetrieval` (TESS only) and `MultiRetrieval` (anything including JWST). `run_retrieval` is called here |
+| `firefly/retrieval.py` | The `Retrieval` base (with the one `post_process` shell and its hooks) and `MultiRetrieval`, the one pipeline for every mission choice, TESS alone included. `run_retrieval` is called here |
 | `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters; `capped_window` stops a window from reaching past 0.15 of the period |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, the summary tables |
 | `firefly/prior_builder.py`, `firefly/ephemeris_source.py`, `firefly/ephemeris.py` | The priors, whose ephemeris they start from, and the ephemeris measured from the curves |
@@ -30,11 +30,11 @@ For building on, the lower level pieces are these classes:
 | `Mission`, `TessMission`, `JwstMission`, `HstMission`, `KeplerMission`, `K2Mission`, `CheopsMission`, `ExternalMission`, `MISSIONS` | `firefly.missions` | One telescope: finds, downloads and writes its light curves. `MISSIONS` maps the name used in `mission=` to its class |
 | `PriorBuilder` | `firefly.prior_builder` | One planet's priors from an archive (`priors()` is a wrapper) |
 | `ArchiveCatalog` | `firefly.archive` (shared as `firefly.archive.catalog`) | Downloads and loads the exoplanet archives |
-| `TessRetrieval`, `MultiRetrieval` | `firefly.retrieval` | The TESS-only and the multi-mission pipelines |
+| `MultiRetrieval` | `firefly.retrieval` | The one pipeline; TESS alone keeps its earlier settings and output where `as_before` says so |
 | `FireflyRun` | `firefly.runner` | Chooses the pipeline and archives the run, also when it fails |
 
-The detailed table is in `CLAUDE.md`. The aim is **one pipeline, not two**: `TessRetrieval` is to be folded into `MultiRetrieval`, so that
-TESS-only is the one-mission case ([ADR 0029](adr/0029-one-pipeline.md)); steps 1 to 4 are merged.
+The detailed table is in `CLAUDE.md`. There is **one pipeline, not two**: TESS alone is the one-mission case of `MultiRetrieval`
+([ADR 0029](adr/0029-one-pipeline.md)).
 
 ## Adding a telescope
 
@@ -63,8 +63,8 @@ real TransitFit fits and a real retrieval in a pseudo-terminal. A test that runs
   scoreboard ([ADR 0023](adr/0023-scoreboard-and-held-out-planets.md)).
 
 A refactor that "changes nothing" must be shown to change nothing: `validation/scoreboard/dry_run.py` (priors, curves, detrending, the
-options given to TransitFit, the fitting mode and the console up to the fit) and `post_process_compare.py` (what a finished run leaves
-behind) against a frozen snapshot of the previous release, and the comparison must be shown able to fail.
+call at `run_retrieval` bound with its defaults, the fitting mode and the console up to the fit) and `post_process_compare.py` (the console
+of the Results stage and what a finished run leaves behind) against a frozen snapshot of the previous release, and the comparison must be shown able to fail.
 
 ## Starting a new feature
 

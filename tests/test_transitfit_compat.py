@@ -52,7 +52,7 @@ def _pipeline_options():
 
 def test_pipeline_specific_options_exist_in_run_retrieval():
     options = _pipeline_options()
-    assert sum(map(bool, options)) == 2, 'expected options from two pipelines'
+    assert sum(map(bool, options)) == 1, 'expected the options of the one pipeline (TESS alone gives the first dict, the rest the second)'
     for names in options:
         inspect.signature(run_retrieval).bind_partial(**dict.fromkeys(names))
 

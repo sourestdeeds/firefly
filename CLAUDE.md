@@ -62,8 +62,8 @@ matches their description; the rules below do not depend on them.
   as written, even when the result is better than the criteria. A criterion that turns out to be a poor yardstick is
   recorded as failed with the reason beside it, not rewritten (ADR 0037, 0040).
 - **A refactor that "changes nothing" must be shown to change nothing**: `validation/scoreboard/dry_run.py` (priors,
-  curves, detrending, the options given to TransitFit, the fitting mode and the console up to the fit, also with
-  `fit_ttv` and `auto=False`) and `post_process_compare.py` (what a finished run leaves behind) against a frozen
+  curves, detrending, the call at `run_retrieval` bound with its defaults, the fitting mode and the console up to the fit, also with
+  `fit_ttv`, `auto=False` and `curve_sample`) and `post_process_compare.py` (the console of the Results stage and what a finished run leaves behind) against a frozen
   snapshot of the previous release; and show that the comparison can fail (break a line, see it caught).
 - **A change a user can see updates its documentation page in the same pull request** (a new argument needs its entry in the `firefly()` docstring, which is the site's argument reference; a new warning, environment variable, mission or output file needs its line on the matching `docs/reference/` page, which `tests/test_docs.py` checks). Build with `python -m sphinx -b html -W --keep-going -n docs docs/_build/html`; show real console output only, and document Proposed ADRs as not in the code.
 - **One run proves little for a shallow planet.** HD 3167 b lands in two different modes from the same code and settings
@@ -76,7 +76,7 @@ matches their description; the rules below do not depend on them.
 | `firefly/auto_retrieval.py` | `firefly()`, the public entry point. Builds a `FitConfig` and a `FireflyRun`. |
 | `firefly/config.py` | `FitConfig`: every `firefly()` argument except the target, and the mission-dependent defaults. A unit test keeps it in step with the signature. |
 | `firefly/runner.py` | `FireflyRun`: picks the pipeline and zips the output however the run ends. |
-| `firefly/retrieval.py` | `Retrieval` base (with the one `post_process` shell and its hooks, ADR 0029 step 3), `TessRetrieval` (TESS only) and `MultiRetrieval` (anything including JWST). `run_retrieval` is called here. |
+| `firefly/retrieval.py` | `Retrieval` base (with the one `post_process` shell and its hooks, ADR 0029 step 3) and `MultiRetrieval`, the one pipeline for every mission choice, TESS alone included (it keeps the earlier TESS-only settings and output where `self.as_before` says so; ADR 0029 step 5). `run_retrieval` is called here. |
 | `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters; `capped_window` stops a transit window from reaching past 0.15 of the period (ADR 0037). |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, summary csv tables. |
 | `firefly/ephemeris_source.py` | Whose ephemeris the priors start from (ADR 0025): ExoClock's where it has the planet, NASA's otherwise, and the guard that lets NASA replace it when both disagree and the planet's own timings favour NASA. `firefly(ephemeris_source=...)`. The ExoClock download and cache are in `archive.py`. |
@@ -114,19 +114,17 @@ matches their description; the rules below do not depend on them.
 To add a telescope: subclass `Mission` (`fetch`, and `from_config` /
 `density_cadence` if the defaults do not fit) and add it to `MISSIONS`.
 
-`mission='tess'` (the default) takes `TessRetrieval`, which was built to behave as the
-original code did. **Parity with the old TESS-only pipeline is not a constraint (owner,
-2026-12-11), and the parity tests and the archived old code were removed on 2026-12-13:
-TESS behaviour may change where that is an improvement.** Such a change needs its ADR and
-evidence that it is better (the scoreboard of ADR 0023, real-data tests), and a version bump.
-The record of what already differs from the old code is `docs/legacy-differences.md`.
-Differences nobody intended are still bugs. **The aim is one pipeline, not two (owner,
-2026-12-13): `TessRetrieval` is to be folded into `MultiRetrieval` so that TESS-only is just
-the one-mission case and no code is duplicated** (ADR 0029). Steps 1 to 4 are merged (one `cut_curves`, one
-`adapt_priors`, one `post_process` shell, the defaults read off the missions), each shown by the harness to change
-nothing. **Step 5, deleting `TessRetrieval`, waits on purpose**: folding now would give one class with about eight
-"legacy TESS" branches, because TESS still differs in normalisation, detrending limits, jitter and plots; those
-differences are being decided on evidence first (ADR 0030, 0040, roadmap item 4), after which the fold is a deletion.
+`mission='tess'` (the default) goes through `MultiRetrieval` like every mission choice (ADR 0029 step 5; `TessRetrieval` was deleted).
+Where TESS alone keeps the settings and the output of the earlier TESS-only pipeline (raw flux and +-1000 limits, the priors file the user may
+edit, a quick plot of every split curve, the sensitivity numbers, the `spear.csv` row, the zip under `firefly/<fitting mode>/`, the TTV fit) the
+class asks `self.as_before`, which the missions answer (`Mission.alone_as_before`). **Parity with the old TESS-only pipeline is not a
+constraint (owner, 2026-12-11), and the parity tests and the archived old code were removed on 2026-12-13: TESS behaviour may change where
+that is an improvement.** Such a change needs its ADR and evidence that it is better (the scoreboard of ADR 0023, real-data tests), and a
+version bump. The record of what already differs from the old code is `docs/legacy-differences.md`. Differences nobody intended are still bugs.
+The aim was one pipeline, not two (owner, 2026-12-13), and it is built: the five steps of ADR 0029 are merged, each shown by the harness
+(`validation/scoreboard/dry_run.py`, which also compares the bound call at `run_retrieval`, and `post_process_compare.py`, which also compares the
+end-of-run console) to change nothing. What remains are the `as_before` branches, which go as ADR 0030, 0040 and roadmap item 4 decide TESS's
+defaults on evidence; each such decision is an edit of an attribute or of one branch, not a merge.
 
 ## Decisions that matter, and why
 

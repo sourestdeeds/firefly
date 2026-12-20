@@ -90,6 +90,44 @@ def read_filters(path):
     return [[os.path.basename(c) if os.sep in c else c for c in row] for row in table.values.tolist()]
 
 
+def jsonable(value, code):
+    '''
+    A value given to run_retrieval as JSON-able text, the same for the same value wherever the code lives: a path under the code folder
+    `code` is made relative to it, an array is a list, a model object is named by its class and a hash of its contents (`state`), a
+    function by its name.
+    '''
+    import numpy as np
+    if isinstance(value, np.ndarray):
+        return jsonable(value.tolist(), code)
+    if isinstance(value, np.generic):
+        return jsonable(value.item(), code)
+    if isinstance(value, str):
+        return value.replace(str(code), '<code>')
+    if isinstance(value, (int, float, bool, type(None))):
+        return value
+    if isinstance(value, (list, tuple)):
+        return [jsonable(v, code) for v in value]
+    if isinstance(value, dict):
+        return {str(k): jsonable(v, code) for k, v in value.items()}
+    if hasattr(value, '__qualname__'):                  # a function or a class
+        return f'function:{getattr(value, "__qualname__", repr(value))}'
+    return f'{type(value).__name__}:{digest_text(state(value))}'
+
+
+def describe_call(real, args, kwargs, code):
+    '''
+    The arguments run_retrieval was called with, as a dict of JSON-able values: bound to the real function's signature with every
+    default applied (so that "left out" and "given the default" are the same call, and an argument that was given as None
+    instead of the default shows). The filter file's path is left out (its content is compared as `filters`).
+    '''
+    import inspect
+    bound = inspect.signature(real).bind(*args, **kwargs)
+    bound.apply_defaults()
+    out = {name: jsonable(value, code) for name, value in bound.arguments.items()}
+    out['filter_info'] = '<filter file>'
+    return out
+
+
 def capture_fit(retrieval, filter_file):
     '''
     What the stopped fit call was about to give TransitFit besides the priors and the curves (ADR 0032): the detrending
@@ -112,7 +150,7 @@ def normalise_console(text):
     return [line.rstrip() for line in text.splitlines()]
 
 
-def read_state(planet, workdir, log_text, fit=None):
+def read_state(planet, workdir, log_text, fit=None, call=None):
     '''
     What the pipeline left in `workdir` (the run folder firefly/<planet>/) once it stopped before TransitFit:
     a dict that is written to dry.json. `log_text` is the console output of the run and `fit` what the stopped
@@ -138,7 +176,8 @@ def read_state(planet, workdir, log_text, fit=None):
         # the model each curve is routed to; a curve sent to the wrong one changes nothing else we hash
         'detrending_column': [int(d) for d in data['Detrending']] if 'Detrending' in data else None,
         'fit': fit,
-        'fitting_mode': json.loads(mode_file.read_text())['used'] if mode_file.exists() else None,
+        'call': call,                    # the arguments of the run_retrieval call, bound with their defaults (ADR 0029, step 5)
+        'fitting_mode': json.loads(mode_file.read_text())['used'] if mode_file.exists() else (fit or {}).get('fitting_mode_used'),
         'ephemeris_lines': [m.group(1).strip() for m in EPHEMERIS.finditer(log_text)],
         'console': normalise_console(log_text),
     }
@@ -156,14 +195,24 @@ def child(args):
     class Stop(BaseException):
         pass
 
-    taken = {}
+    taken, call = {}, {}
+    import firefly.retrieval as retrieval_module
+    real = retrieval_module.run_retrieval
+    code = Path(args.code).expanduser().resolve()
 
-    def stop(self, filter_file):
-        taken.update(capture_fit(self, filter_file))
+    def stop(*a, **k):                    # in place of TransitFit: what it is given, bound with its defaults, then stop
+        call.update(describe_call(real, a, k, code))
         raise Stop
 
+    original_fit = Retrieval.fit
+
+    def fit(self, filter_file):           # the real fit() up to the call: the same options, contexts and seeding as a run
+        taken.update(capture_fit(self, filter_file))
+        return original_fit(self, filter_file)
+
     archive.ARCHIVE_FIRST_TIMEOUT = 5
-    Retrieval.fit = stop
+    Retrieval.fit = fit
+    retrieval_module.run_retrieval = stop
     config = FitConfig(**json.loads(args.kwargs))
     retrieval = FireflyRun(args.planet, config).pipeline()
     try:
@@ -174,7 +223,7 @@ def child(args):
     sys.stderr.flush()
     import transitfit
     state = read_state(args.planet, os.getcwd(), Path('dry.log').read_text() if Path('dry.log').exists() else '',
-                       fit=taken or None)
+                       fit=taken or None, call=call or None)
     state.update(firefly_version=firefly.__version__, firefly_file=firefly.__file__, kwargs=json.loads(args.kwargs),
                  transitfit_version=transitfit.__version__,
                  transitfit_has_folding_fix=hasattr(__import__('transitfit.retriever', fromlist=['x']).Retriever,
@@ -261,6 +310,10 @@ def compare(a, b):
                          ' (the cut or the sampling changed)')
         if x.get('detrending_column') != y.get('detrending_column'):
             notes.append(f"  detrending column: {x.get('detrending_column')} -> {y.get('detrending_column')}")
+        if x.get('call') != y.get('call'):
+            for key in sorted(set(x.get('call') or {}) | set(y.get('call') or {})):
+                if (x.get('call') or {}).get(key) != (y.get('call') or {}).get(key):
+                    notes.append(f"  run_retrieval {key}: {(x.get('call') or {}).get(key)} -> {(y.get('call') or {}).get(key)}")
         if x.get('fit') != y.get('fit'):
             for key in sorted(set(x.get('fit') or {}) | set(y.get('fit') or {})):
                 if (x.get('fit') or {}).get(key) != (y.get('fit') or {}).get(key):

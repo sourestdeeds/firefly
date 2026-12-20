@@ -97,7 +97,7 @@ def test_no_a_and_no_inclination_uses_the_derived_a_for_the_inclination():
 
 
 def test_nothing_can_be_derived_without_the_stellar_mass_and_the_prompt_names_it():
-    from firefly.retrieval import TessRetrieval
+    from firefly.retrieval import MultiRetrieval
     r = row('TOI-1814 b')
     assert np.isnan(r.st_mass) and np.isnan(r.pl_orbsmax)
     b, p = build('TOI-1814 b', MISSING)
@@ -109,7 +109,7 @@ def test_nothing_can_be_derived_without_the_stellar_mass_and_the_prompt_names_it
     original = builtins.input
     builtins.input = lambda prompt='': asked.append(prompt) or 'y'
     try:
-        TessRetrieval.check_priors(run, summary)
+        MultiRetrieval.check_priors(run, summary)
     finally:
         builtins.input = original
     assert asked and run.priors_edited
