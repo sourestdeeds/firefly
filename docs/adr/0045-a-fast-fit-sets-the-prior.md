@@ -1,6 +1,6 @@
 # 0045: A fast fit of the folded curve sets the centre and width of the geometry priors
 
-- Status: **Proposed** (2026-12-20): a plan and its acceptance test, written before any code or run; nothing in Firefly changes
+- Status: **Proposed** (2026-12-20): a plan and its acceptance test, written before any code or run; nothing in Firefly changes. **A prototype outside the package has been run on twelve saved runs (see Results): criterion T and the fast fit's half of K are met; S, C, R and H need nested runs and have not been made**
 - Date: 2026-12-20
 
 ## Feature
@@ -48,3 +48,56 @@ By the arms above: the published ranges and the published spreads of `ps_all.csv
 - A prior centred on a fit that is itself wrong (a local minimum, a systematic) would hide the sampler's chance to find the true mode: the multi-start, the single-mode rule and the agreement-with-archive rule are the protection, and R and H are where it would show.
 - The profile used for the fit is not the marginal posterior: for a shallow transit near b = 0 the marginal in i is skewed (ADR 0042, D), so a Gaussian prior centred on the maximum-likelihood inclination can sit off the posterior's median; the width of 5 sigma and K are the protection.
 - The speed-up may be small if the cost is dominated by the nuisance parameters of each batch (the 20 to 35 parameters per batch are mostly levels and baselines), which narrowing a and i does nothing about; S measures that, and the per-curve starting values would then be the real gain.
+
+## Results of the prototype (2026-12-20; `validation/fastfit/`, `tests/test_fastfit.py`; nothing in `firefly/` changed)
+The fast fit and the per-curve closed form, run on the saved runs of twelve planets (raw-flux split curves, the data ephemeris of each run's `Priors.csv`, circular orbit, quadratic baseline). **No nested run was made, so criteria S (speed), C (agreement of the sampled posterior), R (the failures rescued) and H (HD 3167 b) are untested.** Two stand-ins, said plainly: the limb darkening is the q0 and q1 that TransitFit fitted in the same saved run (Firefly would give the LDTk values); and the reference fits are TransitFit's earlier runs. Times are one process, niced beside other work.
+
+| Planet | Curves | Time | Fast fit: a/R\*, inclination | TransitFit (earlier run) | Published a/R\*; inclination | Trusted | Prior it would set (a/R\*, i) | Volume removed (a + i) |
+|---|---|---|---|---|---|---|---|---|
+| WASP-4 b | 126 | 4.1 s | 5.43 +- 0.04, 88.2 +- 0.4 | 5.44, 88.4 | 5.41-5.53; 86.8-89.5 | yes | 5.43 +- 0.18, 88.2 +- 2.1 | 3.9 nats |
+| WASP-12 b | 121 | 4.0 s | 3.00 +- 0.02, 82.4 +- 0.3 | 3.04, 83.2 | 2.93-3.07; 81.8-83.5 | yes | 3.00 +- 0.10, 82.4 +- 1.5 | 4.2 |
+| WASP-39 b | 8 | 0.5 s | 11.49 +- 0.27, 87.9 +- 0.2 | 11.48, 87.9 | 11.32-11.55; 87.3-87.9 | yes | 11.49 +- 1.35, 87.9 +- 1.2 | 3.2 |
+| WASP-43 b | 138 | 3.8 s | 4.83 +- 0.02, 82.0 +- 0.1 | 4.82, 82.0 | 4.72-4.97; 81.9-82.6 | yes | 4.83 +- 0.10, 82.0 +- 0.5 | 5.9 |
+| WASP-18 b | 224 | 6.1 s | 3.49 +- 0.01, 84.2 +- 0.1 | 3.49, 84.1 | 3.20-3.58; 80.6-86 | yes | 3.49 +- 0.07, 84.2 +- 0.6 | 5.5 |
+| 55 Cnc e | 122 | 6.0 s | 2.69 +- 0.17, 74.4 +- 1.5 | 3.92, 55.0 (the failed baseline) | 3.47-3.61; 83-90.4 | yes | 2.69 +- 0.70, 74.4 +- 7.4 | 0.8 |
+| KELT-11 b | 21 | 3.2 s | 4.96 +- 0.11, 85.3 +- 0.6 | 4.98, 85.4 | 4.61-4.98; 84.2-85.8 | yes | 4.96 +- 0.55, 85.3 +- 2.8 | 2.4 |
+| WASP-127 b | 30 | 3.1 s | 8.07 +- 0.10, 88.8 +- 0.5 | 8.07, 88.8 | 7.81-8.12; 87.8-88.7 | yes | 8.07 +- 0.51, 88.8 +- 2.6 | 3.0 |
+| HD 3167 b | 22 | 1.4 s | 1.55 +- 0.77, 59 +- 24 | 4.62, 88.1 | 4.08-4.70; 83.4-90.2 | **no** | the archive's (unchanged) | 0 |
+| TrES-3 b | 129 | 7.2 s | 5.87 +- 0.03, 81.7 +- 0.1 | 5.87, 81.7 | 5.82-6.06; 81.8-82.2 | yes (grazing) | 5.87 +- 0.17, 81.7 +- 0.5 | 5.5 |
+| WASP-121 b | 126 | 4.4 s | 3.79 +- 0.01, 88.1 +- 0.5 | 3.77, 88.0 | 3.75-3.86; 87.6-89.1 | yes | 3.79 +- 0.08, 88.1 +- 2.3 | 4.3 |
+| WASP-19 b | 209 | 5.8 s | 3.59 +- 0.02, 79.7 +- 0.1 | 3.55, 79.5 | 3.46-3.66; 78.8-80.5 | yes | 3.59 +- 0.10, 79.7 +- 0.5 | 5.4 |
+
+- **Agreement and speed of the fit.** On the ten planets where TransitFit's saved fit is right, the fast fit's a/R\* and inclination are within the errors of TransitFit's, in 0.5 to 7 seconds against runs of 40 minutes to 2 hours. On the three planets with a geometry known from many publications (WASP-4 b, WASP-12 b, WASP-18 b) they lie inside the published ranges, as do the others except 55 Cnc e and HD 3167 b and, by about 0.1 degree, the inclinations of WASP-127 b and TrES-3 b (where TransitFit's own are just as far out).
+- **55 Cnc e.** The fast fit goes straight to a transit (b 0.73) where TransitFit's unbounded baseline sat on the plateau, and lands at **the same geometry as every other treatment** (a/R\* 2.69 and i 74.4, against TransitFit D5 2.61 and 73.3, B5 2.74 and 74.9, the marginalised fit of ADR 0042 2.79 and 75.5; published 3.52 and 84.65). So that geometry comes from the data and this model, not from a sampler or a prior; the reduced chi-squared of 2.6 (errors too small or red noise) is the open cause. The fit calls it trusted (it agrees with the archive within 3 sigma of a prior 20% wide), so **the trust rules do not catch a geometry that is consistently wrong**; the prior it would set (2.69 +- 0.70) is as wide as the archive's, and removes only 0.8 nats.
+- **HD 3167 b** is not trusted, as predicted: the transit improves on a flat model by only 44 in chi-squared (a 270 ppm transit in 22 curves), and the fit wanders to a dense-star solution (a/R\* 1.55) that is neither of the two modes the sampler finds (4.6 and 2.75). The archive priors are kept.
+- **Volume.** Narrowing a/R\* and the inclination removes 3 to 6 nats of prior volume (a factor of 20 to 400) on the ten planets with a clean fit.
+- **Per-curve starting values (the closed form for each curve's level and baseline).** Table below. The level of each curve is determined to 1.5e-5 to 3e-4 of its flux, so a prior of 5 sigma is **6 to 9 nats narrower than TransitFit's** (about one level wide); the baseline slope removes up to 5 more and the curvature up to 4, **6 to 16 nats a curve (9 to 16 on the clean fits), so about 35 to 65 nats for a batch of four curves on those, against 3 to 6 for the geometry**. The closed form agrees with the level TransitFit fitted (1/norm) to a median within 0.5 sigma (and mostly within 0.2) with a spread under 1.4 sigma on the eleven planets where TransitFit's fit is right; on the failed 55 Cnc e baseline TransitFit's levels are off by thousands of sigma (the wrong-level curves). **This is where the prior volume is, as the ADR guessed.** But it is the volume, not the cost: nothing here measures how much of it the sampler pays for. **TransitFit takes one pair of limits for the normalisation and one for the baselines of every curve** (`normalise_limits`, `detrending_limits`), so per-curve priors would need a patch of `LightCurve` or a change in the fork; that is not in this ADR's scope and not built.
+
+| Planet | Curves | 1 sigma of a curve's level | Nats the level prior narrows | Baseline slope | Baseline curvature | One curve | TransitFit 1/norm minus ours (median, spread, sigma) |
+|---|---|---|---|---|---|---|---|
+| WASP-4 b | 126 | 2.5e-04 | 6.3 | 3.9 | 1.6 | 11.7 | +0.05, 0.77 |
+| WASP-12 b | 121 | 1.7e-04 | 6.6 | 3.4 | 1.1 | 11.2 | +0.09, 0.75 |
+| WASP-39 b | 8 | 1.2e-04 | 7.0 | 4.9 | 3.8 | 15.7 | -0.23, 0.80 |
+| WASP-43 b | 138 | 2.1e-04 | 6.5 | 2.9 | 0.1 | 9.4 | +0.01, 0.62 |
+| WASP-18 b | 224 | 6.0e-05 | 7.7 | 2.2 | -0.5 | 9.4 | +0.50, 1.36 |
+| 55 Cnc e | 122 | 1.7e-05 | 8.9 | -0.2 | -3.1 | 5.7 | failed baseline (wrong-level curves) |
+| KELT-11 b | 21 | 1.5e-05 | 9.1 | 3.8 | 2.8 | 15.6 | +0.37, 0.70 |
+| WASP-127 b | 30 | 5.7e-05 | 7.8 | 4.4 | 3.3 | 15.5 | +0.14, 1.00 |
+| HD 3167 b | 22 | 5.5e-05 | 7.8 | 1.8 | -0.8 | 8.7 | -0.32, 0.71 |
+| TrES-3 b | 129 | 2.5e-04 | 6.3 | 3.7 | 1.4 | 11.5 | +0.12, 0.65 |
+| WASP-121 b | 126 | 1.0e-04 | 7.2 | 3.0 | 0.7 | 11.0 | -0.00, 0.87 |
+| WASP-19 b | 209 | 3.3e-04 | 6.0 | 2.9 | 0.1 | 8.9 | -0.08, 0.98 |
+
+(A negative number means that the existing limit, +-1000 electrons per second per day for the baseline of a very bright star such as 55 Cnc e, is already tighter than 5 sigma of the closed form: the coefficients of those curves touch the limit, as ADR 0030 found.)
+
+**The fast fit alone, on injected data (criterion K, its first half).** On the real times and errors of five planets' curves (WASP-43 b, WASP-4 b, KELT-11 b, 55 Cnc e, WASP-127 b), 20 injections each (the published median geometry, a random level of +-3% and a random quadratic baseline per curve, noise at the stated errors): **the truth lay inside the prior the fit would set (5 sigma) in 100 of 100 data sets for both a/R\* and the inclination**, and inside 1 sigma of the fit in 10 to 15 of 20 (WASP-43 b 12 and 10, WASP-4 b 13 and 13, KELT-11 b 15 and 15, 55 Cnc e 13 and 12, WASP-127 b 13 and 14, for a/R\* and the inclination). The fit was trusted in 93 of the 100 data sets; the seven that were not were all 55 Cnc e's, flagged as having two modes. The second half of K (the sampled posterior with this prior against the truth, as ADR 0042's D) needs nested runs and was not made.
+
+**Changes the prototype made to the plan above** (the ADR's text is left as written, and these are the amendments):
+1. **Errors from a profile.** At b = 0 the Jacobian of (Rp/R\*, a/R\*, b) is singular (NaN, or an inclination error of hundreds of degrees), which an injection found when the proposed prior then missed the truth. The errors are now the half-range of a/R\* and the inclination along a profile in b (delta chi-squared of 1, scaled by the reduced chi-squared), and the larger of that and the Jacobian's away from b = 0. After this, 100 of 100.
+2. **Modes.** Solutions within delta chi-squared of 9 are the same mode unless a/R\* differs by more than 10% or b by more than 0.45 (near b = 0 the likelihood is flat in b, which made WASP-4 b, WASP-127 b and WASP-121 b look bimodal).
+3. **Grazing transits are allowed** (the rule is b below 1 + Rp/R\*, not b + Rp/R\* below 1): TrES-3 b (b 0.84, Rp/R\* 0.165) fits well and agrees with TransitFit and the literature.
+4. **A prior is never wider than the archive's** (55 Cnc e's fit alone would have been).
+5. The fit must have finite, positive errors to be trusted.
+Mutation checks: removing the b = 0 handling, the no-transit rules or the never-wider rule each fails a test.
+
+**What this does and does not show.** It shows that the fit is cheap (seconds), agrees with TransitFit where TransitFit is right, finds a transit where the unbounded baseline did not, refuses the shallow degenerate case, and gives priors that contained the truth in every injection. It does **not** show that a nested run with these priors is faster or gives the same posterior (S, C, R, H, and the sampled K): those are the next runs, to be queued after the other jobs, with `clean=False` for the likelihood-call counts. It also shows that the geometry priors remove 3 to 6 nats where the per-curve nuisance priors hold 35 to 65 per batch, so **the speed-up of narrowing a/R\* and the inclination alone may be small**, as the last paragraph of "What would make this wrong" feared; the per-curve starting values, which need TransitFit to accept per-curve limits, are the larger prize.
