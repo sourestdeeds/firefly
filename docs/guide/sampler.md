@@ -1,0 +1,68 @@
+# The sampler and its settings
+
+TransitFit samples the posterior with nested sampling ([dynesty](https://dynesty.readthedocs.io)). Firefly passes these
+settings through; `firefly()` lists them as "sampler settings".
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `nlive` | `2000` | Live points. Too few gives wrong fits (see below) |
+| `dynesty_sample` | `'rslice'` | The sampling method (random slice) |
+| `dynesty_bounding` | `'multi'` | The bounding method |
+| `walks`, `slices` | `100`, `10` | Passed to dynesty (`walks` is unused by a slice sampler, and a harmless dynesty notice about it is hidden) |
+| `dlogz`, `maxiter`, `maxcall` | `None` | Stopping criteria; `None` leaves TransitFit's |
+| `fitting_mode` | `'folded'` | TransitFit's `'folded'`, `'all'`, `'2_stage'` or `'batched'`, or `'auto'` (below) |
+| `max_batch_parameters`, `batch_overlap` | `25`, `2` | The most parameters in one retrieval in the `'folded'` and `'batched'` modes, and how many filters or epochs adjacent batches overlap by |
+| `limb_darkening_model`, `ld_fit_method` | `'quadratic'`, `'coupled'` | Passed to TransitFit |
+| `nprocs` | `1` | Worker processes |
+
+## How many live points
+
+Fits with many curves have many free parameters. The dynesty documentation suggests about 10 live points per dimension for slice
+sampling, so 250 to 340 for the 25 to 34 parameters of a joint fit, and the TransitFit paper warns that high dimensionality makes
+nested sampling unstable. **`nlive=50` with 19 to 34 parameters gave wrong-phase TESS and joint fits, with two identical runs
+disagreeing; 400 to 800 converged.** A JWST-only fit has 5 parameters and gave the same answer at 50 and 400. A shallow
+planet may need more than one run before you believe the result.
+
+## Fitting modes
+
+- `'folded'` (the default) fits each filter's curves in batches, folds them on the combined ephemeris into a period-folded
+  curve per filter, then fits those together (in batches again if needed). P and t0 are **combined together with their
+  correlation** from the batch fits (Firefly's fork of TransitFit, [ADR 0022](../adr/0022-joint-folding-ephemeris.md)); a run
+  that says "averaged separately" instead used the old method.
+- `'all'` fits every parameter simultaneously, with no folding or batching, and should be used with caution above about 30
+  parameters (TransitFit's own advice).
+- `'batched'` splits the filters into overlapping batches and combines them with weighted means, for many curves with few
+  shared filters. `'2_stage'` detrends first and then fits the detrended curves together. `'auto'` lets TransitFit choose.
+  Firefly's own tests and validation use `'folded'`.
+- With two or more filters and none holding three curves the fold cannot measure the period, and Firefly changes `'folded'` to
+  `'all'` itself and says so ([ADR 0010](../adr/0010-fold-only-when-the-period-can-be-measured.md)).
+
+## Seeds
+
+`seed` seeds Python's `random`, which chooses the curves (Firefly's `curve_sample` and TransitFit's batch trimming). TransitFit's
+nested sampling has no seed argument and is not affected, so two runs with one seed still give slightly different fits.
+
+## Detrending and normalisation
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `detrending_list` | `[['nth order', 2]]` | A quadratic baseline per curve |
+| `detrending_limits` | `None` | Resolved from the missions: ±1000 for TESS alone, ±1 otherwise |
+| `normalise`, `detrend` | `True` | Passed to TransitFit |
+
+Each curve also has a normalisation constant with a prior from 0.5 / max to 1.5 / min of its flux in TransitFit. For precise
+photometry that wide prior is the cause of the **no-transit fits** (the sampler sits on a flat plateau and returns curves at the wrong
+level, and b above 1 + Rp/R\*): [ADR 0040](../adr/0040-bound-the-normalisation-constant.md) shows this and proposes bounding the
+constant to ±5% of each curve's level. **That is a proposal: it is not in the released code.** Firefly warns about curves
+that came out at the wrong level ([the warning](../reference/warnings.md)).
+
+## What else is being tried
+
+[ADR 0041](../adr/0041-ultranest-as-the-sampler-an-experiment.md) (UltraNest as the sampler) and
+[ADR 0042](../adr/0042-marginalise-the-nuisance-parameters.md) (marginalising each curve's level and baseline out of the
+sampler) are experiments, **not part of the code**. TransitFit itself can use UltraNest through its `use_ultranest` option.
+
+## Plot settings
+
+`plot`, `marker_color`, `line_color`, `bin_data` and `binned_color` are passed to TransitFit's plots. `plot=False` also
+turns off the posterior plots that the folded-batch comparison reads, and a note says so.

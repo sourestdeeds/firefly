@@ -64,6 +64,7 @@ matches their description; the rules below do not depend on them.
   curves, detrending, the options given to TransitFit, the fitting mode and the console up to the fit, also with
   `fit_ttv` and `auto=False`) and `post_process_compare.py` (what a finished run leaves behind) against a frozen
   snapshot of the previous release; and show that the comparison can fail (break a line, see it caught).
+- **A change a user can see updates its documentation page in the same pull request** (a new argument needs its entry in the `firefly()` docstring, which is the site's argument reference; a new warning, environment variable, mission or output file needs its line on the matching `docs/reference/` page, which `tests/test_docs.py` checks). Build with `python -m sphinx -b html -W --keep-going -n docs docs/_build/html`; show real console output only, and document Proposed ADRs as not in the code.
 - **One run proves little for a shallow planet.** HD 3167 b lands in two different modes from the same code and settings
   (a/R\* 4.6 or 2.75, two runs of three at the wrong one). Repeat a run before concluding, and read the per-curve levels,
   b against 1 + Rp/R\* and chi-squared per point (`validation/scoreboard/norm_arms.py`).
@@ -99,6 +100,7 @@ matches their description; the rules below do not depend on them.
 | `firefly/discovery.py` | `mast`. |
 | `legacy/` | The pre-rewrite driver scripts (`main.py`, `run.py`, `runray.py`, a notebook). Not supported. The archived pre-rewrite package and the parity harness were removed on 2026-12-13; they are in git history (`docs/legacy-differences.md`). |
 | `docs/adr/` | Architecture decision records and their index. |
+| `docs/conf.py`, `docs/index.md`, `docs/guide/`, `docs/reference/`, `docs/_static/` | The documentation site (ADR 0043): Sphinx, `myst_parser`, the Read the Docs theme with a firefly colour scheme; the pages of the user guide and reference, with the ADRs and notes rendered where they are. Built by `.github/workflows/docs.yml` (`-W`, so a warning fails the pull request) and deployed to GitHub Pages; `.readthedocs.yaml` builds the same sources. `tests/test_docs.py` keeps the argument, mission, environment-variable and warning references in step with the code. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations (its next steps live in the roadmap). |
 | `docs/hst-support-notes.md` | What was learned about HST data on MAST, the Iraclis spike and what the TransitFit authors did (HST is now `mission='hst'`, ADR 0032). |
 | `docs/literature.md` | **The index of every paper read**: arXiv ID (API-checked), what was read and how, what it gave, where it is recorded. Add to it whenever you read a paper. |

@@ -1,0 +1,53 @@
+name: docs
+
+# ADR 0043: build the documentation on every pull request that touches it, deploy to GitHub Pages from main.
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'firefly/**', '.github/workflows/docs.yml', 'pyproject.toml']
+  pull_request:
+    paths: ['docs/**', 'firefly/**', '.github/workflows/docs.yml', 'pyproject.toml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+      - name: Install Firefly and the documentation tools
+        run: |
+          python -m pip install --upgrade pip
+          pip install .
+          pip install -r docs/requirements.txt
+      - name: Build (warnings are errors)
+        env:
+          MPLBACKEND: Agg
+        run: python -m sphinx -b html -W --keep-going -n docs docs/_build/html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs/_build/html
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
