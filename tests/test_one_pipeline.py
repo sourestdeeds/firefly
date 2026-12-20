@@ -298,6 +298,7 @@ def test_a_ttv_fit_is_refused_for_every_mission_choice_but_tess_alone(monkeypatc
     monkeypatch.chdir(tmp_path)
     config = FitConfig(mission=['tess', 'jwst'], fit_ttv=True)
     config.resolve()
+    monkeypatch.setattr(MultiRetrieval, 'load_priors', lambda self, *a, **k: pytest.fail('the run must be refused before it loads anything'))
     with pytest.raises(ValueError, match='fit_ttv is not supported'):
         MultiRetrieval('WASP-43 b', config).run()
     assert steps(monkeypatch, tmp_path, fit_ttv=True)[-1] == 'post_process'      # TESS alone gets as far as the end
@@ -354,3 +355,37 @@ def test_tess_alone_downloads_before_it_builds_the_curve_set_so_the_console_keep
     monkeypatch.setattr(Recorder, 'compact_filters', lambda self, rows, *rest: (rows, *rest), raising=False)
     MultiRetrieval('WASP-39 b', FitConfig()).prepare_curves()
     assert order == ['fetch', 'curve_set']
+
+
+def test_the_plots_hook_gives_tess_alone_its_own_plots_and_the_others_a_density_plot_per_filter(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    seen = []
+    monkeypatch.setattr(MultiRetrieval, 'make_plots_as_before', lambda self, transits: seen.append(('as before', transits)) or 'made')
+    monkeypatch.setattr(MultiRetrieval, 'density_plots', lambda self, owners: seen.append(('density', len(owners))))
+    monkeypatch.setattr(MultiRetrieval, 'collect_folded_plots', lambda self, n: seen.append(('folded', n)))
+    tess = MultiRetrieval('WASP-43 b', FitConfig())
+    assert tess.make_plots(['TESS'], [None], 9) == 'made' and seen == [('as before', 9)]
+    seen.clear()
+    other = MultiRetrieval('WASP-39 b', FitConfig(mission=['tess', 'jwst']))
+    (tmp_path / other.exo_folder).mkdir(parents=True)
+    assert other.make_plots(['TESS', 'JWST'], [None, None], 9) is None and seen == [('density', 2), ('folded', 2)]
+    assert (tmp_path / other.exo_folder / 'filter_labels.csv').exists()
+
+
+def test_tess_alone_cuts_with_a_progress_line(monkeypatch):
+    titles = []
+
+    def fetch(self, filters):
+        yield 0, '/x/tess-s0001-a.csv'
+
+    monkeypatch.setattr(TessMission, 'fetch', fetch)
+    full = Recorder()
+    full.curves = ['/x/a.csv']                            # something was cut, so the run goes on
+    monkeypatch.setattr(MultiRetrieval, 'curve_set', lambda self: full)
+    monkeypatch.setattr(MultiRetrieval, 'cut_curves', lambda self, curves, pairs, normalised, info=None, title=None: titles.append((normalised, title)))
+    monkeypatch.setattr(Recorder, 'cut_summary', lambda self: '', raising=False)
+    monkeypatch.setattr(Recorder, 'by_filter', lambda self, labels: [('TESS', 1, 3)], raising=False)
+    monkeypatch.setattr(Recorder, 'sample_each_filter', lambda self, f: None, raising=False)
+    monkeypatch.setattr(Recorder, 'compact_filters', lambda self, rows, *rest: (rows, *rest), raising=False)
+    MultiRetrieval('WASP-39 b', FitConfig()).prepare_curves()
+    assert titles == [(False, 'Cutting the light curves into epochs')]
