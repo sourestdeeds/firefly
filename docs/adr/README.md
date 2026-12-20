@@ -17,7 +17,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0009](0009-external-light-curves.md) | Fit light curves the user supplies | Accepted | 2026-12-07 | missions, curves, retrieval, runner |
 | [0010](0010-fold-only-when-the-period-can-be-measured.md) | Fold only when a filter can measure the period, and check the fold afterwards | Accepted | 2026-12-07 | retrieval, curves, alignment |
 | [0011](0011-hst-wfc3-systematics.md) | HST WFC3 systematics model, and HST in a fit alone | Accepted | 2026-12-07 | hst, missions/external, config |
-| [0012](0012-hst-reduction-from-mast.md) | Reduce HST WFC3 visits from MAST with the user's own Iraclis | Accepted | 2026-12-07 | hst_reduction, results (model curve) || [0013](0013-density-plot-colours-and-binning.md) | The density plot: model line, colours and binned scatter | Accepted | 2026-12-07 | plotting/density, results |
+| [0012](0012-hst-reduction-from-mast.md) | Reduce HST WFC3 visits from MAST with the user's own Iraclis | Accepted | 2026-12-07 | hst_reduction, results (model curve) |
 | [0013](0013-density-plot-colours-and-binning.md) | The density plot: model line, colours and binned scatter | Accepted | 2026-12-07 | plotting/density, results |
 | [0014](0014-hst-in-a-joint-fit.md) | HST WFC3 curves in a fit with other missions | Accepted (mechanism) | 2026-12-07 | config, retrieval |
 | [0015](0015-data-driven-ephemeris.md) | A data-driven ephemeris, and the checks that depend on it | Accepted | 2026-12-07 | ephemeris, retrieval, alignment |
@@ -48,6 +48,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0040](0040-bound-the-normalisation-constant.md) | Bound each curve's normalisation constant to the data's level | Proposed | 2026-12-19 | fitting, TESS |
 | [0041](0041-ultranest-as-the-sampler-an-experiment.md) | UltraNest as the sampler: an experiment, not a change | Proposed | 2026-12-19 | fitting |
 | [0042](0042-marginalise-the-nuisance-parameters.md) | Marginalise the per-curve level and baseline out of the sampler: a prototype and its test | Proposed | 2026-12-20 | fitting |
+| [0043](0043-documentation-site.md) | A documentation site | Accepted | 2026-12-20 | docs, CI |
 
 ## References used across ADRs
 
