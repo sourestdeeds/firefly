@@ -23,10 +23,7 @@ Firefly began as a pipeline for the Transiting Exoplanet Survey Satellite (TESS)
 white-light curves, the HST WFC3 G141 white-light curves (which it reduces itself), and Kepler, K2 and CHEOPS data, as
 well as light curves supplied by the user, either singly or together in one fit.
 
-```{image} images/console_wasp43b.gif
-:alt: A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result
-:align: center
-```
+<p align="center"><img src="_static/console_wasp43b.gif" width="824" height="504" loading="lazy" alt="A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result"></p>
 
 The aim is that `firefly('<planet>')`, with nothing edited by hand, agrees with the published values for that planet.
 [Checking a fit](checking-a-fit.md) and [the limitations](limitations.md) describe how closely it does so at present, and
