@@ -16,7 +16,7 @@ This page is intended for those who change Firefly. The project's working rules 
 | `firefly/archive.py` | `ArchiveCatalog` (the shared `catalog`), download settings, target lists |
 | `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `HstMission`, `KeplerMission`, `K2Mission`, `CheopsMission`, `ExternalMission`, `MISSIONS`; `hst_systematics.py` and `hst_reduction.py` beside HST |
 | `firefly/alignment.py` | The fold-alignment, batch-consistency and wrong-level checks |
-| `firefly/console.py`, `styling.py`, `flicker.py`, `workers.py`, `results_block.py` | How a run looks in a terminal, the colour roles, the firefly's flash, quiet worker processes, the result block |
+| `firefly/console/` (with `messages.py`, `styling.py`, `flicker.py`, `results_block.py`, `workers.py`) | How a run looks in a terminal, the colour roles, the firefly's flash, the result block, and quiet worker processes and the pools' guards ([ADR 0046](adr/0046-module-layout.md)) |
 | `firefly/plotting/` | The density plot, the star and planet inset, the O-C plots |
 | `validation/` | Evidence and tools, never imported by the package: the scoreboard, the dry-run and post-process comparisons, the console GIF |
 | `examples/` | One script per mode and mission |

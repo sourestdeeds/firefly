@@ -1,7 +1,7 @@
 """
 The animated banner of the documentation site (ADR 0043): a few stars that flash as the firefly of the terminal does, as an SVG.
 
-Each star uses `firefly.flicker.Flicker`, the model of the status line (ADR 0038), so a flash rises, holds and falls on the same timings and
+Each star uses `firefly.console.flicker.Flicker`, the model of the status line (ADR 0038), so a flash rises, holds and falls on the same timings and
 passes through the same colours (olive, chartreuse, pale gold). The intensity is piecewise linear, so the keyframes are written at the
 breakpoints only and the browser interpolates exactly. Every star is dark at the start and the end of the 6 second loop, so that it repeats
 without a jump; the animation is started part-way in (a negative delay) so that the first frame already has stars. With `prefers-reduced-motion`
@@ -20,7 +20,7 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 
-from firefly.flicker import Flicker, colour  # noqa: E402
+from firefly.console.flicker import Flicker, colour  # noqa: E402
 
 W, H = 288, 90
 MARGIN = 24                    # room round the picture, so that a star's glow at the edge is not cut off

@@ -29,9 +29,10 @@ from .console import (curve_table, pinned_paused, plural, progress, say, say_par
                       transitfit_output)
 from .alignment import (batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts,
                         late_filters, misaligned, wrong_level)
-from .workers import defined_in_main
+from .console.workers import defined_in_main
 from .curves import CurveSet
-from . import ephemeris_source, results_block
+from . import ephemeris_source
+from .console import results_block
 from .ephemeris import data_ephemeris, fit_midtime, shape_from_priors
 from .missions import MISSIONS, FilterSet, TessMission
 from .supersample import FALLBACK, required_factor, supersampled

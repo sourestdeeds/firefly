@@ -48,7 +48,7 @@ if __name__ == '__main__':
 # is in a module beside the driver, not in the driver: a worker no longer imports the user's script (ADR 0044), so a function defined there could not be found
 KILLER = '''
 import os, threading
-import firefly.workers as workers
+import firefly.console.workers as workers
 
 ORIGINAL_WORKER = workers.quiet_worker        # before the patch of the driver, in the parent and, under spawn, in each worker
 
@@ -62,7 +62,7 @@ def killing_worker(folder):
     threading.Timer(4.0, lambda: os._exit(9)).start()
 '''
 DRIVER_KILL = DRIVER.replace("import firefly.console as look", """import firefly.console as look
-import firefly.workers as workers
+import firefly.console.workers as workers
 import killer""").replace("if __name__ == '__main__':", """if __name__ == '__main__':
     workers.quiet_worker = killer.killing_worker""", 1)
 

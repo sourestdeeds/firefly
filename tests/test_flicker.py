@@ -4,8 +4,8 @@ import random
 import numpy as np
 import pytest
 
-from firefly import flicker
-from firefly.flicker import Flicker, colour, glyph, weight
+from firefly.console import flicker
+from firefly.console.flicker import Flicker, colour, glyph, weight
 
 
 def sample(seed, seconds, step=0.01):

@@ -41,7 +41,7 @@ def quiet_worker(folder):
     except Exception:
         pass
     try:
-        from . import console
+        import firefly.console as console
         console.pinned.forked()             # under fork the child inherited the parent's display: it is not this process's
         try:
             os.makedirs(folder, exist_ok=True)

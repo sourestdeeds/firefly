@@ -7,8 +7,8 @@ import pytest
 from rich.console import Console
 
 import firefly.console as look
-from firefly import results_block
-from firefly.results_block import block, difference, digits, value
+from firefly.console import results_block
+from firefly.console.results_block import block, difference, digits, value
 
 FIXTURES = os.path.join(os.path.dirname(__file__), 'fixtures', 'results_block')
 # NASA Exoplanet Archive pscomppars, 2026-12: a/R* (pl_ratdor), inclination with its error, Rp/R* (pl_ratror)
