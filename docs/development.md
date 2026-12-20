@@ -22,6 +22,17 @@ This page is intended for those who change Firefly. The project's working rules 
 | `examples/` | One script per mode and mission |
 | `docs/adr/` | The design decision records |
 
+For building on, the lower level pieces are these classes:
+
+| Class | Module | Role |
+|---|---|---|
+| `FitConfig` | `firefly.config` | The settings of one run, with the same defaults as `firefly()` |
+| `Mission`, `TessMission`, `JwstMission`, `HstMission`, `KeplerMission`, `K2Mission`, `CheopsMission`, `ExternalMission`, `MISSIONS` | `firefly.missions` | One telescope: finds, downloads and writes its light curves. `MISSIONS` maps the name used in `mission=` to its class |
+| `PriorBuilder` | `firefly.prior_builder` | One planet's priors from an archive (`priors()` is a wrapper) |
+| `ArchiveCatalog` | `firefly.archive` (shared as `firefly.archive.catalog`) | Downloads and loads the exoplanet archives |
+| `TessRetrieval`, `MultiRetrieval` | `firefly.retrieval` | The TESS-only and the multi-mission pipelines |
+| `FireflyRun` | `firefly.runner` | Chooses the pipeline and archives the run, also when it fails |
+
 The detailed table is in `CLAUDE.md`. The aim is **one pipeline, not two**: `TessRetrieval` is to be folded into `MultiRetrieval`, so that
 TESS-only is the one-mission case ([ADR 0029](adr/0029-one-pipeline.md)); steps 1 to 4 are merged.
 

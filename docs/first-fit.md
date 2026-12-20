@@ -136,4 +136,8 @@ run folder.
 `Traceback` in the output and look at the folded plot before calling a fit good.
 ```
 
+The density plot of the same run (`firefly/plots/density/WASP-4 b.png`), in which the 126 transits are stacked on one phase axis:
+
+![The density plot of WASP-4 b from the run above, with the star and the planet inset](images/density_wasp4b.webp)
+
 The files that a run leaves behind are described in [reading the results](reading-results.md).

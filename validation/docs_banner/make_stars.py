@@ -9,7 +9,7 @@ the stars are drawn still.
 
 An SVG is a vector drawing: sharp at any screen density, and a few kilobytes where the first version of this banner, a gif, was 111 KB.
 
-    python validation/docs_banner/make_stars.py docs/_static        # writes stars.svg (the sidebar) and star.svg (the page titles)
+    python validation/docs_banner/make_stars.py docs/_static        # writes stars.svg (the sidebar), stars-night.svg (the README) and star.svg (the page titles)
 """
 import math
 import os
@@ -56,7 +56,7 @@ def polygon(r, inner=0.28, points=4):
     return ' '.join(pts)
 
 
-def build(stars=STARS, view=None, seeds=None, label='Flashing stars', on_light=False):
+def build(stars=STARS, view=None, seeds=None, label='Flashing stars', on_light=False, background=False, display_width=None):
     '''The SVG of `stars` ((x, y) of each), seen through `view` = (x, y, width, height); `seeds` are the flicker seeds (default: one found for each).'''
     view = view or (-MARGIN, -MARGIN, W + 2 * MARGIN, H + 2 * MARGIN)
     flickers = [Flicker(seed_for(k + 1) if seeds is None else seeds[k]) for k in range(len(stars))]
@@ -76,7 +76,10 @@ def build(stars=STARS, view=None, seeds=None, label='Flashing stars', on_light=F
     if on_light:           # a star on the page's own background, which is light in a light colour scheme: amber, as the firefly of a light terminal
         css.append('@media (prefers-color-scheme:light){.s{filter:brightness(.62) saturate(1.8)}}')
     css.append('@media (prefers-reduced-motion:reduce){.s{animation:none;opacity:.85;color:#b6e02a}}')
-    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view[0]} {view[1]} {view[2]} {view[3]}" width="{view[2]}" height="{view[3]}" role="img" aria-label="{label}">'
+    if background:         # for a page whose own background is not the night of the sidebar (the README on GitHub): the night, in a rounded rectangle
+        body.insert(0, f'<rect x="{view[0]}" y="{view[1]}" width="{view[2]}" height="{view[3]}" rx="14" fill="#0b1220"/>')
+    shown = display_width or view[2]
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view[0]} {view[1]} {view[2]} {view[3]}" width="{shown}" height="{round(view[3] * shown / view[2])}" role="img" aria-label="{label}">'
             '<defs><radialGradient id="glow"><stop offset="0" stop-color="#e8ff6a" stop-opacity=".9"/>'
             '<stop offset=".4" stop-color="#b6f23c" stop-opacity=".35"/><stop offset="1" stop-color="#7ed321" stop-opacity="0"/></radialGradient></defs>'
             f'<style>{"".join(css)}</style>{"".join(body)}</svg>')
@@ -84,8 +87,8 @@ def build(stars=STARS, view=None, seeds=None, label='Flashing stars', on_light=F
 
 if __name__ == '__main__':
     folder = sys.argv[1] if len(sys.argv) > 1 else '.'
-    # the banner of the sidebar, and one star, which the stylesheet puts to the left of every page title
-    for name, svg in (('stars.svg', build()), ('star.svg', build([(0, 0)], (-32, -32, 64, 64), [seed_for(3)], 'A flashing star', True))):
+    # the banner of the sidebar, the same on its own night for the README, and one star, which the stylesheet puts to the left of every page title
+    for name, svg in (('stars.svg', build()), ('stars-night.svg', build(background=True, display_width=420)), ('star.svg', build([(0, 0)], (-32, -32, 64, 64), [seed_for(3)], 'A flashing star', True))):
         out = os.path.join(folder, name)
         open(out, 'w').write(svg)
         print(out, f'{os.path.getsize(out) / 1024:.1f} KB')

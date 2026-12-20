@@ -10,6 +10,20 @@ firefly('wasp43b')                                        # every transit in eve
 firefly('wasp43b', curve_sample=0.1, seed=43, nprocs=8)   # a random tenth, repeatable, 8 processes
 ```
 
+## The data
+
+The time series photometry of TESS (Tenenbaum and Jenkins, 2018) was taken mainly at 120 second cadence in the primary mission, with baselines
+from about 27 days to a year, depending on how the sectors overlap. The whole of the CCDs is known as the Full-Frame Images (FFI). Groups of
+pixels are downloaded at a shorter cadence for a subset of targets, known as Target Pixel (TP) files, which store the pixels around the star as an
+array with one image per stamp. Aperture photometry on each image gives an array of fluxes, the Light Curve (LC) file.
+
+A light curve file holds the flux time series derived from the calibrated two minute and twenty second target pixels. Two photometry types are
+available, Simple Aperture Photometry (SAP) and Pre-Search Data Conditioning SAP (PDCSAP). PDCSAP is a flux time series from which common
+instrumental systematics have been removed using the Cotrending Basis Vectors (CBV), which represent a set of systematic trends present in the
+data for each CCD. Firefly uses PDCSAP. The Mikulski Archive for Space Telescopes (MAST) is a NASA-funded project to support, and provide to the
+public, a variety of astronomical archives, with a primary focus on space-based telescopes operating in the optical, ultraviolet and near-infrared
+parts of the spectrum.
+
 ## What is downloaded
 
 - **The target**: the name is matched to the closest NASA Exoplanet Archive name (`wasp43b` becomes `WASP-43 b`) and a
