@@ -118,3 +118,8 @@ body, h1, h2, h3, h4, h5, h6, legend, input, textarea, select, button, .btn, .wy
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace !important;
 }
 .fa:before, [class^="fa-"]:before, [class*=" fa-"]:before, .icon:before, .wy-menu-vertical li span.toctree-expand:before { font-family: FontAwesome !important; }
+
+/* the theme scrolls the sidebar to the current page, which took the banner out of sight on every page but the first: the banner and the search box stay at the top of
+   the sidebar (sidebar.js then moves the current page down below them) */
+.wy-side-nav-search { position: sticky; top: 0; z-index: 5; padding-bottom: .6em; }
+.wy-side-nav-search > a img.logo { width: 200px; margin: 0 auto .2em; }
