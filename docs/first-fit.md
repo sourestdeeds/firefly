@@ -6,13 +6,14 @@ from firefly import firefly
 firefly('wasp4b')
 ```
 
-That is all that is needed. The name is corrected to the closest NASA Exoplanet Archive name (`wasp4b` becomes
-`WASP-4 b`; if the match is not exact the run says which names were close). For a TESS-only fit, the defaults do
-everything else.
+Nothing further is required. The target is corrected for basic user input and matched to the closest NASA Exoplanet
+Archive name, so that `wasp4b` is interpreted as `WASP-4 b` (if the match is not exact, the run says which names were
+close). For a TESS-only fit the defaults perform every other step.
 
-A fit of a planet with many TESS sectors takes hours, not minutes: the run below was 126 transit curves, 31 batches
-in the first stage and a final folded fit, on 8 processes, and took 2 hours. Start with a planet that has few
-sectors, or sample the curves while you learn (`curve_sample=0.1` fits a random tenth of them).
+A planet with many TESS sectors is a long fit. The run below used 126 transit curves, which were sampled in 31 batches
+in the first stage and then fitted together in a final folded stage, with 8 processes, and took 2 hours. A planet with
+few sectors is considerably quicker, and `curve_sample=0.1` fits a random tenth of the curves, which is suitable for a
+first attempt.
 
 ## What a run does
 
@@ -104,8 +105,8 @@ TransitFit's own messages (125 lines) are in firefly/WASP-4 b/transitfit.log.
 
 TransitFit's default `folded` mode runs in two stages. First each curve is fitted on its own in batches (so many parameters
 are never sampled at once), which gives a period and mid-time for the planet. Then every curve is folded on that
-ephemeris and fitted together with the geometry shared. The data ephemeris line "combined jointly" is the one to look
-for: "averaged separately" means the older method ran ([ADR 0022](adr/0022-joint-folding-ephemeris.md)).
+ephemeris and fitted together with the geometry shared. The line "combined jointly" confirms that the period and t0 were combined with their correlation;
+"averaged separately" means the older method ran ([ADR 0022](adr/0022-joint-folding-ephemeris.md)).
 
 ### 5. The result
 
@@ -126,12 +127,13 @@ A new target has been fully retrieved across all available TESS Sectors.
 ```
 
 The final block puts the fit next to the archive's values. **The archive's value is one published solution, not the
-truth**: a difference of a few sigma is a prompt to look at the fit ([checking a fit](checking-a-fit.md)), not proof
-that it is wrong or that the archive is. `firefly()` returns nothing; everything is in the zip and the folder.
+truth**. A difference of a few sigma is therefore a reason to examine the fit ([checking a fit](checking-a-fit.md)), and
+is not proof that either the fit or the archive is wrong. `firefly()` returns nothing: the results are in the zip and the
+run folder.
 
 ```{important}
 `firefly()` catches exceptions during the fit and archives them, so an exit code of 0 proves nothing. Look for
 `Traceback` in the output and look at the folded plot before calling a fit good.
 ```
 
-Next: [reading what a run leaves behind](reading-results.md).
+The files that a run leaves behind are described in [reading the results](reading-results.md).

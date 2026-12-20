@@ -1,6 +1,6 @@
 # Warnings and notes
 
-Everything Firefly prints that asks you to look at something, with where it comes from, what it means and what to do. A line starting
+This page lists everything that Firefly prints that calls for attention, with where it comes from, what it means and what to do about it. A line starting
 `Warning:` is drawn in bold yellow on a terminal and the rest of its paragraph in yellow; lines that begin with one of the stems in the
 second table are also yellow. Quoted text below is the beginning of the real message; the numbers in it vary.
 

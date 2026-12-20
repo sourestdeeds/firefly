@@ -1,6 +1,6 @@
 # Troubleshooting
 
-## The run seems stuck
+## A run that appears to stall
 
 **Worker processes at 0% CPU right after "TransitFit is spawning" (with `nprocs` above 1).** Forked TransitFit workers sat at 0% CPU for
 20 to 35 minutes when BLAS threads were left on. Start Python with
@@ -13,9 +13,9 @@ script. Put the call to `firefly()` under `if __name__ == '__main__':`.
 **A worker was killed (out of memory, a signal).** Since 0.34.1 this raises `WorkerDied` naming the signal and the `worker_logs/` folder, instead
 of waiting for ever. Use fewer processes or a smaller `curve_sample`.
 
-**A very long first stage.** A planet with 126 curves took 1 h 41 min for the batches on 8 processes. Try `curve_sample=0.1` while you learn.
+**A very long first stage.** A planet with 126 curves took 1 h 41 min for the batches on 8 processes. A smaller `curve_sample`, such as 0.1, shortens it.
 
-## Nothing came out, or the result is wrong
+## No result, or a wrong result
 
 **The exit code was 0 but there is no result.** `firefly()` catches exceptions. Look in `firefly/Exception/` for the archived run and the
 `Traceback` in the printed output.
@@ -23,8 +23,8 @@ of waiting for ever. Use fewer processes or a smaller `curve_sample`.
 **`The curve sample must be in the range 0 < curve_sample <= 1.`** `curve_sample` is a fraction. The same stop happens for an unknown mission
 or `'external'` without `external_curves`.
 
-**The wrong planet.** The name is matched to the closest NASA name and the first line shows the match and the close alternatives. Use the exact
-name, for example `'WASP-43 b'`.
+**The wrong planet.** The name is matched to the closest NASA name and the first line shows the match and the close alternatives. The exact
+name, for example `'WASP-43 b'`, avoids any ambiguity.
 
 **The fit has b above 1 + Rp/R\*, or curves at the wrong level.** See [checking a fit](checking-a-fit.md): this is the no-transit failure.
 

@@ -1,6 +1,6 @@
 # Limitations and known problems
 
-What is known to be limited, collected from the pages that introduce each feature. The design records have the evidence; the
+This page collects what is known to be limited, from the pages that introduce each feature. The design records have the evidence; the
 [roadmap](roadmap.md) says which of these are planned to change.
 
 ## The fit

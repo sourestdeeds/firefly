@@ -1,6 +1,6 @@
 # Development
 
-This page is for people changing Firefly. The project's working rules are in `CLAUDE.md` at the repository root.
+This page is intended for those who change Firefly. The project's working rules are in `CLAUDE.md` at the repository root.
 
 ## The map of the code
 
