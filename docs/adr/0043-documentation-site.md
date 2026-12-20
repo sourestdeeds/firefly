@@ -53,3 +53,9 @@ read from the rendered pages in both schemes with Playwright's Chromium.
 **Deployment, in order.** Merge the sources and the workflow while Pages still serves the branch build; switch the Pages source to GitHub
 Actions (`gh api -X PUT repos/sourestdeeds/firefly/pages -f build_type=workflow`, or in Settings, Pages by the owner); run the workflow on `main`;
 fetch `https://sourestdeeds.github.io/firefly/` and read its `<title>`; only then delete `docs/_config.yml`.
+
+## Deployment (2026-12-20)
+Pull request 119 passed its build in CI (Linux, Python 3.11, `-W --keep-going -n`) and was merged. The Pages source was switched from the branch build
+to GitHub Actions with `gh api -X PUT repos/sourestdeeds/firefly/pages -f build_type=workflow`, and the workflow run on `main` built and deployed. **Reachability is now met**:
+`https://sourestdeeds.github.io/firefly/` serves a page titled "Firefly — Firefly 0.34.2", and `first-fit.html` and `_static/stars.gif` are served.
+`docs/_config.yml` (the Jekyll theme) was removed after that check.
