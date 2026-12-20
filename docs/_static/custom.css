@@ -108,3 +108,16 @@ footer, .rst-footer-buttons + hr { color: var(--ff-muted); }
 .rst-content .viewcode-link, .rst-content .viewcode-back { color: var(--ff-link); }
 .rst-content dl.py > dt .sig-name, .rst-content dl.py > dt .descname { color: var(--ff-fg) !important; }
 .rst-content dl.py > dt .sig-prename, .rst-content dl.py > dt .descclassname { color: var(--ff-muted) !important; }
+
+/* system fonts: the theme's Lato and Roboto Slab files (about 700 KB on every page) are then never requested; icons keep FontAwesome */
+body, h1, h2, h3, h4, h5, h6, legend, input, textarea, select, button, .btn, .wy-menu-vertical, .wy-menu-vertical header, .wy-menu-vertical a,
+.wy-menu-vertical p.caption, .wy-side-nav-search, .wy-side-nav-search > a, .wy-side-nav-search .wy-dropdown > a, .wy-nav-top, .wy-nav-top a,
+.rst-content .toctree-wrapper > p.caption, .rst-content .admonition-title, .rst-content dl:not(.docutils) dt, .rst-content table.docutils caption,
+.wy-table caption, .rst-footer-buttons, .rst-versions, .rst-other-versions, a.fa, a[class*="fa-"], .wy-breadcrumbs, .wy-breadcrumbs li, .wy-breadcrumbs a {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Arial, "Noto Sans", sans-serif !important;
+}
+.rst-content code, .rst-content code *, .rst-content tt, code, pre, .rst-content pre, .rst-content pre *, .rst-content div[class^="highlight"] pre,
+.rst-content dl:not(.docutils) dt .sig-name {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace !important;
+}
+.fa:before, [class^="fa-"]:before, [class*=" fa-"]:before, .icon:before, .wy-menu-vertical li span.toctree-expand:before { font-family: FontAwesome !important; }

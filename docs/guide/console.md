@@ -4,10 +4,7 @@ In a terminal a run draws a rule between its stages (priors, light curves, fitti
 is and keeps one status line at the bottom, with a firefly that flashes at random while Firefly works. The status line says what
 it is doing and how far it is. The run ends with the fit beside the archive's values.
 
-```{image} ../images/console_wasp43b.gif
-:alt: A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result
-:align: center
-```
+<p align="center"><img src="../_static/console_wasp43b.gif" width="824" height="504" loading="lazy" alt="A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result"></p>
 
 ## What the colours mean
 
