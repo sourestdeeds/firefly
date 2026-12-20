@@ -29,6 +29,7 @@ from .console import (curve_table, pinned_paused, plural, progress, say, say_par
                       transitfit_output)
 from .alignment import (batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts,
                         late_filters, misaligned, wrong_level)
+from .workers import defined_in_main
 from .curves import CurveSet
 from . import ephemeris_source, results_block
 from .ephemeris import data_ephemeris, fit_midtime, shape_from_priors
@@ -633,7 +634,8 @@ class Retrieval(ABC):
         returned.
         '''
         c = self.config
-        with seeded_random(c.seed), transitfit_figures(), transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt')):
+        keep_main = defined_in_main(self.detrending_models()[0])
+        with seeded_random(c.seed), transitfit_figures(), transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt'), keep_main):
             run_retrieval(
                 self.data_paths,
                 self.priors_csv,
@@ -1005,7 +1007,6 @@ class MultiRetrieval(Retrieval):
         self.filter_exposures = self.smearing_factors(owners, curves)
         os.makedirs(LDTK_CACHE, exist_ok=True)
         _clean_ldtk_cache(LDTK_CACHE)
-        self.check_threads()
         stage('Fitting')
         say(self.fit_plan(curves))
         self.fit(self.filter_csv)
@@ -1205,20 +1206,6 @@ class MultiRetrieval(Retrieval):
                       f'spans {t.min():.4f} to {t.max():.4f}, but the nearest predicted '
                       f'transit is at {centre:.4f}. Check its epoch, its time system '
                       'and the planet.')
-
-    def check_threads(self):
-        '''
-        Warn if several processes are asked for with BLAS threads unlimited.
-        '''
-        if self.config.nprocs > 1 and not (os.environ.get('OPENBLAS_NUM_THREADS')
-                                           or os.environ.get('OMP_NUM_THREADS')):
-            # Forked TransitFit workers sat at 0% CPU for 20+ minutes when BLAS
-            # threads were left on. They have to be limited before numpy is
-            # imported, so this can only be a warning.
-            print('Warning: nprocs > 1 but OPENBLAS_NUM_THREADS / OMP_NUM_THREADS '
-                  'are not set. The worker processes may hang. Set '
-                  'OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1 '
-                  'before starting Python.')
 
     def make_plots(self, labels, owners, transits):
         '''The filter labels, a density plot per filter and the folded plots of each.'''

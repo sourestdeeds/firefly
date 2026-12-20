@@ -2,13 +2,15 @@
 
 ## A run that appears to stall
 
-**Worker processes at 0% CPU right after "TransitFit is spawning" (with `nprocs` above 1).** Forked TransitFit workers sat at 0% CPU for
-20 to 35 minutes when BLAS threads were left on. Start Python with
-`OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1`; these must be set before numpy is imported, so Firefly can only warn
-(`Warning: nprocs > 1 but OPENBLAS_NUM_THREADS / OMP_NUM_THREADS are not set.`). The cause (BLAS threads plus fork) is assumed, not isolated.
+**Worker processes at 0% CPU right after "TransitFit is spawning" (with `nprocs` above 1).** Forked TransitFit workers once sat at 0% CPU for
+20 to 35 minutes when BLAS threads were left on. Since 0.35 Firefly sets the BLAS thread variables to 1 for its workers itself, so nothing
+needs to be set. The hang has not been reproduced since, and its cause (BLAS threads plus fork) was assumed, not isolated; if it recurs,
+the worker logs in `firefly/<planet>/worker_logs/` are the place to look.
 
-**The whole pipeline runs again in each worker (a second "lightcurves were generated").** On macOS and Windows the workers re-import your
-script. Put the call to `firefly()` under `if __name__ == '__main__':`.
+**The whole pipeline runs again in each worker (a second "lightcurves were generated"), or a worker exits with code 1.** This happened on macOS and
+Windows when the script that called `firefly()` had no `if __name__ == '__main__':` guard. Since 0.35 Firefly does not let its workers import the
+script, so it should not happen. It can still happen if the script defines its own detrending model, which a worker must import to find: put the
+call under the guard.
 
 **A worker was killed (out of memory, a signal).** Since 0.34.1 this raises `WorkerDied` naming the signal and the `worker_logs/` folder, instead
 of waiting for ever. Use fewer processes or a smaller `curve_sample`.

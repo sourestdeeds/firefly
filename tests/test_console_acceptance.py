@@ -44,10 +44,13 @@ if __name__ == '__main__':
 '''
 
 
-# the same retrieval, but the first worker to start ends abruptly four seconds later, as the out-of-memory killer would end it
-DRIVER_KILL = DRIVER.replace("import firefly.console as look", """import firefly.console as look
+# the same retrieval, but the first worker to start ends abruptly four seconds later, as the out-of-memory killer would end it. The killing initializer
+# is in a module beside the driver, not in the driver: a worker no longer imports the user's script (ADR 0044), so a function defined there could not be found
+KILLER = '''
+import os, threading
 import firefly.workers as workers
-import os, threading""").replace("if __name__ == '__main__':", """ORIGINAL_WORKER = workers.quiet_worker        # before the patch below, in the parent and, under spawn, in each worker
+
+ORIGINAL_WORKER = workers.quiet_worker        # before the patch of the driver, in the parent and, under spawn, in each worker
 
 
 def killing_worker(folder):
@@ -57,10 +60,11 @@ def killing_worker(folder):
     except OSError:
         return
     threading.Timer(4.0, lambda: os._exit(9)).start()
-
-
-if __name__ == '__main__':
-    workers.quiet_worker = killing_worker""", 1)
+'''
+DRIVER_KILL = DRIVER.replace("import firefly.console as look", """import firefly.console as look
+import firefly.workers as workers
+import killer""").replace("if __name__ == '__main__':", """if __name__ == '__main__':
+    workers.quiet_worker = killer.killing_worker""", 1)
 
 
 def write_inputs(root, n=6):
@@ -173,6 +177,7 @@ def test_a_worker_killed_in_a_real_retrieval_ends_the_run_with_a_message_not_a_h
     if method not in multiprocessing.get_all_start_methods():
         pytest.skip(f'no {method} on this platform')
     write_inputs(tmp_path)
+    (tmp_path / 'killer.py').write_text(KILLER)
     began = time.time()
     raw, screen, scrollback, status = run_in_terminal(tmp_path, method, timeout=600, driver=DRIVER_KILL)
     seen = ' '.join((screen + '\n' + scrollback).split())
@@ -181,3 +186,24 @@ def test_a_worker_killed_in_a_real_retrieval_ends_the_run_with_a_message_not_a_h
     assert 'worker_logs' in seen and 'nprocs' in seen
     assert time.time() - began < 400
     assert (tmp_path / 'worker_logs' / 'killed').exists()
+
+
+@pytest.mark.slow
+def test_a_script_without_the_main_guard_and_without_blas_variables_completes_under_spawn(tmp_path):
+    """ADR 0044, G1: the same real retrieval with the call at the top of the script, as a user would write it, and none of the BLAS variables set.
+    Before, the workers imported the script, started their own pools and the run ended in `WorkerDied` (an exit code of 1 in each worker)."""
+    import subprocess
+    import multiprocessing
+    if 'spawn' not in multiprocessing.get_all_start_methods():
+        pytest.skip('no spawn on this platform')
+    write_inputs(tmp_path)
+    head, body = DRIVER.format(root=ROOT, method='spawn').split("if __name__ == '__main__':\n")
+    (tmp_path / 'driver.py').write_text(head + '\n'.join(line[4:] for line in body.splitlines()) + '\n')
+    env = {k: v for k, v in os.environ.items() if k not in ('OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'OMP_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS')}
+    done = subprocess.run([sys.executable, '-u', 'driver.py'], cwd=tmp_path, env=env, capture_output=True, text=True, timeout=600)
+    seen = done.stdout + done.stderr
+    assert done.returncode == 0, seen[-2000:]
+    assert 'bootstrapping' not in seen and 'Traceback' not in seen and 'Warning: nprocs' not in seen
+    results = pd.read_csv(tmp_path / 'out' / 'Complete_results.csv', index_col='Parameter')
+    assert float(results.loc['a/AU', 'Best']) == pytest.approx(TRUE['a_au'], rel=0.15)
+    assert len(list((tmp_path / 'worker_logs').glob('worker_*.log'))) >= 2

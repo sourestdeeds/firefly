@@ -422,13 +422,10 @@ orbit whatever the archive gives, for the same reason and with the same line say
 arXiv:2511.14407) where it has the planet, and from NASA's otherwise. On TESS transits from 2024 on it was closer than NASA's for
 85% of 318 planets. NASA's replaces it only when the two disagree and the planet's own timings favour NASA. The run prints which
 it used and why; `ephemeris_source='nasa'` is the earlier behaviour. ExoClock states no licence.
-- With `nprocs` above 1, start Python with `OPENBLAS_NUM_THREADS=1`,
-`MKL_NUM_THREADS=1` and `OMP_NUM_THREADS=1`.
-Otherwise the TransitFit worker processes can sit idle indefinitely.
-- With `nprocs` above 1, call `firefly()` from a script under
-`if __name__ == '__main__':`. On macOS and Windows the worker processes start by
-importing the script again, so without the guard each worker runs the whole
-pipeline too. The guard is not needed with `nprocs=1`.
+- With `nprocs` above 1 Firefly sets up its worker processes itself (version 0.35, ADR 0044): the script that calls `firefly()` is not
+imported by the workers, so it needs no `if __name__ == '__main__':` guard, and the BLAS thread variables (`OPENBLAS_NUM_THREADS`,
+`MKL_NUM_THREADS`, `OMP_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS`) are set to 1 for the workers unless they are already set. A script that
+defines its own detrending model needs the guard still, because a worker must import that script to find the model.
 - Only WASP-39 b has been checked in detail, with NIRISS for JWST.
 
 # Your own light curves
@@ -651,8 +648,7 @@ A new mission is a subclass of `Mission` added to `MISSIONS`; see
 `./firefly/` in the current directory, and the success message at the end of a TESS
 run now prints the folder the zip is really in.
 
-When `nprocs` is above 1, call `firefly()` from under `if __name__ == '__main__':`
-(see the notes in the JWST section).
+When `nprocs` is above 1 nothing needs to be set or guarded (see the notes in the JWST section).
 
 #### Upgrading from 0.9
 

@@ -68,8 +68,7 @@ holding three curves the fold cannot measure the period, and Firefly falls back 
 
 ## Many processes
 
-`nprocs` runs TransitFit in several processes. Set the BLAS thread variables and use the
-`if __name__ == '__main__':` guard ([install](../install.md)). Each worker writes to `firefly/<planet>/worker_logs/`
+`nprocs` runs TransitFit in several processes. Nothing needs to be set or guarded for them ([install](../install.md)). Each worker writes to `firefly/<planet>/worker_logs/`
 and the status line counts the batches.
 
 ## Output

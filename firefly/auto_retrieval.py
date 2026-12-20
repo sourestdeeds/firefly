@@ -174,8 +174,9 @@ def firefly(
     plot, marker_color, line_color, bin_data, binned_color
         Passed to TransitFit.
     nprocs : int
-        Processes for TransitFit. Limit BLAS threads (OPENBLAS_NUM_THREADS=1 and
-        OMP_NUM_THREADS=1) before starting Python if above 1.
+        Processes for TransitFit. Above 1, the script that calls `firefly()` needs no `if __name__ == '__main__':` guard
+        and no BLAS variables: Firefly's worker processes do not import the script, and have the BLAS thread variables
+        set to 1 unless they are already set (ADR 0044). A script that defines its own detrending model still needs the guard.
     mission : str or list
         'tess', 'jwst', 'hst', 'kepler', 'k2', 'cheops', 'external' or a list such as ['tess', 'jwst'].
         'hst' fits the WFC3/IR G141 transit visits of the planet, found on MAST and reduced with Iraclis (ADR 0032).

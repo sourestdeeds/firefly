@@ -1,6 +1,6 @@
 # 0044: Firefly sets up its worker processes itself: no `__main__` guard and no BLAS variables for the user
 
-- Status: **Proposed** (2026-12-20): the failure without the guard is reproduced; the hang the BLAS variables were meant to prevent is **not**; the acceptance test below was written before the code
+- Status: **Accepted for the guard (G1 to G5 met); the BLAS part is protective and not shown to be needed** (2026-12-20, version 0.35.0). The failure without the guard is reproduced and fixed; the hang the BLAS variables were meant to prevent is not reproduced
 - Date: 2026-12-20
 
 ## Feature
@@ -53,3 +53,19 @@ G1 to G5 by tests and a real run under spawn; the real-run comparison is a regre
 - A worker that needs something from `__main__` that Firefly does not know about (a custom callable a user passes in some other way): it would fail at unpickling, with the error naming `__main__`. G4 covers the one route Firefly has.
 - Windows, where spawn is the only method: the patch is the same function but was not run there.
 - The BLAS limit slowing a step that gained from threads in the workers (not measured; the sampler is single-threaded per worker by design).
+
+## Results (2026-12-20)
+| Criterion | Result |
+|---|---|
+| **G1** the retrieval without the guard and without BLAS variables completes under spawn | **Met.** `test_a_script_without_the_main_guard_and_without_blas_variables_completes_under_spawn` (slow, 45 s): exit 0, no `bootstrapping` or `Traceback`, no warning line, the geometry recovered (a/AU within 15%), two or more worker logs. Before: the same script failed in 5 s. With the guard under spawn and fork the existing acceptance tests are unchanged |
+| **G2** a worker has the four variables at 1 unless the user set them, under spawn and fork | **Met** (`test_a_worker_has_the_blas_variables_at_one_unless_the_user_set_them`, a user value of 3 for `OMP_NUM_THREADS` kept). That the variable reaches the BLAS is not shown: no run here changed with it (see below) |
+| **G3** the environment and `get_preparation_data` are restored when the pool is closed or terminated, also when it cannot be made, and with nested pools | **Met** (four tests) |
+| **G4** a model defined in `__main__` keeps the import | **Met for the decision** (`defined_in_main` and `WorkerGuards(keep_main=True)`). **Not run through a real fit** with such a model |
+| **G5** the warning is gone and nothing else changes | **Met for the inputs, not exercised for the line.** The dry run (`validation/scoreboard/dry_run.py`, WASP-43 b, WASP-4 b and TrES-2 b, a frozen 0.34.2 snapshot against this code) gives the same priors, curves, TransitFit options, fitting mode and console up to the fit for `nprocs` 1 and for `nprocs` 8; the comparison reports a change when it is made (the same planets at 8 and at 1 processes differ in the `Passing ... N processes` line). **The dry run sets the BLAS variables itself, so it never printed the removed warning, either before or after**; that line's removal is read from the code (`check_threads` is deleted), not from a run. `post_process_compare.py` was not run: nothing after the fit changed |
+| Mutation checks | **All four caught**: no `get_preparation_data` patch fails G1; no environment step fails G2 (5 tests); no restore fails G3 (4 tests); `keep_main` ignored fails G4 |
+
+**The thread limit is protective, and not shown to be needed.** The hang was not reproduced in any run of 2026-12-20 (spawn, fork, with and without the variables), the same retrieval took 46 s without the limit and 45 s with it, and eight workers multiplying large matrices took the same wall time with and without the variables. On macOS with numpy 2.4.6 (Accelerate) `threadpoolctl` finds no BLAS library, so `threadpool_limits` does nothing there; only `VECLIB_MAXIMUM_THREADS` can act, and no run showed that it does. It is kept because a hang with no output is a much worse failure than a worker limited to one thread, and a user who sets the variables keeps their values; it can be removed by deleting `BLAS_VARIABLES` and the `threadpool_limits` call. A timing of a real fit with and without it (WASP-43 b, `curve_sample` 0.1, `nprocs` 8) was not made.
+
+**Not tested:** Windows (spawn is the only method there; the patch is the same function); a real fit with a custom detrending model defined in `__main__`; a long real fit (the longest run here is a 45 s synthetic retrieval).
+
+**A test that failed, and what it showed (2026-12-20).** The full run of the slow tests failed `test_a_worker_killed_in_a_real_retrieval_ends_the_run_with_a_message_not_a_hang[spawn]` once the change was in: the test patched the pool's initializer with a function defined in the driver script (`__main__`), and a spawned worker, which no longer imports that script, could not find it (`AttributeError: Can't get attribute 'killing_worker' on <module '__main__'>`, both workers exiting). This is the "wrong if" case of this ADR in a test, not in a user's run: Firefly's own initializer and the functions TransitFit sends to the pool are in modules, so a user script is never needed, and the one route by which user code reaches a worker, a custom detrending model, keeps the import (G4). The test now puts the killing initializer in a module beside the driver (`killer.py`); both the spawn and the fork version pass, and the other eight slow tests passed unchanged. The lesson for anyone patching a worker function from a script: define it in an importable module.

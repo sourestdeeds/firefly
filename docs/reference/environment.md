@@ -6,7 +6,7 @@ Every environment variable Firefly reads, found by searching the package for `os
 
 | Variable | Effect |
 |---|---|
-| `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS` | Set all three to `1` **before starting Python** when `nprocs` is above 1. Firefly warns if neither `OPENBLAS_NUM_THREADS` nor `OMP_NUM_THREADS` is set. They cannot be set from inside the run, because numpy has already been imported |
+| `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS` | Optional. Any of them that is set is left as it is; Firefly sets the others to 1 for its worker processes (see below) |
 | `NO_COLOR` | Any non-empty value: no colour, rules or firefly in a terminal |
 | `FIREFLY_PLAIN` | Any non-empty value: the same |
 | `FIREFLY_THEME` | `light` or `dark`: which firefly colour to use; otherwise `COLORFGBG` is read, else dark |
@@ -17,6 +17,7 @@ Every environment variable Firefly reads, found by searching the package for `os
 
 | Variable | Why |
 |---|---|
+| `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS` | Those the user did not set, to `1`, from the first worker pool of a run until the last is closed, so that a spawned worker limits its BLAS threads when it imports numpy ([ADR 0044](../adr/0044-worker-guards.md)) |
 | `PYTHONWARNINGS` | The three hidden third-party warnings are also hidden in the worker processes; the previous value is restored |
 | `TQDM_DISABLE` | Set to `1` while Firefly draws its own progress; restored |
 | `FIREFLY_EXPOSURES` | A JSON map of filter index to exposure and sub-exposure count, how long-cadence Kepler and K2 exposures reach the TransitFit workers; removed afterwards. Not for users |
