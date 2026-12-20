@@ -1,6 +1,6 @@
 # 0041: UltraNest as the sampler: an experiment, not a change
 
-- Status: **Proposed** (2026-12-19): an experiment written before it was run; nothing in Firefly changes
+- Status: **Proposed, not run** (2026-12-19): an experiment written before it was run; nothing in Firefly changes. **Set aside by the owner on 2026-12-20 in favour of ADR 0042** (marginalising the nuisance parameters): no UltraNest fit was run, and the queue entry was removed. It stays open for later
 - Date: 2026-12-19
 
 ## Feature
