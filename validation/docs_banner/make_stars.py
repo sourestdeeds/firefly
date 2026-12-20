@@ -7,6 +7,9 @@ breakpoints only and the browser interpolates exactly. Every star is dark at the
 without a jump; the animation is started part-way in (a negative delay) so that the first frame already has stars. With `prefers-reduced-motion`
 the stars are drawn still.
 
+The star of the page titles never goes dark (`resting`): it has a dim glow between flashes, and a seed with at least four flashes in the loop. Its image is shared
+by the pages of a visit, so it is not restarted on each page and may be between flashes when a page opens; a star that is dark for a second looked like one that was not animating.
+
 An SVG is a vector drawing: sharp at any screen density, and a few kilobytes where the first version of this banner, a gif, was 111 KB.
 
     python validation/docs_banner/make_stars.py docs/_static        # writes stars.svg (the sidebar), stars-night.svg (the README) and star.svg (the page titles)
@@ -25,13 +28,13 @@ LOOP = 6.0                     # seconds
 STARS = [(36, 24), (90, 60), (141, 27), (198, 62), (246, 22), (66, 74), (174, 13)]    # where the stars are
 
 
-def seed_for(k):
-    '''A seed whose flicker is dark at the start and the end of the loop and flashes at least twice in it.'''
+def seed_for(k, flashes=2):
+    '''A seed whose flicker is dark at the start and the end of the loop and flashes at least `flashes` times in it.'''
     for seed in range(1000 * k, 1000 * k + 5000):
         f = Flicker(seed)
         if f.at(0) < 0.01 and f.at(LOOP) < 0.01 and f.at(LOOP - 0.05) < 0.05:
-            flashes = sum(1 for t in range(int(LOOP * 20)) if f.at(t / 20) > 0.9 and f.at(t / 20 - 0.05) <= 0.9)
-            if flashes >= 2:
+            count = sum(1 for t in range(int(LOOP * 20)) if f.at(t / 20) > 0.9 and f.at(t / 20 - 0.05) <= 0.9)
+            if count >= flashes:
                 return seed
     raise RuntimeError('no seed')
 
@@ -56,20 +59,20 @@ def polygon(r, inner=0.28, points=4):
     return ' '.join(pts)
 
 
-def build(stars=STARS, view=None, seeds=None, label='Flashing stars', on_light=False, background=False, display_width=None):
+def build(stars=STARS, view=None, seeds=None, label='Flashing stars', on_light=False, background=False, display_width=None, resting=0.0):
     '''The SVG of `stars` ((x, y) of each), seen through `view` = (x, y, width, height); `seeds` are the flicker seeds (default: one found for each).'''
     view = view or (-MARGIN, -MARGIN, W + 2 * MARGIN, H + 2 * MARGIN)
     flickers = [Flicker(seed_for(k + 1) if seeds is None else seeds[k]) for k in range(len(stars))]
     n = int(LOOP * 20)
     start = max(range(n), key=lambda k: sum(f.at(k / 20) for f in flickers)) / 20      # the busiest moment
-    css = ['.s{opacity:0;animation-duration:%gs;animation-iteration-count:infinite;animation-timing-function:linear;animation-delay:-%gs}'
-           '.s polygon{fill:currentColor}' % (LOOP, start)]
+    css = ['.s{opacity:%g;animation-duration:%gs;animation-iteration-count:infinite;animation-timing-function:linear;animation-delay:-%gs}'
+           '.s polygon{fill:currentColor}' % (resting, LOOP, start)]
     body = []
     for j, ((x, y), f) in enumerate(zip(stars, flickers)):
         points = breakpoints(f)
         # one animation per star: the group's opacity and size follow the intensity, and its colour (the star's fill) the colour ramp
         css.append('@keyframes a%d{%s}.s%d{animation-name:a%d}' % (j, ''.join(
-            f'{100 * t / LOOP:.1f}%{{opacity:{i:.2f};transform:scale({0.55 + 0.45 * i:.2f});color:{colour(i)}}}'.replace('.0%', '%')
+            f'{100 * t / LOOP:.1f}%{{opacity:{resting + (1 - resting) * i:.2f};transform:scale({0.55 + 0.45 * i:.2f});color:{colour(i)}}}'.replace('.0%', '%')
             for t, i in points), j, j))
         body.append(f'<g transform="translate({x} {y})"><circle r="2" fill="#2a344c"/>'
                     f'<g class="s s{j}"><circle r="22" fill="url(#glow)"/><polygon points="{polygon(13)}"/></g></g>')
@@ -88,7 +91,7 @@ def build(stars=STARS, view=None, seeds=None, label='Flashing stars', on_light=F
 if __name__ == '__main__':
     folder = sys.argv[1] if len(sys.argv) > 1 else '.'
     # the banner of the sidebar, the same on its own night for the README, and one star, which the stylesheet puts to the left of every page title
-    for name, svg in (('stars.svg', build()), ('stars-night.svg', build(background=True, display_width=420)), ('star.svg', build([(0, 0)], (-32, -32, 64, 64), [seed_for(3)], 'A flashing star', True))):
+    for name, svg in (('stars.svg', build()), ('stars-night.svg', build(background=True, display_width=420)), ('star.svg', build([(0, 0)], (-32, -32, 64, 64), [seed_for(3, 4)], 'A flashing star', True, resting=0.4))):
         out = os.path.join(folder, name)
         open(out, 'w').write(svg)
         print(out, f'{os.path.getsize(out) / 1024:.1f} KB')
