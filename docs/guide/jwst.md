@@ -73,13 +73,16 @@ prints those as in the [first fit](../first-fit.md).)
 
 ## What a WASP-39 b fit gives
 
-Fitting the same target in each mode with the same `nlive` (800) gave consistent parameters:
+Fitting the same target in each mode with the same `nlive` (800) gave consistent parameters. These are the runs of 2026-12-20 with Firefly 0.35.0
+(one run each, `nprocs=8`, `jwst_instruments=['NIRISS']`; JWST 45 minutes, TESS 61, joint 82, with other jobs on the machine):
 
 | Mission | a/R\* | inclination (deg) | Rp/R\* |
 |---|---|---|---|
-| TESS | 11.38 | 87.76 | 0.1429 |
-| JWST (NIRISS) | 11.45 | 87.79 | 0.1449 |
-| TESS + JWST | 11.42 | 87.77 | 0.1434 (TESS), 0.1449 (JWST) |
+| TESS | 11.53 ± 0.30 | 87.90 ± 0.34 | 0.1417 ± 0.0010 |
+| JWST (NIRISS) | 11.441 ± 0.033 | 87.781 ± 0.039 | 0.14496 ± 0.00020 |
+| TESS + JWST | 11.418 ± 0.033 | 87.752 ± 0.038 | 0.14327 ± 0.00045 (TESS), 0.14506 ± 0.00020 (JWST) |
+
+(The earlier runs, with Firefly 0.1x, gave a/R\* 11.38, 11.45 and 11.42 for the three modes.)
 
 For comparison, published values for WASP-39 b include a/R\* 11.37, inclination 87.75° and Rp/R\* 0.1457 (Maciejewski et
 al. 2016, arXiv:1603.03268); a/R\* 11.5, 87.83° and 0.1446 (Kirk et al. 2019, arXiv:1908.02358); and, for the NIRISS
@@ -105,10 +108,24 @@ arXiv:1201.2789) find 4.918 and 82.33°. The joint fit agrees with the paper's w
 ## Plots
 
 Folded and density plots are written for every filter (`firefly/plots/density/WASP-39 b filter_1.png`), with filter 0 the
-first mission in the list. Each filter is plotted and measured on its own and they are never pooled.
+first mission in the list. Each filter is plotted and measured on its own and they are never pooled. These are from the runs above (Firefly 0.35.0).
 
-![TESS only](../images/density_tess.webp)
-![JWST only](../images/density_jwst.webp)
+TESS only, `firefly('wasp39b')` (8 transits, 2 sectors):
+
+![The density plot of WASP-39 b from TESS](../images/density_tess.webp)
+
+JWST NIRISS only, `firefly('wasp39b', mission='jwst', jwst_instruments=['NIRISS'])`. The residuals show structure near the ingress and the egress: the model has
+a polynomial baseline and approximate limb darkening only (see the limits below):
+
+![The density plot of WASP-39 b from JWST NIRISS](../images/density_jwst.webp)
+
+TESS and JWST together, `firefly('wasp39b', mission=['tess', 'jwst'], jwst_instruments=['NIRISS'])`, which gives one plot per filter. Filter 0 is TESS:
+
+![The density plot of WASP-39 b, TESS filter of the joint fit](../images/density_tess_jwst_filter_0_tess.webp)
+
+and filter 1 is JWST:
+
+![The density plot of WASP-39 b, JWST filter of the joint fit](../images/density_tess_jwst_filter_1_jwst.webp)
 
 ## Known limits
 
