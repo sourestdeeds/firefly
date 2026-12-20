@@ -1,0 +1,59 @@
+# Troubleshooting
+
+## The run seems stuck
+
+**Worker processes at 0% CPU right after "TransitFit is spawning" (with `nprocs` above 1).** Forked TransitFit workers sat at 0% CPU for
+20 to 35 minutes when BLAS threads were left on. Start Python with
+`OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1`; these must be set before numpy is imported, so Firefly can only warn
+(`Warning: nprocs > 1 but OPENBLAS_NUM_THREADS / OMP_NUM_THREADS are not set.`). The cause (BLAS threads plus fork) is assumed, not isolated.
+
+**The whole pipeline runs again in each worker (a second "lightcurves were generated").** On macOS and Windows the workers re-import your
+script. Put the call to `firefly()` under `if __name__ == '__main__':`.
+
+**A worker was killed (out of memory, a signal).** Since 0.34.1 this raises `WorkerDied` naming the signal and the `worker_logs/` folder, instead
+of waiting for ever. Use fewer processes or a smaller `curve_sample`.
+
+**A very long first stage.** A planet with 126 curves took 1 h 41 min for the batches on 8 processes. Try `curve_sample=0.1` while you learn.
+
+## Nothing came out, or the result is wrong
+
+**The exit code was 0 but there is no result.** `firefly()` catches exceptions. Look in `firefly/Exception/` for the archived run and the
+`Traceback` in the printed output.
+
+**`The curve sample must be in the range 0 < curve_sample <= 1.`** `curve_sample` is a fraction. The same stop happens for an unknown mission
+or `'external'` without `external_curves`.
+
+**The wrong planet.** The name is matched to the closest NASA name and the first line shows the match and the close alternatives. Use the exact
+name, for example `'WASP-43 b'`.
+
+**The fit has b above 1 + Rp/R\*, or curves at the wrong level.** See [checking a fit](checking-a-fit.md): this is the no-transit failure.
+
+**The fit changes between runs.** Nested sampling is not seeded by `seed` (which only fixes the choice of curves). For a shallow planet the posterior can be
+bimodal and a run finds either mode: repeat it.
+
+**`No data ephemeris (...)`.** The curves could not be timed (HST curves never are, and at least 3 distinct epochs are needed). The archive's values are used.
+This is a note, not an error.
+
+## Data and downloads
+
+**An archive was not reachable** (`Archives: EU unavailable, continuing without it (TimeoutError)`): the run continues with the others. exoplanet.eu streams
+slowly (about 7 KB/s), so the first refresh without a cached copy waits for it.
+
+**MAST returned an HTTP error.** MAST has had outages; the query is retried five times, and a longer outage fails with the real error in `firefly/Exception/`.
+Run again later.
+
+**JWST: an observation is skipped.** Observations still within their proprietary period, or of a mode with no known bandpass, are skipped; so is a detector whose
+white-light flux fails a sanity check (for WASP-43 b programme 1224 the NRS1 flux is unusable). The printed table lists what was used.
+
+**Hubble: a visit was left out.** The run lists each with its reason (`no whole transit after the first orbit`, `fewer than two orbits`). Name the visits you want
+with `hst_visits`.
+
+**A folder called `firefly` shadows the package.** Do not run from the repository root, or from a folder that holds a directory named `firefly`.
+
+## The console
+
+- **Colours or the firefly look wrong on a light terminal.** Set `FIREFLY_THEME=light` (or `dark`). With neither, the `COLORFGBG` hint is used, else dark.
+- **No colour, plain lines.** `NO_COLOR=1` or `FIREFLY_PLAIN=1` turns the colour and the status line off; a log file or pipe is always plain text.
+- Three harmless third-party warnings are hidden (see [the console](guide/console.md)); every other warning is shown.
+
+See [the warnings reference](reference/warnings.md) for every message Firefly prints as a warning.

@@ -1,0 +1,112 @@
+/* Firefly theme for the Read the Docs theme (ADR 0043).
+   The colours follow the console: a night-sky sidebar, firefly green on dark, amber on light (firefly/console.py). */
+:root {
+  --ff-night: #0b1220;
+  --ff-night-2: #121b2e;
+  --ff-glow: #b6f23c;        /* firefly green, as on a dark terminal */
+  --ff-glow-soft: rgba(182, 242, 60, 0.18);
+  --ff-amber: #c77700;       /* the light-terminal firefly */
+  --ff-bg: #fbf8f1;
+  --ff-fg: #25282e;
+  --ff-muted: #626a76;
+  --ff-link: #a55f00;
+  --ff-code-bg: #f1ecdf;
+  --ff-rule: #e3dccb;
+  --ff-accent: var(--ff-amber);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ff-bg: #0e1626;
+    --ff-fg: #dfe6f1;
+    --ff-muted: #98a4b8;
+    --ff-link: #b6f23c;
+    --ff-code-bg: #16213a;
+    --ff-rule: #24314d;
+    --ff-accent: var(--ff-glow);
+  }
+}
+
+body, .wy-nav-content-wrap, .wy-nav-content { background: var(--ff-bg); color: var(--ff-fg); }
+.wy-nav-content { max-width: 56rem; }
+.rst-content a, .rst-content a:visited { color: var(--ff-link); }
+.rst-content a:hover { color: var(--ff-accent); text-decoration: underline; }
+.rst-content h1, .rst-content h2, .rst-content h3, .rst-content h4 { color: var(--ff-fg); font-family: inherit; }
+.rst-content h1 { border-bottom: 1px solid var(--ff-rule); padding-bottom: .3em; }
+.rst-content h1::after {                      /* a small glow after each page title, the firefly that has landed */
+  content: ""; display: inline-block; width: .5em; height: .5em; margin-left: .45em; border-radius: 50%;
+  background: var(--ff-accent); box-shadow: 0 0 .5em .15em var(--ff-glow-soft), 0 0 1.1em .3em var(--ff-glow-soft);
+  vertical-align: middle; animation: ff-flash 5.5s ease-in-out infinite;
+}
+@keyframes ff-flash { 0%, 62%, 100% { opacity: .25; } 68%, 80% { opacity: 1; } 74% { opacity: .5; } }
+@media (prefers-reduced-motion: reduce) { .rst-content h1::after { animation: none; opacity: .8; } }
+
+/* the sidebar: night sky, with the current page lit */
+.wy-nav-side, .wy-side-scroll, .wy-menu-vertical { background: var(--ff-night); }
+.wy-side-nav-search, .wy-nav-top {
+  background: radial-gradient(ellipse at 20% 0%, var(--ff-night-2), var(--ff-night) 70%);
+}
+.wy-side-nav-search > a, .wy-side-nav-search .wy-dropdown > a, .wy-nav-top a { color: #eef3fb; font-weight: 600; }
+.wy-side-nav-search > a img.logo { width: 96px; margin: 0 auto .4em; filter: drop-shadow(0 0 10px rgba(182, 242, 60, .45)); }
+.wy-side-nav-search > div.version { color: #98a4b8; }
+.wy-side-nav-search input[type=text] { border-color: #24314d; background: #0e1626; color: #eef3fb; box-shadow: none; }
+.wy-menu-vertical header, .wy-menu-vertical p.caption { color: var(--ff-glow); letter-spacing: .06em; }
+.wy-menu-vertical a { color: #c3cddd; }
+.wy-menu-vertical a:hover { background: var(--ff-night-2); color: #fff; }
+.wy-menu-vertical li.current { background: var(--ff-night-2); }
+.wy-menu-vertical li.current > a, .wy-menu-vertical li.on a {
+  background: var(--ff-night-2); color: #fff; border-right: 3px solid var(--ff-glow); box-shadow: inset -12px 0 18px -14px var(--ff-glow);
+}
+.wy-menu-vertical li.toctree-l1.current > a { border-top: 0; border-bottom: 0; }
+.wy-menu-vertical li.current li a { background: transparent; border-right: 0; box-shadow: none; }
+
+/* code */
+.rst-content code, .rst-content tt, code { background: var(--ff-code-bg); border: 1px solid var(--ff-rule); color: var(--ff-fg); }
+.rst-content div[class^="highlight"], .rst-content pre.literal-block { background: var(--ff-code-bg); border: 1px solid var(--ff-rule); }
+.highlight pre, .rst-content pre { color: var(--ff-fg); }
+@media (prefers-color-scheme: dark) {
+  .highlight .c, .highlight .c1, .highlight .cm { color: #7d8aa3; }
+  .highlight .k, .highlight .kn { color: #ffd479; }
+  .highlight .s, .highlight .s1, .highlight .s2 { color: #b6f23c; }
+  .highlight .mi, .highlight .mf, .highlight .nb { color: #7fd1ff; }
+  .highlight .nn, .highlight .nf, .highlight .nc, .highlight .na, .highlight .nd { color: #7fd1ff; }
+  .highlight .n, .highlight .p, .highlight .o, .highlight .ow { color: #dfe6f1; }
+  .highlight .gp, .highlight .go { color: #98a4b8; }
+}
+
+/* tables and admonitions */
+.rst-content table.docutils, .rst-content table.field-list, .wy-table-bordered-all { border-color: var(--ff-rule); }
+.wy-table-bordered-all td, .wy-table-bordered-all th, .rst-content table.docutils td, .rst-content table.docutils th { border-color: var(--ff-rule); background: transparent; color: var(--ff-fg); }
+.wy-table-odd td, .wy-table-striped tr:nth-child(2n-1) td, .rst-content table.docutils:not(.field-list) tr:nth-child(2n-1) td { background: var(--ff-code-bg); }
+.rst-content table.docutils thead th { color: var(--ff-fg); border-bottom: 2px solid var(--ff-accent); }
+.rst-content .admonition { background: var(--ff-code-bg); color: var(--ff-fg); border-left: 4px solid var(--ff-accent); }
+.rst-content .admonition-title { background: transparent; color: var(--ff-accent); }
+.rst-content .note, .rst-content .important { border-left-color: var(--ff-accent); }
+.rst-content .warning { border-left-color: #e5484d; }
+.rst-content .warning .admonition-title { color: #e5484d; }
+.rst-content img { border-radius: 6px; }
+footer, .rst-footer-buttons + hr { color: var(--ff-muted); }
+.rst-footer-buttons a.btn { background: var(--ff-night); color: #eef3fb; border: 1px solid #24314d; }
+.rst-footer-buttons a.btn:hover { border-color: var(--ff-glow); box-shadow: 0 0 10px var(--ff-glow-soft); }
+.wy-nav-content .rst-content img[alt^="A terminal"] { border: 1px solid var(--ff-rule); box-shadow: 0 0 30px -10px var(--ff-glow-soft); }
+
+/* corrections found by looking at the rendered pages */
+.wy-nav-content { max-width: 64rem; }
+.wy-table-responsive table td, .wy-table-responsive table th { white-space: normal; }
+.rst-content code.literal, .rst-content tt.literal { color: var(--ff-fg); }
+.rst-content a code.literal { color: var(--ff-link); }
+.rst-content .admonition .admonition-title, .rst-content .note .admonition-title, .rst-content .important .admonition-title,
+.rst-content .warning .admonition-title, .rst-content .attention .admonition-title, .rst-content .tip .admonition-title {
+  background: transparent; color: var(--ff-accent);
+}
+.rst-content .warning .admonition-title { color: #e5484d; }
+.rst-content .note, .rst-content .important, .rst-content .tip, .rst-content .warning, .rst-content .attention { background: var(--ff-code-bg); }
+.rst-content dl.py > dt, html.writer-html5 .rst-content dl.py > dt {
+  background: var(--ff-code-bg) !important; color: var(--ff-fg) !important; border: 0 !important; border-top: 3px solid var(--ff-accent) !important;
+}
+.rst-content dl:not(.docutils) dt .sig-name, .rst-content dl:not(.docutils) dt .descname { color: var(--ff-fg); }
+.rst-content dl:not(.docutils) .sig-param, .rst-content dl:not(.docutils) em.sig-param { color: var(--ff-muted); }
+.rst-content dl:not(.docutils) .property, .rst-content dl:not(.docutils) .descclassname, .rst-content dl:not(.docutils) .sig-prename { color: var(--ff-accent); }
+.rst-content dl.field-list > dt, .rst-content dl.field-list > dd strong { color: var(--ff-fg); }
+.rst-content .viewcode-link, .rst-content .viewcode-back { color: var(--ff-link); }
+.rst-content dl.py > dt .sig-name, .rst-content dl.py > dt .descname { color: var(--ff-fg) !important; }
+.rst-content dl.py > dt .sig-prename, .rst-content dl.py > dt .descclassname { color: var(--ff-muted) !important; }

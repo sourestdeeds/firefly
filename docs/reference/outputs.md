@@ -1,0 +1,53 @@
+# Output files
+
+[Reading the results](../reading-results.md) walks through a finished run. This page is the complete list of what Firefly
+writes and where, with the working-directory layout.
+
+## Under `./firefly/`
+
+| Path | Written by | Contents |
+|---|---|---|
+| `firefly/<planet>/` | every run | The run folder, zipped at the end (see below) and removed with `clean=True` |
+| `firefly/<fitting_mode>/<planet> <archive> <hlsp> <date>.zip` | TESS-only runs | The zip of the run; `firefly/ttv/<fitting_mode>/` with `fit_ttv` |
+| `firefly/<planet> <missions> <date>.zip` | every other run | The zip of the run |
+| `firefly/Exception/` | a run that failed | The archived run folder; the traceback is printed |
+| `firefly/plots/density/`, `densitynoerr/`, `folded/` | every run | Copies of the density plot (with and without error bars) and the folded plot; one file per filter in a multi-mission run (`<planet> filter_N.png`) |
+| `firefly/plots/oc/` | `fit_ttv` | The O-C plots |
+| `firefly/data/spear.csv` | TESS-only runs | One row per fit: the archive values, the fitted limb darkening, the sensitivity numbers and the asymmetric errors |
+| `firefly/data/spear_ttv.csv` | `fit_ttv` | The same plus the O-C statistics |
+| `firefly/data/*.csv.gz` | every run | The cached archives (`nasa`, `eu`, `org`, `oec`, `exoclock`), re-downloaded after 7 days |
+| `firefly/data/TESS_filter_path.csv`, `firefly/data/cache/`, `firefly/data/ldtk/` | TESS, and the limb-darkening cache | The filter file given to TransitFit, astropy's download cache and the LDTk cache |
+| `firefly/data/hst/<planet>/iraclis-<version>/` | `mission='hst'` | The downloaded visits and their reductions, kept between runs |
+| `firefly/data/ML_nasa_tess_viable.csv.xz` | `gen_tess()` | The viable-target table |
+
+## In the run folder (and the zip)
+
+Names and columns are listed in [reading the results](../reading-results.md#inside-the-zip). The files that appear only in some runs:
+
+| File | Appears when |
+|---|---|
+| `fold_alignment.csv` | A folded fit with two or more filters |
+| `batch_consistency.csv` | A folded fit whose batches could be compared (several batches, plotting on) |
+| `fitting_mode.json` | A multi-mission run: records the mode that was used, so that a switch from `'folded'` to `'all'` shows in the zip |
+| `filters.csv`, `filter_labels.csv` | A fit that includes JWST, HST, Kepler, K2, CHEOPS or external curves |
+| `ttv_traceback.txt` | `fit_ttv` when the O-C plots failed |
+| `worker_logs/worker_<pid>.log` | `nprocs` above 1 |
+| `jwst/` | JWST in the fit: the downloaded white-light products and the split curves |
+
+## The star and planet figure
+
+The inset on the density plot draws the star and the planet to scale ([ADR 0036](../adr/0036-star-and-planet-figure.md)). Every number it uses
+carries its source:
+
+| From | Numbers |
+|---|---|
+| **The fit** | Rp/R\*, a/R\*, the inclination, the eccentricity and ω, the limb darkening, and from them the impact parameter and the contact times |
+| **The archive** | The host's radius and temperature, and the planet's mass |
+| **Illustrative** | The planet's class and so its appearance (from Chen & Kipping, arXiv:1603.08614, transition masses and mass-radius relation), and the star's colour: estimates, not measurements |
+
+The inset also flags a fitted inclination that is more than 3 combined sigma, and more than 3 degrees, from the archive's.
+
+## Reading them from Python
+
+`firefly.results.FitResults` reads a run's `Complete_results.csv`; `read_fitted_lc` reads the fitted light curves of a filter. See
+the [development notes](../development.md) for the module map.

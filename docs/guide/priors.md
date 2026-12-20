@@ -1,0 +1,102 @@
+# Priors
+
+The priors are the part of a fit that the user usually never sees and that decides most of its quality. Firefly builds them
+from the exoplanet archives, shows them in a table before the fit, saves them as `<planet> Priors.csv` and gives that
+table to TransitFit.
+
+```python
+from firefly import priors
+
+priors('wasp190b', 'spearnet')
+```
+
+```
+Priors generated from the SPEARNET Archive for WASP-190 b (TIC 116156517).
+
++-------------+----------------+--------------+-------------+----------+
+| Parameter   | Distribution   |      Input A |     Input B |   Filter |
+|-------------+----------------+--------------+-------------+----------|
+| P           | fixed          |    5.3677337 |             |          |
+| t0          | gaussian       | 2457799.1336 |       0.007 |          |
+| a           | gaussian       |  0.064317315 | 0.012863463 |          |
+| inc         | gaussian       |    86.547126 |   17.309425 |          |
+| w           | fixed          |           90 |             |          |
+| ecc         | fixed          |            0 |             |          |
+| rp          | uniform        |  0.040574652 |  0.12172396 |        0 |
+| t14         |                |    307.73573 |             |          |
+| host_T      |                |         6400 |         320 |          |
+| host_z      |                |        -0.02 |        0.05 |          |
+| host_r      |                |          1.6 |        0.08 |          |
+| host_logg   |                |         4.17 |      0.2085 |          |
++-------------+----------------+--------------+-------------+----------+
+a = 0.064317 AU is a/R* = 8.64 for a host radius of 1.6 solar radii.
+```
+
+For a `gaussian` row, Input A is the mean and Input B the standard deviation; for `uniform`, the lower and upper limits;
+`fixed` has only a value. `t14` is Firefly's estimate of the transit duration in minutes, used to cut the windows.
+
+## The rules
+
+| Parameter | Prior | Width | Where it comes from |
+|---|---|---|---|
+| P | Gaussian (fixed in the SPEARNET archive) | The archive's uncertainty, once the ephemeris step has run | Archive, then the data (see below) |
+| t0 | Gaussian | 0.007 d, then the data ephemeris | Archive, moved to the transit nearest the data |
+| a | Gaussian | `a_prior_width` × a (default 0.2) | Archive; **the 20% has no published source** (ADR 0027 asks whether stellar density should replace it and recommends no change) |
+| inc | Gaussian | 20% of the archive value (`inclination_prior='wide'`, the original rule) or the larger of 3 × the archive error and 3° (`'scatter'`) | Archive; see [ADR 0026](../adr/0026-inclination-prior.md) |
+| w, ecc | Fixed at 90° and 0, or Gaussian | See [eccentricity](#eccentricity) | Archive |
+| rp (Rp/R\*) | Uniform, 0.5 to 1.5 times the archive value | | Archive |
+| host_T, host_z, host_r, host_logg | Used for limb darkening | | Archive, errors as given or assumed |
+
+## The ephemeris
+
+The period and mid-time priors begin from the best available ephemeris, in three steps
+([ADR 0004](../adr/0004-centre-tess-ephemeris-priors.md), [0015](../adr/0015-data-driven-ephemeris.md),
+[0025](../adr/0025-exoclock-ephemeris.md)):
+
+1. **Whose ephemeris.** ExoClock's where it has the planet, NASA's otherwise (`ephemeris_source='auto'`, the default). ExoClock's
+   ephemeris was closer to TESS transits from 2024 on than NASA's for 85% of 318 planets, but its errors are about 2 times too
+   small, so the period prior uses them inflated by 2.05. A guard lets NASA's replace it when the two disagree beyond 3
+   (inflated) sigma **and** the planet's own timings favour NASA by 3 standard errors; the run says which it used and why.
+   `ephemeris_source='nasa'` is the earlier behaviour; `'exoclock'` never switches. ExoClock states no licence, and the
+   output cites Kokori et al. (arXiv:2511.14407).
+2. **Move to the data.** t0 is moved to the transit epoch nearest the data and P narrowed to the archive uncertainty (fixed if
+   there is none), because a prior centred at the archive epoch let WASP-43 b land at the wrong phase.
+3. **Measure it from the curves.** A mid-time for each curve is fitted with a fixed shape and a robust weighted line through
+   them. When that measures the period better than the archive, the priors are centred on it with width 5 times its errors
+   (with a floor). `data_ephemeris=False` keeps the archive's. HST curves are never timed (their ramps bias a time).
+
+The run prints a line for each step, as in the [first fit](../first-fit.md). Skipped for `fit_ttv` and for `auto=False`.
+
+## Eccentricity
+
+A transit light curve cannot measure the eccentricity:
+
+- **TESS only**: a circular orbit is fixed whatever the archive says, unless `fit_eccentricity=True`
+  ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)). A free eccentricity of 0.079 ± 0.020 for WASP-12 b (archive
+  0.0447) put its a/R\* and inclination outside the published ranges; circular, both were inside.
+- **With JWST, HST or your own curves**: circular when the NASA eccentricity is under 2.45 times its error, that is not a
+  detection ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)). The other archives give no measured error, so with them it is fitted.
+- `fit_eccentricity=True` takes the archive's priors; `False` always fixes a circular orbit. `priors()` by hand keeps the
+  archive's values.
+
+The uncertainties of a fixed-circular fit assume a circular orbit, and the run says so.
+
+## Which archive
+
+`firefly(archive=...)` and `priors(..., archive=...)` take `'nasa'` (the default for `firefly()`), `'eu'`, `'org'`, `'all'` (the
+mean of all archives with outliers removed) or `'spearnet'`. The archives are cached in `firefly/data/` and re-downloaded when
+older than 7 days; the run's first line says which were reachable. The reasons the archives were chosen are in
+[ADR 0021](../adr/0021-archive-review.md) and [ADR 0024](../adr/0024-archive-plumbing.md), and
+[how fifteen published fits chose their priors](../priors-in-the-literature.md) is the evidence behind the rules above.
+
+## Missing values
+
+If an archive row lacks a value (an inclination or a semi-major axis), Firefly derives it from the others where it can and
+says what it derived ([ADR 0035](../adr/0035-missing-archive-values.md)). If a prior is still missing, the run stops and
+waits for you to edit the priors file (the message `Missing values detected in the priors for ..., located at:`),
+whatever `auto` is, and continues when you enter `y`.
+
+## Editing the priors
+
+With `auto=False` a TESS-only run stops after writing the priors file and waits so that you can edit it; the edited priors
+are used as they are (no ephemeris centring, no eccentricity rule). A priors file that already exists is also kept.

@@ -1,0 +1,78 @@
+# TESS
+
+TESS is the default mission (`mission='tess'`). Firefly finds the planet's SPOC light curves on MAST, cuts each
+sector into single transits and fits them with TransitFit. The [first fit](../first-fit.md) shows a whole run.
+
+```python
+from firefly import firefly
+
+firefly('wasp43b')                                        # every transit in every sector
+firefly('wasp43b', curve_sample=0.1, seed=43, nprocs=8)   # a random tenth, repeatable, 8 processes
+```
+
+## What is downloaded
+
+- **The target**: the name is matched to the closest NASA Exoplanet Archive name (`wasp43b` becomes `WASP-43 b`) and a
+  line says how close the match was and which others were close. `from firefly import mast; mast('wasp43b')` lists the
+  TESS time-series products MAST holds for a planet without fitting anything.
+- **The products**: by default the SPOC 120 s light curves (`hlsp=['SPOC']`, `cadence=120`). Other providers and cadences
+  can be asked for with `hlsp` and `cadence`. The PDCSAP flux is used.
+- **The quality mask**: `bitmask='default'` drops the cadences flagged for attitude tweaks, safe mode, coarse pointing,
+  Earth pointing, desaturation, manual exclusion, impulsive outliers, argabrightening and bad calibration; `'hard'`
+  also drops the second stray-light flag; anything else keeps every cadence. The run prints how many cadences were
+  removed in each sector.
+
+## How the curves are cut
+
+Each sector file is split into one curve per transit. Three arguments control the cut, and the run prints what it did:
+
+| Argument | Default | What it does |
+|---|---|---|
+| `window` | `12` | The window around each transit, in transit durations (a window of 12 is six durations each side) |
+| `window_phase` | `0.15` | Caps the window at this fraction of the period each side (never below 1.5 transit durations). A whole-orbit window would hold the secondary eclipse and the phase curve, which a per-epoch quadratic baseline cannot follow ([ADR 0037](../adr/0037-window-cap-for-short-periods.md)). `None` keeps `window` as given |
+| `cutoff` | `0.25` | An epoch is discarded when it has no data within `cutoff` × T14 of the predicted transit |
+
+```{note}
+The window cap is the default because it changed WASP-18 b's Rp/R\* from 0.0992 to 0.0975 (published: 0.0972). The
+benefit is shown for that one planet; four others fitted out of sample showed neither harm nor benefit. It does not
+improve fits in general.
+```
+
+## How many curves
+
+Fitting every transit of a short-period planet takes hours. `curve_sample` (0 to 1) fits a random fraction, at least
+one curve; `seed` makes the choice repeatable. The seed fixes **which curves** are chosen; TransitFit's nested sampling
+has no seed argument, so two runs with one seed still give slightly different fits.
+
+A shallow planet needs more than one run before you believe it: the HD 3167 b fit lands in two different modes from
+the same code and settings. See [checking a fit](../checking-a-fit.md).
+
+## Eccentricity
+
+A transit cannot measure the eccentricity. A TESS-only fit therefore fixes a circular orbit whatever the archive says, and
+prints a line saying so; the uncertainties assume that orbit. `fit_eccentricity=True` fits it with the archive's
+priors. The evidence (WASP-12 b and WASP-4 b) is in [ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md).
+
+## Detrending and normalisation
+
+By default each curve has a quadratic baseline (`detrending_list=[['nth order', 2]]`) and raw flux is passed to
+TransitFit, with the coefficient limits at [-1000, 1000] because the flux is in electrons per second. A TESS-only fit
+ignores `error_scaling` and `ldtk_uncertainty_multiplier` (a note says so). Whether TESS should use normalised curves and
+tighter limits is an open question ([ADR 0030](../adr/0030-detrending-limits.md), [ADR 0040](../adr/0040-bound-the-normalisation-constant.md)).
+
+## The folded fit
+
+`fitting_mode='folded'` (the default) fits the curves in batches, then folds all of them on the combined period and
+t0 and fits them again together. See [how it works](../how-it-works.md). With two or more filters and none of them
+holding three curves the fold cannot measure the period, and Firefly falls back to `fitting_mode='all'` and says so.
+
+## Many processes
+
+`nprocs` runs TransitFit in several processes. Set the BLAS thread variables and use the
+`if __name__ == '__main__':` guard ([install](../install.md)). Each worker writes to `firefly/<planet>/worker_logs/`
+and the status line counts the batches.
+
+## Output
+
+TESS-only zips go to `firefly/folded/` (or `firefly/all/`), and a row is appended to `firefly/data/spear.csv`. See
+[reading the results](../reading-results.md).

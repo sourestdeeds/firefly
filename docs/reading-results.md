@@ -1,0 +1,100 @@
+# Reading the results
+
+A run leaves three kinds of thing behind: a **zip** of the whole run, copies of the main plots in `firefly/plots/`, and
+(TESS-only runs) a row in `firefly/data/spear.csv`. Nothing is returned to Python.
+
+## Where things are
+
+```
+firefly/
+├── folded/WASP-4 b NASA SPOC 19-Dec-2026 09:05:47.zip   TESS-only run: the zip is in a folder named for the fitting mode
+├── data/spear.csv                                       one row per TESS-only fit, appended after each run
+├── plots/
+│   ├── density/WASP-4 b.png                             the density plot
+│   ├── densitynoerr/WASP-4 b.png                        the same without error bars
+│   └── folded/WASP-4 b.png                              the folded fit
+└── WASP-4 b/                                            the run folder (zipped, then removed with clean=True)
+```
+
+- A TESS-only fit zips into `firefly/<fitting_mode>/` (`firefly/folded/`, or `firefly/all/`), and into
+  `firefly/ttv/<fitting_mode>/` with `fit_ttv`. Any other run zips straight into `firefly/`, named for the planet, the
+  missions and the time (for example `WASP-39 b TESS+JWST 19-Dec-2026 10:33:56.zip`).
+- A run that failed is archived into `firefly/Exception/` and its traceback printed.
+- **The zip is what to keep.** `clean=True` (the default) removes the TransitFit quicksaves (TESS) or the run folder (other
+  missions) once the zip is written.
+
+## Inside the zip
+
+Real file tree from a WASP-4 b run (126 curves, one filter). Numbers in names (`e0`, `e1`, ...) are epochs.
+
+| Path | What it holds |
+|---|---|
+| `WASP-4 b Priors.csv` | The priors Firefly gave TransitFit: `Parameter, Distribution, Input_A, Input_B, Filter` |
+| `variables.txt` | Every argument of the call, so that the run can be repeated |
+| `transitfit_priors.txt` | The priors as TransitFit read them (a/R\* converted from AU, and so on) |
+| `transitfit.log` | TransitFit's own messages, kept out of the console |
+| `data_paths.csv` | Each curve's file, telescope, filter, epoch and detrending index |
+| `curve_levels.csv` | The median flux of every curve the fit returned (`filter, epoch, median, points`); see [the wrong-level check](reference/warnings.md) |
+| `fold_alignment.csv` | Folded fits with several filters only: each filter against the ephemeris it was folded with |
+| `filters.csv`, `filter_labels.csv` | Fits that include JWST, HST or your own curves: the bandpass and the label of each filter |
+| `output_parameters/summary_output.csv` | **The result**: `Parameter, Telescope, Filter, Epoch, Best, Error` for a/R\*, a/AU, inclination, Rp/R\*, the limb-darkening `q0` and `q1`, P and t0 |
+| `output_parameters/results_with_asymmetric_errors.csv` | The same with lower and upper errors (`Lower_error, Upper_error`), from the posterior |
+| `output_parameters/Complete_results.csv` | Every parameter including the fixed ones (eccentricity, ω) |
+| `output_parameters/full_output.csv` | One row per parameter per batch (`Batch` column) |
+| `output_parameters/filter_N_parameters/` | The same tables for filter N alone, and the batch quicksaves until cleaned |
+| `fitted_lightcurves/t0_f0_e0_detrended.csv` | One file per curve (`t<telescope>_f<filter>_e<epoch>`): `Time, Phase, Normalised flux, Flux uncertainty, Best fit curve`, after detrending |
+| `fitted_lightcurves/quicklook/quick_plot-folded_curve_filter_N.csv` | The folded curve of a filter: `Time, Flux, Flux_err` |
+| `WASP-4 b density.png` and its `noerr`, `noresid` and `noresiderr` variants | The density plot with and without error bars and residuals; one set per filter in a multi-mission run (`density filter_0.png`) |
+| `plots/folded_curves/` | The folded fit of each filter, with and without error bars, and a quick-look phase plot |
+| `plots/individual_curves/` | One plot per curve, with and without error bars |
+| `plots/posteriors/` | The posterior corner plots of every batch, with their asymmetric-error csv |
+| `quick_plots/` | One plot per split curve, to check the transit window (made before the fit) |
+| `mastDownload/`, `jwst/` | The downloaded light curves and the split curves cut from them (removed from the run folder with `clean`) |
+| `worker_logs/` | What each worker process printed (only with `nprocs` above 1) |
+
+### The result file
+
+`summary_output.csv` is the table to quote from. For WASP-4 b:
+
+```
+Parameter,Telescope,Filter,Epoch,Best,Error
+a/r*,-,-,-,5.442312323842792,0.03737367784035201
+a/AU,-,-,-,0.023082077300797147,0.0011649382906314168
+inc,-,-,-,88.35029665976803,0.6255094900013486
+rp/r*,-,0,-,0.152196750971277,0.000395389297147012
+q0,-,0,-,0.3429006607031652,0.010248384340353996
+q1,-,0,-,0.2965573663789473,0.008687699498262518
+P,-,-,-,1.3382310048348227,-
+```
+
+- A `-` in the Telescope, Filter or Epoch column means the parameter is shared (a/R\*, inclination and P are the same for
+  every filter in a folded fit); `rp/r*` and the limb-darkening coefficients belong to a filter.
+- `q0` and `q1` are the limb-darkening parameters TransitFit fits for the quadratic law (`spear.csv` also carries the
+  `u0` and `u1` coefficients).
+- The error is a symmetric one; where the posterior is skewed use the lower and upper errors of
+  `results_with_asymmetric_errors.csv`.
+- The uncertainties of a fit with a fixed circular orbit assume that orbit. The run says so when it fixes the
+  eccentricity.
+
+## The density plot
+
+![The density plot of WASP-43 b, with the star and the planet inset](images/density_star_planet_wasp43b.webp)
+
+Every transit of the planet is stacked on one phase axis, so that a transit can be seen where each single curve is
+noise. The scatter is plotted as a density, the binned data and the model are drawn over it, and below it are the
+residuals. The lines at the transit's first and fourth contacts (t1 and t4) are muted dots. The inset shows the star
+and the planet to scale (ADR 0036); [the output reference](reference/outputs.md#the-star-and-planet-figure) says
+where each of its numbers comes from. In a fit of several telescopes each filter has its own plot, never pooled,
+because the scatter and the cadence differ by about 10 times.
+
+## The spear.csv table
+
+TESS-only fits append one row per run to `firefly/data/spear.csv`: the planet's archive columns (`pl_name`, `pl_orbper`,
+`pl_tranmid`, `pl_orbsmax`, `pl_radj`, `pl_orbincl`, `pl_orbeccen`, `pl_orblper`, each with its `err1`), then the fitted
+limb-darkening (`q0`, `q1`, `u0`, `u1` with errors), the number of transits, the date, the archive and the sensitivity
+columns of the density plot, and the lower and upper errors of the period, mid-time, a/R\*, Rp/R\* and inclination
+(`_lower` and `_upper`, empty where TransitFit wrote none).
+
+## What to do next
+
+[Check the fit](checking-a-fit.md) before you use the numbers.

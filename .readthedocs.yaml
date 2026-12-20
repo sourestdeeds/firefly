@@ -1,0 +1,17 @@
+# Read the Docs build of the Firefly documentation (ADR 0043). The same sources are built by .github/workflows/docs.yml for GitHub Pages.
+version: 2
+
+build:
+  os: ubuntu-24.04
+  tools:
+    python: "3.11"
+
+sphinx:
+  configuration: docs/conf.py
+  fail_on_warning: true
+
+python:
+  install:
+    - requirements: docs/requirements.txt
+    - method: pip
+      path: .
