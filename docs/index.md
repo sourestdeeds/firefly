@@ -7,6 +7,12 @@ allow both the minimum planet mass and the radius to be measured, which can then
 predictions (Guillot, 2005; Baraffe et al., 2008). For this reason, confirmed exoplanets detected by more than one
 method provide more complete and accurate constraints on their parameters.
 
+```{image} images/tess_staring_contest.webp
+:alt: TESS against the stars
+:width: 560px
+:align: center
+```
+
 Firefly is a pipeline that fits transit light curves with [TransitFit](https://github.com/SPEARNET/TransitFit) (Hayes et
 al., 2021), a program that uses information about the host and planet parameters, alongside the observation filters, to
 couple stellar limb-darkening coefficients across wavelengths and fits the transit parameters simultaneously by nested
