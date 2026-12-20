@@ -5,8 +5,9 @@
   </picture>
 </p>
 
-# 🛰 **Firefly**
-### A target selector for use with TransitFit to fit transit lightcurves from TESS, JWST, HST, Kepler, K2 and CHEOPS.
+<h1 align="center"><img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/_static/star.svg" width="44" align="absmiddle" alt=""> Firefly</h1>
+
+<h3 align="center">A target selector for use with TransitFit to fit transit lightcurves from TESS, JWST, HST, Kepler, K2 and CHEOPS.</h3>
 
 The focus of this investigation is Transit Photometry, which was first suggested as a
 method of exoplanet discovery by Struve (1952), and expanded upon by Rosenblatt
@@ -32,6 +33,10 @@ of known parameters through the use of lightcurve fitting programs also benefits
 consistent single source of observations, as the systematic variance between sectors is
 minimal. TESS aims for 50 ppm photometric precision on stars with a TESS magnitude
 of 9-15.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/tess_staring_contest.webp" width="560" alt="TESS against the stars">
+</p>
 
 In this work, I make use of a novel transit fitting program, TransitFit (Hayes et al.,
 2021a), which is capable of using information about the host and planet parameters,
