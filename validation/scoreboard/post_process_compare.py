@@ -68,11 +68,12 @@ def child(args):
     post = retrieval.post_process
     import inspect
     names = list(inspect.signature(post).parameters)
-    if hasattr(retrieval, 'chosen_missions'):        # a multi-mission run: the labels are in the folder, the owner of each is its mission
+    labels_file = Path(f'firefly/{args.planet}/filter_labels.csv')
+    if hasattr(retrieval, 'chosen_missions') and labels_file.exists():        # a multi-mission run: the labels are in the folder, the owner of each is its mission
         import pandas as pd
-        labels = pd.read_csv(f'firefly/{args.planet}/filter_labels.csv')['label'].tolist()
+        labels = pd.read_csv(labels_file)['label'].tolist()
         owners = [next(m for m in retrieval.chosen_missions() if label.upper().startswith(m.name.upper())) for label in labels]
-    else:
+    else:                                              # a TESS-only run, which writes no label file (ADR 0029, step 5: one class, owners unused for it)
         labels, owners = ['TESS'], [None]
     # the Results stage of run(), then the end (ADR 0029, step 5: what the user reads after the fit is part of what is compared)
     if hasattr(retrieval, 'check_fold'):

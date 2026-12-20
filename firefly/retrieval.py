@@ -836,8 +836,8 @@ class MultiRetrieval(Retrieval):
         RuntimeError
             If no usable light curves are found.
         '''
-        curves = self.curve_set()
         filter_set = FilterSet()
+        curves = None if self.as_before else self.curve_set()
         for mission in self.chosen_missions():
             if mission.settings() is not None:
                 os.makedirs(self.exo_folder, exist_ok=True)
@@ -845,7 +845,9 @@ class MultiRetrieval(Retrieval):
                     json.dump(mission.settings(), f, indent=1, default=str)
             pairs = mission.fetch(filter_set)
             if self.as_before:
-                self.cut_curves(curves, list(pairs), normalised=False, title='Cutting the light curves into epochs')
+                pairs = list(pairs)                 # the download says what it found before the window note, as it always did
+                curves = self.curve_set()
+                self.cut_curves(curves, pairs, normalised=False, title='Cutting the light curves into epochs')
             else:
                 self.cut_curves(curves, pairs, normalised=True,
                                 info=lambda csv, mission=mission: self.curve_info(mission, csv))

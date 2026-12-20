@@ -336,3 +336,21 @@ def test_a_single_filter_is_sampled_as_it_was_when_the_curves_were_pooled():
         pooled.sample(fraction)
         each.sample_each_filter(fraction)
         assert pooled.curves == each.curves and len(pooled.curves) >= 1
+
+
+def test_tess_alone_downloads_before_it_builds_the_curve_set_so_the_console_keeps_its_order(monkeypatch):
+    """The window note comes from curve_set(); the earlier TESS-only pipeline fetched first, so the MAST line came before it."""
+    order = []
+    rec = Recorder()
+
+    def fetch(self, filters):
+        order.append('fetch')
+        yield 0, '/x/tess-s0001-a.csv'
+
+    monkeypatch.setattr(TessMission, 'fetch', fetch)
+    monkeypatch.setattr(MultiRetrieval, 'curve_set', lambda self: order.append('curve_set') or rec)
+    monkeypatch.setattr(Recorder, 'cut_summary', lambda self: '', raising=False)
+    monkeypatch.setattr(Recorder, 'sample_each_filter', lambda self, fraction: None, raising=False)
+    monkeypatch.setattr(Recorder, 'compact_filters', lambda self, rows, *rest: (rows, *rest), raising=False)
+    MultiRetrieval('WASP-39 b', FitConfig()).prepare_curves()
+    assert order == ['fetch', 'curve_set']
