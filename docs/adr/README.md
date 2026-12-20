@@ -50,6 +50,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0042](0042-marginalise-the-nuisance-parameters.md) | Marginalise the per-curve level and baseline out of the sampler: a prototype and its test | Proposed (prototype run: A, B, C met; D and E not met as written) | 2026-12-20 | fitting |
 | [0043](0043-documentation-site.md) | A documentation site | Accepted | 2026-12-20 | docs, CI |
 | [0044](0044-worker-guards.md) | Firefly sets up its worker processes itself: no `__main__` guard and no BLAS variables for the user | Accepted (guard met; the BLAS limit is protective, not shown needed) | 2026-12-20 | workers, retrieval |
+| [0045](0045-a-fast-fit-sets-the-prior.md) | A fast fit of the folded curve sets the centre and width of the geometry priors | Proposed | 2026-12-20 | prior_builder, retrieval |
 
 ## References used across ADRs
 
