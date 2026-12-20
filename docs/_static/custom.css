@@ -32,13 +32,10 @@ body, .wy-nav-content-wrap, .wy-nav-content { background: var(--ff-bg); color: v
 .rst-content a:hover { color: var(--ff-accent); text-decoration: underline; }
 .rst-content h1, .rst-content h2, .rst-content h3, .rst-content h4 { color: var(--ff-fg); font-family: inherit; }
 .rst-content h1 { border-bottom: 1px solid var(--ff-rule); padding-bottom: .3em; }
-.rst-content h1::after {                      /* a small glow after each page title, the firefly that has landed */
-  content: ""; display: inline-block; width: .5em; height: .5em; margin-left: .45em; border-radius: 50%;
-  background: var(--ff-accent); box-shadow: 0 0 .5em .15em var(--ff-glow-soft), 0 0 1.1em .3em var(--ff-glow-soft);
-  vertical-align: middle; animation: ff-flash 5.5s ease-in-out infinite;
+.rst-content h1::before {                     /* a flashing star to the left of every page title: star.svg, on the firefly's timings (validation/docs_banner/make_stars.py) */
+  content: ""; display: inline-block; width: 1.3em; height: 1.3em; margin: -.25em .15em 0 -.2em; vertical-align: middle;
+  background: url(star.svg) center / contain no-repeat;
 }
-@keyframes ff-flash { 0%, 62%, 100% { opacity: .25; } 68%, 80% { opacity: 1; } 74% { opacity: .5; } }
-@media (prefers-reduced-motion: reduce) { .rst-content h1::after { animation: none; opacity: .8; } }
 
 /* the sidebar: night sky, with the current page lit */
 .wy-nav-side, .wy-side-scroll, .wy-menu-vertical { background: var(--ff-night); }
