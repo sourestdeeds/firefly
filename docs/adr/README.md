@@ -47,7 +47,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0039](0039-eccentricity-in-tess-only-fits.md) | The eccentricity in TESS-only fits | Accepted | 2026-12-19 | priors, TESS |
 | [0040](0040-bound-the-normalisation-constant.md) | Bound each curve's normalisation constant to the data's level | Proposed | 2026-12-19 | fitting, TESS |
 | [0041](0041-ultranest-as-the-sampler-an-experiment.md) | UltraNest as the sampler: an experiment, not a change | Proposed | 2026-12-19 | fitting |
-| [0042](0042-marginalise-the-nuisance-parameters.md) | Marginalise the per-curve level and baseline out of the sampler: a prototype and its test | Proposed | 2026-12-20 | fitting |
+| [0042](0042-marginalise-the-nuisance-parameters.md) | Marginalise the per-curve level and baseline out of the sampler: a prototype and its test | Proposed (prototype run: A, B, C met; D and E not met as written) | 2026-12-20 | fitting |
 | [0043](0043-documentation-site.md) | A documentation site | Accepted | 2026-12-20 | docs, CI |
 
 ## References used across ADRs
