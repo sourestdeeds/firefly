@@ -75,3 +75,7 @@ Two finished runs of KELT-11 b on the same TESS curves (ADR 0047 arms, 2026-12-2
 The nested sampler of a real TransitFit fit, watched (2026-12-21, Firefly 0.36.0, dynesty 3.2.0; ADR 0048): WASP-4 b, TESS, 13 curves (`curve_sample=0.1, seed=7`), nlive 300, one process.
 Four batches, three of the first stage (22 to 25 parameters) and the folded fit (5): the iterations and seconds each took, its dlogz goal, and `[iteration, dlogz, dynesty's own estimate of the total]` every
 150 iterations. Made here with a recorder in the progress bar; no licence applies. Used by `tests/test_sampling_progress.py`. The estimator was chosen on the first two batches; the last two were recorded after it was fixed.
+
+### `transit_times/ivshina_winn_wasp12b_wasp43b.csv`
+The rows of WASP-12 b and WASP-43 b of table 4 of Ivshina and Winn 2022 (arXiv:2202.03401), unchanged: literature and TESS mid-transit times with their sources. From
+`github.com/transit-timing/tt` (Zenodo 5904270, **CC-BY 4.0**), fetched 2026-12-21. **Independent data.** Used by `tests/test_period_change.py`, whose published answers are Wong et al. 2022 (-29.81 +- 0.94 ms/yr) and Garai et al. 2021 (none).

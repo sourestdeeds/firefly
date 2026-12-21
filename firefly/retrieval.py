@@ -34,6 +34,7 @@ from .curves import CurveSet
 from . import ephemeris_source
 from .console import results_block
 from .analysis import verdict
+from .analysis.period_change import CONSTANT, period_change
 from .analysis.ephemeris import data_ephemeris, fit_midtime, shape_from_priors
 from .missions import MISSIONS, FilterSet
 from .supersample import FALLBACK, required_factor, supersampled
@@ -463,7 +464,28 @@ class Retrieval(ABC):
         else:
             print(f'No data ephemeris ({timed} of {len(data)} curves could be timed): '
                   f'{result.reason}; the archive values are used.')
+        self.keep_mid_times(result)
         return result
+
+    def keep_mid_times(self, measured):
+        '''
+        Write the mid-time of each curve to mid_times.csv in the run folder, and say so if they show a changing period (ADR 0053); nothing is
+        said of a constant one or of too few times. `measured` is the DataEphemeris. No prior or fit uses it, and it never stops a run.
+        '''
+        try:
+            rows = [r for r in measured.rows if r['time'] is not None]
+            if not rows:
+                return
+            os.makedirs(self.exo_folder, exist_ok=True)
+            DataFrame(rows).to_csv(f'{self.exo_folder}/mid_times.csv', index=False)
+            kept = [r for r in rows if r['kept']]
+            found = period_change(*([r[k] for r in kept] for k in ('epoch', 'time', 'error')))
+            if found.grade != CONSTANT:
+                say(found.sentence())
+        except ValueError:
+            pass                                    # too few times to tell
+        except Exception as e:
+            print(f'The mid-times could not be examined ({e!r}).')
 
     def use_measured_ephemeris(self, pr, measured, archive_width, t0_ref, orbits):
         '''

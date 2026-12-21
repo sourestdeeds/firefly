@@ -1,0 +1,6 @@
+WASP-12 b: 119 TESS times over 3.9 yr, t14 180.06: constant; -23.6 +- 15.2 ms/yr; Delta BIC -2, rescaled -2, robust -3, scale 1.00
+WASP-43 b: 138 TESS times over 7.0 yr, t14 69.552: constant; +0.2 +- 1.7 ms/yr; Delta BIC -5, rescaled -5, robust -5, scale 1.01
+WASP-18 b: 218 TESS times over 8.0 yr, t14 132.6: constant; -1.2 +- 1.4 ms/yr; Delta BIC -5, rescaled -5, robust -5, scale 1.00
+WASP-121 b: 121 TESS times over 7.8 yr, t14 174.318: constant; -2.2 +- 3.0 ms/yr; Delta BIC -4, rescaled -4, robust -5, scale 1.00
+WASP-19 b: 208 TESS times over 6.9 yr, t14 96.42: constant; -1.9 +- 3.0 ms/yr; Delta BIC -5, rescaled -5, robust -5, scale 1.00
+TrES-3 b: 129 TESS times over 4.2 yr, t14 85.066476: constant; +4.5 +- 13.9 ms/yr; Delta BIC -5, rescaled -5, robust -5, scale 1.00
