@@ -22,6 +22,7 @@ from rich.spinner import SPINNERS
 from . import flicker as _flicker
 from .messages import (clock, curve_table, jwst_found_line, match_line, plural, quality_mask_line, sampler_text, sector_of,  # noqa: F401
                        sector_ranges, tess_found_line)
+from .sampling import HEARTBEAT, Place, Trajectory
 from .styling import ROLES as ROLE_STYLES, RoleProxy
 from .workers import WorkerWatch, quiet_pools
 
@@ -363,6 +364,7 @@ TRANSITFIT_CHATTER = re.compile(
 
 _terminals = []          # the real terminal while TransitFit runs (transitfit_output sets it): where bars are drawn
 _main = []               # the pid of the process that owns the terminal: a worker never draws
+_places = []             # where in the fit it is (sampling.Place), while TransitFit runs
 
 
 class _BarLine:
@@ -382,15 +384,17 @@ class FireflyBar:
     '''
     Stands in for the tqdm bar of dynesty's nested sampler (ADR 0018): the same few methods (n, total, update,
     set_postfix_str, close), but the line is the firefly spinner with the iterations, the time, an estimate of what is
-    left and dynesty's dlogz and efficiency, rewritten in place. It draws only in the process that owns the terminal
-    (not in a forked worker), only on a terminal, and leaves one line when it closes: iterations, time, logz.
-    Off a terminal nothing is drawn and that one line is all a log gets, instead of a line per update.
+    left and dynesty's dlogz, rewritten in place, with the filter and batch it is on (ADR 0048). It draws only in the process
+    that owns the terminal (not in a forked worker), only on a terminal, and leaves one line when it closes: iterations, time, logz
+    and how many batches are left. Off a terminal nothing is drawn: a log gets that line, and one every HEARTBEAT seconds before it.
+    `total` is what dynesty sets with its own estimate, which is not used; `trajectory` gives ours.
     '''
 
     def __init__(self, total=None, initial=0, **ignored):
         self.n, self.total, self.postfix = initial, total, ''
         self.initial = initial
-        self.started = time.monotonic()
+        self.started = self.spoke = time.monotonic()
+        self.trajectory, self.place = Trajectory(), _places[-1] if _places else None
         self.live, self.closed = None, False
         self.mine = bool(_main) and os.getpid() == _main[0]
         target = _terminals[-1] if _terminals else None
@@ -407,10 +411,17 @@ class FireflyBar:
             self.live.start(refresh=True)
 
     def text(self):
-        return sampler_text(self.n, self.total, time.monotonic() - self.started, self.postfix)
+        return sampler_text(self.n, self.trajectory.total(), time.monotonic() - self.started, self.postfix,
+                            self.place.short() if self.place else '')
 
     def update(self, n=1):
         self.n += n
+        self.trajectory.add(self.n, self.postfix)
+        if self.mine and self.entry is None and self.live is None:         # a log: say that it is alive now and then
+            now = time.monotonic()
+            if now - self.spoke >= HEARTBEAT:
+                self.spoke = now
+                sys.stdout.write(self.text().replace(' · ', ', ') + '.\n')
 
     def set_postfix_str(self, s='', refresh=True):
         self.postfix = s
@@ -438,8 +449,11 @@ class FireflyBar:
                     _waiting.pop()
         if self.mine and self.n > self.initial:
             logz = re.search(r'\blogz:\s*([-\d.eE+]+)', self.postfix)
-            sys.stdout.write(f"Sampling done: {self.n:,} iterations in {clock(time.monotonic() - self.started)}"
-                             + (f', logz {logz[1]}' if logz else '') + '.\n')
+            seconds = time.monotonic() - self.started
+            batches, left = self.place.finished(seconds) if self.place else (0, 0)
+            sys.stdout.write(f"Sampling done: {self.n:,} iterations in {clock(seconds)}"
+                             + (f', logz {logz[1]}' if logz else '') + '.'
+                             + (f' {plural(batches, "batch", "batches")} left, about {clock(left)}.' if batches else '') + '\n')
 
     def __enter__(self):
         return self
@@ -523,6 +537,7 @@ class TransitFitOutput:
 
     def __init__(self, target, log_path, watch=None):
         self.target, self.log_path, self.watch = target, log_path, watch
+        self.place = Place()          # which filter and batch TransitFit says it is on (ADR 0048)
         self.chatter_path = os.path.join(os.path.dirname(log_path), 'transitfit.log')
         self.chatter = 0              # lines of TransitFit's own messages kept in the file and not shown
         self.partial = ''
@@ -545,6 +560,7 @@ class TransitFitOutput:
 
     def line(self, line):
         pinned.show()               # the parent prints again, so the workers are done
+        self.place.line(line)
         if self.block is not None:
             self.block.append(line)
             if line.startswith('Total ') and 'fitting parameters' in line:
@@ -655,6 +671,7 @@ def transitfit_output(log_path, keep_main=False):
     watch = WorkerWatch(folder, original, pinned)
     sys.stdout = filtered = TransitFitOutput(original, log_path, watch)
     _terminals.append(original)
+    _places.append(filtered.place)
     _main.insert(0, os.getpid())
     previous_env = os.environ.get('TQDM_DISABLE')
     os.environ['TQDM_DISABLE'] = '1'
@@ -679,6 +696,7 @@ def transitfit_output(log_path, keep_main=False):
         else:
             os.environ['TQDM_DISABLE'] = previous_env
         _terminals.pop()
+        _places.pop()
         _main.pop(0)
 
 

@@ -34,10 +34,11 @@ def test_every_name_the_console_offered_is_still_there():
     assert not missing, missing
 
 
-@pytest.mark.parametrize('module', ['messages', 'styling', 'flicker', 'results_block', 'workers'])
-def test_the_parts_of_the_console_with_no_state_import_nothing_from_firefly_at_the_top(module):
+@pytest.mark.parametrize('module, allowed', [('messages', []), ('styling', []), ('flicker', []), ('results_block', []), ('sampling', []),
+                                             ('workers', ['.messages', '.sampling'])])        # two of the others, never the stateful part (ADR 0048)
+def test_the_parts_of_the_console_with_no_state_import_nothing_from_firefly_at_the_top(module, allowed):
     imports = module_level_firefly_imports(os.path.join(PACKAGE, 'console', f'{module}.py'))
-    assert imports == [], f'{module} imports {imports}: the pure parts of the console must not depend on the rest of the package'
+    assert imports == allowed, f'{module} imports {imports}: the pure parts of the console must not depend on the rest of the package'
 
 
 def test_a_patch_of_the_consoles_state_reaches_the_functions_that_read_it(monkeypatch):

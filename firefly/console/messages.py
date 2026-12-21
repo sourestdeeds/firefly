@@ -95,19 +95,38 @@ def clock(seconds):
     return f'{hours}:{minutes:02d}:{secs:02d}' if hours else f'{minutes}:{secs:02d}'
 
 
-def sampler_text(n, total, elapsed, postfix):
+def sampler_text(n, total, elapsed, postfix, place=''):
     '''
-    The line a nested-sampling bar shows, from iterations done `n`, the sampler's own estimate of the total (or None),
-    seconds `elapsed` and dynesty's postfix string ("bound: 3 | nc: 2 | eff(%): 1.9 | logz: -2864.6 | dlogz: 651.1 > 0.8").
+    The line a nested-sampling bar shows, from iterations done `n`, the estimated total (or None while there is none, ADR 0048),
+    seconds `elapsed`, dynesty's postfix string ("bound: 3 | nc: 2 | eff(%): 1.9 | logz: -2864.6 | dlogz: 651.1 > 0.8") and the
+    `place` in the fit ("Batch 2/5"), if there is more than one batch or filter.
     Short enough for 80 columns with the spinner in front, so that dlogz, the number that says how near the end is,
     is not cut off.
     '''
-    known = bool(total and total > n and n >= 500)      # early on the sampler's own estimate of the total is wild
-    parts = [f'Sampling {100 * n / total:.0f}%' if known else 'Sampling',
-             f'{n:,} it' if known else f'{n:,} iterations', f'{clock(elapsed)} elapsed']
+    known = bool(total and total > n and n >= 500)      # early on an estimate of the total is wild
+    name = place or 'Sampling'
+    parts = [f'{name} {100 * n / total:.0f}%' if known else name,
+             f'{n:,} it' if known or place else f'{n:,} iterations', clock(elapsed) + ('' if place else ' elapsed')]
     if known and elapsed > 0:
         parts.append(f'{clock(elapsed * (total - n) / n)} left')
     dlogz = re.search(r'dlogz:\s*([-\d.eE+]+)\s*>\s*([-\d.eE+]+)', postfix)
     if dlogz:
         parts.append(f'dlogz {float(dlogz[1]):.3g} → {float(dlogz[2]):.2g}')
     return ' · '.join(parts)
+
+
+def batches_text(done, total, running, elapsed, left):
+    '''
+    The parts of the line for batches sampled in several processes: how many of `total` (0 if not known yet) are done and how far
+    those `running` are (a list of fractions, None for one that cannot say yet), seconds `elapsed` and seconds `left` (or None).
+    ["Sampling batches: 2 of 5 done, 3 at 41-83%", "43:51 elapsed", "about 5:10 left"]
+    '''
+    first = f'Sampling batches: {done}{f" of {total}" if total else ""} done'
+    if running:
+        known = sorted(round(100 * f) for f in running if f is not None)
+        spread = '' if not known else f'{known[0]}%' if known[0] == known[-1] else f'{known[0]}-{known[-1]}%'
+        first += f', {len(running)} ' + ('running' if not known else f'at {spread}' if len(known) == len(running) else f'running (to {known[-1]}%)')
+    parts = [first, f'{clock(elapsed)} elapsed']
+    if left is not None:
+        parts.append(f'about {clock(left)} left')
+    return parts

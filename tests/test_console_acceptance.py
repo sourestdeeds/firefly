@@ -163,6 +163,9 @@ def test_workers_are_quiet_and_the_batches_are_counted_in_a_real_terminal(tmp_pa
     assert re.search(rf'Sampled {batches} batches in \d+:\d\d \(2 processes\)', seen), seen[-1500:]
     assert re.search(rf'Sampling batches: \d+ of {batches} done', printed) or f'Sampled {batches} batches' in seen
     assert re.search(r"TransitFit's own messages \(\d+ lines\) are in transitfit.log", seen)
+    # ADR 0048: how far a batch is was on the screen while it ran, and the workers' state files are gone
+    assert re.search(rf'Sampling batches: \d+ of {batches} done, [12] at (\d+-)?\d+%', printed), 'no percentage of a running batch was shown'
+    assert not list((tmp_path / 'worker_logs').glob('progress_*'))
     # the fit itself is unchanged: the geometry is recovered as in the compatibility test
     results = pd.read_csv(tmp_path / 'out' / 'Complete_results.csv', index_col='Parameter')
     assert float(results.loc['a/AU', 'Best']) == pytest.approx(TRUE['a_au'], rel=0.15)
