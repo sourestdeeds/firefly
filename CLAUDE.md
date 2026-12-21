@@ -63,7 +63,7 @@ matches their description; the rules below do not depend on them.
   recorded as failed with the reason beside it, not rewritten (ADR 0037, 0040).
 - **A refactor that "changes nothing" must be shown to change nothing**: `validation/scoreboard/dry_run.py` (priors,
   curves, detrending, the call at `run_retrieval` bound with its defaults, the fitting mode and the console up to the fit, also with
-  `fit_ttv`, `auto=False` and `curve_sample`) and `post_process_compare.py` (the console of the Results stage and what a finished run leaves behind) against a frozen
+  `fit_ttv`, `edit_priors=True` (`auto=False` before 0.40.0) and `curve_sample`) and `post_process_compare.py` (the console of the Results stage and what a finished run leaves behind) against a frozen
   snapshot of the previous release; and show that the comparison can fail (break a line, see it caught).
 - **A change a user can see updates its documentation page in the same pull request** (a new argument needs its entry in the `firefly()` docstring, which is the site's argument reference; a new warning, environment variable, mission or output file needs its line on the matching `docs/reference/` page, which `tests/test_docs.py` checks). Build with `python -m sphinx -b html -W --keep-going -n docs docs/_build/html`; show real console output only, and document Proposed ADRs as not in the code.
 - **One run proves little for a shallow planet.** HD 3167 b lands in two different modes from the same code and settings
@@ -149,7 +149,7 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
   t0 at the archive epoch) let WASP-43 b land at the wrong phase on 4.3.0 (P 0.81426
   against 0.81347), and put the JWST transit at the wrong phase in joint fits.
   Skipped for `fit_ttv` (P is already fixed and the O-C uses the archive t0) and for
-  `auto=False` (the user's edited priors are kept).
+  `edit_priors=True` (was `auto=False`; the user's edited priors are kept, in every choice of missions since 0.40.0, ADR 0052).
 - **Normalisation.** Split curves are median-normalised in Firefly, not with
   TransitFit's `median_normalisation`, which crashed on `None.flux` in 3.4.1 when there
   was more than one filter. 4.3.0 skips the empty slots; Firefly's own step is kept.

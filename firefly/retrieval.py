@@ -129,7 +129,7 @@ class Retrieval(ABC):
         of the priors, a DataFrame.
         '''
         result = priors(self.exoplanet, archive=archive, save=True, user=False,
-                        auto=self.config.auto, fit_ttv=self.config.fit_ttv,
+                        fit_ttv=self.config.fit_ttv,
                         fit_eccentricity=fit_eccentricity, transit_only=transit_only, ephemeris=self.config.ephemeris_source,
                         inclination_prior=self.config.inclination_prior,
                         a_prior_width=self.config.a_prior_width)
@@ -246,17 +246,22 @@ class Retrieval(ABC):
         '''
         Centre the t0 and P priors on the data (ADR 0004, see centre_ephemeris) and give every
         filter its own Rp/R*, then rewrite the priors csv. `curves` is the CurveSet and
-        `n_filters` the number of filters. Does nothing when priors_locked() says the file is the
-        user's. Returns nothing.
+        `n_filters` the number of filters. When priors_locked() says the file is the user's, the t0 and P
+        priors are left as they are, and only a filter that has no Rp/R* row of its own is given a copy of the
+        first one, which TransitFit needs; with one filter nothing is touched. Returns nothing.
         '''
-        if self.priors_locked():
+        locked = self.priors_locked()
+        if locked and n_filters == 1:
             return
-        pr = self.centre_ephemeris(read_csv(self.priors_csv), curves)
-        rp_row = pr[pr['Parameter'] == 'rp'].iloc[0]
+        pr = read_csv(self.priors_csv)
+        if not locked:
+            pr = self.centre_ephemeris(pr, curves)
+        rows = pr[pr['Parameter'] == 'rp']
+        given = {int(r['Filter']): r for _, r in rows.iterrows() if str(r['Filter']) not in ('', 'nan')} if locked else {}
         pr = pr[pr['Parameter'] != 'rp']
         extra = []
         for i in range(n_filters):
-            r = rp_row.copy()
+            r = given.get(i, rows.iloc[0]).copy()
             r['Filter'] = i
             extra.append(r)
         concat([pr, DataFrame(extra)], ignore_index=True
@@ -789,8 +794,7 @@ class MultiRetrieval(Retrieval):
         os.makedirs(self.exo_folder, exist_ok=True)
         stage('Priors')
         repack = self.load_priors(self.archive, self.config.fit_eccentricity, transit_only=self.as_before)
-        if self.as_before:
-            self.check_priors(repack)
+        self.check_priors(repack)
         stage('Light curves')
         curves, filters, labels, owners = self.prepare_curves()
         self.check_placement(curves)
@@ -819,11 +823,10 @@ class MultiRetrieval(Retrieval):
     def priors_locked(self):
         '''
         True for TESS-alone TTV fits, which fix P at the SPEARNET value and measure the O-C against the archive
-        t0, and whenever the user was asked to edit the priors (auto=False, or missing values), so
-        that their edits are kept. Never for other missions: whether they too should wait for the user's
-        edits is a separate decision (ADR 0029, step 2).
+        t0, and for every choice of missions whenever the user was asked to edit the priors (edit_priors=True, or missing
+        values), so that their edits are kept (ADR 0052).
         '''
-        return bool(self.as_before and (self.config.fit_ttv or not self.config.auto or self.priors_edited))
+        return bool((self.as_before and self.config.fit_ttv) or self.config.edit_priors or self.priors_edited)
 
     def chosen_missions(self):
         '''
@@ -886,17 +889,17 @@ class MultiRetrieval(Retrieval):
 
     def check_priors(self, repack):
         '''
-        Let the user edit the priors file if asked to, or if values are missing (TESS alone).
+        Let the user edit the priors file if asked to, or if values are missing.
 
         `repack` is the priors summary DataFrame; any missing value in it (or
-        auto=False) makes this wait for input, until 'y' is entered ('q' exits).
+        edit_priors=True) makes this wait for input, until 'y' is entered ('q' exits).
         The message names the parameters whose values are missing. With no
         terminal to ask (end of input) the run stops with a message that says
         so, not with a bare EOFError. Returns nothing.
         '''
         missing = repack.loc[repack.isnull().any(axis=1), 'Parameter'].astype(str).tolist() \
             if 'Parameter' in repack else []
-        if self.config.auto == False or missing or repack.isnull().values.any():
+        if self.config.edit_priors or missing or repack.isnull().values.any():
             self.priors_edited = True
             answer = ''
             while answer != 'y':

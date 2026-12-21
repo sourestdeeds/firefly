@@ -134,7 +134,7 @@ def test_every_filter_of_the_multi_mission_path_gets_its_own_rp_row(tmp_path, mo
     assert table[table['Parameter'] == 'rp']['Filter'].tolist() == [0, 1, 2]
 
 
-@pytest.mark.parametrize('config', [dict(fit_ttv=True), dict(auto=False)])
+@pytest.mark.parametrize('config', [dict(fit_ttv=True), dict(edit_priors=True)])
 def test_a_ttv_fit_or_an_unattended_off_run_keeps_the_users_priors(tmp_path, monkeypatch, config):
     table, seen = adapt(MultiRetrieval, tmp_path, monkeypatch=monkeypatch, **config)
     assert seen == [] and table['Parameter'].tolist() == ['P', 't0', 'inc', 'rp']
@@ -285,13 +285,13 @@ def steps(monkeypatch, tmp_path, **settings):
     return seen
 
 
-def test_tess_alone_asks_for_the_priors_and_plots_the_split_curves_and_other_missions_do_not(monkeypatch, tmp_path):
+def test_every_run_checks_the_priors_and_only_tess_alone_plots_the_split_curves(monkeypatch, tmp_path):
     tess = steps(monkeypatch, tmp_path)
     assert tess == ['load_priors', 'check_priors', 'check_placement', 'choose_fitting_mode', 'write_fitting_mode', 'adapt_priors',
                     'smearing_factors', 'quick_plots', 'clean ldtk', 'fit', 'check_fold', 'check_inclination', 'check_curve_levels',
                     'show_results', 'post_process']
     other = steps(monkeypatch, tmp_path, mission=['tess', 'jwst'])
-    assert other == [s for s in tess if s not in ('check_priors', 'quick_plots')]
+    assert other == [s for s in tess if s != 'quick_plots']
 
 
 def test_a_ttv_fit_is_refused_for_every_mission_choice_but_tess_alone(monkeypatch, tmp_path):
@@ -304,11 +304,41 @@ def test_a_ttv_fit_is_refused_for_every_mission_choice_but_tess_alone(monkeypatc
     assert steps(monkeypatch, tmp_path, fit_ttv=True)[-1] == 'post_process'      # TESS alone gets as far as the end
 
 
-def test_unattended_off_and_ttv_lock_the_priors_of_tess_alone_and_never_those_of_other_missions(tmp_path, monkeypatch):
-    for setting in (dict(auto=False), dict(fit_ttv=True)):
+def test_editing_locks_the_priors_of_every_run_and_ttv_those_of_tess_alone(tmp_path, monkeypatch):
+    for setting in (dict(edit_priors=True), dict(fit_ttv=True), dict(edit_priors=True, mission=['tess', 'jwst'])):
         assert MultiRetrieval('HAT-P-26 b', FitConfig(**setting)).priors_locked()
-    table, seen = adapt(MultiRetrieval, tmp_path, n_filters=2, monkeypatch=monkeypatch, mission=['tess', 'jwst'], auto=False)
-    assert seen == [1] and table['Parameter'].tolist() == ['P', 't0', 'inc', 'rp', 'rp']          # still adapted: the undecided behaviour of step 2
+    assert not MultiRetrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst'])).priors_locked()
+    table, seen = adapt(MultiRetrieval, tmp_path, n_filters=2, monkeypatch=monkeypatch, mission=['tess', 'jwst'], edit_priors=True)
+    assert seen == [] and table['Parameter'].tolist() == ['P', 't0', 'inc', 'rp', 'rp']                # not centred, and each filter has its row
+    assert table[table.Parameter == 'rp'][['Input_A', 'Filter']].values.tolist() == [[0.04, 0], [0.04, 1]]
+
+
+def test_the_radius_the_user_wrote_for_a_filter_is_kept(tmp_path, monkeypatch):
+    import pandas as pd
+    retrieval = MultiRetrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst'], edit_priors=True))
+    retrieval.priors_csv = str(priors_file(tmp_path))
+    pr = pd.read_csv(retrieval.priors_csv)
+    pd.concat([pr, pd.DataFrame([['rp', 'uniform', 0.06, 0.08, 1]], columns=pr.columns)]).to_csv(retrieval.priors_csv, index=False)
+    retrieval.adapt_priors(object(), 3)
+    rp = pd.read_csv(retrieval.priors_csv).query("Parameter == 'rp'")
+    assert rp[['Input_A', 'Input_B', 'Filter']].values.tolist() == [[0.04, 0.12, 0], [0.06, 0.08, 1], [0.04, 0.12, 2]]
+
+
+def test_a_joint_run_with_no_terminal_to_ask_stops_before_it_downloads(tmp_path, monkeypatch):
+    import pandas as pd
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(MultiRetrieval, 'load_priors', lambda self, *a, **k: pd.DataFrame({'Parameter': ['P'], 'Input A': [4.]}))
+    monkeypatch.setattr(MultiRetrieval, 'prepare_curves', lambda self: pytest.fail('it must ask first'))
+    monkeypatch.setattr('builtins.input', lambda prompt: (_ for _ in ()).throw(EOFError))
+    config = FitConfig(mission=['tess', 'jwst'], edit_priors=True)
+    config.resolve()
+    with pytest.raises(SystemExit, match='no terminal to ask'):
+        MultiRetrieval('HAT-P-26 b', config).run()
+
+
+def test_the_old_name_is_refused():
+    with pytest.raises(TypeError, match='auto'):
+        FitConfig(auto=False)
 
 
 def test_tess_alone_gives_transitfit_its_own_defaults_for_the_options_that_do_not_apply_to_it():
