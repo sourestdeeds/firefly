@@ -133,6 +133,7 @@ jwst-fitting-research
 hst-support-notes
 transitfit-4-review
 literature-notes-2026-12-13
+literature-review-2026-12-21
 wasp43b-report
 legacy-differences
 review-2026-12-07
