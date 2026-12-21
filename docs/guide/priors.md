@@ -98,6 +98,17 @@ older than 7 days; the run's first line says which were reachable. The reasons t
 [ADR 0021](../adr/0021-archive-review.md) and [ADR 0024](../adr/0024-archive-plumbing.md), and
 [how fifteen published fits chose their priors](../priors-in-the-literature.md) is the evidence behind the rules above.
 
+## Starting from a fast fit (an option)
+
+`firefly('wasp4b', prior_start='fit')` first fits the folded TESS curves in a few seconds and centres the priors on a/R\* and the inclination on the result, five times its
+errors wide and never wider than the archive's. A run says what it did:
+
+- `Priors from a fast fit of the folded curve (...)` when they were changed;
+- `The fast fit of the folded curve (...) is not used: ...` when it cannot be trusted: no clear transit, two solutions that fit alike, or a result far from the archive.
+  The archive's priors are then kept.
+
+The fit is written to `fast_fit.json`. It is **off by default**: how much time it saves, and that the results stay the same, has not been tested with full fits yet ([ADR 0045](../adr/0045-a-fast-fit-sets-the-prior.md)).
+
 ## Missing values
 
 If an archive row lacks a value (an inclination or a semi-major axis), Firefly derives it from the others where it can and

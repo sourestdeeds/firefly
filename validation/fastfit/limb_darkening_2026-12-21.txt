@@ -1,0 +1,13 @@
+planet, a and i with the fitted limb darkening; with the generic; shift in the prior widths
+WASP-4 b      5.43  88.23 True |   5.42  88.03 True | -0.06 -0.08 | 7 s u 0.34 0.24; prior a 0.20 i 2.5; TransitFit 5.44 88.35
+WASP-12 b     3.00  82.44 True |   2.98  81.93 True | -0.20 -0.26 | 8 s u 0.26 0.22; prior a 0.10 i 2.0; TransitFit 3.04 83.18
+WASP-39 b    11.49  87.89 True |  11.26  87.57 True | -0.18 -0.28 | 1 s u 0.32 0.20; prior a 1.31 i 1.1; TransitFit 11.48 87.85
+WASP-43 b     4.83  82.05 True |   4.82  82.01 True | -0.02 -0.07 | 9 s u 0.39 0.25; prior a 0.11 i 0.5; TransitFit 4.82 82.02
+WASP-18 b     3.49  84.17 True |   3.48  83.88 True | -0.20 -0.38 | 11 s u 0.29 0.18; prior a 0.07 i 0.8; TransitFit 3.49 84.10
+55 Cnc e      2.69  74.36 True |   2.68  74.19 True | -0.02 -0.02 | 11 s u 0.32 0.30; prior a 0.70 i 7.3; TransitFit 3.92 55.02
+KELT-11 b     4.96  85.31 True |   4.87  84.70 True | -0.18 -0.25 | 6 s u 0.46 0.06; prior a 0.51 i 2.4; TransitFit 4.98 85.44
+WASP-127 b    8.07  88.80 True |   8.00  88.36 True | -0.13 -0.19 | 6 s u 0.34 0.16; prior a 0.55 i 2.3; TransitFit 8.07 88.78
+HD 3167 b     1.55  59.41 False |   1.56  59.68 False | +0.01 +0.02 | 4 s u 0.24 0.14; prior a 0.90 i 17.6; TransitFit 4.62 88.06
+TrES-3 b      5.87  81.73 True |   5.86  81.70 True | -0.04 -0.05 | 14 s u 0.35 0.24; prior a 0.22 i 0.6; TransitFit 5.87 81.73
+WASP-121 b    3.79  88.12 True |   3.77  87.19 True | -0.27 -0.47 | 8 s u 0.24 0.19; prior a 0.08 i 2.0; TransitFit 3.77 87.96
+WASP-19 b     3.59  79.66 True |   3.58  79.52 True | -0.10 -0.21 | 10 s u 0.34 0.20; prior a 0.10 i 0.7; TransitFit 3.55 79.46

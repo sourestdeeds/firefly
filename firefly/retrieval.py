@@ -25,7 +25,7 @@ from transitfit.plotting import quick_plot
 
 from . import archive as archives
 from .plotting import oc_fold, density_scatter
-from .console import (curve_table, pinned_paused, plural, progress, say, say_parts, sector_of, stage, transitfit_figures,
+from .console import (curve_table, pinned_paused, plural, progress, say, say_parts, sector_of, stage, transitfit_figures, waiting,
                       transitfit_output)
 from .analysis.alignment import (batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts,
                                  late_filters, misaligned, wrong_level)
@@ -33,9 +33,9 @@ from .console.workers import defined_in_main
 from .curves import CurveSet
 from . import ephemeris_source
 from .console import results_block
-from .analysis import verdict
+from .analysis import fast_fit, verdict
 from .analysis.period_change import CONSTANT, period_change
-from .analysis.ephemeris import data_ephemeris, fit_midtime, shape_from_priors
+from .analysis.ephemeris import GENERIC_LD, data_ephemeris, fit_midtime, shape_from_priors
 from .missions import MISSIONS, FilterSet
 from .supersample import FALLBACK, required_factor, supersampled
 from .utils.paths import DATA_DIR
@@ -826,6 +826,7 @@ class MultiRetrieval(Retrieval):
         DataFrame(filters, columns=['filter_idx', 'low_wl', 'high_wl']
                   ).to_csv(self.filter_csv, index=False)
         self.adapt_priors(curves, len(filters))
+        self.start_from_fit(curves)
         self.filter_exposures = self.smearing_factors(owners, curves)
         if self.as_before:
             self.quick_plots(curves)
@@ -939,6 +940,50 @@ class MultiRetrieval(Retrieval):
                              'from a terminal, or give y on standard input.')
                 if answer == 'q':
                     sys.exit('Exiting..')
+
+    def start_from_fit(self, curves):
+        '''
+        With prior_start='fit', centre the priors on a and the inclination on a fast fit of the folded curves (ADR 0045) and rewrite the priors csv; the
+        fit goes to fast_fit.json in the run folder. The priors are left as they are, and the run says why, if the fit is not to be trusted, if
+        the priors are the user's or if anything goes wrong. TESS alone: the limb darkening it holds fixed is TESS's. Returns True if they were changed.
+        '''
+        if self.config.prior_start != 'fit':
+            return False
+        if not self.as_before or self.priors_locked():
+            say("prior_start='fit' is for TESS alone with the priors left to Firefly; the archive's are kept (ADR 0045).")
+            return False
+        try:
+            pr = read_csv(self.priors_csv)
+            row = lambda name: pr.index[pr['Parameter'] == name][0]
+            value = lambda name, column: float(pr.loc[row(name), column])
+            per_au = AU_IN_SOLAR_RADII / self.host_r[0]             # a in AU to a/R*
+            archive = (value('a', 'Input_A') * per_au, value('a', 'Input_B') * per_au, value('inc', 'Input_A'), value('inc', 'Input_B'))
+            data = []
+            for path in curves.paths:
+                d = read_csv(path)
+                data.append(tuple(d.iloc[:, i].to_numpy(float) for i in range(3)))
+            with waiting('Fitting the folded curve for the priors'):
+                fold = fast_fit.Fold(data, value('P', 'Input_A'), value('t0', 'Input_A'), GENERIC_LD, u_width=0.1)
+                found = fast_fit.fit_folded(fold, archive[0], (value('rp', 'Input_A') + value('rp', 'Input_B')) / 2)
+            trusted, reasons = fast_fit.trust(found, *archive)
+            best = found['modes'][0]
+            words = f"a/R* {best['a']:.2f} +- {best['a_err']:.2f}, inclination {best['inc']:.1f} +- {best['inc_err']:.1f} degrees, in {found['seconds']:.0f} s"
+            os.makedirs(self.exo_folder, exist_ok=True)
+            with open(f'{self.exo_folder}/fast_fit.json', 'w') as f:
+                json.dump({**found, 'trusted': trusted, 'reasons': reasons}, f, indent=1, default=float)
+            if not trusted:
+                say(f"The fast fit of the folded curve ({words}) is not used: {'; '.join(reasons)}. The archive's priors are kept (ADR 0045).")
+                return False
+            prior = fast_fit.proposed_prior(best, *archive)
+            for name, (centre, width), unit in (('a', prior['a'], per_au), ('inc', prior['inc'], 1.)):
+                pr.loc[row(name), ['Input_A', 'Input_B']] = centre / unit, width / unit
+            pr.to_csv(self.priors_csv, index=False)
+            say(f"Priors from a fast fit of the folded curve ({words}): a/R* {prior['a'][0]:.2f} +- {prior['a'][1]:.2f}, inclination {prior['inc'][0]:.1f} +- {prior['inc'][1]:.1f} degrees "
+                f'(the archive: {archive[0]:.2f} +- {archive[1]:.2f}, {archive[2]:.1f} +- {archive[3]:.1f}; ADR 0045).')
+            return True
+        except Exception as e:                  # a new step must never turn a fit that worked into a failed run
+            print(f"No fast fit for the priors ({e!r}); the archive's are used.")
+            return False
 
     def quick_plots(self, curves):
         '''
