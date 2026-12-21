@@ -112,8 +112,8 @@ class FitConfig:
             raise ValueError(f"kepler_cadence must be 'long' or 'short', not {self.kepler_cadence!r}.")
         if self.inclination_prior not in ('wide', 'scatter'):
             raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {self.inclination_prior!r}.")
-        if not (isinstance(self.a_prior_width, (int, float)) and 0 < self.a_prior_width <= 1):
-            raise ValueError(f'a_prior_width must be a fraction of a in (0, 1], not {self.a_prior_width!r}.')
+        if self.a_prior_width != 'star' and not (isinstance(self.a_prior_width, (int, float)) and 0 < self.a_prior_width <= 1):
+            raise ValueError(f"a_prior_width must be 'star' or a fraction of a in (0, 1], not {self.a_prior_width!r}.")
         for name in ('hst_visits', 'jwst_instruments'):        # one name is one visit, not a string of letters
             if isinstance(getattr(self, name), str):
                 setattr(self, name, [getattr(self, name)])

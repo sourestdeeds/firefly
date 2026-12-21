@@ -169,7 +169,7 @@ class Retrieval(ABC):
             limits = self.config.detrending_limits
             facts = verdict.gather(self.exo_folder, detrending_limit=limits[0][1] if limits else None,
                                    jitter=bool(self.transitfit_options().get('error_scaling')),
-                                   out_of_line=getattr(self, 'out_of_line', False))
+                                   out_of_line=getattr(self, 'out_of_line', False), star_prior=self.config.a_prior_width == 'star')
             found = verdict.judge(facts)
             with open(f'{self.exo_folder}/verdict.json', 'w') as f:
                 json.dump({**found, 'facts': facts}, f, indent=1)

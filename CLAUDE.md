@@ -190,6 +190,8 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
   (`PriorBuilder.choose_orbit`; `fit_eccentricity` overrides). `priors()` by hand is unchanged. **A TESS-only fit fixes a circular
   orbit unless `fit_eccentricity=True` (ADR 0039, owner 2026-12-19, 0.34.0)**: transits alone cannot measure `e`, and the free `e` of 0.079 +- 0.020 for WASP-12 b
   (archive 0.0447) put its a/R* and i outside the published ranges; circular, both are inside. The evidence is offline MAP fits and real fits of WASP-12 b and WASP-4 b.
+- **The width of the a/R\* prior (ADR 0051, an option, off by default).** `a_prior_width='star'` takes centre and width from the host (Kepler's third law; floors of 5% in mass and 4.2% in radius), as the published fits of 55 Cnc e and HD 3167 b do. A
+  tight prior makes a/R\* look right by itself: judge it by Rp/R\*, b and the pull of the posterior, never by a/R\*. The default stays 20% until its acceptance runs are read.
 - **Curve sampling.** In `MultiRetrieval`, `curve_sample` samples within each filter
   (at least one curve per filter) so a filter can never be dropped.
 - **Density plots** are per filter (`read_fitted_lc` and `density_scatter` take

@@ -55,6 +55,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0047](0047-which-half-of-b5-failed.md) | Which half of B5 failed, the limits or the normalisation; and a jitter term on the planets that were right | Proposed (runs queued) | 2026-12-21 | validation, TESS |
 | [0048](0048-progress-during-the-fit.md) | Progress during the fit, with one process and with several | Accepted | 2026-12-21 | console |
 | [0049](0049-a-verdict-on-every-fit.md) | A verdict on every fit: do not use, caution, no problem found | Built (out-of-sample and injection tests pending) | 2026-12-21 | analysis, retrieval, validation/verdict |
+| [0051](0051-a-prior-on-a-from-the-star.md) | The width of the prior on a/R\* from the star | Proposed (an option, off by default; runs to do) | 2026-12-21 | prior_builder |
 
 ## References used across ADRs
 

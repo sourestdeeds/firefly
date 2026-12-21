@@ -50,7 +50,7 @@ candidates with full prior information: the Extrasolar Planets Encyclopaedia (Sc
 |---|---|---|---|
 | P | Gaussian (fixed in the SPEARNET archive) | The archive's uncertainty, once the ephemeris step has run | Archive, then the data (see below) |
 | t0 | Gaussian | 0.007 d, then the data ephemeris | Archive, moved to the transit nearest the data |
-| a | Gaussian | `a_prior_width` × a (default 0.2) | Archive; **the 20% has no published source** (ADR 0027 asks whether stellar density should replace it and recommends no change) |
+| a | Gaussian | `a_prior_width` × a (default 0.2) | Archive; **the 20% has no published source** ([ADR 0027](../adr/0027-a-prior-from-stellar-density.md)). `a_prior_width='star'` centres it on Kepler's third law for the host's mass and makes it as wide as the host is uncertain, at least 4.5% ([ADR 0051](../adr/0051-a-prior-on-a-from-the-star.md)): for a shallow planet, whose light curve hardly measures a/R\*. a/R\* then comes mostly from the star. Being tested; not the default |
 | inc | Gaussian | 20% of the archive value (`inclination_prior='wide'`, the original rule) or the larger of 3 × the archive error and 3° (`'scatter'`) | Archive; see [ADR 0026](../adr/0026-inclination-prior.md) |
 | w, ecc | Fixed at 90° and 0, or Gaussian | See [eccentricity](#eccentricity) | Archive |
 | rp (Rp/R\*) | Uniform, 0.5 to 1.5 times the archive value | | Archive |

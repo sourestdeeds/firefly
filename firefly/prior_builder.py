@@ -101,6 +101,7 @@ def a_in_stellar_radii(repack):
 INCLINATION_FLOOR = 3.     # degrees
 INCLINATION_ERRORS = 3.    # times the archive's stated error
 INCLINATION_PRIORS = ('wide', 'scatter')
+MASS_FLOOR, RADIUS_FLOOR = 0.05, 0.042     # systematic floors of a host's mass and radius, as fractions (Tayar et al. 2020, Eastman et al. 2022; ADR 0051)
 A_WIDTH = 0.2                # the Gaussian width of the prior on a, as a fraction of its value (the original rule, no source)
 # ADR 0035: an inclination the archive lacks. From the transit duration the width is the floor above; with no duration the
 # population of archived inclinations (median 88.73 degrees; a Gaussian of 5 degrees at 88.7 covers 90% of them within one
@@ -114,6 +115,16 @@ def a_from_kepler(P, mass):
     (Winn, arXiv:1001.2010, Eq. 30 is the same law written for the stellar density). Returns a float.
     '''
     return float((mass * (P / 365.25) ** 2) ** (1 / 3))
+
+
+def star_width(mass_error, radius_error, eccentricity=0.):
+    '''
+    The fractional width of a prior on a/R* that comes from the star (ADR 0051): Kepler's third law with the host's fractional `mass_error` and
+    `radius_error`, neither taken as smaller than its published floor (nan counts as the floor), and in quadrature the `eccentricity` that a circular fit leaves
+    out. Never more than A_WIDTH. Returns a float.
+    '''
+    known = lambda v: float(v) if np.isfinite(v) else 0.
+    return float(min(np.sqrt((max(known(mass_error), MASS_FLOOR) / 3) ** 2 + max(known(radius_error), RADIUS_FLOOR) ** 2 + known(eccentricity) ** 2), A_WIDTH))
 
 
 def inclination_from_duration(P, a_over_rstar, k, t14_hours):
@@ -175,10 +186,11 @@ class PriorBuilder:
         '''
         if inclination_prior not in INCLINATION_PRIORS:
             raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {inclination_prior!r}.")
-        if not (isinstance(a_prior_width, (int, float)) and 0 < a_prior_width <= 1):
-            raise ValueError(f'a_prior_width must be a fraction of a in (0, 1], not {a_prior_width!r}.')
+        if a_prior_width != 'star' and not (isinstance(a_prior_width, (int, float)) and 0 < a_prior_width <= 1):
+            raise ValueError(f"a_prior_width must be 'star' or a fraction of a in (0, 1], not {a_prior_width!r}.")
         self.inclination_prior = inclination_prior
-        self.a_prior_width = float(a_prior_width)
+        self.a_prior_width = a_prior_width if a_prior_width == 'star' else float(a_prior_width)
+        self.host_errors, self.archive_ecc = (np.nan, np.nan), 0.      # fractional errors of the host's mass and radius, and the archive's e (ADR 0051)
         self.fit_eccentricity = fit_eccentricity
         self.transit_only = transit_only
         self.eccentric = False
@@ -289,6 +301,8 @@ class PriorBuilder:
         upper = s.get('pl_orbeccenerr1', np.nan)
         lower = abs(s.get('pl_orbeccenerr2', np.nan))
         self.ecc_err = lower if lower > 0 else upper
+        self.archive_ecc = self.ecc
+        self.host_errors = tuple(np.nanmax(np.abs([s.get(f'{n}err1', np.nan), s.get(f'{n}err2', np.nan), 0.])) / s.loc[n] for n in ('st_mass', 'st_rad'))
         self.ecc_lim = s.get('pl_orbeccenlim', np.nan)     # 1 upper limit, -1 lower limit (NASA only)
         self.rp = s.loc['pl_radj']
         self.rs = s.loc['st_rad']
@@ -467,6 +481,14 @@ class PriorBuilder:
             return 360 - np.abs(w)
         return self.werr if self.archive == 'spearnet' else w * 0.5
 
+    def _a_prior(self, a, circular):
+        '''(centre, width) in AU of the Gaussian prior on the semi-major axis: the archive's `a` and a share of it, or from the star (ADR 0051).'''
+        if self.a_prior_width != 'star':
+            return a, a * self.a_prior_width
+        width = star_width(*self.host_errors, self.archive_ecc if circular else 0.)
+        centre = a_from_kepler(self.P, self.ms) if np.isfinite(self.ms) and self.ms > 0 else a
+        return centre, centre * width
+
     def _fit_rows(self):
         '''[parameter, distribution, input A, input B, filter] for TransitFit.'''
         spearnet = self.archive == 'spearnet'
@@ -477,7 +499,7 @@ class PriorBuilder:
             ['P', 'fixed' if spearnet else 'gaussian', P,
              '' if spearnet else P * 1e-3, ''],
             ['t0', 'gaussian', self.t0, 7e-3, ''],
-            ['a', 'gaussian', a, a * self.a_prior_width, ''],
+            ['a', 'gaussian', *self._a_prior(a, circular), ''],
             ['inc', 'gaussian', i, self._inc_width(), ''],
             ['w', 'fixed' if circular else 'gaussian',
              90 if circular else w, self._w_width(), ''],
@@ -542,7 +564,14 @@ class PriorBuilder:
             say(self.ephemeris_note)
         if self.ecc_note:
             say(self.ecc_note)
-        if self.a_prior_width != A_WIDTH:
+        if self.a_prior_width == 'star':
+            circular = self.ecc == 0 or not self.w_known
+            centre, width = self._a_prior(self.a, circular)
+            errors = [max(e if np.isfinite(e) else 0., floor) for e, floor in zip(self.host_errors, (MASS_FLOOR, RADIUS_FLOOR))]
+            left_out = f'; e = {self.archive_ecc:.3g} left out by a circular orbit' if circular and self.archive_ecc > 0 else ''
+            say(f"a prior from the star: a = {centre:.4g} AU +- {width / centre:.1%} (Kepler's third law; mass {self.ms:.3g} +- {errors[0]:.1%}, "
+                f'radius {self.rs:.3g} +- {errors[1]:.1%}{left_out}; ADR 0051).')
+        elif self.a_prior_width != A_WIDTH:
             say(f'a prior width {self.a_prior_width:.0%} of its value (default {A_WIDTH:.0%}): about {3 * self.a_prior_width:.0%} on the stellar density.')
         if self.inclination_prior == 'scatter':
             say(f'Inclination prior width {self._inc_width():.2f} degrees (ADR 0026): {self._inc_source()}.')
@@ -618,8 +647,8 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
         True (default) keeps the archive's e and omega priors, False fixes a
         circular orbit, None fixes it when the archive's e is not significant
         (ADR 0020).
-    a_prior_width : float
-        The Gaussian width of the prior on the semi-major axis as a fraction of the archive value (default 0.2). The density of the host goes as
+    a_prior_width : float or 'star'
+        The Gaussian width of the prior on the semi-major axis as a fraction of the archive value (default 0.2); 'star' takes centre and width from the host (ADR 0051). The density of the host goes as
         the cube of a/R*, so 0.05 is about 15% on the density (ADR 0026, second reading).
     inclination_prior : {'wide', 'scatter'}
         'wide' (default) is a Gaussian 20% of the value wide. 'scatter' is the
