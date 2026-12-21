@@ -74,15 +74,15 @@ def _batch_scatter(folder):
     return worst
 
 
-def gather(folder, detrending_limit=None, jitter=False, out_of_line=False):
+def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_prior=False):
     '''
     The numbers a verdict is made from, a dict, read from the run folder `folder` (`output_parameters/Complete_results.csv`, the priors file,
     the fitted curves, the first-stage batches). `detrending_limit` is the largest coefficient the detrending polynomial could take, `jitter`
     whether the fit had an error term per curve (`error_scaling`), and `out_of_line` whether a filter was found folded out of line. With a jitter
     term the scatter is not compared with the errors: TransitFit saves the curves with the errors they came with, without the term it fitted.
-    What cannot be read is left out of the dict.
+    `star_prior` says that the prior on a/R* came from the star (ADR 0051). What cannot be read is left out of the dict.
     '''
-    facts = {'out_of_line': bool(out_of_line)}
+    facts = {'out_of_line': bool(out_of_line), 'star_prior': bool(star_prior)}
     table = read_csv(os.path.join(folder, 'output_parameters', 'Complete_results.csv'))
     first = {}
     for row in table.itertuples():
@@ -158,6 +158,8 @@ def judge(facts):
     if facts.get('batches', 0) > BATCHES:
         caution.append(f"The batches of the first stage disagree about {NAMES[facts['batches_parameter']]} by more than their errors.")
     for key, most in NARROW.items():
+        if key == 'a' and facts.get('star_prior'):
+            continue                    # meant to come from the star: said below, and not a fault
         if facts.get(f'{key}_width', 0) > most:
             other = 'a/R*' if key == 'inc' else 'the inclination'
             caution.append(f"{START[key]} is hardly measured (its error is {facts[f'{key}_width']:.2f} of the prior's width), "
@@ -173,5 +175,7 @@ def judge(facts):
     for key, what in (('chi2', 'the scatter of the curves against their errors'), ('inc_width', 'how much of the geometry comes from the prior')):
         if key not in facts:
             unchecked.append(what)
+    if facts.get('star_prior') and facts.get('a_width', 0) > NARROW['a']:
+        unchecked.append("a/R* against the light curve alone (it comes mostly from the star's mass and radius, ADR 0051)")
     unchecked.append(ALWAYS_UNCHECKED)
     return {'grade': FAILED if failed else CAUTION if caution else CLEAR, 'reasons': failed or caution, 'unchecked': unchecked}

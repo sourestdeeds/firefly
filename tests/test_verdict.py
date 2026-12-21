@@ -96,3 +96,11 @@ def test_the_run_gives_its_verdict_after_the_results_and_before_the_zip():
     import inspect
     source = inspect.getsource(MultiRetrieval.run)
     assert source.index('self.show_results(') < source.index('self.show_verdict(') < source.index('self.post_process(')
+
+
+def test_a_prior_from_the_star_is_said_and_is_not_a_fault_but_a_posterior_far_from_it_is():
+    v = judge({**SOUND, 'star_prior': True, 'a_width': 0.95})
+    assert v['grade'] == CLEAR and "comes mostly from the star's mass" in v['unchecked'][0]
+    v = judge({**SOUND, 'star_prior': True, 'a_width': 0.95, 'a_pull': 2.5})
+    assert v['grade'] == CAUTION and v['reasons'] == ['a/R* ended 2.5 prior widths from where it started.']
+    assert judge({**SOUND, 'a_width': 0.95})['grade'] == CAUTION

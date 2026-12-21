@@ -37,7 +37,7 @@ NASA_URL = (
     _NASA_TAP +
     'pl_name,tic_id,pl_orbper,pl_orbsmax,pl_radj,pl_bmasse,pl_bmassj,pl_orbeccen,ttv_flag,'
     'st_teff,st_rad,st_mass,st_met,st_logg,pl_tranmid,pl_trandur,'
-    'st_tefferr1,st_raderr1,st_meterr1,st_loggerr1,'
+    'st_tefferr1,st_raderr1,st_raderr2,st_masserr1,st_masserr2,st_meterr1,st_loggerr1,'
     'pl_orbincl,pl_orblper,ra,dec,glat,glon,sy_dist,sy_plx,sy_tmag,'
     'pl_orbpererr1,pl_tranmiderr1,pl_orbsmaxerr1,pl_radjerr1,pl_orbinclerr1,'
     'pl_orblpererr1,pl_orbeccenerr1,pl_orbeccenerr2,pl_orbeccenlim'
