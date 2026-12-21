@@ -115,17 +115,18 @@ def sampler_text(n, total, elapsed, postfix, place=''):
     return ' · '.join(parts)
 
 
-def batches_text(done, total, running, elapsed, left):
+def batches_text(done, total, running, elapsed, left, iterations=0):
     '''
     The parts of the line for batches sampled in several processes: how many of `total` (0 if not known yet) are done and how far
-    those `running` are (a list of fractions, None for one that cannot say yet), seconds `elapsed` and seconds `left` (or None).
+    those `running` are (a list of fractions, None for one that cannot say yet; until one can, the `iterations` of the most advanced),
+    seconds `elapsed` and seconds `left` (or None).
     ["Sampling batches: 2 of 5 done, 3 at 41-83%", "43:51 elapsed", "about 5:10 left"]
     '''
     first = f'Sampling batches: {done}{f" of {total}" if total else ""} done'
     if running:
         known = sorted(round(100 * f) for f in running if f is not None)
         spread = '' if not known else f'{known[0]}%' if known[0] == known[-1] else f'{known[0]}-{known[-1]}%'
-        first += f', {len(running)} ' + ('running' if not known else f'at {spread}' if len(known) == len(running) else f'running (to {known[-1]}%)')
+        first += f', {len(running)} ' + ((f'running ({iterations:,} it)' if iterations else 'running') if not known else f'at {spread}' if len(known) == len(running) else f'running (to {known[-1]}%)')
     parts = [first, f'{clock(elapsed)} elapsed']
     if left is not None:
         parts.append(f'about {clock(left)} left')

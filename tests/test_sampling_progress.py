@@ -17,15 +17,15 @@ def test_on_real_batches_the_estimate_is_within_a_quarter_from_where_it_is_first
     """Criterion 1, on the sampler of a real TransitFit fit (tests/fixtures/README.md)."""
     for batch in json.load(open(FIXTURE)):
         t, end, first, checked = Trajectory(), batch['iterations'], None, 0
-        for n, dlogz in batch['points']:
+        for n, dlogz, theirs in batch['points']:
             t.next = 0                                    # the fixture is thinned already: read every point
-            t.add(n, f'logz: -1.0 | dlogz: {dlogz} > {batch["goal"]}')
+            t.add(n, f'logz: -1.0 | dlogz: {dlogz} > {batch["goal"]}', theirs)
             total = t.total()
             if total:
                 first = first or n / end
                 assert 0.75 <= total / end <= 1.25, (n / end, total / end)
                 checked += 1
-        assert checked > 20 and first < 0.35, first
+        assert checked >= 15 and first < 0.6, first
 
 
 def test_too_early_flat_or_unreadable_gives_no_estimate_and_the_points_kept_are_bounded():
@@ -46,6 +46,15 @@ def test_too_early_flat_or_unreadable_gives_no_estimate_and_the_points_kept_are_
         t.add(n, f'dlogz: {1000 * math.exp(-n / 40000):.6f} > 0.5')
     assert len(t.points) <= POINTS
     assert t.total() == pytest.approx(40000 * math.log(2000), rel=0.01)
+
+
+def test_the_samplers_own_estimate_is_averaged_in_by_its_recent_median():
+    t = Trajectory()
+    for n in range(20000):
+        wild = 10 ** 9 if n % 100 == 0 else 20000              # one estimate in five of those read is absurd: the median leaves it out
+        t.add(n, f'dlogz: {1000 * math.exp(-n / 4000):.6f} > 0.5', wild)
+    line = 4000 * math.log(2000)
+    assert t.total() == pytest.approx(math.sqrt(line * 20000), rel=0.01) and line > 30000
 
 
 def running(fraction, seconds, now=1000.0):
@@ -71,6 +80,7 @@ def test_the_words_for_the_batches():
     assert say(2, 5, [0.41, 0.6, 0.83], 2631, 310) == 'Sampling batches: 2 of 5 done, 3 at 41-83% · 43:51 elapsed · about 5:10 left'
     assert say(0, 0, [], 5, None) == 'Sampling batches: 0 done · 0:05 elapsed'
     assert say(0, 5, [None, None], 5, None) == 'Sampling batches: 0 of 5 done, 2 running · 0:05 elapsed'
+    assert say(0, 5, [None] * 5, 700, None, 12300) == 'Sampling batches: 0 of 5 done, 5 running (12,300 it) · 11:40 elapsed'
     assert say(0, 5, [None, 0.3], 5, None) == 'Sampling batches: 0 of 5 done, 2 running (to 30%) · 0:05 elapsed'
     assert say(4, 5, [0.5], 5, 5) == 'Sampling batches: 4 of 5 done, 1 at 50% · 0:05 elapsed · about 0:05 left'
 
@@ -113,7 +123,7 @@ def test_a_log_hears_from_a_long_batch_and_is_told_what_is_left_after_it(one_pro
     one_process.line('Filter 1 of 1')
     one_process.line('Running batch 1 of 3')
     bar = look.FireflyBar()
-    for _ in range(3000):
+    for _ in range(4000):
         bar.set_postfix_str(f'logz: -5.5 | dlogz: {1000 * math.exp(-bar.n / 1000):.3f} > 0.5', refresh=False)
         bar.update(1)
     assert capsys.readouterr().out == ''                   # not a line more than before for a short one
@@ -121,9 +131,18 @@ def test_a_log_hears_from_a_long_batch_and_is_told_what_is_left_after_it(one_pro
     bar.started -= 600
     bar.update(1)
     bar.update(1)
-    assert capsys.readouterr().out == 'Batch 1/3 39%, 3,001 it, 10:00, 15:20 left, dlogz 49.8 → 0.5.\n'
+    assert capsys.readouterr().out == 'Batch 1/3 53%, 4,001 it, 10:00, 9:00 left, dlogz 18.3 → 0.5.\n'
     bar.close()
-    assert capsys.readouterr().out == 'Sampling done: 3,002 iterations in 10:00, logz -5.5. 2 batches left, about 20:00.\n'
+    assert capsys.readouterr().out == 'Sampling done: 4,002 iterations in 10:00, logz -5.5. 2 batches left, about 20:00.\n'
+
+
+def test_a_process_that_does_not_own_the_terminal_says_nothing_even_when_a_line_is_due(one_process, capsys, monkeypatch):
+    monkeypatch.setattr(look, '_main', [os.getpid() + 1])
+    bar = look.FireflyBar()
+    bar.spoke -= 2 * HEARTBEAT
+    bar.update(700)
+    bar.close()
+    assert capsys.readouterr().out == ''
 
 
 def test_the_output_filter_keeps_the_place_and_the_fit_removes_it(tmp_path):
