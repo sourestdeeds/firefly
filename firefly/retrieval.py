@@ -33,6 +33,7 @@ from .console.workers import defined_in_main
 from .curves import CurveSet
 from . import ephemeris_source
 from .console import results_block
+from .analysis import verdict
 from .analysis.ephemeris import data_ephemeris, fit_midtime, shape_from_priors
 from .missions import MISSIONS, FilterSet
 from .supersample import FALLBACK, required_factor, supersampled
@@ -158,6 +159,30 @@ class Retrieval(ABC):
                 say_parts(parts)
         except Exception as e:
             say(f'The results block could not be made ({type(e).__name__}: {e}); the values are in {self.results_folder}/summary_output.csv.')
+
+    def show_verdict(self):
+        '''
+        Say in one of three grades what the run's own files say about the fit, with the reasons (ADR 0049), and write it to verdict.json in the
+        run folder. It changes nothing and never stops a run. Returns the verdict, a dict, or None if it could not be made.
+        '''
+        try:
+            limits = self.config.detrending_limits
+            facts = verdict.gather(self.exo_folder, detrending_limit=limits[0][1] if limits else None,
+                                   jitter=bool(self.transitfit_options().get('error_scaling')),
+                                   out_of_line=getattr(self, 'out_of_line', False))
+            found = verdict.judge(facts)
+            with open(f'{self.exo_folder}/verdict.json', 'w') as f:
+                json.dump({**found, 'facts': facts}, f, indent=1)
+        except Exception as e:                  # a check must never turn a finished fit into a failed run
+            say(f'Could not make a verdict on the fit ({type(e).__name__}: {e}).')
+            return None
+        role = {verdict.FAILED: 'error', verdict.CAUTION: 'warn', verdict.CLEAR: 'good'}[found['grade']]
+        say()
+        say_parts([('Verdict: ', 'bold'), (f"{found['grade']}.", role)])
+        for reason in found['reasons']:
+            say_parts([(f'- {reason}', '')])
+        say_parts([(f"Not checked: {'; '.join(found['unchecked'])}.", 'dim')])
+        return found
 
     def write_variables(self):
         '''
@@ -788,6 +813,7 @@ class MultiRetrieval(Retrieval):
         self.check_inclination()
         self.check_curve_levels(labels)
         self.show_results(labels)
+        self.show_verdict()
         return self.post_process(labels, owners, len(curves))
 
     def priors_locked(self):
@@ -961,6 +987,7 @@ class MultiRetrieval(Retrieval):
                 table.to_csv(f'{self.exo_folder}/fold_alignment.csv', index=False)
             warnings = (misaligned(table, labels) if table is not None else []) \
                 + (late_filters(shifts, labels) if shifts is not None else [])
+            self.out_of_line = bool(warnings)
             for line in warnings:
                 print(f'Warning: {line}')
             if warnings:

@@ -76,12 +76,12 @@ def test_utils_imports_nothing_from_firefly_anywhere_and_the_console_only_utils(
     assert all(m == '.' or not m.startswith('..') or m.startswith('..utils') for m in top), top
 
 
-def test_analysis_imports_only_utils_from_firefly():
+def test_analysis_imports_only_utils_and_its_own_files_from_firefly():
     """Step 3 of ADR 0046: the analysis of the curves does not depend on the priors, the missions or the pipeline."""
     folder = os.path.join(PACKAGE, 'analysis')
     for name in sorted(n for n in os.listdir(folder) if n.endswith('.py')):
         found = module_level_firefly_imports(os.path.join(folder, name))
-        assert all(m.startswith('..utils.') for m in found), f'analysis/{name} imports {found}'
+        assert all(m.startswith('..utils.') or (m.startswith('.') and not m.startswith('..')) for m in found), f'analysis/{name} imports {found}'
         assert not os.path.exists(os.path.join(PACKAGE, name)) or name == '__init__.py'
 
 

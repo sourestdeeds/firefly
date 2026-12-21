@@ -1,0 +1,8 @@
+Parameter,Distribution,Input_A,Input_B,Filter
+P,gaussian,4.736205667532301,7.059483888998052e-06,
+t0,gaussian,2460078.871919978,0.0014716370255700379,
+a,gaussian,0.0623,0.01246,
+inc,gaussian,85.3,17.06,
+w,fixed,90.0,,
+ecc,fixed,0.0,,
+rp,uniform,0.02578617562918216,0.07735852688754648,0.0

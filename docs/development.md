@@ -15,6 +15,7 @@ This page is intended for those who change Firefly. The project's working rules 
 | `firefly/prior_builder.py`, `firefly/ephemeris_source.py`, `firefly/analysis/ephemeris.py` | The priors, whose ephemeris they start from, and the ephemeris measured from the curves |
 | `firefly/archive.py` | `ArchiveCatalog` (the shared `catalog`), download settings, target lists |
 | `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `HstMission`, `KeplerMission`, `K2Mission`, `CheopsMission`, `ExternalMission`, `MISSIONS`; `hst_systematics.py` and `hst_reduction.py` beside HST |
+| `firefly/analysis/verdict.py` | The verdict on a finished fit |
 | `firefly/analysis/alignment.py` | The fold-alignment, batch-consistency and wrong-level checks |
 | `firefly/utils/` | Small helpers that import nothing from Firefly: the data folder, words for a sentence, binning, a seeded stretch of `random` |
 | `firefly/console/` (with `messages.py`, `styling.py`, `flicker.py`, `results_block.py`, `workers.py`) | How a run looks in a terminal, the colour roles, the firefly's flash, the result block, and quiet worker processes and the pools' guards ([ADR 0046](adr/0046-module-layout.md)) |

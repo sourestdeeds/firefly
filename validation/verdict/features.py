@@ -118,7 +118,8 @@ if __name__ == '__main__':
     runs, out = os.path.expanduser(sys.argv[1]), sys.argv[2]
     consensus = pd.read_csv(HERE.parent / 'scoreboard' / 'consensus_2026-12-11.csv')
     rows = []
-    paths = sorted(p for p in glob.glob(f'{runs}/**/*.zip', recursive=True) if '/firefly/' in p and 'mastDownload' not in p and '/data/' not in p)
+    paths = sorted(p for p in glob.glob(f'{runs}/**/*.zip', recursive=True) if '/firefly/' in p and 'mastDownload' not in p and '/data/' not in p
+                   and '/parity/' not in p)                      # the old parity harness wrote placeholder results, not fits
     for i, path in enumerate(paths):
         try:
             row = features(path, consensus)

@@ -28,6 +28,7 @@ Names and columns are listed in [reading the results](../reading-results.md#insi
 |---|---|
 | `fold_alignment.csv` | A folded fit with two or more filters |
 | `batch_consistency.csv` | A folded fit whose batches could be compared (several batches, plotting on) |
+| `verdict.json` | Every run (since 0.38.0): the grade, the reasons and the numbers behind them ([the verdict](../reading-results.md#the-verdict)) |
 | `fitting_mode.json` | Every run (since 0.36.0, TESS alone included): records the mode that was asked for and the one used, so that a switch from `'folded'` to `'all'` shows in the zip |
 | `filters.csv` | Every run (since 0.36.0, TESS alone included): the bandpass of each filter, as TransitFit read it |
 | `filter_labels.csv` | A fit that includes JWST, HST, Kepler, K2, CHEOPS or external curves |
