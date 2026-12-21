@@ -4,6 +4,8 @@ terminal and used from anywhere. `firefly.console` offers every name below as we
 """
 import re
 
+from ..utils.text import clock, plural, ranges
+
 
 def match_line(query, highest, ratios):
     '''
@@ -19,11 +21,6 @@ def match_line(query, highest, ratios):
             + (f'; also close: {also}.' if also else '.'))
 
 
-def plural(n, word, many=None):
-    '''"1 light curve", "3 light curves" (`many` for an irregular plural).'''
-    return f'{n} {word if n == 1 else (many or word + "s")}'
-
-
 def tess_found_line(exoplanet, tic, cadence, hlsp, sectors):
     '''The one line for the TESS light curves MAST returned.'''
     sectors = sorted(int(s) for s in sectors)
@@ -33,7 +30,6 @@ def tess_found_line(exoplanet, tic, cadence, hlsp, sectors):
 
 def sector_ranges(sectors):
     '''[1, 2, 3, 7] -> "1-3, 7".'''
-    from ..curves import ranges           # a helper of curves.py; ADR 0046 step 2 moves it to utils/
     return ranges(sectors)
 
 
@@ -85,14 +81,6 @@ def curve_table(rows, n_filters=None):
         shown = label if len(label) <= width else label[:width - 1] + '~'
         lines.append(f'  {shown:<{width}}  {plural(curves, "curve"):>9}  {points:>6} points')
     return lines
-
-
-def clock(seconds):
-    '''73 -> "1:13", 4000 -> "1:06:40".'''
-    seconds = int(max(seconds, 0))
-    hours, rest = divmod(seconds, 3600)
-    minutes, secs = divmod(rest, 60)
-    return f'{hours}:{minutes:02d}:{secs:02d}' if hours else f'{minutes}:{secs:02d}'
 
 
 def sampler_text(n, total, elapsed, postfix, place=''):

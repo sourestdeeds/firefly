@@ -29,7 +29,7 @@ from astropy.io import fits
 from pandas import DataFrame
 
 from ..console import progress, say, waiting
-from ..paths import DATA_DIR
+from ..utils.paths import DATA_DIR
 from .base import Mission, archive_position
 
 # The cone searched around the archive position. The NASA positions are at a catalogue epoch and DACE's are

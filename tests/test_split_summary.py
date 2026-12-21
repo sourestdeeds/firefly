@@ -2,7 +2,8 @@
 import numpy as np
 import pandas as pd
 
-from firefly.curves import CurveSet, ranges
+from firefly.curves import CurveSet
+from firefly.utils.text import ranges
 
 
 def test_ranges_write_runs_compactly():

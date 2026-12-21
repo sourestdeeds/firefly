@@ -24,7 +24,7 @@ from .console import progress, say, waiting
 from rich import print
 from thefuzz import process
 
-from .paths import DATA_DIR
+from .utils.paths import DATA_DIR
 
 
 ARCHIVE_TIMEOUT = 60         # total seconds per refresh when a cached copy exists

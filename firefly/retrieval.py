@@ -7,9 +7,8 @@ run() returns the name of the zip written to firefly/.
 """
 import glob
 import json
-from contextlib import contextmanager, nullcontext
+from contextlib import nullcontext
 import os
-import random
 import re
 import sys
 from abc import ABC, abstractmethod
@@ -37,7 +36,8 @@ from .console import results_block
 from .ephemeris import data_ephemeris, fit_midtime, shape_from_priors
 from .missions import MISSIONS, FilterSet
 from .supersample import FALLBACK, required_factor, supersampled
-from .paths import DATA_DIR
+from .utils.paths import DATA_DIR
+from .utils.rng import seeded_random
 from .prior_builder import inclination_warning, priors
 from .results import FitResults, append_summary
 
@@ -66,23 +66,6 @@ def _clean_ldtk_cache(path=LDTK_CACHE):
     if removed:
         print(f'Removed {removed} empty/truncated LDTk cache file(s); '
               'they will be downloaded again.')
-
-
-@contextmanager
-def seeded_random(seed):
-    '''
-    Within the block Python's global `random` is seeded with `seed` (TransitFit trims batches with it), and put
-    back as it was on exit, so a seeded run does not change the random numbers of the caller. None changes nothing.
-    '''
-    if seed is None:
-        yield
-        return
-    state = random.getstate()
-    random.seed(int(seed))
-    try:
-        yield
-    finally:
-        random.setstate(state)
 
 
 def write_variables(path, variables):

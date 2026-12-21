@@ -11,22 +11,7 @@ from natsort import natsorted
 from pandas import DataFrame, read_csv
 from transitfit import split_lightcurve_file
 
-
-def ranges(numbers):
-    '''[0, 1, 2, 5, 7, 8] -> "0-2, 5, 7-8": runs of consecutive numbers written as ranges.'''
-    numbers = sorted(set(numbers))
-    parts, start = [], None
-    for i, n in enumerate(numbers):
-        if start is None:
-            start = previous = n
-        elif n == previous + 1:
-            previous = n
-        else:
-            parts.append((start, previous))
-            start = previous = n
-        if i == len(numbers) - 1:
-            parts.append((start, previous))
-    return ', '.join(str(a) if a == b else f'{a}-{b}' for a, b in parts)
+from .utils.text import ranges
 
 
 def normalise(path):

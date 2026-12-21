@@ -14,7 +14,7 @@ from pandas import DataFrame, read_csv
 from pandas import isna as pd_isna
 
 from ..console import say
-from ..curves import ranges
+from ..utils.text import ranges
 from .base import Mission, scatter
 
 # The time systems that can be used as they are. Others would need the target's
