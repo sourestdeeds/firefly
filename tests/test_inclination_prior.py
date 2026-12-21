@@ -145,7 +145,7 @@ def test_the_run_passes_the_setting_to_the_priors(monkeypatch):
         return ((5000, 1), (0, 1), (1, 1), (4.5, 1), 2450000., 3., 120., 'table')
 
     monkeypatch.setattr(retrieval, 'priors', fake_priors)
-    fake = SimpleNamespace(exoplanet='X b', config=SimpleNamespace(auto=True, fit_ttv=False, inclination_prior='scatter', a_prior_width=0.2, ephemeris_source='auto'))
+    fake = SimpleNamespace(exoplanet='X b', config=SimpleNamespace(edit_priors=False, fit_ttv=False, inclination_prior='scatter', a_prior_width=0.2, ephemeris_source='auto'))
     assert Retrieval.load_priors(fake, 'nasa', False) == 'table'
     assert seen['inclination_prior'] == 'scatter' and seen['fit_eccentricity'] is False
 
@@ -180,6 +180,6 @@ def test_the_a_width_reaches_priors_by_hand_and_the_run(monkeypatch):
     assert FitConfig().a_prior_width == 0.2
     seen = {}
     monkeypatch.setattr(retrieval, 'priors', lambda exoplanet, **kw: seen.update(kw) or ((5000, 1), (0, 1), (1, 1), (4.5, 1), 2450000., 3., 120., 'table'))
-    fake = SimpleNamespace(exoplanet='X b', config=SimpleNamespace(auto=True, fit_ttv=False, inclination_prior='wide', a_prior_width=0.1, ephemeris_source='auto'))
+    fake = SimpleNamespace(exoplanet='X b', config=SimpleNamespace(edit_priors=False, fit_ttv=False, inclination_prior='wide', a_prior_width=0.1, ephemeris_source='auto'))
     Retrieval.load_priors(fake, 'nasa', False)
     assert seen['a_prior_width'] == 0.1

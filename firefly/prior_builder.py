@@ -619,7 +619,7 @@ class PriorBuilder:
 
 
 @quiet
-def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=False,
+def priors(exoplanet, archive='eu', save=False, user=True, fit_ttv=False,
            fit_eccentricity=True, inclination_prior='wide', a_prior_width=A_WIDTH, ephemeris='auto', transit_only=False):
     '''
     Print the priors Firefly would use for a planet, from the exoplanet archives.
@@ -639,8 +639,6 @@ def priors(exoplanet, archive='eu', save=False, user=True, auto=True, fit_ttv=Fa
     user : bool
         True for interactive use: refresh and load the archives, print, and return
         None. False is used by the pipeline.
-    auto : bool
-        Not used here.
     fit_ttv : bool
         Use the 'spearnet' archive whatever `archive` says.
     fit_eccentricity : bool or None

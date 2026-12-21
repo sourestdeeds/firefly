@@ -74,7 +74,7 @@ The period and mid-time priors begin from the best available ephemeris, in three
    them. When that measures the period better than the archive, the priors are centred on it with width 5 times its errors
    (with a floor). `data_ephemeris=False` keeps the archive's. HST curves are never timed (their ramps bias a time).
 
-The run prints a line for each step, as in the [first fit](../first-fit.md). Skipped for `fit_ttv` and for `auto=False`.
+The run prints a line for each step, as in the [first fit](../first-fit.md). Skipped for `fit_ttv` and for `edit_priors=True`.
 
 ## Eccentricity
 
@@ -103,9 +103,9 @@ older than 7 days; the run's first line says which were reachable. The reasons t
 If an archive row lacks a value (an inclination or a semi-major axis), Firefly derives it from the others where it can and
 says what it derived ([ADR 0035](../adr/0035-missing-archive-values.md)). If a prior is still missing, the run stops and
 waits for you to edit the priors file (the message `Missing values detected in the priors for ..., located at:`),
-whatever `auto` is, and continues when you enter `y`.
+whatever `edit_priors` is, and continues when you enter `y`.
 
 ## Editing the priors
 
-With `auto=False` a TESS-only run stops after writing the priors file and waits so that you can edit it; the edited priors
+With `edit_priors=True` a run stops after writing the priors file and waits so that you can edit it; the edited priors
 are used as they are (no ephemeris centring, no eccentricity rule). A priors file that already exists is also kept.

@@ -18,7 +18,7 @@ class FitConfig:
     seed: int = None
     clean: bool = True
     cache: bool = True
-    auto: bool = True
+    edit_priors: bool = False
     data_ephemeris: bool = True
     fit_eccentricity: bool = None
     ephemeris_source: str = 'auto'

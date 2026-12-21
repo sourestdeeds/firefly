@@ -42,7 +42,7 @@ def firefly(
         seed=None,
         clean=True,
         cache=True,
-        auto=True,
+        edit_priors=False,
         data_ephemeris=True,
         fit_eccentricity=None,
         ephemeris_source='auto',
@@ -128,9 +128,9 @@ def firefly(
         zipped.
     cache : bool
         Let astropy cache downloaded FITS files.
-    auto : bool
-        If False, a TESS-only run waits so the priors file can be edited. It also
-        waits when a prior value is missing.
+    edit_priors : bool
+        True: stop once the priors file is written, wait for you to edit it, and use it as you leave it.
+        False (default) does not wait, unless a prior value is missing.
     data_ephemeris : bool
         Centre the period and t0 priors on an ephemeris measured from the curves
         themselves (a mid-time each and a linear fit) when they can measure it better
