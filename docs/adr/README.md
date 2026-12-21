@@ -52,6 +52,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0044](0044-worker-guards.md) | Firefly sets up its worker processes itself: no `__main__` guard and no BLAS variables for the user | Accepted (guard met; the BLAS limit is protective, not shown needed) | 2026-12-20 | workers, retrieval |
 | [0045](0045-a-fast-fit-sets-the-prior.md) | A fast fit of the folded curve sets the centre and width of the geometry priors | Proposed | 2026-12-20 | prior_builder, retrieval |
 | [0046](0046-module-layout.md) | A clearer layout of the package: `console/`, `utils/` and `analysis/` | Proposed (step 1 built) | 2026-12-20 | every module (moves only) |
+| [0047](0047-which-half-of-b5-failed.md) | Which half of B5 failed, the limits or the normalisation; and a jitter term on the planets that were right | Proposed (runs queued) | 2026-12-21 | validation, TESS |
 
 ## References used across ADRs
 
