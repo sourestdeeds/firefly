@@ -11,7 +11,7 @@ import re
 
 from pandas import DataFrame, read_csv
 
-from .curves import ranges
+from ..utils.text import ranges
 
 SECONDS_PER_DAY = 86400.0
 THRESHOLD = 3.0        # sigma of the filter's own fit

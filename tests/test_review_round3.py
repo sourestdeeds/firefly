@@ -172,7 +172,7 @@ LEVELS = Path(__file__).parent / 'fixtures' / 'curve_levels'
 
 def test_the_saved_wasp127b_curves_say_which_are_at_the_wrong_level():
     """Real curves of the test A run that fitted no transit (medians 0.60 and 1.16 for epochs 1 and 13)."""
-    from firefly.alignment import curve_levels, wrong_level
+    from firefly.analysis.alignment import curve_levels, wrong_level
     levels = curve_levels(str(LEVELS / 'wasp127b'))
     assert levels['epoch'].tolist() == [0, 1, 2, 13]
     assert levels['median'].round(2).tolist() == [1.0, 0.6, 1.0, 1.16]
@@ -182,14 +182,14 @@ def test_the_saved_wasp127b_curves_say_which_are_at_the_wrong_level():
 
 
 def test_curves_of_a_fit_that_is_a_transit_do_not_warn():
-    from firefly.alignment import curve_levels, wrong_level
+    from firefly.analysis.alignment import curve_levels, wrong_level
     levels = curve_levels(str(LEVELS / 'wasp39b'))
     assert len(levels) == 2 and (levels['median'] - 1).abs().max() < 0.01
     assert wrong_level(levels, ['TESS']) == []
 
 
 def test_a_folder_without_curves_has_no_levels():
-    from firefly.alignment import curve_levels
+    from firefly.analysis.alignment import curve_levels
     assert curve_levels('/nonexistent/folder') is None
 
 

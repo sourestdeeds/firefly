@@ -18,8 +18,8 @@ import pytest
 from astropy.table import Table
 from astropy.time import Time
 
-from firefly.alignment import fold_alignment, misaligned
-from firefly.ephemeris import fit_midtime
+from firefly.analysis.alignment import fold_alignment, misaligned
+from firefly.analysis.ephemeris import fit_midtime
 from firefly.config import FitConfig
 from firefly.curves import CurveSet
 from firefly.missions import ExternalMission, FilterSet

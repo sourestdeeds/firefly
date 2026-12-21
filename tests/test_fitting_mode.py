@@ -58,7 +58,7 @@ def test_before_a_choice_the_runs_own_setting_is_used():
 
 import pandas as pd
 
-from firefly.alignment import fold_alignment, misaligned
+from firefly.analysis.alignment import fold_alignment, misaligned
 
 DAY = 86400.0
 

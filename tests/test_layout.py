@@ -34,9 +34,9 @@ def test_every_name_the_console_offered_is_still_there():
     assert not missing, missing
 
 
-@pytest.mark.parametrize('module, allowed', [('messages', []), ('styling', []), ('flicker', []), ('results_block', []), ('sampling', []),
+@pytest.mark.parametrize('module, allowed', [('messages', ['..utils.text']), ('styling', []), ('flicker', []), ('results_block', []), ('sampling', []),
                                              ('workers', ['.messages', '.sampling'])])        # two of the others, never the stateful part (ADR 0048)
-def test_the_parts_of_the_console_with_no_state_import_nothing_from_firefly_at_the_top(module, allowed):
+def test_the_parts_of_the_console_with_no_state_import_only_utils_and_each_other_at_the_top(module, allowed):
     imports = module_level_firefly_imports(os.path.join(PACKAGE, 'console', f'{module}.py'))
     assert imports == allowed, f'{module} imports {imports}: the pure parts of the console must not depend on the rest of the package'
 
@@ -59,3 +59,32 @@ def test_a_patch_of_the_consoles_state_reaches_the_functions_that_read_it(monkey
 def test_the_old_top_level_modules_are_gone_not_left_as_copies():
     for name in ('console.py', 'styling.py', 'flicker.py', 'results_block.py', 'workers.py'):
         assert not os.path.exists(os.path.join(PACKAGE, name)), f'firefly/{name} should live in firefly/console/'
+    for name in ('paths.py', 'binning.py'):
+        assert not os.path.exists(os.path.join(PACKAGE, name)), f'firefly/{name} should live in firefly/utils/'
+
+
+def test_utils_imports_nothing_from_firefly_anywhere_and_the_console_only_utils():
+    """Step 2 of ADR 0046. An import inside a function counts too for utils: it is the bottom of the package."""
+    folder = os.path.join(PACKAGE, 'utils')
+    files = sorted(n for n in os.listdir(folder) if n.endswith('.py'))
+    assert files == ['__init__.py', 'binning.py', 'constants.py', 'paths.py', 'rng.py', 'text.py']
+    for name in files:
+        for node in ast.walk(ast.parse(open(os.path.join(folder, name), encoding='utf-8').read())):
+            modules = [('.' * node.level) + (node.module or '')] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names] if isinstance(node, ast.Import) else []
+            assert not [m for m in modules if m.startswith('.') or m.split('.')[0] == 'firefly'], f'utils/{name} imports {modules}'
+    top = module_level_firefly_imports(os.path.join(PACKAGE, 'console', '__init__.py'))
+    assert all(m == '.' or not m.startswith('..') or m.startswith('..utils') for m in top), top
+
+
+def test_analysis_imports_only_utils_from_firefly():
+    """Step 3 of ADR 0046: the analysis of the curves does not depend on the priors, the missions or the pipeline."""
+    folder = os.path.join(PACKAGE, 'analysis')
+    for name in sorted(n for n in os.listdir(folder) if n.endswith('.py')):
+        found = module_level_firefly_imports(os.path.join(folder, name))
+        assert all(m.startswith('..utils.') for m in found), f'analysis/{name} imports {found}'
+        assert not os.path.exists(os.path.join(PACKAGE, name)) or name == '__init__.py'
+
+
+def test_the_data_folder_is_still_the_one_shipped_with_the_package():
+    from firefly.utils.paths import DATA_DIR
+    assert os.path.samefile(DATA_DIR, os.path.join(PACKAGE, 'data')) and os.path.exists(os.path.join(DATA_DIR, 'Filters', 'TESS_filter.csv'))

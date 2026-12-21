@@ -22,7 +22,7 @@ from pandas import DataFrame, concat
 
 from ..console import say, waiting
 from .. import supersample
-from ..paths import DATA_DIR
+from ..utils.paths import DATA_DIR
 from .base import Mission, archive_position
 
 MAST_FILE = 'https://mast.stsci.edu/api/v0.1/Download/file/?uri='

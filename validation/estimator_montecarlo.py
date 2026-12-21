@@ -24,7 +24,7 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
-from firefly.ephemeris import (GENERIC_LD, MIN_DETECTION, data_ephemeris, fit_midtime,      # noqa: E402
+from firefly.analysis.ephemeris import (GENERIC_LD, MIN_DETECTION, data_ephemeris, fit_midtime,      # noqa: E402
                                transit_shape)
 
 P_TRUE, A_TRUE, INC_TRUE, RP_TRUE, T14 = 4.2345, 12.0, 88.0, 0.0737, 147.

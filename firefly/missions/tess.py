@@ -18,7 +18,7 @@ from tabulate import tabulate
 
 from .. import archive
 from ..console import progress, quiet_progress_bars, quality_mask_line, say, sector_of, tess_found_line, waiting
-from ..paths import DATA_DIR
+from ..utils.paths import DATA_DIR
 from .base import Mission
 
 FILTER_PATH = 'firefly/data/TESS_filter_path.csv'

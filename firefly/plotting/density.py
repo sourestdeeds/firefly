@@ -14,7 +14,7 @@ from matplotlib.lines import Line2D
 from matplotlib.offsetbox import AnchoredText
 from scipy.interpolate import interpn
 
-from ..binning import bin_curve, red_noise_beta
+from ..utils.binning import bin_curve, red_noise_beta
 from ..results import read_fitted_lc, read_model_curve
 from .orbit import sky_points
 from .system import planet_class, pm, radius_look, system_info, thermal_class

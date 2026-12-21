@@ -7,7 +7,7 @@ import pytest
 from firefly.config import FitConfig
 from firefly.missions.hst_reduction import run_iraclis
 from firefly.missions.tess import TessMission
-from firefly.retrieval import seeded_random
+from firefly.utils.rng import seeded_random
 
 
 def test_a_seeded_run_leaves_the_callers_random_numbers_alone():
