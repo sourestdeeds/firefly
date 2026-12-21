@@ -387,7 +387,7 @@ class FireflyBar:
     left and dynesty's dlogz, rewritten in place, with the filter and batch it is on (ADR 0048). It draws only in the process
     that owns the terminal (not in a forked worker), only on a terminal, and leaves one line when it closes: iterations, time, logz
     and how many batches are left. Off a terminal nothing is drawn: a log gets that line, and one every HEARTBEAT seconds before it.
-    `total` is what dynesty sets with its own estimate, which is not used; `trajectory` gives ours.
+    `total` is what dynesty sets with its own estimate; `trajectory` gives the one that is shown.
     '''
 
     def __init__(self, total=None, initial=0, **ignored):
@@ -416,7 +416,7 @@ class FireflyBar:
 
     def update(self, n=1):
         self.n += n
-        self.trajectory.add(self.n, self.postfix)
+        self.trajectory.add(self.n, self.postfix, self.total)
         if self.mine and self.entry is None and self.live is None:         # a log: say that it is alive now and then
             now = time.monotonic()
             if now - self.spoke >= HEARTBEAT:

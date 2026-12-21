@@ -324,10 +324,14 @@ def test_a_state_that_is_old_half_written_or_not_ours_is_left_out(watch):
             f.write(text)
     watch.poll()
     assert watch.running == [] and watch.text().startswith('Sampling batches: 0 done · ')
+    state(watch.folder, 7, 300, 400, 5)
+    os.utime(os.path.join(watch.folder, 'progress_7.json'), (time.time() - 100,) * 2)      # one that turns up from before this pool
+    watch.poll()
+    assert watch.running == []
     state(watch.folder, 6, 300, None, 5)                 # a sampler that cannot say yet
     log(os.path.join(watch.folder, 'worker_6.log'), 'Running batch 1 of 2')
     watch.poll()
-    assert watch.text().startswith('Sampling batches: 0 of 2 done, 1 running · 0:0') and 'left' not in watch.text()
+    assert watch.text().startswith('Sampling batches: 0 of 2 done, 1 running (300 it) · 0:0') and 'left' not in watch.text()
     watch.end()
 
 
