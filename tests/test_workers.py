@@ -94,7 +94,7 @@ def test_the_task_line_says_what_is_done_the_time_and_what_is_left(watch):
     watch.done, watch.total = 14, 40
     watch.began = time.monotonic() - 4323                        # 1:12:03
     text = watch.text()
-    assert text.startswith('Sampling batches: 14 of 40 done · 1:12:03 elapsed · about 2:') and text.endswith(' · 8 processes')
+    assert text.startswith('Sampling batches: 14 of 40 done · 1:12:03 elapsed · about 2:') and text.endswith(' left')
     watch.total = 0
     assert watch.text().startswith('Sampling batches: 14 done · ') and 'left' not in watch.text()
     watch.end()
@@ -117,7 +117,7 @@ def test_off_a_terminal_a_line_is_printed_at_each_tenth_and_one_at_the_end(watch
     for k in range(1, 21):
         log(os.path.join(watch.folder, 'worker_1.log'), 'Running batch 1 of 20', 'Sampler time: 1 seconds')
         watch.poll()
-        watch._print_tenths()
+        watch._print_progress()
     watch.end()
     lines = watch.out.getvalue().splitlines()
     progress = [l for l in lines if l.startswith('Sampling batches:')]
@@ -289,3 +289,126 @@ def test_a_pool_whose_workers_live_returns_the_results_in_order(tmp_path, watch)
     assert pool.map(fine, range(6)) == [0, 2, 4, 6, 8, 10]
     assert pool.map(fine, [7]) == [14]                                    # and again: the dynesty pool is mapped over and over
     pool.terminate()
+
+
+# ---------------------------------------------------------------------------------------------------------
+# ADR 0048: how far the batches being sampled are
+# ---------------------------------------------------------------------------------------------------------
+def state(folder, pid, n, total, seconds_ago):
+    import json
+    with open(os.path.join(folder, f'progress_{pid}.json'), 'w') as f:
+        json.dump({'n': n, 'total': total, 'began': time.time() - seconds_ago}, f)
+
+
+def test_the_line_shows_how_far_the_running_batches_are_before_any_has_finished(watch):
+    """KELT-11 b's five batches ran together: the first line came after 31 minutes."""
+    watch.expect(5)
+    watch.begin()
+    for k, n in enumerate((4100, 5000, 6200, 7400, 8300)):
+        log(os.path.join(watch.folder, f'worker_{k}.log'), f'Running batch {k + 1} of 5')
+        state(watch.folder, k, n, 10000, 600)
+    watch.poll()
+    text = watch.text()
+    assert text.startswith('Sampling batches: 0 of 5 done, 5 at 41-83% · 0:00 · about 14:')      # the slowest: 600 s x 59/41
+    assert len(text) + 6 <= 80
+    watch.end()
+    assert not [n for n in os.listdir(watch.folder) if n.startswith('progress_')]          # also the file of a worker that was killed
+
+
+def test_a_state_that_is_old_half_written_or_not_ours_is_left_out(watch):
+    state(watch.folder, 1, 50, 100, 5)
+    watch.expect(2)
+    watch.begin()                                        # an earlier pool's state is removed
+    for name, text in (('progress_2.json', '{"n": 5'), ('progress_3.json', '[]'), ('progress_4.json', '{"n": "x", "total": 1, "began": 0}'), ('progress_5.json.part', '{}')):
+        with open(os.path.join(watch.folder, name), 'w') as f:
+            f.write(text)
+    watch.poll()
+    assert watch.running == [] and watch.text().startswith('Sampling batches: 0 done · ')
+    state(watch.folder, 7, 300, 400, 5)
+    os.utime(os.path.join(watch.folder, 'progress_7.json'), (time.time() - 100,) * 2)      # one that turns up from before this pool
+    watch.poll()
+    assert watch.running == []
+    state(watch.folder, 6, 300, None, 5)                 # a sampler that cannot say yet
+    log(os.path.join(watch.folder, 'worker_6.log'), 'Running batch 1 of 2')
+    watch.poll()
+    assert watch.text().startswith('Sampling batches: 0 of 2 done, 1 running (300 it) · 0:0') and 'left' not in watch.text()
+    watch.end()
+
+
+def test_a_log_gets_a_line_when_none_has_come_for_the_heartbeat(watch):
+    from firefly.console.sampling import HEARTBEAT
+    watch.expect(5)
+    watch.begin()
+    log(os.path.join(watch.folder, 'worker_1.log'), 'Running batch 1 of 5')
+    state(watch.folder, 1, 2500, 10000, 700)
+    watch.poll()
+    watch._print_progress()
+    assert watch.out.getvalue() == ''
+    watch.spoke -= HEARTBEAT
+    watch._print_progress()
+    watch._print_progress()                              # once, not at every poll from then on
+    lines = watch.out.getvalue().splitlines()
+    assert len(lines) == 1 and lines[0].startswith('Sampling batches: 0 of 5 done, 1 at 25%, ') and lines[0].endswith(', 5 processes.')
+    watch.end()
+
+
+def slow_batch(k):
+    """What a worker does for a batch, with a real nested sampler: its bar is the one the initializer set."""
+    import dynesty
+    import numpy as np
+    print(f'Running batch {k + 1} of 2')
+    sampler = dynesty.NestedSampler(lambda x: -0.5 * np.sum(x ** 2) * 1e4, lambda u: 10 * u - 5, 4, nlive=300, rstate=np.random.default_rng(k))
+    start = time.time()
+    sampler.run_nested(dlogz=0.1)
+    import dynesty.utils as du
+    print(f'Sampler time: {time.time() - start} seconds')
+    return type(du.tqdm.tqdm).__name__, float(sampler.results.logz[-1])
+
+
+@pytest.mark.parametrize('method', ['spawn', 'fork'])
+def test_a_real_sampler_in_a_worker_reports_its_state_while_it_runs(tmp_path, method, monkeypatch):
+    import multiprocessing
+    from firefly.console import sampling
+    if method not in multiprocessing.get_all_start_methods():
+        pytest.skip(f'no {method} on this platform')
+    monkeypatch.setenv('TQDM_DISABLE', '1')
+    folder = str(tmp_path / 'worker_logs')
+    os.makedirs(folder)
+    w = WorkerWatch(folder, io.StringIO(), look.PinnedStatus(), interval=0.05)
+    pool = PoolProxy(multiprocessing.get_context(method), folder, w)
+    w.expect(2)
+    made = pool.Pool(2)
+    job = made.map_async(slow_batch, range(2), chunksize=1)
+    seen = []
+    while not job.ready():
+        seen += [s for s in w.running if s['total']]
+        time.sleep(0.02)
+    results = job.get()
+    made.close()
+    made.join()
+    assert [r[0] for r in results] == ['partial'] * 2
+    assert seen and all(0 < s['n'] <= s['total'] * 1.5 for s in seen)
+    assert w.done == 2 and len(w.durations) == 2 and sampling.state_files(folder) == []
+
+
+def test_the_bar_of_a_worker_does_not_change_the_samples_and_gives_up_quietly_where_it_cannot_write(tmp_path):
+    import types
+    import dynesty
+    import dynesty.utils as du
+    import numpy as np
+    from firefly.console.sampling import WorkerBar
+
+    def run(progress):
+        s = dynesty.NestedSampler(lambda x: -0.5 * np.sum(x ** 2), lambda u: 10 * u - 5, 2, nlive=60, rstate=np.random.default_rng(3))
+        s.run_nested(dlogz=0.5, print_progress=progress)
+        return s.results.samples
+    import functools
+    plain = run(False)
+    kept = du.tqdm
+    try:
+        for path in (tmp_path / 'progress_1.json', tmp_path / 'no' / 'such' / 'progress_1.json'):
+            du.tqdm = types.SimpleNamespace(tqdm=functools.partial(WorkerBar, str(path)))
+            assert np.array_equal(run(True), plain)
+    finally:
+        du.tqdm = kept
+    assert os.listdir(tmp_path) == []

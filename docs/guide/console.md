@@ -29,14 +29,33 @@ Seven roles, each with one meaning and each also said in words, so that nothing 
 
 ## Progress
 
-With `nprocs` above 1 each worker process writes to its own file in `firefly/<planet>/worker_logs/`, and the status line
-counts the batches of the first stage:
+**With `nprocs` above 1** the batches of the first stage are sampled side by side. The status line says how many are done, how far
+the running ones are (the least and the most advanced), the time so far and about how long is left:
 
 ```
-Sampling batches: 14 of 40 done · 1:12:03 elapsed · about 2:05 left · 8 processes
+Sampling batches: 2 of 5 done, 3 at 41-83% · 43:51 · about 5:10 left
 ```
 
-Off a terminal, one line is written at each tenth. TransitFit's own progress messages ("Extracting results dict",
+Early in a batch, before a percentage can be given, it shows the iterations instead (`5 running (12,300 it)`).
+
+Each worker process writes what it prints to its own file in `firefly/<planet>/worker_logs/`.
+
+**With one process**, and for the folded fit, the line follows the sampler: the filter and batch it is on, the iterations, the time, about
+how long this batch has left, and `dlogz`, which falls to the value on the right of the arrow when the batch is finished:
+
+```
+Batch 2/5 43% · 12,300 it · 5:19 · 7:02 left · dlogz 12 → 0.81
+```
+
+When a batch ends, one line says how many are left and about how long they will take.
+
+**In a log file or a pipe** a line is written at each tenth of the batches, and at least every 10 minutes while the fit samples.
+
+The percentage is an estimate: the sampler does not know how many iterations it needs, so Firefly follows the fall of `dlogz` to its goal. It
+is shown only when there is enough to go on, about 40% of the way into a batch, and it can jump for a posterior with two modes. How good it is on a
+real fit is in [ADR 0048](../adr/0048-progress-during-the-fit.md).
+
+TransitFit's own progress messages ("Extracting results dict",
 "Quicksaving ...") are kept in `firefly/<planet>/transitfit.log` and not shown.
 
 ## Warnings that are hidden

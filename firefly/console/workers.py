@@ -23,8 +23,11 @@ import sys
 import threading
 import time
 
+from .messages import batches_text, clock
+from .sampling import HEARTBEAT, WorkerBar, forget, fraction, read_states, state_files, time_left
+
 BATCH = re.compile(r'Running batch (\d+) of (\d+)')
-SAMPLED = re.compile(r'^Sampler time:')
+SAMPLED = re.compile(r'^Sampler time:\s*([\d.eE+-]*)')
 
 
 def quiet_worker(folder):
@@ -54,14 +57,21 @@ def quiet_worker(folder):
                 os.dup2(log.fileno(), fd)
             except OSError:
                 pass
+        # the state of this worker's sampler goes to a file that the parent reads (ADR 0048)
+        import functools
+        import types
+        import dynesty.utils as dynesty_utils
+        dynesty_utils.tqdm = types.SimpleNamespace(
+            tqdm=functools.partial(WorkerBar, os.path.join(folder, f'progress_{os.getpid()}.json')))
     except Exception:
         pass
 
 
 class WorkerWatch:
     '''
-    Counts the batches the workers have done by reading their log files, and shows it: on the pinned status line on a terminal, or as
-    a line at every tenth of the batches off one. `expect(n)` is called when TransitFit announces a pool of `n` processes, `begin()`
+    Counts the batches the workers have done by reading their log files, and how far the others are from the state files of their
+    samplers (ADR 0048), and shows it: on the pinned status line on a terminal, or off one as a line at every tenth of the batches
+    and at least every HEARTBEAT seconds. `expect(n)` is called when TransitFit announces a pool of `n` processes, `begin()`
     when the pool is made and `end()` when it is closed.
     '''
 
@@ -72,6 +82,8 @@ class WorkerWatch:
         self.done = self.total = 0
         self.began = 0.0
         self.offsets, self.printed = {}, 0
+        self.durations, self.running = [], []       # seconds of each finished batch; the states of those being sampled
+        self.spoke = 0.0                            # when a line was last printed
         self._expected = 0
 
     def expect(self, processes):
@@ -85,8 +97,10 @@ class WorkerWatch:
         self.processes, self._expected = self._expected, 0
         self.done = self.total = self.printed = 0
         self.offsets = {}
-        self.began = time.monotonic()
+        self.durations, self.running = [], []
+        self.began = self.spoke = time.monotonic()
         self.since = time.time() - 1.0
+        self.forget_states()
         self.stopping.clear()
         if self.pinned.running:
             self.entry = [self.text]
@@ -99,7 +113,12 @@ class WorkerWatch:
         while not self.stopping.wait(self.interval):
             self.poll()
             if not self.pinned.running:
-                self._print_tenths()
+                self._print_progress()
+
+    def forget_states(self):
+        '''Remove the state files of samplers that are gone: a killed worker leaves its own.'''
+        for path in state_files(self.folder):
+            forget(path)
 
     def poll(self):
         '''Read what the workers have written since the last time and update the counts.'''
@@ -122,27 +141,40 @@ class WorkerWatch:
                 m = BATCH.search(line)
                 if m:
                     self.total = int(m[2])
-                elif SAMPLED.match(line):
+                elif m := SAMPLED.match(line):
                     self.done += 1
+                    try:
+                        self.durations.append(float(m[1]))
+                    except ValueError:
+                        pass
+        self.running = read_states(self.folder, self.since)
+
+    def left(self):
+        '''About how many seconds are left (time_left), or None.'''
+        if not self.total or self.done >= self.total:
+            return None
+        waiting = max(self.total - self.done - len(self.running), 0)
+        estimate = time_left(self.running, waiting, self.durations, self.processes, time.time())
+        if estimate is None and self.done:              # no sampler's state to go on: from the batches done so far
+            estimate = (time.monotonic() - self.began) * (self.total - self.done) / self.done
+        return estimate
+
+    def parts(self):
+        return batches_text(self.done, self.total, [fraction(s) for s in self.running],
+                            time.monotonic() - self.began, self.left(), max([s['n'] for s in self.running], default=0))
 
     def text(self):
-        '''The task's line: batches done, the time it has taken, an estimate of what is left (once one is done) and the workers.'''
-        elapsed = time.monotonic() - self.began
-        of = f' of {self.total}' if self.total else ''
-        parts = [f'Sampling batches: {self.done}{of} done', f'{clock(elapsed)} elapsed']
-        if self.done and self.total and self.done < self.total:
-            parts.append(f'about {clock(elapsed * (self.total - self.done) / self.done)} left')
-        parts.append(f'{self.processes} processes')
-        return ' · '.join(parts)
+        '''The task's line: batches done, how far the running ones are, the time it has taken and an estimate of what is left.'''
+        text = ' · '.join(self.parts())
+        return text.replace(' elapsed', '') if self.running else text          # 80 columns with the firefly in front
 
-    def _print_tenths(self):
-        '''Off a terminal: one line each time another tenth of the batches (at least one) has been done.'''
+    def _print_progress(self):
+        '''Off a terminal: a line each time another tenth of the batches (at least one) is done, or HEARTBEAT seconds have gone by without one.'''
         step = max(self.total // 10, 1) if self.total else 10
-        if self.done - self.printed >= step:
-            self.printed = self.done
-            of = f' of {self.total}' if self.total else ''
-            self.target.write(f'Sampling batches: {self.done}{of} done, {clock(time.monotonic() - self.began)} elapsed, '
-                              f'{self.processes} processes.\n')
+        now = time.monotonic()
+        if self.done - self.printed >= step or now - self.spoke >= HEARTBEAT:
+            self.printed, self.spoke = self.done, now
+            self.target.write(', '.join(self.parts()) + f', {self.processes} processes.\n')
 
     def end(self):
         '''The pool is closed: stop counting, take the task off the line and leave one line saying what was done.'''
@@ -152,19 +184,12 @@ class WorkerWatch:
         self.thread.join(5)
         self.thread = None
         self.poll()
+        self.forget_states()
         if self.entry is not None and self.entry in self.pinned.stack:
             self.pinned.stack.remove(self.entry)
         self.entry = None
         self.target.write(f'Sampled {self.done}{" of " + str(self.total) if self.total and self.total != self.done else ""} batches '
                           f'in {clock(time.monotonic() - self.began)} ({self.processes} processes).\n')
-
-
-def clock(seconds):
-    '''73 -> "1:13", 4000 -> "1:06:40".'''
-    seconds = int(max(seconds, 0))
-    hours, rest = divmod(seconds, 3600)
-    minutes, secs = divmod(rest, 60)
-    return f'{hours}:{minutes:02d}:{secs:02d}' if hours else f'{minutes}:{secs:02d}'
 
 
 class WorkerDied(RuntimeError):

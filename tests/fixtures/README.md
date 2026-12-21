@@ -66,3 +66,8 @@ without known timing variations, and not one Firefly was tuned on.
 ### `wasp43b_summary_output.csv`
 The `output_parameters/summary_output.csv` of the 2026-12-13 baseline fit of WASP-43 b (TESS, Firefly 0.30, TransitFit fork), unchanged. **Earlier Firefly output: a regression check, not independent data.** Used by
 `tests/test_star_planet.py` for the values the figure's inset must print (a/R* 4.826, i 82.04, Rp/R* 0.1583, b 0.67) and the b formula.
+
+### `sampler_trajectories.json`
+The nested sampler of a real TransitFit fit, watched (2026-12-21, Firefly 0.36.0, dynesty 3.2.0; ADR 0048): WASP-4 b, TESS, 13 curves (`curve_sample=0.1, seed=7`), nlive 300, one process.
+Four batches, three of the first stage (22 to 25 parameters) and the folded fit (5): the iterations and seconds each took, its dlogz goal, and `[iteration, dlogz, dynesty's own estimate of the total]` every
+150 iterations. Made here with a recorder in the progress bar; no licence applies. Used by `tests/test_sampling_progress.py`. The estimator was chosen on the first two batches; the last two were recorded after it was fixed.

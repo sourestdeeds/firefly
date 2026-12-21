@@ -50,7 +50,8 @@ python -I -m pytest tests -m 'not slow'     # about 1.5 minutes
 python -I -m pytest tests                   # the full suite, about 10 minutes, before a merge
 ```
 
-`pytest` is not a project dependency; install it into your environment. Run from anywhere except the repository root. The slow tests run
+`pytest` and `pyte` are not project dependencies; install both into your environment. Without `pyte` the five terminal tests (slow) are
+**skipped**, not run: read the "skipped" count before calling the full suite passed (nine slow tests in all). Run from anywhere except the repository root. The slow tests run
 real TransitFit fits and a real retrieval in a pseudo-terminal. A test that runs a real pool should pass
 `-o faulthandler_timeout=<seconds>`.
 
