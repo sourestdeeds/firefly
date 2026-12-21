@@ -99,6 +99,8 @@ What `PriorBuilder` and `FitConfig` do today.
    TESS detrending convention (ADR 0030), score the jitter term across the tuning planets, and decide what `auto=False` does for the other
    missions (open since ADR 0029 step 2). 55 Cnc e's geometry and HD 3167 b's modes need their own arms and are not settled by this one.
 
+0b. **A prior on a/R\* from the star, with a published width** (from [the review of 2026-12-21](literature-review-2026-12-21.md), section 1). The published geometry of 55 Cnc e and HD 3167 b rests on priors from their stars; ours is 20% wide and has no source, where the star gives about 4.3%. ADR 0027 looked at the centre and not at the width. To be written as an ADR, tested on both planets and on those that are right.
+
 1. **The test campaign (ADR 0031, proposed).** A: the TESS regression battery against the frozen baseline. B: the
    mission matrix, each mode on a planet that has the data (HAT-P-26 b with all missions, a Kepler, a CHEOPS and a
    joint TESS and JWST planet, K2). C: run-to-run scatter, four runs each, the number every "no worse than the
