@@ -36,6 +36,8 @@ the running ones are (the least and the most advanced), the time so far and abou
 Sampling batches: 2 of 5 done, 3 at 41-83% · 43:51 · about 5:10 left
 ```
 
+Early in a batch, before a percentage can be given, it shows the iterations instead (`5 running (12,300 it)`).
+
 Each worker process writes what it prints to its own file in `firefly/<planet>/worker_logs/`.
 
 **With one process**, and for the folded fit, the line follows the sampler: the filter and batch it is on, the iterations, the time, about
@@ -50,7 +52,7 @@ When a batch ends, one line says how many are left and about how long they will 
 **In a log file or a pipe** a line is written at each tenth of the batches, and at least every 10 minutes while the fit samples.
 
 The percentage is an estimate: the sampler does not know how many iterations it needs, so Firefly follows the fall of `dlogz` to its goal. It
-is shown only when there is enough to go on, about a fifth of the way into a batch, and it can jump for a posterior with two modes. How good it is on a
+is shown only when there is enough to go on, about 40% of the way into a batch, and it can jump for a posterior with two modes. How good it is on a
 real fit is in [ADR 0048](../adr/0048-progress-during-the-fit.md).
 
 TransitFit's own progress messages ("Extracting results dict",

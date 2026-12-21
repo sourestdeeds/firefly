@@ -68,3 +68,6 @@ Scored by `validation/verdict/score_verdict.py`, which judges a run's files with
 4. **Met:** 0.2 s at most (224 curves); a missing file gives one line and the run goes on.
 
 **What the 11 are, since they are what this cannot do:** KELT-11 b four times (Rp/R\* 10% low), KOI-94 d three times (a/R\* 10 to 13% low), HAT-P-26 b three times (a/R\* 11 to 13% low) and one HST test run. "No problem found" was said of every one.
+
+**Correction (2026-12-21, after the literature review).** *KELT-11 b should not count as a miss.* An independent TESS-only fit (Colon et al. 2020, arXiv:2005.05153, Table 5) gives Rp/R\* 0.04644 +- 0.00065, and ours give 0.0462 to 0.0464. The published values split by instrument, and the median used here (0.0512) is set by the others. So 4 of the 11 are
+the yardstick's error and the verdict was right to find no problem; the table above is left as scored. KOI-94 d's a/R\* (ours 23.8 to 24.6) also lies between published values that split, 23.8 (Weiss et al. 2013, the archive's default) and 26 to 27 (the others), and is not settled. The scoring needs targets from the same kind of data before criterion 3 is read against published values; injection does not have this problem.

@@ -70,3 +70,8 @@ The `output_parameters/summary_output.csv` of the 2026-12-13 baseline fit of WAS
 ### `verdict/`
 Two finished runs of KELT-11 b on the same TESS curves (ADR 0047 arms, 2026-12-21, Firefly 0.36.0, nlive 800), cut down to the results, the priors, the first-stage batches and every 10th point of each fitted curve:
 `no_transit/` (`KELT-11_b_B0`, no bound on the normalisation: the fit found no transit) and `transit/` (`KELT-11_b_E1`, with the bound). **Earlier Firefly output: a regression check, not independent data.** Used by `tests/test_verdict.py`.
+
+### `sampler_trajectories.json`
+The nested sampler of a real TransitFit fit, watched (2026-12-21, Firefly 0.36.0, dynesty 3.2.0; ADR 0048): WASP-4 b, TESS, 13 curves (`curve_sample=0.1, seed=7`), nlive 300, one process.
+Four batches, three of the first stage (22 to 25 parameters) and the folded fit (5): the iterations and seconds each took, its dlogz goal, and `[iteration, dlogz, dynesty's own estimate of the total]` every
+150 iterations. Made here with a recorder in the progress bar; no licence applies. Used by `tests/test_sampling_progress.py`. The estimator was chosen on the first two batches; the last two were recorded after it was fixed.

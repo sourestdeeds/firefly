@@ -8,11 +8,13 @@ import json
 import math
 import os
 import re
+import statistics
 import time
 
 DLOGZ = re.compile(r'\bdlogz:\s*(inf|[-\d.eE+]+)\s*>\s*([-\d.eE+]+)')
-WINDOW = 0.5             # the share of the iterations done that the estimate is fitted to (measured in ADR 0048)
-FIRST_SHOWN = 0.2        # no estimate below this fraction of its own total: too early to mean anything (ADR 0048)
+WINDOW = 0.5             # the share of the iterations done that the straight line is fitted to (chosen in ADR 0048)
+RECENT = 0.1             # and the share over which the sampler's own estimate is averaged
+FIRST_SHOWN = 0.5        # no estimate below this fraction of its own total: too early to mean anything (ADR 0048)
 POINTS = 400             # points kept of a batch's trajectory; every other one is dropped when there are more
 HEARTBEAT = 600.0        # seconds without a line in a log before one is written
 WRITE_EVERY = 2.0        # seconds between two writes of a worker's state
@@ -21,16 +23,20 @@ WRITE_EVERY = 2.0        # seconds between two writes of a worker's state
 class Trajectory:
     '''
     The dlogz of one run of the sampler against its iterations, and from it the total number of iterations to expect. ln(dlogz) falls
-    about linearly with the iteration in static nested sampling, so a straight line through the last WINDOW of the run is
-    followed to the goal. dynesty does the same through its last ten iterations, which is noisy.
+    about linearly with the iteration in static nested sampling. A straight line through the last WINDOW of the run, followed to the goal,
+    comes out high, because it includes the steps up when a new best point is found; dynesty does the same through its last ten iterations, which
+    misses them, comes out low and jumps about. The geometric mean of the line's total and the median of dynesty's recent ones is used.
     '''
 
     def __init__(self):
         self.points, self.goal, self.step, self.next = [], None, 20, 0
         self._cached = (None, None)
 
-    def add(self, n, postfix):
-        '''Iteration `n` and the bar's postfix string ("... | dlogz: 651.1 > 0.8"), read only every so many iterations.'''
+    def add(self, n, postfix, theirs=None):
+        '''
+        Iteration `n`, the bar's postfix string ("... | dlogz: 651.1 > 0.8") and dynesty's own estimate of the total (or None), read only
+        every so many iterations.
+        '''
         if n < self.next:
             return
         self.next = n + self.step
@@ -43,7 +49,7 @@ class Trajectory:
             return
         if goal > 0 and value > 0 and math.isfinite(value):
             self.goal = goal
-            self.points.append((n, math.log(value)))
+            self.points.append((n, math.log(value), theirs))
             if len(self.points) > POINTS:
                 self.points, self.step = self.points[::2], self.step * 2
 
@@ -63,13 +69,16 @@ class Trajectory:
         use = [p for p in points if p[0] >= last * (1 - WINDOW)]
         if len(use) < 10:
             return None
-        mean_n = sum(n for n, _ in use) / len(use)
-        mean_y = sum(y for _, y in use) / len(use)
-        spread = sum((n - mean_n) ** 2 for n, _ in use)
-        slope = sum((n - mean_n) * (y - mean_y) for n, y in use) / spread if spread else 0
+        mean_n = sum(p[0] for p in use) / len(use)
+        mean_y = sum(p[1] for p in use) / len(use)
+        spread = sum((p[0] - mean_n) ** 2 for p in use)
+        slope = sum((p[0] - mean_n) * (p[1] - mean_y) for p in use) / spread if spread else 0
         if slope >= 0:
             return None
         total = last + max((math.log(self.goal) - use[-1][1]) / slope, 0)
+        recent = [p[2] for p in use if p[2] and p[0] >= last * (1 - RECENT)]
+        if recent:
+            total = max(math.sqrt(total * statistics.median(recent)), last)
         return int(math.ceil(total)) if last >= FIRST_SHOWN * total else None
 
 
@@ -90,7 +99,7 @@ class WorkerBar:
 
     def update(self, n=1):
         self.n += n
-        self.trajectory.add(self.n, self.postfix)
+        self.trajectory.add(self.n, self.postfix, self.total)              # dynesty keeps its own estimate in `total`
         now = time.monotonic()
         if now - self.wrote >= WRITE_EVERY:
             self.wrote = now

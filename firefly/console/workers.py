@@ -161,7 +161,7 @@ class WorkerWatch:
 
     def parts(self):
         return batches_text(self.done, self.total, [fraction(s) for s in self.running],
-                            time.monotonic() - self.began, self.left())
+                            time.monotonic() - self.began, self.left(), max([s['n'] for s in self.running], default=0))
 
     def text(self):
         '''The task's line: batches done, how far the running ones are, the time it has taken and an estimate of what is left.'''
