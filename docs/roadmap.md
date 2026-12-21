@@ -21,6 +21,17 @@ allows (0025) and otherwise from the data (0015), the eccentricity (0020, 0024),
 measure the period (0010) with the fork's joint ephemeris (0022), and a batch-consistency check after a folded fit
 (0016). Measurement: a scoreboard of 14 planets with a held-out set and a comparison tool (0023).
 
+**Update 2026-12-21 (TESS against the other missions).** `TessRetrieval` is gone: every mission choice runs through `MultiRetrieval`
+(ADR 0029 step 5, 0.36.0, shown by the harness and one real fit to change nothing), so TESS alone is the one-mission case and what still
+sets it apart is a short list of branches (`self.as_before`), each waiting for a decision on evidence. **The open TESS failures, in the order
+that moves `firefly('<planet>')` towards the published values:** (1) bright stars whose fit finds no transit (KELT-11 b, WASP-127 b) or the
+wrong geometry (55 Cnc e, a/R\* 2.7 against 3.52): ADR 0040's global bound rescues three planets but is not adopted (time, and 55 Cnc e and
+HD 3167 b stay wrong), and its per-curve version B5 did not reproduce it on two of them; (2) HD 3167 b's two modes (a one-in-two draw for
+the unbounded run and for B5; a tighter a/R\* prior makes it good by excluding the bad mode, not by the data); (3) the errors, since no TESS
+fit has a jitter term. **Making TESS match the other missions' detrending limits is not itself an improvement**: B5 changed them (with the
+normalisation) and the fits did not get better; WASP-18 b, WASP-39 b and WASP-43 b did not move beyond scatter. What is untested is
+*which half* of B5 failed: the +-1 limits or the normalisation convention (ADR 0047).
+
 **What cannot yet be said.** Most planets have one unseeded run, so how often `firefly('<planet>')` is right is
 unknown. `mission` still defaults to `'tess'`: using other missions needs the user to ask. Known gaps, each with its
 ADR: no real multi-mission fit of an upper-limit-eccentricity planet (0024); HAT-P-26 b's inclination came out
@@ -80,6 +91,14 @@ What `PriorBuilder` and `FitConfig` do today.
 
 ## Next, in order
 
+0. **Which half of B5 failed? (ADR 0047, written 2026-12-21, taken ahead of the campaign because the no-transit failure is the largest
+   TESS error left).** B5 changed two things at once (curves divided by their median, and the detrending limits from +-1000 e-/s to +-1,
+   with a per-curve bound), and the runs cannot say which one cost KELT-11 b and WASP-127 b their transit. The arms: the same normalised
+   curves and the same per-curve bound with the limits D5 had, expressed relative to each star's flux, and arm B alone (no bound, which is
+   predicted to fail). Then, depending on the answer: build the per-curve bound as a default (the owner prefers +-5%; ADR 0040), decide the
+   TESS detrending convention (ADR 0030), score the jitter term across the tuning planets, and decide what `auto=False` does for the other
+   missions (open since ADR 0029 step 2). 55 Cnc e's geometry and HD 3167 b's modes need their own arms and are not settled by this one.
+
 1. **The test campaign (ADR 0031, proposed).** A: the TESS regression battery against the frozen baseline. B: the
    mission matrix, each mode on a planet that has the data (HAT-P-26 b with all missions, a Kepler, a CHEOPS and a
    joint TESS and JWST planet, K2). C: run-to-run scatter, four runs each, the number every "no worse than the
@@ -112,8 +131,11 @@ What `PriorBuilder` and `FitConfig` do today.
    | Change | Why | Done when |
    |---|---|---|
    | Apply the eccentricity rule (ADR 0020) to TESS-only fits (**done as a circular orbit for every TESS-only planet, ADR 0039, 0.34.0, 2026-12-19**; the 2.45 rule itself would not have touched WASP-12 b or WASP-121 b) | A transit cannot measure `e` whichever telescope saw it | The TESS fits of the tuning set stay within their errors or move towards the published values |
-   | Fit a noise term per TESS curve (`error_scaling`; item 2.5 below) | The other paths have one; without it the TESS errors ignore extra scatter | The TESS fits keep their values within their errors, and the change in the errors is reported |
-   | Narrow the TESS detrending limits from +-1000 (ADR 0030) | On flux normalised to 1 the polynomial can run away into a steep line | No fit of the tuning set has a coefficient at the new limits, and none gets worse |
+   | Fit a noise term per TESS curve (`error_scaling`; item 2.5 below) | The other paths have one; without it the TESS errors ignore extra scatter | The TESS fits keep their values within their errors, and the change in the errors is reported. **One planet read (55 Cnc e, B5 with a jitter term, ADR 0040, 2026-12-20): the geometry did not move (0.4 sigma) and the errors grew 1.5 times, at 1.3 times the sampling time; no other planet has been fitted with it, so this row is not done** |
+   | Narrow the TESS detrending limits from +-1000 (ADR 0030) | On flux normalised to 1 the polynomial can run away into a steep line | No fit of the tuning set has a coefficient at the new limits, and none gets worse. **Arm B alone was never run; B5 (arm B with a per-curve bound and +-1) was not better than D5 and failed on KELT-11 b and WASP-127 b; ADR 0047 separates the limits from the normalisation. Not adopted.** |
+| Bound each curve's normalisation constant (ADR 0040) | The constant's uniform prior lets a flat model score better than a transit for precise photometry, so bright stars fit no transit | The global +-5% bound (D5) rescued 55 Cnc e, KELT-11 b and WASP-127 b but costs time (55 Cnc e 59 min against 22) and leaves 55 Cnc e's geometry and HD 3167 b's modes wrong; the per-curve version is to be built once ADR 0047 says which convention to use. **Not adopted** |
+| Use the same limb-darkening multiplier as the other missions (TESS alone ignores it; JWST and HST use 10) | The TransitFit paper used 10 for all five of its systems, TESS and ground-based included; Firefly's 10 for JWST and HST only is its own choice, so neither value has published support for TESS | Test C/H of ADR 0031 (the multiplier) on the tuning set, with the change in the errors reported. **Not run** |
+| Honour `auto=False` (wait for the user's edits to the priors) in every mission choice | At present only TESS alone waits; a multi-mission run silently ignores it (ADR 0029 step 2) | A decision, then a test that a multi-mission `auto=False` run keeps the edited priors. **Open** |
    | Limit the per-epoch window of short-period planets (found 2026-12-17, ADR 0031) | The default window (+-6 transit durations) is a whole orbit for WASP-18 b and 55 Cnc e (0.8 of one for WASP-4 b, 0.7 for WASP-43 b): the curve holds the secondary eclipse and the phase curve, which a quadratic cannot follow. For WASP-18 b that biases Rp/R* high by 1.8% (0.0992; 0.0974 to 0.0975 with a window of +-0.15 phase, consensus 0.0972), a/R* low and the inclination low, with errors 30 sigma too small; for WASP-43 b and WASP-4 b the window changes nothing | **Done 2026-12-18 (ADR 0037, 0.32.0):** WASP-18 b's Rp/R* 0.0992 to 0.0975, a/R* 3.49 and i 84.1 are inside the published spread (beta 7.9 to 1.4) in a real fit; WASP-43 b moved 0.4 sigma; the other planets were checked offline only. **Out-of-sample (Rounds 5 and 6, 2026-12-19):** four planets fitted for real, no harm on any, no benefit on any (WASP-12 b worse, WASP-121 b and WASP-19 b unchanged); the owner kept the default, the 0.15 resting on one planet |
 5. **Then stages 3 to 5**, and the carried-over items below that the campaign shows to matter.
 6. **PARKED for future work (owner, 2026-12-19): ground-based survey photometry as missions: SuperWASP, HATNet and KELT** (the owner, 2026-12-19: "support for using ground based missions like WASP and HATNet ... we would have to check if there is an easy way for us to get the data"). Today ground data come in only through `external_curves` (ADR 0009: the user supplies reduced curves in BJD_TDB). What the first look found (2026-12-19; the NASA Exoplanet Archive's own documentation pages, a TAP query of its catalogue of tables, no light curve downloaded yet, no paper read for this item):
