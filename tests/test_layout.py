@@ -67,13 +67,22 @@ def test_utils_imports_nothing_from_firefly_anywhere_and_the_console_only_utils(
     """Step 2 of ADR 0046. An import inside a function counts too for utils: it is the bottom of the package."""
     folder = os.path.join(PACKAGE, 'utils')
     files = sorted(n for n in os.listdir(folder) if n.endswith('.py'))
-    assert files == ['__init__.py', 'binning.py', 'paths.py', 'rng.py', 'text.py']
+    assert files == ['__init__.py', 'binning.py', 'constants.py', 'paths.py', 'rng.py', 'text.py']
     for name in files:
         for node in ast.walk(ast.parse(open(os.path.join(folder, name), encoding='utf-8').read())):
             modules = [('.' * node.level) + (node.module or '')] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names] if isinstance(node, ast.Import) else []
             assert not [m for m in modules if m.startswith('.') or m.split('.')[0] == 'firefly'], f'utils/{name} imports {modules}'
     top = module_level_firefly_imports(os.path.join(PACKAGE, 'console', '__init__.py'))
     assert all(m == '.' or not m.startswith('..') or m.startswith('..utils') for m in top), top
+
+
+def test_analysis_imports_only_utils_from_firefly():
+    """Step 3 of ADR 0046: the analysis of the curves does not depend on the priors, the missions or the pipeline."""
+    folder = os.path.join(PACKAGE, 'analysis')
+    for name in sorted(n for n in os.listdir(folder) if n.endswith('.py')):
+        found = module_level_firefly_imports(os.path.join(folder, name))
+        assert all(m.startswith('..utils.') for m in found), f'analysis/{name} imports {found}'
+        assert not os.path.exists(os.path.join(PACKAGE, name)) or name == '__init__.py'
 
 
 def test_the_data_folder_is_still_the_one_shipped_with_the_package():

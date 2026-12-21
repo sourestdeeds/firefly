@@ -1,6 +1,6 @@
 # 0046: A clearer layout of the package: `console/`, `utils/` and `analysis/`
 
-- Status: **Accepted for step 1** (2026-12-20): `console/` built and shown to change nothing (Results); `utils/` and `analysis/` not started
+- Status: **Accepted for step 1** (2026-12-20): `console/` built and shown to change nothing (Results); steps 2 and 3 (`utils/`, `analysis/`) built 2026-12-21, see their section
 - Date: 2026-12-20
 
 ## Feature
@@ -53,6 +53,12 @@ By L1 to L5. A dry run does not see the sampler or the likelihood, which a move 
 ## What would make this wrong
 - A name that something outside the repository imports from a module that moved (`firefly.styling`, `firefly.flicker`, `firefly.results_block`, `firefly.workers`): these were never public (the README and the documentation name none), so they move.
 - State that the tests patch but a moved function reads: the reason for the first decision above; L3 would show it.
+
+## Steps 2 and 3 as built (2026-12-21, `refactor:`, no version bump)
+- **Step 2, `utils/`:** `paths.py` and `binning.py` moved; `text.py` has `plural`, `clock` (from the console's messages, which offer them as before) and `ranges` (from `curves.py`); `rng.py` has `seeded_random` (from `retrieval.py`). `console/messages.py` no longer imports `curves`.
+- **Step 3, `analysis/`:** `ephemeris.py` and `alignment.py` moved. The only thing that tied `ephemeris.py` to the prior builder was two lengths in metres, now `utils/constants.py`. The pre-flight checks are a separate feature with an ADR of their own.
+- **The rules a test keeps** (`tests/test_layout.py`): `utils` imports nothing from Firefly, in a function either; `analysis` and `console` import only `utils` (and their own files).
+- **Not done: a shared download-retry helper**, which the layout above names. The five retry loops (TESS query and download, Kepler, CHEOPS query and download) differ in their waits, their messages and what they raise, so sharing one would change what a user sees; it needs its own decision.
 
 ## Results of step 1 (2026-12-20, `refactor:`, no version bump)
 Built: `firefly/console/` with `__init__.py` (the stateful part of the old `console.py`), `messages.py` (ten pure builders, re-exported), `styling.py`, `flicker.py`, `results_block.py` and **`workers.py`** (moved in on the owner's instruction; I had proposed leaving it at the top level). The old `firefly/console.py`, `styling.py`, `flicker.py`, `results_block.py` and `workers.py` no longer exist.

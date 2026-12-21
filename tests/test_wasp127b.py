@@ -23,7 +23,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly.ephemeris import data_ephemeris, fit_midtime
+from firefly.analysis.ephemeris import data_ephemeris, fit_midtime
 
 FIXTURES = Path(__file__).parent / 'fixtures' / 'wasp127b_spearnet'
 

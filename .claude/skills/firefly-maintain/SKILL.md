@@ -65,7 +65,7 @@ Check what applies where you are running before copying any of this.
   folds filters that each saw one visit with a period nothing measured: NIRISS + G235H gave
   a/r* 11.02 folded and 11.41 in `all` mode (11.44 and 11.40 alone). `MultiRetrieval` now
   switches to `all` when there are two or more filters and none has 3 curves, and checks
-  every folded multi-filter run (`firefly/alignment.py`, `fold_alignment.csv`). Joint TESS +
+  every folded multi-filter run (`firefly/analysis/alignment.py`, `fold_alignment.csv`). Joint TESS +
   JWST fits stay folded; the JWST curve used to be left about 130 s out, which was the folding
   averaging P and t0 separately and is fixed by ADR 0022 (NIRISS now within 3 s). That switch to
   `all` was justified by the old behaviour and is worth retesting; it was not changed.

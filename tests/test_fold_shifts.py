@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly.alignment import MIN_SHIFT_S, folded_shifts, late_filters
+from firefly.analysis.alignment import MIN_SHIFT_S, folded_shifts, late_filters
 
 RUNS = Path(__file__).parent / 'fixtures' / 'folded_runs'
 LABELS_26 = ['TESS', 'JWST NIRISS/SOSS', 'External I', 'External R', 'External g', 'External i',
@@ -86,7 +86,7 @@ def test_check_fold_still_reports_when_the_per_filter_results_are_missing(tmp_pa
 
 # ---- the folded batches (roadmap action 2, F9 of the review) --------------------------------
 
-from firefly.alignment import batch_gaps, batches_disagree, folded_batches
+from firefly.analysis.alignment import batch_gaps, batches_disagree, folded_batches
 
 
 def batch(a, a_lo, a_hi, inc, inc_lo, inc_hi, ecc=0., w=90.):

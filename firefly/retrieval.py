@@ -27,13 +27,13 @@ from . import archive as archives
 from .plotting import oc_fold, density_scatter
 from .console import (curve_table, pinned_paused, plural, progress, say, say_parts, sector_of, stage, transitfit_figures,
                       transitfit_output)
-from .alignment import (batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts,
-                        late_filters, misaligned, wrong_level)
+from .analysis.alignment import (batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts,
+                                 late_filters, misaligned, wrong_level)
 from .console.workers import defined_in_main
 from .curves import CurveSet
 from . import ephemeris_source
 from .console import results_block
-from .ephemeris import data_ephemeris, fit_midtime, shape_from_priors
+from .analysis.ephemeris import data_ephemeris, fit_midtime, shape_from_priors
 from .missions import MISSIONS, FilterSet
 from .supersample import FALLBACK, required_factor, supersampled
 from .utils.paths import DATA_DIR

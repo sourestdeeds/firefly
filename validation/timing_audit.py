@@ -1,7 +1,7 @@
 """
 Cross-instrument timing audit (docs/roadmap.md, action 1.2b).
 
-Each curve is timed on its own with `firefly.ephemeris.fit_midtime`. For every instrument, a
+Each curve is timed on its own with `firefly.analysis.ephemeris.fit_midtime`. For every instrument, a
 straight line (weights 1/error^2) is fitted to the mid-times of all the OTHER instruments, and
 that instrument's times are compared with it: the offset in seconds, its error (the curve's own
 error and the line's at that epoch) and its size in sigma. A positive offset means the instrument's
@@ -17,7 +17,7 @@ import pandas as pd
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / 'tests'))
-from firefly.ephemeris import fit_midtime, shape_from_priors          # noqa: E402
+from firefly.analysis.ephemeris import fit_midtime, shape_from_priors          # noqa: E402
 
 FIX = REPO / 'tests' / 'fixtures'
 

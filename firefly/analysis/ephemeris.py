@@ -11,8 +11,8 @@ from dataclasses import dataclass, field
 import batman
 import numpy as np
 
-from .utils.binning import red_noise_beta
-from .prior_builder import AU, R_SUN
+from ..utils.binning import red_noise_beta
+from ..utils.constants import AU, R_SUN
 
 MIN_POINTS = 30         # a curve with fewer points is not timed
 MIN_SIDE = 5            # points needed before ingress and after egress

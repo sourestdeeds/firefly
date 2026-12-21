@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly.ephemeris import (MIN_EPOCHS, DataEphemeris, covers_the_transit, data_ephemeris,
+from firefly.analysis.ephemeris import (MIN_EPOCHS, DataEphemeris, covers_the_transit, data_ephemeris,
                                fit_midtime, linear_ephemeris, shape_from_priors, transit_shape)
 
 FIX = Path(__file__).parent / 'fixtures'

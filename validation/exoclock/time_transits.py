@@ -3,7 +3,7 @@ import sys, warnings
 from pathlib import Path
 import numpy as np, pandas as pd
 from astropy.io import fits
-from firefly.ephemeris import fit_midtime
+from firefly.analysis.ephemeris import fit_midtime
 warnings.filterwarnings('ignore')
 tasks = pd.read_csv('tasks.csv'); shapes = pd.read_csv('planet_shapes.csv').set_index('planet')
 have = {p.name for p in Path('lc').glob('*.fits')}
