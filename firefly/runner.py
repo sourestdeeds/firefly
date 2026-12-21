@@ -9,7 +9,7 @@ from traceback import format_exc
 from rich import print
 
 from .missions import MISSIONS, ExternalMission
-from .retrieval import (MultiRetrieval, TessRetrieval, timestamp,
+from .retrieval import (MultiRetrieval, timestamp,
                         write_variables, zip_target)
 
 class FireflyRun:
@@ -23,8 +23,8 @@ class FireflyRun:
 
     def pipeline(self):
         '''
-        Returns the Retrieval for the chosen missions: a TessRetrieval for TESS
-        alone, otherwise a MultiRetrieval. Also resolves the config's defaults.
+        Returns the Retrieval for the chosen missions: always a MultiRetrieval (ADR 0029; TESS alone is the one-mission
+        case and keeps the earlier TESS-only settings through `Mission.alone_as_before`). Also resolves the config's defaults.
 
         Raises
         ------
@@ -51,8 +51,7 @@ class FireflyRun:
             # check the entries now, so that a mistake is raised before any download
             ExternalMission('', '', self.config.external_curves)
         self.config.resolve()
-        kind = TessRetrieval if self.config.tess_only else MultiRetrieval
-        return kind(self.exoplanet, self.config)
+        return MultiRetrieval(self.exoplanet, self.config)
 
     def run(self):
         '''

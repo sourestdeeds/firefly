@@ -3,7 +3,7 @@ What the end of a TESS-only run leaves behind, for ADR 0029 (one pipeline): the 
 
 Takes a finished run's zip (the planet's folder as zip_target made it), puts it back as <scratch>/firefly/<planet>, runs the Retrieval's
 post-processing of the code given (`--code`, a worktree or snapshot) in that folder with the config the run had, and writes `tree.json`:
-every file under the scratch `firefly/` folder (path, size, and a hash of the contents for text files), the returned archive name with its
+the console of the Results stage and of the end, and every file under the scratch `firefly/` folder (path, size, and a hash of the contents for text files), the returned archive name with its
 timestamp made constant, and the row `append_summary` added to firefly/data/spear.csv with its Date removed. Two such outputs are compared
 with `--compare A B`. Images are compared by presence and by their size in pixels, not byte for byte (matplotlib output carries no
 guarantee). `--kwargs` is the FitConfig of the run (default: the TESS-only default).
@@ -22,6 +22,9 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from dry_run import normalise_console  # noqa: E402
 
 TEXT = ('.csv', '.txt', '.json', '.log')
 STAMP = re.compile(r'\d{2}-[A-Z][a-z]{2}-\d{4} \d{2}:\d{2}:\d{2}')
@@ -65,13 +68,25 @@ def child(args):
     post = retrieval.post_process
     import inspect
     names = list(inspect.signature(post).parameters)
-    if hasattr(retrieval, 'chosen_missions'):        # a multi-mission run: the labels are in the folder, the owner of each is its mission
+    labels_file = Path(f'firefly/{args.planet}/filter_labels.csv')
+    if hasattr(retrieval, 'chosen_missions') and labels_file.exists():        # a multi-mission run: the labels are in the folder, the owner of each is its mission
         import pandas as pd
-        labels = pd.read_csv(f'firefly/{args.planet}/filter_labels.csv')['label'].tolist()
+        labels = pd.read_csv(labels_file)['label'].tolist()
         owners = [next(m for m in retrieval.chosen_missions() if label.upper().startswith(m.name.upper())) for label in labels]
-        archive = post(labels, owners) if names == ['labels', 'owners'] else post(labels, owners, transits)
+    else:                                              # a TESS-only run, which writes no label file (ADR 0029, step 5: one class, owners unused for it)
+        labels, owners = ['TESS'], [None]
+    # the Results stage of run(), then the end (ADR 0029, step 5: what the user reads after the fit is part of what is compared)
+    if hasattr(retrieval, 'check_fold'):
+        retrieval.check_fold(labels, transits)
+    retrieval.check_inclination()
+    retrieval.check_curve_levels(labels)
+    retrieval.show_results(labels)
+    if names == ['labels', 'owners']:
+        archive = post(labels, owners)
+    elif names == ['transits']:                       # before step 3 of ADR 0029
+        archive = post(transits)
     else:
-        archive = post(transits) if names == ['transits'] else post(['TESS'], [None], transits)       # step 3 of ADR 0029 changed the call
+        archive = post(labels, owners, transits)
     Path('result.json').write_text(json.dumps({'archive': STAMP.sub('<time>', str(archive)), 'version': firefly.__version__}))
 
 
@@ -90,6 +105,7 @@ def run(args):
     (out / 'child.log').write_text(done.stdout + done.stderr)
     state = json.loads((out / 'result.json').read_text()) if (out / 'result.json').exists() else {'archive': None}
     summary = out / 'firefly' / 'data' / 'spear.csv'
+    state['console'] = normalise_console(done.stdout + done.stderr)
     state['spear_last_row'] = None
     if summary.exists():
         import csv
@@ -107,6 +123,11 @@ def compare(a, b):
     for key in ('archive', 'spear_last_row'):
         if A.get(key) != B.get(key):
             lines.append(f'{key}: {A.get(key)} -> {B.get(key)}')
+    if A.get('console') != B.get('console'):
+        import difflib
+        diff = [l for l in difflib.unified_diff(A.get('console') or [], B.get('console') or [], 'first', 'second', n=0, lineterm='')
+                if not l.startswith(('---', '+++', '@@'))]
+        lines.append(f'console: {len(diff)} lines differ' + ''.join(f'\n    {l}' for l in diff[:20]))
     for name in sorted(set(A['tree']) | set(B['tree'])):
         x, y = A['tree'].get(name), B['tree'].get(name)
         if x != y:

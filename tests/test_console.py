@@ -378,7 +378,7 @@ def test_quick_plots_close_every_figure_they_make(tmp_path, monkeypatch):
     import matplotlib.pyplot as plt
     import numpy as np
     from types import SimpleNamespace
-    from firefly.retrieval import TessRetrieval
+    from firefly.retrieval import MultiRetrieval
     monkeypatch.chdir(tmp_path)
     plt.close('all')
     paths = []
@@ -394,7 +394,7 @@ def test_quick_plots_close_every_figure_they_make(tmp_path, monkeypatch):
     run = SimpleNamespace(exo_folder='run')
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter('always')
-        TessRetrieval.quick_plots(run, C(paths=paths))
+        MultiRetrieval.quick_plots(run, C(paths=paths))
     assert [w for w in caught if 'figures have been opened' in str(w.message)] == []
     assert plt.get_fignums() == [] and len(list((tmp_path / 'run' / 'quick_plots').glob('*.png'))) == 25
 

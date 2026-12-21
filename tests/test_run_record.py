@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from firefly.config import FitConfig
-from firefly.retrieval import MultiRetrieval, TessRetrieval
+from firefly.retrieval import MultiRetrieval
 from firefly.runner import FireflyRun
 
 
@@ -64,7 +64,7 @@ def test_a_finished_multi_mission_run_writes_variables_before_it_zips(tmp_path, 
 
 def test_a_tess_only_run_records_every_setting_too(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    run = TessRetrieval('WASP-43 b', FitConfig(nprocs=2))
+    run = MultiRetrieval('WASP-43 b', FitConfig(nprocs=2))
     Path(run.exo_folder).mkdir(parents=True)
     run.write_variables()
     v = parse(Path(run.exo_folder, 'variables.txt').read_text())

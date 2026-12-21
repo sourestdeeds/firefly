@@ -203,3 +203,65 @@ def test_the_stopped_fit_is_captured_with_its_models_bands_and_settings(dry, tmp
                                                   ldtk_uncertainty_multiplier=None, error_scaling=None),
                       transitfit_options=lambda: dict(allow_ttv=False), fitting_mode=lambda: 'folded')
     assert dry.capture_fit(tess, path)['models'] == [['nth order', 2]]          # a TESS-only retrieval has no detrending_models
+
+
+# --- the call at run_retrieval (ADR 0029, step 5) --------------------------------------------------------
+
+def real_call(data_files, priors, filter_info, detrending_list=None, ldtk_uncertainty_multiplier=1.0, error_scaling=False, **rest):
+    """Stands in for transitfit.run_retrieval."""
+
+
+def test_the_call_is_bound_with_its_defaults_so_that_left_out_and_given_the_default_are_one_call(dry):
+    code = Path('/code/snap')
+    left_out = dry.describe_call(real_call, ('d.csv', 'p.csv', '/code/snap/f.csv'), {}, code)
+    given = dry.describe_call(real_call, ('d.csv', 'p.csv'), dict(filter_info='/code/other/g.csv', ldtk_uncertainty_multiplier=1.0, error_scaling=False), code)
+    assert left_out == given
+    assert left_out['ldtk_uncertainty_multiplier'] == 1.0 and left_out['error_scaling'] is False
+
+
+def test_an_option_given_as_none_or_changed_is_a_different_call(dry):
+    code = Path('/code')
+    base = dry.describe_call(real_call, ('d', 'p', 'f'), {}, code)
+    for change in (dict(ldtk_uncertainty_multiplier=None), dict(error_scaling=True), dict(extra=1)):
+        assert dry.describe_call(real_call, ('d', 'p', 'f'), change, code) != base
+
+
+def test_the_call_does_not_depend_on_where_the_code_is_nor_on_how_a_value_is_held(dry):
+    import numpy as np
+
+    class Model:
+        def __init__(self):
+            self.x = np.arange(3.)
+
+        def __call__(self):
+            pass
+
+    one = dry.describe_call(real_call, ('/a/code/firefly/d.csv', 'p', 'f'), dict(detrending_list=[['custom', Model()]], extra=np.float64(2.0), more=np.array([1, 2])), Path('/a/code'))
+    two = dry.describe_call(real_call, ('/b/other/firefly/d.csv', 'p', 'f'), dict(detrending_list=[['custom', Model()]], extra=2.0, more=[1, 2]), Path('/b/other'))
+    assert one == two and one['data_files'] == '<code>/firefly/d.csv'
+    changed = Model()
+    changed.x = np.arange(4.)
+    assert dry.describe_call(real_call, ('d', 'p', 'f'), dict(detrending_list=[['custom', changed]]), Path('/a')) != \
+        dry.describe_call(real_call, ('d', 'p', 'f'), dict(detrending_list=[['custom', Model()]]), Path('/a'))
+
+
+def test_a_changed_call_is_reported_by_the_comparison(dry, tmp_path):
+    calls = [dry.describe_call(real_call, ('d', 'p', 'f'), dict(error_scaling=e), Path('/c')) for e in (False, True)]
+    folders = []
+    for i, call in enumerate(calls):
+        root, log = make_run(tmp_path / f'run{i}')
+        out = dry.read_state('HAT-P-26 b', root, log, call=call)
+        folder = tmp_path / f'dry{i}' / 'x'
+        folder.mkdir(parents=True)
+        (folder / 'dry.json').write_text(json.dumps(out))
+        folders.append(tmp_path / f'dry{i}')
+    lines = dry.compare(*folders)
+    assert any('run_retrieval error_scaling: False -> True' in line for line in lines) and lines[-1].startswith('1 of 1 planets differ')
+    assert dry.compare(folders[0], folders[0])[-1].startswith('0 of 1 planets differ')
+
+
+def test_the_fitting_mode_is_read_from_the_fit_when_no_file_says_it(dry, tmp_path):
+    root, log = make_run(tmp_path)
+    (root / 'firefly' / 'HAT-P-26 b' / 'fitting_mode.json').unlink()
+    assert dry.read_state('HAT-P-26 b', root, log)['fitting_mode'] is None
+    assert dry.read_state('HAT-P-26 b', root, log, fit=dict(fitting_mode_used='all'))['fitting_mode'] == 'all'
