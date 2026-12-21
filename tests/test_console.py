@@ -145,7 +145,7 @@ def test_the_standalone_helpers_are_quiet_and_keep_their_signature():
 
     import firefly
     assert list(inspect.signature(firefly.priors).parameters) == [
-        'exoplanet', 'archive', 'save', 'user', 'auto', 'fit_ttv', 'fit_eccentricity',
+        'exoplanet', 'archive', 'save', 'user', 'fit_ttv', 'fit_eccentricity',
         'inclination_prior', 'a_prior_width', 'ephemeris', 'transit_only']      # the keyword arguments of ADR 0026, 0025 and 0039, defaults unchanged
     assert list(inspect.signature(firefly.mast).parameters) == ['exoplanet']
     assert firefly.priors.__name__ == 'priors' and 'TESS time-series product' in firefly.mast.__doc__

@@ -71,9 +71,9 @@ def test_a_real_omega_is_unchanged():
 
 # --- the prompt for missing priors names them, and does not die of an EOFError ---------------------------------------
 
-def fake_run(auto=True):
+def fake_run(edit_priors=False):
     from firefly.retrieval import MultiRetrieval
-    run = SimpleNamespace(config=SimpleNamespace(auto=auto), exo_folder='firefly/X b', priors_edited=False)
+    run = SimpleNamespace(config=SimpleNamespace(edit_priors=edit_priors), exo_folder='firefly/X b', priors_edited=False)
     return run, lambda repack: MultiRetrieval.check_priors(run, repack)
 
 
@@ -90,7 +90,7 @@ def test_the_message_names_the_missing_parameter(monkeypatch, capsys):
 
 
 def test_auto_false_with_nothing_missing_does_not_claim_a_value_is_missing(monkeypatch, capsys):
-    run, check = fake_run(auto=False)
+    run, check = fake_run(edit_priors=True)
     monkeypatch.setattr('builtins.input', lambda prompt='': 'y')
     check(priors_table(inc_missing=False))
     out = capsys.readouterr().out

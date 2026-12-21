@@ -102,7 +102,7 @@ def test_nothing_can_be_derived_without_the_stellar_mass_and_the_prompt_names_it
     assert np.isnan(r.st_mass) and np.isnan(r.pl_orbsmax)
     b, p = build('TOI-1814 b', MISSING)
     assert np.isnan(p['a'][1]) and b.derived == []
-    run = SimpleNamespace(config=SimpleNamespace(auto=True), exo_folder='x', priors_edited=False)
+    run = SimpleNamespace(config=SimpleNamespace(edit_priors=False), exo_folder='x', priors_edited=False)
     summary = b.summary()
     import builtins
     asked = []

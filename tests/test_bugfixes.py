@@ -249,7 +249,7 @@ def test_tess_priors_are_centred_on_the_data(run_folder):
 
 def test_ttv_and_hand_edited_priors_are_left_alone(run_folder):
     archive.catalog.load()
-    for config in (FitConfig(fit_ttv=True), FitConfig(archive='nasa', auto=False)):
+    for config in (FitConfig(fit_ttv=True), FitConfig(archive='nasa', edit_priors=True)):
         run, curves = _tess_run_with_curves(config, 2460000)
         before = Path(run.priors_csv).read_text()
         run.adapt_priors(curves)
