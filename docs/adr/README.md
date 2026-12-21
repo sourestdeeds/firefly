@@ -54,6 +54,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0046](0046-module-layout.md) | A clearer layout of the package: `console/`, `utils/` and `analysis/` | Proposed (steps 1 to 3 built) | 2026-12-20 | every module (moves only) |
 | [0047](0047-which-half-of-b5-failed.md) | Which half of B5 failed, the limits or the normalisation; and a jitter term on the planets that were right | Proposed (runs queued) | 2026-12-21 | validation, TESS |
 | [0048](0048-progress-during-the-fit.md) | Progress during the fit, with one process and with several | Accepted | 2026-12-21 | console |
+| [0049](0049-a-verdict-on-every-fit.md) | A verdict on every fit: do not use, caution, no problem found | Built (out-of-sample and injection tests pending) | 2026-12-21 | analysis, retrieval, validation/verdict |
 
 ## References used across ADRs
 

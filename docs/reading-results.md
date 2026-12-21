@@ -34,6 +34,7 @@ Real file tree from a WASP-4 b run (126 curves, one filter). Numbers in names (`
 | `transitfit_priors.txt` | The priors as TransitFit read them (a/R\* converted from AU, and so on) |
 | `transitfit.log` | TransitFit's own messages, kept out of the console |
 | `data_paths.csv` | Each curve's file, telescope, filter, epoch and detrending index |
+| `verdict.json` | The grade of the fit, the reasons and the numbers they come from; see [the verdict](#the-verdict) |
 | `curve_levels.csv` | The median flux of every curve the fit returned (`filter, epoch, median, points`); see [the wrong-level check](reference/warnings.md) |
 | `fold_alignment.csv` | Folded fits with several filters only: each filter against the ephemeris it was folded with |
 | `filters.csv` | The bandpass of each filter (for TESS, its transmission file), as TransitFit read it |
@@ -76,6 +77,28 @@ P,-,-,-,1.3382310048348227,-
   `results_with_asymmetric_errors.csv`.
 - The uncertainties of a fit with a fixed circular orbit assume that orbit. The run says so when it fixes the
   eccentricity.
+
+## The verdict
+
+After the fitted values the run says in one of three grades what its own files say about the fit, and why. This is HD 3167 b, a small planet whose
+inclination a transit hardly measures:
+
+```
+Verdict: caution.
+- The inclination is hardly measured (its error is 0.22 of the prior's width), so it and a/R* may be one of several solutions.
+Not checked: whether another solution fits as well (one run cannot tell).
+```
+
+| Grade | Meaning |
+|---|---|
+| **do not use** | No transit was fitted or measured, curves ended at the wrong flux level, or the batches of the first stage found different planets |
+| **caution** | The fit finished, and something says that its values or its errors may be off: scatter above the errors, residuals that are not white, batches that disagree, a geometry that comes mostly from the prior, detrending coefficients at their limit, a filter folded out of line |
+| **no problem found** | None of these. **It does not mean that the values are right** |
+
+**A run can tell that it failed, and often cannot tell that it is biased.** Of 29 saved fits that were far from the published values, 11 had no problem
+that the run could see; HD 3167 b's right and wrong solutions fit the data equally well. Compare with the archive's values printed above the verdict, and run a
+planet twice before relying on it. The grade, the reasons and the numbers behind them are in `verdict.json`; the thresholds come from Firefly's own runs
+and not from a paper ([ADR 0049](adr/0049-a-verdict-on-every-fit.md)).
 
 ## The density plot
 

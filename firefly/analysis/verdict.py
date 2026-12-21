@@ -1,0 +1,177 @@
+"""
+A verdict on a finished fit (ADR 0049): what its own files say about it, as one of three grades with the reasons.
+
+    facts = gather('firefly/WASP-43 b', detrending_limit=1000.)
+    judge(facts)      # {'grade': 'caution', 'reasons': [...], 'unchecked': [...]}
+
+`gather` reads the run folder and computes numbers; `judge` turns the numbers into words, and is the only place with thresholds. Only
+what the run itself knows is used: no archive or published value. A run can tell that it failed and often cannot tell that it is biased,
+so the best grade is "no problem found" and says what was not looked at. The thresholds come from Firefly's own saved runs, not from a paper.
+"""
+import glob
+import math
+import os
+import re
+
+import numpy as np
+from pandas import read_csv
+
+from ..utils.binning import red_noise_beta
+from .alignment import LEVEL_TOLERANCE
+
+FAILED, CAUTION, CLEAR = 'do not use', 'caution', 'no problem found'
+
+DEPTH_ERRORS = 5.          # Rp/R* over its error: under this no transit was measured (1.8 to 4.7 without one, 36 and up with)
+CHI2 = 2.                  # chi-squared per point of the fitted curves
+BETA = 2.                  # red noise of the folded residuals in 10-minute bins
+BATCHES = 8.               # reduced chi-squared of the first-stage batches about their mean
+BATCHES_FAILED = 100.      # and the value above which they did not fit the same planet (sound fits reach 16; broken ones start at 700)
+NARROW = {'inc': 0.15, 'a': 0.6}      # a posterior wider than this share of its prior's width measures little
+PULL = 2.                  # prior widths between the posterior and the prior's centre
+AT_LIMIT = 0.05            # share of the detrending coefficients beyond 90% of their limit
+BIN_MINUTES = 10
+
+NAMES = {'inc': 'the inclination', 'a': 'a/R*', 'rp/r*': 'Rp/R*', 'a/r*': 'a/R*'}
+START = {'inc': 'The inclination', 'a': 'a/R*'}
+ALWAYS_UNCHECKED = 'whether another solution fits as well (one run cannot tell)'
+
+
+def _number(value):
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return math.nan
+
+
+def _curves(folder):
+    '''{filter: (phase, residual, error, model depth, medians)} of the fitted curves, pooled over the epochs of each filter.'''
+    found = {}
+    for path in sorted(glob.glob(os.path.join(glob.escape(folder), 'fitted_lightcurves', 't0_f*_e*_detrended.csv'))):
+        name = re.search(r't0_f(\d+)_e\d+_detrended\.csv$', path)
+        table = read_csv(path)
+        columns = [table[c].to_numpy(float) for c in ('Phase', 'Normalised flux', 'Best fit curve', 'Flux uncertainty')]
+        phase, flux, model, error = (c[np.all(np.isfinite(columns), axis=0)] for c in columns)
+        if len(flux):
+            found.setdefault(int(name[1]), []).append((phase, flux - model, error, np.median(flux)))
+    return found
+
+
+def _batch_scatter(folder):
+    '''The largest reduced chi-squared of the first-stage batches about their weighted mean, as (value, parameter), or None with one batch.'''
+    worst = None
+    for path in sorted(glob.glob(os.path.join(glob.escape(folder), 'output_parameters', 'filter_*_parameters', 'filter_*_full_output.csv'))):
+        table = read_csv(path)
+        for name in ('a/r*', 'inc', 'rp/r*'):
+            rows = table[table.Parameter == name]
+            best, error = (np.array([_number(v) for v in rows[c]]) for c in ('Best', 'Error'))
+            good = np.isfinite(best) & np.isfinite(error) & (error > 0)
+            if good.sum() < 2:
+                continue
+            best, weight = best[good], error[good] ** -2.
+            scatter = float(np.sum(weight * (best - np.sum(weight * best) / np.sum(weight)) ** 2) / (len(best) - 1))
+            if worst is None or scatter > worst[0]:
+                worst = (scatter, name)
+    return worst
+
+
+def gather(folder, detrending_limit=None, jitter=False, out_of_line=False):
+    '''
+    The numbers a verdict is made from, a dict, read from the run folder `folder` (`output_parameters/Complete_results.csv`, the priors file,
+    the fitted curves, the first-stage batches). `detrending_limit` is the largest coefficient the detrending polynomial could take, `jitter`
+    whether the fit had an error term per curve (`error_scaling`), and `out_of_line` whether a filter was found folded out of line. With a jitter
+    term the scatter is not compared with the errors: TransitFit saves the curves with the errors they came with, without the term it fitted.
+    What cannot be read is left out of the dict.
+    '''
+    facts = {'out_of_line': bool(out_of_line)}
+    table = read_csv(os.path.join(folder, 'output_parameters', 'Complete_results.csv'))
+    first = {}
+    for row in table.itertuples():
+        first.setdefault(row.Parameter, (_number(row.Best), _number(row.Error)))
+    radii = [(_number(r.Best), _number(r.Error)) for r in table[table.Parameter == 'rp/r*'].itertuples()]
+    (a, _), (inc, inc_err), (a_au, a_au_err) = (first.get(k, (math.nan, math.nan)) for k in ('a/r*', 'inc', 'a/AU'))
+    facts.update(a=a, inc=inc, radii=radii, b=a * abs(math.cos(math.radians(inc))))
+
+    try:
+        priors = read_csv(glob.glob(os.path.join(glob.escape(folder), '* Priors.csv'))[0]).set_index('Parameter')
+        for key, value, error in (('inc', inc, inc_err), ('a', a_au, a_au_err)):
+            if key in priors.index and priors.loc[key, 'Distribution'] == 'gaussian':
+                centre, width = _number(priors.loc[key, 'Input_A']), _number(priors.loc[key, 'Input_B'])
+                facts[f'{key}_pull'], facts[f'{key}_width'] = abs(value - centre) / width, error / width
+    except (IndexError, KeyError, OSError, ValueError, TypeError):
+        pass
+
+    period, curves = first.get('P', (math.nan,))[0], _curves(folder)
+    if curves:
+        medians = [m for f in curves.values() for *_, m in f]
+        facts['curves'], facts['wrong_level'] = len(medians), int(sum(abs(m - 1) > LEVEL_TOLERANCE for m in medians))
+        chi2, beta = [], []
+        for pieces in curves.values():
+            phase, residual, error = (np.concatenate([p[i] for p in pieces]) for i in range(3))
+            chi2.append(float(np.mean((residual / error) ** 2)))
+            if period > 0:
+                order = np.argsort(phase)
+                beta.append(float(red_noise_beta(phase[order], residual[order], error[order], BIN_MINUTES / (1440 * period))))
+        if not jitter:
+            facts['chi2'] = max(chi2)
+        if any(math.isfinite(v) for v in beta):
+            facts['beta'] = max(v for v in beta if math.isfinite(v))
+
+    slopes = [abs(_number(v)) for v in table[table.Parameter.str.fullmatch(r'd\d+_0')].Best]
+    if slopes and detrending_limit:
+        facts['at_limit'] = float(np.mean(np.array(slopes) > 0.9 * detrending_limit))
+    try:
+        batches = _batch_scatter(folder)
+    except (OSError, KeyError, ValueError):
+        batches = None
+    if batches:
+        facts['batches'], facts['batches_parameter'] = batches
+    return facts
+
+
+def judge(facts):
+    '''
+    {'grade', 'reasons', 'unchecked'} for the numbers of `gather`: `reasons` are sentences, those of a failure alone if there is one, and
+    `unchecked` says what the grade does not cover, which always includes that one run cannot tell whether another solution fits as well.
+    '''
+    failed, caution, unchecked = [], [], []
+    b, radii = facts['b'], facts['radii']
+    if not all(math.isfinite(v) for v in (b, facts['a'], facts['inc'], *[k for k, _ in radii])) or not radii:
+        failed.append('The results hold a value that is not a number.')
+    else:
+        smallest = min(k for k, _ in radii)
+        if b > 1 + max(k for k, _ in radii):
+            failed.append(f'No transit was fitted: the planet misses the star (b = {b:.2f}, and it would have to be under {1 + smallest:.2f}).')
+        for i, (k, error) in enumerate(radii):
+            if error > 0 and k / error < DEPTH_ERRORS:
+                where = f' of filter {i}' if len(radii) > 1 else ''
+                failed.append(f'No transit was measured: Rp/R*{where} is only {k / error:.1f} times its error.')
+    if facts.get('wrong_level'):
+        failed.append(f"{facts['wrong_level']} of {facts['curves']} curves ended at the wrong flux level (ADR 0034).")
+
+    if facts.get('batches', 0) > BATCHES_FAILED:
+        failed.append(f"The batches of the first stage found different planets: they disagree about {NAMES[facts['batches_parameter']]} far beyond their errors.")
+
+    if facts.get('chi2', 0) > CHI2:
+        caution.append(f"The curves scatter more than their errors say (chi-squared per point {facts['chi2']:.1f}), so the errors of the results are too small.")
+    if facts.get('beta', 0) > BETA:
+        caution.append(f"The residuals are not white (beta {facts['beta']:.1f}): something in the light curves is not in the model.")
+    if facts.get('batches', 0) > BATCHES:
+        caution.append(f"The batches of the first stage disagree about {NAMES[facts['batches_parameter']]} by more than their errors.")
+    for key, most in NARROW.items():
+        if facts.get(f'{key}_width', 0) > most:
+            other = 'a/R*' if key == 'inc' else 'the inclination'
+            caution.append(f"{START[key]} is hardly measured (its error is {facts[f'{key}_width']:.2f} of the prior's width), "
+                           f'so it and {other} may be one of several solutions.')
+    for key in ('inc', 'a'):
+        if facts.get(f'{key}_pull', 0) > PULL:
+            caution.append(f"{START[key]} ended {facts[f'{key}_pull']:.1f} prior widths from where it started.")
+    if facts.get('at_limit', 0) > AT_LIMIT:
+        caution.append(f"{facts['at_limit']:.0%} of the detrending coefficients are at their limit.")
+    if facts['out_of_line']:
+        caution.append('A filter was folded out of line; the warning above says which (ADR 0010).')
+
+    for key, what in (('chi2', 'the scatter of the curves against their errors'), ('inc_width', 'how much of the geometry comes from the prior')):
+        if key not in facts:
+            unchecked.append(what)
+    unchecked.append(ALWAYS_UNCHECKED)
+    return {'grade': FAILED if failed else CAUTION if caution else CLEAR, 'reasons': failed or caution, 'unchecked': unchecked}
