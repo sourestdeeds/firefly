@@ -109,8 +109,8 @@ a lower bound).
 ## Ephemeris and timing
 | arXiv | Paper | Read | What it gave us | Recorded in |
 |---|---|---|---|---|
-| 2201.08370 | Wong et al. 2022, TESS revisits WASP-12 | abstract only (2026-12-21) | Decay of -29.81 +- 0.94 ms/yr | ADR 0053 |
-| 2110.04761 | Garai et al. 2021, WASP-43 b not decaying | abstract only (2026-12-21) | -0.6 +- 1.2 ms/yr | ADR 0053 |
+| 2201.08370 | Wong et al. 2022, TESS revisits WASP-12 | id only, with the abstract (2026-12-21) | Decay of -29.81 +- 0.94 ms/yr | ADR 0053 |
+| 2110.04761 | Garai et al. 2021, WASP-43 b not decaying | id only, with the abstract (2026-12-21) | -0.6 +- 1.2 ms/yr | ADR 0053 |
 | 2404.07339 | Adams et al. 2024, Doomed Worlds I | **raw** (2026-12-21): Sections 5.2 to 5.4; the rest skimmed | How to test for decay with other people's times: Delta BIC of linear against quadratic, omit-one tests, and a second Delta BIC with every error rescaled to a reduced chi-squared of 1 (WASP-12 b 936 becomes 331; most others vanish). Do not mix a T0 or a stacked time with single transits; HJD/UTC taken as BJD/TDB is 69 s off; it found errors in the Ivshina & Winn table | `docs/literature-review-2026-12-21.md`; for roadmap 2.1 |
 | 2511.14407 | Kokori et al. 2025, ExoClock IV | **raw**, Sections 2 and 3.1 (2026-12-13). *(The ADR reference table says "not read"; it was read.)* | Light curves up to the end of 2023 with literature mid-times, errors scaled by the residual RMS; so a fit of a planet TESS saw before 2024 uses a prior that already contains those curves | ADR 0025; `literature-notes` Sec. 4 |
 | 2110.13863 | Kokori et al. 2021, ExoClock II | **agent** | A standard deviation "double what is expected from gaussian uncertainties" | ADR 0025 |

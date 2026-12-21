@@ -38,3 +38,8 @@ All on a frozen snapshot, nlive 800, nprocs 8, `seed=None`, TESS alone. **A tigh
 ## What would make this wrong
 - A host whose mass or radius is wrong pulls the fit to a wrong geometry with small errors: about 4% of planets by the offline check. The verdict (ADR 0049) warns when a posterior ends over 2 widths from the centre, which is the sign of it.
 - Results are then not independent of the star: a stellar density cannot be read back from such a fit.
+
+## Results so far (2026-12-21; the fits of criteria 1 to 3 are queued)
+**4. Half met.** Option off (0.40.0 against 0.37.0): 0 differences in four settings and a joint fit. Option on: **not met as written** ("only the row of `a`"). P and t0 move as well, because the mid-times are measured with a transit shape that uses a/R\*, so the data ephemeris comes out at a neighbouring reference epoch. WASP-4 b and WASP-43 b: the same period to 3e-9 d, and the same line. TrES-2 b: P moves by 1.7e-7 d (0.4 of its error), its error halves and one more curve is kept. The criterion overlooked that step; nothing else changed.
+
+**Seen on the way:** for TrES-2 b the archive's a and stellar radius give a/R\* 6.85 (its composite row mixes papers), the star's mass and radius 7.61; the published median is 7.94.
