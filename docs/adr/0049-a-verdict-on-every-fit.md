@@ -63,7 +63,7 @@ Scored by `validation/verdict/score_verdict.py`, which judges a run's files with
 | no consensus (12: 8 HD 3167 b, 4 others) | 0 | 8 (all HD 3167 b) | 4 |
 
 1. **In-sample: met** (22 of 22; none of the near ones). A third of the near fits get `caution`, most of them older JWST and HST runs whose scatter is above their errors. Older runs did not record whether they had a jitter term, so the third amendment does not reach them.
-2. **Out of sample: not run yet** (WASP-4 b and HD 3167 b in the ADR 0047 queue).
+2. **Out of sample (2026-12-22): the four predictions came true.** WASP-4 b is `no problem found` in both runs and HD 3167 b `caution` in both, for the inclination and a/R\*. Of the other runs of the ADR 0047 queue, some of which finished before the prediction was written, the two that fitted no transit are `do not use`, 55 Cnc e (a/R\* 2.76 against 3.52) is `caution` for its scatter, and the ten near the published values are `no problem found`. Four planets' worth of predictions is a small sample, and none of these runs was wrong with nothing to show for it, which is the case the verdict is known to miss.
 3. **By injection: not run yet** (ADR 0050).
 4. **Met:** 0.2 s at most (224 curves); a missing file gives one line and the run goes on.
 

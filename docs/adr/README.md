@@ -52,7 +52,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0044](0044-worker-guards.md) | Firefly sets up its worker processes itself: no `__main__` guard and no BLAS variables for the user | Accepted (guard met; the BLAS limit is protective, not shown needed) | 2026-12-20 | workers, retrieval |
 | [0045](0045-a-fast-fit-sets-the-prior.md) | A fast fit of the folded curve sets the centre and width of the geometry priors | Option built, off by default (nested runs to do) | 2026-12-20 | prior_builder, retrieval |
 | [0046](0046-module-layout.md) | A clearer layout of the package: `console/`, `utils/` and `analysis/` | Proposed (steps 1 to 3 built) | 2026-12-20 | every module (moves only) |
-| [0047](0047-which-half-of-b5-failed.md) | Which half of B5 failed, the limits or the normalisation; and a jitter term on the planets that were right | Proposed (runs queued) | 2026-12-21 | validation, TESS |
+| [0047](0047-which-half-of-b5-failed.md) | Which half of B5 failed, the limits or the normalisation; and a jitter term on the planets that were right | Accepted (both parts met) | 2026-12-21 | validation, TESS |
 | [0048](0048-progress-during-the-fit.md) | Progress during the fit, with one process and with several | Accepted | 2026-12-21 | console |
 | [0049](0049-a-verdict-on-every-fit.md) | A verdict on every fit: do not use, caution, no problem found | Built (out-of-sample and injection tests pending) | 2026-12-21 | analysis, retrieval, validation/verdict |
 | [0050](0050-injection-and-recovery.md) | Injection and recovery: are the values and the errors honest? | Proposed (tool built; runs queued) | 2026-12-21 | validation/injection |
@@ -60,6 +60,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0052](0052-editing-the-priors-in-every-run.md) | `auto=False` waits for the user's priors in every run | Accepted | 2026-12-21 | retrieval |
 | [0053](0053-is-the-period-changing.md) | Is the period changing? | Accepted (all criteria met) | 2026-12-21 | analysis, retrieval, validation/timing |
 | [0054](0054-is-the-transit-in-the-data.md) | Before the fit, is the transit in the data? | Accepted (criterion 3 not met) | 2026-12-22 | analysis, retrieval, validation/preflight |
+| [0055](0055-bound-each-curves-level.md) | `level_bound`: bound each curve's level, with detrending limits that follow the star | Proposed | 2026-12-22 | config, curves, retrieval |
 
 ## References used across ADRs
 

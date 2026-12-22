@@ -71,8 +71,17 @@ priors. The evidence (WASP-12 b and WASP-4 b) is in [ADR 0039](../adr/0039-eccen
 
 By default each curve has a quadratic baseline (`detrending_list=[['nth order', 2]]`) and raw flux is passed to
 TransitFit, with the coefficient limits at [-1000, 1000] because the flux is in electrons per second. A TESS-only fit
-ignores `error_scaling` and `ldtk_uncertainty_multiplier` (a note says so). Whether TESS should use normalised curves and
-tighter limits is an open question ([ADR 0030](../adr/0030-detrending-limits.md), [ADR 0040](../adr/0040-bound-the-normalisation-constant.md)).
+ignores `error_scaling` and `ldtk_uncertainty_multiplier` (a note says so).
+
+For a bright star or a very precise light curve a fit can end with **no transit at all**: a flat model wins because TransitFit's prior on each curve's level is wide. The verdict then says "do not use". Fit
+the planet again with `level_bound=0.05`:
+
+```python
+firefly('KELT-11 b', level_bound=0.05)
+```
+
+Each curve is divided by its own median, its level is held within 5% of 1, and the detrending limits follow the star's flux. In experiments with these settings KELT-11 b and WASP-127 b, which fit no transit without them, were fitted in four runs of
+four ([ADR 0047](../adr/0047-which-half-of-b5-failed.md)). It is off by default until it has been compared on the planets that already fit well ([ADR 0055](../adr/0055-bound-each-curves-level.md)).
 
 ## The folded fit
 

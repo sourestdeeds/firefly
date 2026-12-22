@@ -46,6 +46,8 @@ scatter that is known by then (the one-run baseline has none: the four-run scatt
 A sampling time more than twice the baseline's is reported, since 55 Cnc e's fit took four times as long with a tighter inclination prior (ADR 0026) and the detrending limits could do the same.
 
 ## Decisions
+**Added 2026-12-22:** arm B alone was run in ADR 0047 (its B0: KELT-11 b and WASP-127 b, no transit in either), and limits of 1000 e-/s as a share of the star's flux, with the bound, did rescue both where +-1 did not. ADR 0055 puts that convention to the scoreboard; its answer decides this ADR.
+
 None yet. Proposed order: after ADR 0029's steps 1 to 4 are merged and the screening of ADR 0026 is read, so that the one change changes only the curve files and the limits (the dry run of
 `validation/scoreboard/dry_run.py` will show every planet's cut curves as changed for arms B and C, which is the expected difference, not a failure of the step).
 Whether the normalisation is Firefly's own (`CurveSet.split(..., normalised=True)`) or TransitFit's `normalise` option is part of the test: the TESS-only path leaves it to TransitFit now.

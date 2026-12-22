@@ -1,6 +1,6 @@
 # 0047: Which half of B5 failed, the limits or the normalisation; and a jitter term on the planets that were right
 
-- Status: **Proposed** (2026-12-21); the acceptance test below was written before any of these runs; the runs are queued unattended on the frozen 0.36.0 snapshot
+- Status: **Accepted** (2026-12-22): Part 1 criterion 1 met, Part 2 met; the acceptance test below was written before any of these runs. The next step is ADR 0055
 - Date: 2026-12-21
 
 ## Feature
@@ -32,7 +32,47 @@ The roadmap row "fit a noise term per TESS curve": done when the fits keep their
 - **Cost** (sampling time) reported, not a criterion.
 - The jitter term is not adopted on these runs even if all three are met: it would change the errors of every TESS-only fit, which needs the scoreboard (ADR 0023) and a version bump.
 
+## Results (2026-12-22; all 17 runs finished, no tracebacks; read with `validation/scoreboard/norm_arms.py`)
+**Part 1.** Distances are summed published spreads, as in ADR 0040.
+
+| Run | b (1 + k) | a/R\* | i | Distance | Bound of criterion 1 |
+|---|---|---|---|---|---|
+| KELT-11 b E, twice | 0.41, 0.39 (1.046) | 4.95 +- 0.09, 4.99 +- 0.08 | 85.2, 85.5 | 5.0, 6.0 | 11.6 |
+| KELT-11 b D5R | 0.39 | 4.99 +- 0.08 | 85.5 | 5.8 | |
+| KELT-11 b B0 | **1.72** (1.033) | 5.8 +- 1.0 | 72.8 | 45.3 | |
+| WASP-127 b E, twice | 0.15, 0.17 (1.099) | 8.10 +- 0.07, 8.07 +- 0.07 | 89.0, 88.8 | 8.5, 7.1 | 14.2 |
+| WASP-127 b D5R | 0.18 | 8.06 +- 0.07 | 88.8 | 6.9 | |
+| WASP-127 b B0 | **3.73** (1.054) | 8.3 +- 1.5 | 63.3 | 252 | |
+| 55 Cnc e E | 0.71 (1.019) | 2.76 +- 0.10 | 75.2 +- 1.2 | 175 | |
+| HD 3167 b E, twice | 0.14, 0.16 (1.017) | 4.80 +- 0.48, 4.76 +- 0.50 | 88.4, 88.0 | 2.2, 3.0 | |
+
+1. **Met: E rescues both planets**, in four runs of four. The +-1 limits, and not the normalisation of the curves or the per-curve bound, cost B5 the rescue. No curve is at a wrong level in any E run. This rests on two planets.
+2. Does not apply.
+3. **B0 fails on both, as predicted**: 95% and 97% of the curves at the wrong level. The bound is needed on normalised curves too.
+4. **D5R repeats D5** on both (5.8 against 5.5, 6.9 against 7.1): the reference is reliable.
+5. **55 Cnc e:** a/R\* 1.1 combined sigma from D5's. The geometry is still far from the published 3.52; neither the convention nor the limits is its cause.
+6. **HD 3167 b:** both runs are in the good mode, as was D5's one. Bounded runs with these limits are now three of three there, against one of three without a bound; too few to say that the other mode cannot come back.
+7. The pairs agree within 0.7 combined sigma in every parameter.
+
+Coefficients beyond 90% of their limit in E: KELT-11 b none of 42, WASP-127 b one of 60 in each run, HD 3167 b one of 44 and none, 55 Cnc e 11 of 244.
+
+KELT-11 b's Rp/R\* (0.0463) counts as 4.7 published spreads low against the median of the archive's solutions. The one TESS-only value read (Colon et al. 2020, arXiv:2005.05153) is 0.04644 +- 0.00065, which it agrees with: the distance is of the yardstick, not of the fit.
+
+**Part 2.** The jitter run minus its control, in combined sigma, and the ratio of the errors:
+
+| Planet | Rp/R\* | a/R\* | i | Errors, jitter / control | Sampling |
+|---|---|---|---|---|---|
+| WASP-39 b | +0.20 | -0.35 | -0.30 | 0.97, 0.98, 0.97 | 24 min against 39 |
+| WASP-43 b | -0.19 | +0.25 | +0.28 | 0.96, 0.99, 0.98 | 2 h 19 against 2 h 14 |
+| WASP-4 b | +0.63 | -0.48 | -0.37 | 1.00, 1.02, 0.97 | 2 h 29 against 2 h 36 |
+
+**Met on all three.** On planets that are already right a jitter term changes neither the values nor the errors. Not adopted, as written above, and there is no reason shown to adopt it for TESS alone.
+
+**Times are not clean:** a test process left over from other work used one core until the evening of 2026-12-21, so the earlier runs are slower than they would be.
+
 ## Decisions
+**After the runs:** criterion 1 is met, so the per-curve bound with limits that follow the star's flux is built as an option and put to the scoreboard: ADR 0055.
+
 None before the runs. If Part 1 criterion 1 is met: the next step is a per-curve bound with star-scaled limits as an option and then a scoreboard run, ADR 0040 and 0030 updated; if not, the bound stays on raw flux with +-1000 and the time cost of D5 is the open problem.
 
 ## Expected behaviour

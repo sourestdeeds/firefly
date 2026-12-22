@@ -29,6 +29,7 @@ from .console import (curve_table, pinned_paused, plural, progress, say, say_par
                       transitfit_output)
 from .analysis.alignment import (batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts,
                                  late_filters, misaligned, wrong_level)
+from .config import TESS_LIMIT
 from .console.workers import defined_in_main
 from .curves import CurveSet
 from . import ephemeris_source
@@ -748,10 +749,14 @@ class MultiRetrieval(Retrieval):
         Returns the run_retrieval keyword arguments as a dict: whether to fit TTVs, the
         limb darkening uncertainty multiplier, and error scaling with limits
         [1e-7, 1e-2] when it is on (None otherwise). TESS alone gives only the TTV
-        setting: the other two do not apply to it (TransitFit's own defaults hold).
+        setting: the other two do not apply to it (TransitFit's own defaults hold); and, with
+        `level_bound`, the bounds of each curve's normalisation constant (ADR 0055).
         '''
         if self.as_before:
-            return dict(allow_ttv=self.config.fit_ttv)
+            options = dict(allow_ttv=self.config.fit_ttv)
+            if self.config.level_bound is not None:
+                options['normalise_limits'] = [1 - self.config.level_bound, 1 + self.config.level_bound]
+            return options
         scale = self.config.error_scaling
         return dict(
             allow_ttv=False,
@@ -883,7 +888,7 @@ class MultiRetrieval(Retrieval):
             if self.as_before:
                 pairs = list(pairs)                 # the download says what it found before the window note, as it always did
                 curves = self.curve_set()
-                self.cut_curves(curves, pairs, normalised=False, title='Cutting the light curves into epochs')
+                self.cut_curves(curves, pairs, normalised=self.config.level_bound is not None, title='Cutting the light curves into epochs')
             else:
                 self.cut_curves(curves, pairs, normalised=True,
                                 info=lambda csv, mission=mission: self.curve_info(mission, csv))
@@ -900,6 +905,7 @@ class MultiRetrieval(Retrieval):
             curves.sample_each_filter(self.config.curve_sample)
             say(f'Light curves: {n} generated' + (f', {len(curves)} used (curve_sample {self.config.curve_sample:g}).'
                                                    if len(curves) != n else ', all used.'))
+            self.bound_levels(curves)
             say()
         else:
             for line in curve_table(curves.by_filter(filter_set.labels), len(filter_set.rows)):
@@ -910,6 +916,20 @@ class MultiRetrieval(Retrieval):
                 say(f'curve_sample {self.config.curve_sample:g} keeps {len(curves)} of {n} curves.')
         return (curves, *curves.compact_filters(
             filter_set.rows, filter_set.labels, filter_set.owners))
+
+    def bound_levels(self, curves):
+        '''
+        With `level_bound`, set the detrending limits, unless the user gave them, to TESS's limit in raw flux as a fraction of the star's flux, and say how the levels
+        are held (ADR 0055). `curves` is the CurveSet, each curve divided by its median. Returns nothing.
+        '''
+        c = self.config
+        if c.level_bound is None:
+            return
+        if c.detrending_limits is None:
+            limit = TESS_LIMIT / curves.median_level()
+            c.detrending_limits = [[-limit, limit]]
+        say(f'Levels: each curve divided by its median, its normalisation held within {100 * c.level_bound:g}% of 1, detrending limits '
+            f'+-{max(abs(v) for v in c.detrending_limits[0]):.3g} of the flux per day (ADR 0055).')
 
     def check_priors(self, repack):
         '''

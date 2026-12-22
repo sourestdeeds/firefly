@@ -47,6 +47,7 @@ These are not warnings, but each says that Firefly changed something for you:
 | Message begins | Meaning |
 |---|---|
 | `Window: +-X h (0.15 of the orbit) around each transit, not +-Y h` | The window cap ([ADR 0037](../adr/0037-window-cap-for-short-periods.md)) |
+| `Levels: each curve divided by its median, its normalisation held within X% of 1, detrending limits +-Y of the flux per day` | `level_bound` is on ([ADR 0055](../adr/0055-bound-each-curves-level.md)) |
 | `NASA predicts the transit X min from ExoClock at the data (...): ExoClock kept.` | The ephemeris guard compared the two sources ([ADR 0025](../adr/0025-exoclock-ephemeris.md)) |
 | `Ephemeris priors: ...`, `Ephemeris from the data (...)`, `Gaussian priors on P and t0 set at the data ephemeris` | The three ephemeris steps ([priors](../guide/priors.md#the-ephemeris)) |
 | `Eccentricity fixed at 0 because ...` | The orbit was fixed circular, with the reason ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md), [0039](../adr/0039-eccentricity-in-tess-only-fits.md)) |

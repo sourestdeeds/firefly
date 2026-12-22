@@ -162,6 +162,8 @@ HD 3167 b is the planet whose unbounded baseline lands in two modes from the sam
 - **What this changes: nothing in the decision.** B5 stays not adopted. The tighter prior is a result for one planet whose archive geometry is right; it is not shown to help any other (it did not reach the published value for 55 Cnc e) and **is not proposed as a default**.
 
 ## Decisions
+**Added 2026-12-22:** ADR 0047 found that B5 failed because of its +-1 detrending limits, not because of the per-curve bound: with limits that follow the star's flux the per-curve bound rescues KELT-11 b and WASP-127 b in four runs of four. It is `level_bound` (ADR 0055), off by default until its pairs of runs are read. What follows was written before that.
+
 None yet. **B5 (a per-curve bound on median-normalised curves with +-1 detrending limits) is not adopted on these runs**; the only bound shown to work on three planets is D5's, a global +-5% round the median flux of all the star's curves, on raw flux and +-1000 e-/s (with its own open problems: 55 Cnc e's geometry, HD 3167 b's modes, the time). If the test passes: the bound enters the TESS-only path (and the multi-mission path, where the curves are divided by their median and the bound is [0.95, 1.05] or the tighter value found) as a default with an argument to change it; the version is bumped as a `feat:` or a `fix:` by what moves.
 
 ## Expected behaviour

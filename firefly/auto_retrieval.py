@@ -87,6 +87,7 @@ def firefly(
         inclination_prior='wide',
         a_prior_width=0.2,
         prior_start='archive',
+        level_bound=None,
         ldtk_uncertainty_multiplier=None,
         error_scaling=None,
         external_curves=None,
@@ -209,6 +210,10 @@ def firefly(
         Where the priors on a/R* and the inclination start (TESS alone). 'archive' (default) uses the archive's values. 'fit' fits the folded curves in a few seconds
         first and centres both priors on that, five times its errors wide and never wider than the archive's; if the fit cannot be trusted (no clear transit, two solutions,
         far from the archive) the archive's are kept and the run says why (ADR 0045). Not yet tested on enough fits to be the default.
+    level_bound : float, optional
+        TESS alone. A fraction, for example 0.05: each curve is divided by its median, its normalisation is held within that fraction of 1, and the detrending limits
+        are 1000 e-/s as a fraction of the star's flux. It keeps a flat model from winning for a precise light curve, which is how a fit of a bright star can end with no transit
+        (KELT-11 b, WASP-127 b; ADR 0055). None (default) leaves TransitFit's own wide prior. `detrending_limits` you give are then fractions of the flux per day.
     jwst_instruments : list of str, optional
         Restrict JWST data, e.g. ['NIRISS'].
     hst_visits : list of str, optional
