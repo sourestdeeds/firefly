@@ -11,7 +11,7 @@ marked; "ours" marks our own arithmetic or fits. The prototype and its logs are 
 2. **The planet's surface gravity without the star's mass, and its mass and density with it.** New results, at almost no cost once K is known. 1,367 planets with a transit fit have a measured K in the archive.
 3. **An honest error on a/R\* for the rest.** A circular fit leaves the uncertainty of `e` out.
 
-**What it would not do.** It would not settle HD 3167 b's two modes or 55 Cnc e's wrong geometry. The velocities say those orbits are nearly circular, which rules out eccentricity as the reason, and beyond that they say nothing about a/R\*. The star's density does (ADR 0051).
+**What it would not do.** It would not settle HD 3167 b's changing a/R\* or 55 Cnc e's wrong geometry. The velocities say those orbits are nearly circular, which rules out eccentricity as the reason, and beyond that they say nothing about a/R\*. The star's density does (ADR 0051), and for HD 3167 b most of it is which sample of the posterior is reported (ADR 0063, found the same day).
 
 **What it costs.** No new dependency. A module that finds and cleans the velocities (most of the work: every source had a trap), a small velocity fit, and a rule for when an eccentricity is real. **Our first rule failed its test**: on twelve planets it called one circular planet (WASP-19 b) eccentric.
 
@@ -45,7 +45,7 @@ To turn the published a/R\* into ours with a circular model, the orbit would nee
 | HD 3167 b | 4.48 | 2.5 to 3.2 | 0.32 to 0.53 | under 0.1 (Bourrier et al. 2022, archive row); ours below |
 | 55 Cnc e | 3.52 | 2.6 to 3.0 | 0.16 to 0.29 | 0.05 +- 0.03 (Bourrier et al. 2018, arXiv:1807.04301) |
 
-With our own velocity posterior for HD 3167 b, a circular fit at 2.5 to 3.2 never reaches 4.45 (0 of the draws). So eccentricity is not the explanation, and a joint fit with velocities would still have both modes: K, P and `e` fix the planet's gravity given a/R\*, but do not fix a/R\*. What picks the mode is a density of the star, which is ADR 0051. The two are complementary: **for an eccentric planet the star's density can only be used once `e` and w are known.**
+With our own velocity posterior for HD 3167 b, a circular fit at 2.5 to 3.2 never reaches 4.45 (0 of the draws). So eccentricity is not the explanation, and a joint fit with velocities would still have the same long posterior: K, P and `e` fix the planet's gravity given a/R\*, but do not fix a/R\*. What narrows it is a density of the star, which is ADR 0051; the values 2.5 to 3.2 themselves are samples from the tail of that posterior (ADR 0063). The two are complementary: **for an eccentric planet the star's density can only be used once `e` and w are known.**
 
 ### Gravity, mass, density
 
@@ -57,7 +57,7 @@ g_p = (2π/P) sqrt(1 - e²) K / (r_p² sin i), with r_p = Rp/a (Southworth, Whea
 | HD 3167 b | 18.3 | 7.1%, 8.4%, 2.4% | 11% |
 | HAT-P-2 b | 160 | 1.0%, 1.7%, 8.7% | 9% |
 
-Gravity goes as (a/R\*)², so a wrong mode shows at once: HD 3167 b at a/R\* 2.75 would have 0.38 times the gravity. Mass and density need the star's mass and radius as well; the archive's best K has a median error of 10%, under 5% for 366 planets.
+Gravity goes as (a/R\*)², so a wrong a/R\* shows at once: HD 3167 b at a/R\* 2.75 would have 0.38 times the gravity. Mass and density need the star's mass and radius as well; the archive's best K has a median error of 10%, under 5% for 366 planets.
 
 ### The ephemeris
 
