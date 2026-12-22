@@ -1,6 +1,6 @@
 # 0056: Find a star's JWST and HST data by its position, and by its name
 
-- Status: Proposed
+- Status: Accepted (all criteria met)
 - Date: 2026-12-22
 
 ## Feature
@@ -24,6 +24,17 @@ On the table above, kept as a fixture (target, position, date; `tests/fixtures/m
 4. **The fits so far see the same data:** for WASP-39 b and WASP-43 b the JWST observations and HST visits found live are those of 0.44.0, and the dry run of WASP-39 b with NIRISS is unchanged.
 5. **Live:** HD 209458 b, HD 189733 b, GJ 1214 b, WASP-76 b and HAT-P-1 b now find data.
 6. Mutations of the radius, the motion, the epoch and the name rule fail a test.
+
+## Results (2026-12-22)
+1. **Met:** all 140 target and host pairs of the old search are found.
+2. **Met:** 188 of 194 JWST targets (96.9%, 103 before) and 136 of 146 HST targets (93.2%, 65 before), without leaving any out. Most of the 16 misses are companions and brown dwarfs with no transit, or the other star of a pair. `HD-222259A` (DS Tuc A, an HST scan 25 arcsec
+   off and under another name) and `XO-2` are ones a user may want.
+3. **Met:** four targets have two hosts, each two names of one star (TOI-216.01 and TOI-216.02, for example).
+4. **Met:** WASP-39 b has the same 8 observations and WASP-43 b the same 2 and the same three HST visits; the dry run of WASP-39 b with TESS and NIRISS has the same inputs as 0.44.0.
+5. **Met:** HD 209458 b 3 JWST observations (0 before), HD 189733 b 8 (0), GJ 1214 b 3 (0) and 15 HST transit visits (0), WASP-76 b 3 (1), HAT-P-1 b 3 (2).
+6. **Met:** 14 mutations, all caught.
+
+HD 209458 b's HST visits are found and none is chosen: its transit visit `ibh726` has no whole transit with the margin of ADR 0032, so it has to be named in `hst_visits`.
 
 ## Decisions
 - **A target is the host's if it is within 10 arcsec of where the star was on that date, or within 60 arcsec with the host's name.** 10 is under the closest real neighbour seen (11.3) and over most pointing offsets; 60 holds the scans.

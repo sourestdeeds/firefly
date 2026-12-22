@@ -18,6 +18,7 @@ import numpy as np
 
 from .hst_systematics import orbit_index
 from .reduction import Reduction
+from .targets import host_star, observations_of
 
 MJD = 2400000.5
 # Visits are named by the first six characters of the exposures' obs_id (iccz30)
@@ -183,19 +184,13 @@ def find_visits(exoplanet, archive='nasa', visits=None):
     from rich import print
 
     from ..prior_builder import PriorBuilder
-    from .base import host_name, is_target_of
 
     builder = PriorBuilder(exoplanet, archive=archive)
     builder.match_name()
     builder.build()
     name = builder.exoplanet
-    host = host_name(name)
-    result = Observations.query_criteria(obs_collection='HST', instrument_name='WFC3/IR',
-                                         filters=GRISM, target_name=host + '*')
-    table = result['obs_id', 'target_name', 'filters', 't_min', 't_max', 'proposal_id'].to_pandas() if len(result) else None
-    if table is not None:               # the wildcard also finds the stars whose number only begins the same
-        table = table[table['target_name'].map(lambda target: is_target_of(target, host))].reset_index(drop=True)
-    if table is None or not len(table):
+    table = observations_of(host_star(name), Observations.query_criteria, obs_collection='HST', instrument_name='WFC3/IR', filters=GRISM)
+    if table.empty:
         raise ValueError(f'MAST has no WFC3/IR {GRISM} observations of {name}.')
     kept, left_out = select_visits(table, builder.t0, builder.P, builder.t14)
     if visits is None:
