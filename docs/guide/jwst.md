@@ -67,7 +67,7 @@ prints those as in the [first fit](../first-fit.md).)
 | Curves | The stage 3 `_whtlt` white-light product, divided by its median first |
 | Detrending limits | `[[-1, 1]]` (TESS alone: `[[-1000, 1000]]`), because the curves are normalised to 1 |
 | `error_scaling` | On: a fitted jitter per curve, added in quadrature as a fraction of the flux, with limits `[1e-7, 1e-2]` |
-| `ldtk_uncertainty_multiplier` | 10: the limb-darkening uncertainty is inflated, as the TransitFit paper does for JWST and HST |
+| `ldtk_uncertainty_multiplier` | 10: the limb-darkening uncertainty is inflated. The TransitFit paper uses 10 for all five of its systems, TESS and ground-based ones included; to apply it only to fits with JWST or HST is Firefly's choice |
 | Eccentricity | A circular orbit is fixed when the NASA eccentricity is under 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)); `fit_eccentricity` overrides |
 | Period prior | Narrowed to the archive uncertainty (fixed if there is none); t0 moved to the epoch nearest the data |
 | Folded fit | If no filter has three curves (for example one visit per instrument mode) the period cannot be measured from a fold, so every curve is fitted together (`fitting_mode='all'`) and the run says so |
@@ -147,7 +147,7 @@ The [limitations page](../limitations.md) has the full list. The ones that matte
   not documented by MAST.
 - The bandpasses for limb darkening are approximate boxcars (`_JWST_BANDPASS` in `firefly/missions/jwst.py`); published
   analyses warn that fixed theoretical coefficients can bias depths. Observations of a mode with no known bandpass are
-  skipped, as are those still within their proprietary period. MIRI has not been tested.
+  skipped, as are those still within their proprietary period. MIRI has been fitted for WASP-43 b only (the table above).
 - Fits with many curves have many parameters. The dynesty documentation suggests about 10 live points per dimension for slice
   sampling; with `nlive=50` the TESS and joint fits landed at the wrong phase, while the 5-parameter JWST-only fit gave
   the same answer at 50 and 400.
