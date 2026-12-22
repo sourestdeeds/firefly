@@ -201,14 +201,21 @@ class Retrieval(ABC):
         The end of a finished fit, the same steps for every pipeline (ADR 0029, step 3): plots (`make_plots`), the variables file,
         the archive's name and where it goes (`archive_name`), the quicksaves cleared if `clean`, the summaries (`summarise`), the zip and
         the run folder removed (`remove_run_folder`). `labels` names the filters, `owners` is the Mission of each and `transits` the
-        number of curves fitted. Returns the archive's name below firefly/ without the extension (a str).
+        number of curves fitted. An error in the plots or the summaries is printed and the fit is still zipped. Returns the archive's name below firefly/ without the extension (a str).
         '''
         self.write_variables()
-        made = self.make_plots(labels, owners, transits)
+        try:                        # hours of sampling are done by now: nothing after it may keep the fit from its zip
+            made = self.make_plots(labels, owners, transits)
+        except Exception as e:
+            print(f'Unable to make the plots ({type(e).__name__}: {e}); the fit itself is not affected.')
+            made = None
         now = timestamp()
         group, name = self.archive_name(now)
         self.clear_quicksaves()
-        self.summarise(made, transits, now)
+        try:
+            self.summarise(made, transits, now)
+        except Exception as e:
+            print(f'Unable to add the fit to the summary table ({type(e).__name__}: {e}); its values are in the zip.')
         if group:
             os.makedirs(f'firefly/{group}', exist_ok=True)
         archive = f'{group}/{name}' if group else name
@@ -1237,13 +1244,17 @@ class MultiRetrieval(Retrieval):
         except OSError as e:
             print(f'Unable to copy the folded plot of {exoplanet}: {e}')
         results = FitResults(f'{self.results_folder}/Complete_results.csv', c.fit_ttv)
-        mad, madbin, obs_depth, cadences = density_scatter(
-            exoplanet=exoplanet, transits=int(transits), P=results.P,
-            cadence=c.cadence)
-        copy(f'{exo_folder}/{exoplanet} density.png',
-             f'firefly/plots/density/{exoplanet}.png')
-        copy(f'{exo_folder}/{exoplanet} density noerr.png',
-             f'firefly/plots/densitynoerr/{exoplanet}.png')
+        try:
+            mad, madbin, obs_depth, cadences = density_scatter(
+                exoplanet=exoplanet, transits=int(transits), P=results.P,
+                cadence=c.cadence)
+            copy(f'{exo_folder}/{exoplanet} density.png',
+                 f'firefly/plots/density/{exoplanet}.png')
+            copy(f'{exo_folder}/{exoplanet} density noerr.png',
+                 f'firefly/plots/densitynoerr/{exoplanet}.png')
+        except Exception as e:                  # as in density_plots: the row of the summary is still written, without these numbers
+            print(f'Unable to make the density plot of {exoplanet}: {type(e).__name__}: {e}')
+            mad = madbin = obs_depth = cadences = np.nan
         t_depth = results.rp**2
         sensitivity = {
             'Unbinned Sigma': mad,
@@ -1280,7 +1291,7 @@ class MultiRetrieval(Retrieval):
 
     def summarise(self, made, transits, now):
         '''TESS alone: one row in firefly/data/spear.csv, or the O-C plots and firefly/data/spear_ttv.csv for a TTV fit. None otherwise.'''
-        if not self.as_before:
+        if not self.as_before or made is None:          # None: the plots failed before the results were read
             return
         results, sensitivity = made
         row = {**results.parameters(), 'Transits': int(transits),

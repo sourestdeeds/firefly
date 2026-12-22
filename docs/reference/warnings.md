@@ -30,7 +30,7 @@ that is not on it is shown as it is, except the three hidden ones in [the consol
 |---|---|
 | `Could not check the levels of the fitted curves`, `Could not compare the ephemerides`, `Could not compare the filters with the folded ephemeris`, `Could not compare the filters' own fits ...` | A check failed; **it never stops or changes a run**. The reason is printed |
 | `Could not check that the transit is in the data (...)` | The check before the fit failed; the fit goes on |
-| `Unable to copy the folded plot`, `Unable to make the density plot for filter N` | A plot could not be made; the fit's results are unaffected |
+| `Unable to copy the folded plot`, `Unable to make the density plot for filter N`, `Unable to make the plots (...)`, `Unable to add the fit to the summary table (...)` | A plot could not be made; the fit's results are unaffected |
 | `No data ephemeris (...)` | The curves could not be timed (too few, or HST); the archive's values are used |
 | `The data measure the period no better than the archive, which is kept.` | The ephemeris from the data is not tighter than the archive's, so it does not replace it |
 | `Widened the t0 prior ...` / `Widened the period prior ...` | A prior was widened to cover the data's value |
