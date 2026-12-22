@@ -19,7 +19,7 @@ ROLES = {'dim': 'dim', 'bold': 'bold', 'note': 'cyan', 'good': 'green', 'warn': 
 RULES = (
     (re.compile(r'^(Could not|Unable to|No data ephemeris|Missing values|Archives:|Widened the|The data measure the period no better)'), 'warn_text'),
     (re.compile(r'^(Window:|Ephemeris priors:|Ephemeris from|\S.* predicts the transit|Gaussian priors on P and t0|Curve sampling|curve_sample )'), 'note'),
-    (re.compile(r'^Light curves: .* all used\.'), 'good'),
+    (re.compile(r'^Light curves: .* all used\.|^Transit in the data: '), 'good'),
     (re.compile(r'^A new target has been fully retrieved'), 'good'),
     (re.compile(r'^Priors generated from |^Priors located at|^Target: '), 'bold'),
     (re.compile(r'^(a = .* a/R\* = |Splitting up the lightcurves|Generating quick plots|Split curve quick plots|Quality mask |Starting transitfit|'

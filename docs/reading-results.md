@@ -78,6 +78,20 @@ P,-,-,-,1.3382310048348227,-
 - The uncertainties of a fit with a fixed circular orbit assume that orbit. The run says so when it fixes the
   eccentricity.
 
+## Is the transit in the data?
+
+Before the fit the run measures the depth of the transit at the predicted times, in the curves it cut and with the archive's transit shape, and says how clearly it stands out:
+
+```
+Transit in the data: TESS, depth 0.81 +- 0.0056 of the expected, S/N 143 from 20 curves.
+```
+
+This is KELT-11 b, a planet whose fits can lose the transit although it is plainly there. A warning comes in its place when the S/N is under 7.1 (the threshold of the TESS search simulations, Sullivan et al. 2015,
+[arXiv:1506.03845](https://arxiv.org/abs/1506.03845)), or when the depth is one that the prior on Rp/R\* cannot reach. **It changes nothing and does not stop the run.** If the fit then finds no transit, the verdict says whether it was in the data.
+
+The depth is a check and not a measurement: for a transit near the star's limb the archive's shape is a poor match, and in tests with transits of known depth 17% of the values, all of them with an
+impact parameter above 0.6, were off by more than 15% and three errors ([ADR 0054](adr/0054-is-the-transit-in-the-data.md)).
+
 ## The verdict
 
 After the fitted values the run says in one of three grades what its own files say about the fit, and why. This is HD 3167 b, a small planet whose

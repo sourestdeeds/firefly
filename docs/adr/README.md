@@ -59,6 +59,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0051](0051-a-prior-on-a-from-the-star.md) | The width of the prior on a/R\* from the star | Proposed (an option, off by default; runs to do) | 2026-12-21 | prior_builder |
 | [0052](0052-editing-the-priors-in-every-run.md) | `auto=False` waits for the user's priors in every run | Accepted | 2026-12-21 | retrieval |
 | [0053](0053-is-the-period-changing.md) | Is the period changing? | Accepted (all criteria met) | 2026-12-21 | analysis, retrieval, validation/timing |
+| [0054](0054-is-the-transit-in-the-data.md) | Before the fit, is the transit in the data? | Accepted (criterion 3 not met) | 2026-12-22 | analysis, retrieval, validation/preflight |
 
 ## References used across ADRs
 
@@ -99,3 +100,5 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [1911.09131](https://arxiv.org/abs/1911.09131) | Yee et al., The Orbit of WASP-12b is Decaying (the radial-velocity eccentricity paragraph) | yes | 2026-12-19 | 0039 |
 | [1912.01360](https://arxiv.org/abs/1912.01360) | Maciejewski et al., an apparently eccentric orbit of WASP-12 b as a tidal radial-velocity signature (id only; body not read) | no | 2026-12-19 | 0039 |
 | [1811.06020](https://arxiv.org/abs/1811.06020) | Shporer et al., TESS full orbital phase curve of the WASP-18b system (abstract only; body not read) | no | 2026-12-17 | 0037 |
+| [astro-ph/0608597](https://arxiv.org/abs/astro-ph/0608597) | Pont, Zucker & Queloz, The effect of red noise on planetary transit detection (Sections 2.1 to 2.6 read) | no | 2026-12-22 | 0054 |
+| [1506.03845](https://arxiv.org/abs/1506.03845) | Sullivan et al., The Transiting Exoplanet Survey Satellite: Simulations of planet detections and astrophysical false positives (the threshold paragraph read) | no | 2026-12-22 | 0054 |

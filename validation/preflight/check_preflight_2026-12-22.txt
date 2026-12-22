@@ -1,0 +1,55 @@
+1. Real transits
+  55 Cnc e     depth 1.011 +- 0.009 of    383 ppm, S/N  117.2, 120/122 curves, 0.1 s 
+  GJ 3470 b    depth 0.972 +- 0.005 of   6910 ppm, S/N  184.5, 31/33 curves, 0.0 s 
+  GJ 436 b     depth 1.018 +- 0.007 of   6444 ppm, S/N  155.9, 14/14 curves, 0.0 s 
+  HAT-P-26 b   depth 0.762 +- 0.024 of   6476 ppm, S/N   32.3, 3/3 curves, 0.0 s 
+  KELT-11 b    depth 0.803 +- 0.006 of   3057 ppm, S/N  123.7, 20/21 curves, 0.0 s 
+  KOI-94 d     depth 0.923 +- 0.033 of   5480 ppm, S/N   27.8, 9/9 curves, 0.0 s 
+  Kepler-7 b   depth 0.923 +- 0.013 of   7954 ppm, S/N   69.2, 39/39 curves, 0.1 s 
+  TrES-2 b     depth 0.759 +- 0.003 of  15450 ppm, S/N  302.6, 93/95 curves, 0.1 s 
+  TrES-3 b     depth 0.976 +- 0.003 of  24809 ppm, S/N  364.9, 129/129 curves, 0.1 s 
+  WASP-127 b   depth 0.961 +- 0.007 of  11929 ppm, S/N  130.2, 29/30 curves, 0.0 s 
+  WASP-18 b    depth 1.013 +- 0.001 of  10781 ppm, S/N  866.4, 221/224 curves, 0.2 s 
+  WASP-39 b    depth 1.068 +- 0.013 of  21906 ppm, S/N   82.2, 7/8 curves, 0.0 s 
+  WASP-43 b    depth 0.996 +- 0.002 of  26902 ppm, S/N  625.7, 138/138 curves, 0.1 s 
+  WASP-4 b     depth 0.996 +- 0.002 of  27229 ppm, S/N  563.5, 122/126 curves, 0.1 s 
+   14 of 14 at S/N 7.1 or more, 14 without a warning
+2. No transit there
+  HD 3167 b     1 sectors, S/N +1.4
+  55 Cnc e      4 sectors, S/N -0.5 +1.0 -0.6 -0.1
+  KELT-11 b     4 sectors, S/N +0.3 +1.2 +3.0 +0.7
+  WASP-127 b    6 sectors, S/N +0.8 -0.6 -0.1 +1.0 +0.5 -1.5
+  WASP-39 b     2 sectors, S/N -0.0 +0.7
+  WASP-4 b      8 sectors, S/N +0.2 -0.4 +0.1 +0.6 +0.5 -1.1 -0.5 +0.4
+  WASP-43 b     5 sectors, S/N -1.6 -0.0 -3.0 -1.0 +1.9
+  TrES-2 b     10 sectors, S/N +0.9 -0.1 -1.0 +1.8 +0.1 -0.6 -0.1 +0.6 -1.9 +1.2
+   40 trials: 0.0% at S/N 7.1 or more, 97.5% with |S/N| under 3, spread of S/N 1.10
+3. Transits of known depth
+              off      snr
+star                      
+55 Cnc e   -0.072   53.325
+HD 3167 b  -0.009    9.580
+KELT-11 b   0.004   80.038
+TrES-2 b    0.078  123.302
+WASP-127 b -0.003   86.384
+WASP-39 b   0.041   76.575
+WASP-4 b   -0.077  148.933
+WASP-43 b   0.039  160.752
+   96 injections: 83.3% within 3 errors or 15%; median offset -0.5%; of the 91 over 10 errors deep 100.0% are found
+ n       star     b  true  depth  error     snr       z    off    ok
+10  KELT-11 b 0.826 0.472  0.304  0.032   9.388  -5.169 -0.355 False
+17   55 Cnc e 0.875 1.201  0.789  0.021  38.084 -19.904 -0.343 False
+18  KELT-11 b 0.784 0.955  0.648  0.054  11.951  -5.653 -0.321 False
+21   WASP-4 b 0.892 0.574  0.331  0.007  48.120 -35.285 -0.423 False
+32  HD 3167 b 0.897 1.084  0.630  0.085   7.421  -5.342 -0.419 False
+33   55 Cnc e 0.829 1.169  0.892  0.016  55.803 -17.359 -0.237 False
+35 WASP-127 b 0.710 0.704  0.569  0.009  61.177 -14.447 -0.191 False
+41   55 Cnc e 0.795 1.300  0.935  0.016  58.627 -22.909 -0.281 False
+50  KELT-11 b 0.896 0.747  0.431  0.008  55.203 -40.410 -0.423 False
+53   WASP-4 b 0.746 1.234  0.883  0.009  97.158 -38.666 -0.285 False
+60  WASP-39 b 0.833 1.337  0.973  0.015  66.526 -24.886 -0.272 False
+65   55 Cnc e 0.761 1.466  1.222  0.018  67.180 -13.420 -0.167 False
+74  KELT-11 b 0.889 1.276  0.737  0.012  59.107 -43.270 -0.423 False
+76  WASP-39 b 0.759 0.757  0.595  0.012  48.428 -13.250 -0.215 False
+85   WASP-4 b 0.642 1.325  1.104  0.008 135.348 -27.026 -0.166 False
+93   WASP-4 b 0.690 1.162  0.945  0.008 120.912 -27.821 -0.187 False
