@@ -24,6 +24,12 @@ the option is run once against ADR 0047's control runs (0.36.0; the dry runs sin
 5. **It does not if** any planet fails 4. A failing planet is repeated once in both arms, since one run proves little; if the repeat passes, the planet counts as undecided, the result is reported as mixed, and the option stays off.
 6. The sampling times are reported; the default is not adopted if the total over the eleven is more than twice the present one.
 
+## Results
+**The option (2026-12-22).** 1. **Met:** on KELT-11 b the 21 curves are those of arm E's zip with no difference at all, the bounds are [0.95, 1.05] and the limit is 0.005269. 2. **Met:** the dry run against 0.43.0 (three TESS planets in three modes, WASP-39 b with NIRISS) shows the same inputs; the
+one difference is where the console wraps a line that holds a longer folder name. 3. **Met:** ten mutations, all caught.
+
+**The default.** The runs are queued (`~/DEV/firefly-runs/bound_1222`, read with `validation/scoreboard/bound_pairs.py`, written before them); not read yet.
+
 ## Decisions
 - **An option first, off by default** (`None`), as ADR 0045 and 0051 did.
 - **One limit for the star, not one for each curve.** TransitFit takes one pair for each detrending model. The star's flux is the median over its curves of each curve's median.
