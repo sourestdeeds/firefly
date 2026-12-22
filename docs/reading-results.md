@@ -83,7 +83,7 @@ P,-,-,-,1.3382310048348227,-
 Before the fit the run measures the depth of the transit at the predicted times, in the curves it cut and with the archive's transit shape, and says how clearly it stands out:
 
 ```
-Transit in the data: TESS, depth 0.80 +- 0.0065 of the expected, S/N 124 from 20 curves.
+Transit in the data: TESS, depth 0.81 +- 0.0056 of the expected, S/N 143 from 20 curves.
 ```
 
 This is KELT-11 b, a planet whose fits can lose the transit although it is plainly there. A warning comes in its place when the S/N is under 7.1 (the threshold of the TESS search simulations, Sullivan et al. 2015,

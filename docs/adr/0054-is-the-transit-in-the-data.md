@@ -1,6 +1,6 @@
 # 0054: Before the fit, is the transit in the data?
 
-- Status: Accepted (criterion 3 not met; the rest met, 4 as noted under Results)
+- Status: Accepted (criterion 3 not met, the others met)
 - Date: 2026-12-22
 
 ## Feature
@@ -37,7 +37,7 @@ Offline; no nested sampling. Script `validation/preflight/check_preflight.py`.
    The 16 misses all have an impact parameter of 0.64 or more and read 17 to 42% too shallow: the template has the archive's shape, and a transit near the limb is shorter and rounder. The depth is therefore documented as a check and not a measurement,
    and the warning about a shallow transit names a grazing planet as a possible cause. No injection came near the limits that cause a warning (0.25 and 2.25; the lowest reading is 0.30).
    Fitting the shape as well would remove the bias and is what the fast fit (ADR 0045) does; it was not added here, because finding the transit does not need it.
-4. See the pull request's dry run.
+4. **Met.** Against 0.42.1 (default, `fit_ttv` and `edit_priors` on WASP-43 b, WASP-4 b and TrES-2 b; WASP-39 b with TESS and NIRISS) the only difference is the new line on the console; what a finished run leaves behind is identical when it is replayed. (The `edit_priors` arm was compared with 0.40.0.)
 5. **Met.** 0.2 s for WASP-18 b.
 6. **Met.** 17 mutations; two (beta, the limit 7.1) were missed at first, got tests, and are caught.
 
@@ -51,7 +51,7 @@ Offline; no nested sampling. Script `validation/preflight/check_preflight.py`.
 - **Rejected:** stopping the run (the check can be wrong and the user asked for a fit); a box search for the period (the period is known); lightkurve as a dependency (nothing here needs it).
 
 ## Expected behaviour
-One line for each filter before the fit, for example `Transit in the data: TESS, depth 1.01 +- 0.0086 of the expected, S/N 117 from 120 curves.` A warning in its place when one of the limits is passed. If the
+One line for each filter before the fit, for example `Transit in the data: TESS, depth 1.00 +- 0.0086 of the expected, S/N 117 from 120 curves.` A warning in its place when one of the limits is passed. If the
 check cannot be made the run says why in one line and goes on.
 
 ## Verification
