@@ -34,8 +34,8 @@ repeated by itself; the same option can be tried there.
 
 **`Warning: TESS: no transit stands out at the predicted times`.** The planet is too shallow for these curves, or the ephemeris is wrong. The fit goes on and gives numbers all the same.
 
-**The fit changes between runs.** Nested sampling is not seeded by `seed` (which only fixes the choice of curves). For a shallow planet the posterior can be
-bimodal and a run finds either mode: repeat it.
+**The fit changes between runs.** Nested sampling is not seeded by `seed` (which only fixes the choice of curves). For a shallow planet the reported
+value, the sample of highest likelihood, can be anywhere along a long flat posterior: read the asymmetric errors, and repeat the run ([ADR 0063](adr/0063-does-another-solution-fit.md)).
 
 **`No data ephemeris (...)`.** The curves could not be timed (HST curves never are, and at least 3 distinct epochs are needed). The archive's values are used.
 This is a note, not an error.
