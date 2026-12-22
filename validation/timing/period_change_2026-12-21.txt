@@ -1,0 +1,30 @@
+8304 times of 322 systems; 232 have 10 or more
+WASP-012 146 times: changing | The period is changing: -29.0 +- 2.8 ms per year (Delta BIC 515; 106 with the errors scaled by 2.17, 103 without the time that matters most; ADR 0053).
+WASP-043 167 times: constant | The period is constant within the errors (+1.3 +- 1.3 ms per year).
+false alarms, constant orbits simulated: {'constant': 4640}
+recovery: +3.8 ms/yr put in (3 errors): constant, change found +3.8 +- 1.3
+recovery: +6.4 ms/yr put in (5 errors): possible, change found +6.4 +- 1.4
+recovery: +12.8 ms/yr put in (10 errors): changing, change found +12.8 +- 1.7
+recovery: +25.6 ms/yr put in (20 errors): changing, change found +25.6 +- 2.5
+one planted 5-minute error at the last epoch: 0 of 232 called changing
+the table, not constant:
+  CoRoT-02      118 times  constant    -140.3 +-  48.8 ms/yr  Delta BIC   567.2, rescaled    3.5, robust    2.1, scale 8.33
+  HAT-P-19       21 times  constant   +1428.2 +- 772.9 ms/yr  Delta BIC  7704.9, rescaled    0.4, robust   -2.8, scale 47.51
+  HAT-P-26       18 times  constant   +1054.8 +- 397.9 ms/yr  Delta BIC   187.4, rescaled    4.1, robust   -2.7, scale 5.20
+  HAT-P-30       21 times  constant    +100.2 +-  46.3 ms/yr  Delta BIC    44.2, rescaled    1.6, robust   -3.0, scale 3.18
+  HAT-P-34       14 times  constant    -658.9 +- 370.0 ms/yr  Delta BIC    51.0, rescaled    0.5, robust   -1.7, scale 4.11
+  HAT-P-54       10 times  constant  -31550.0 +- 15661.5 ms/yr  Delta BIC    36.6, rescaled    1.8, robust   -1.9, scale 3.10
+  Kepler-448     72 times  possible   +2083.3 +- 443.4 ms/yr  Delta BIC   369.9, rescaled   17.8, robust   11.9, scale 4.12
+  TrES-1         60 times  constant     -27.8 +-   8.5 ms/yr  Delta BIC    67.4, rescaled    6.6, robust    3.5, scale 2.58
+  TrES-3        249 times  constant     +46.0 +-  69.8 ms/yr  Delta BIC  3606.8, rescaled   -5.1, robust   -5.5, scale 91.29
+  WASP-004      122 times  possible      -7.5 +-   1.2 ms/yr  Delta BIC   101.0, rescaled   35.8, robust   26.9, scale 1.61
+  WASP-012      146 times  changing     -29.0 +-   2.8 ms/yr  Delta BIC   515.0, rescaled  105.9, robust  102.7, scale 2.17
+  WASP-017       30 times  constant    +109.1 +-  31.0 ms/yr  Delta BIC   129.8, rescaled    9.0, robust   -1.7, scale 3.28
+  WASP-019      139 times  constant      -6.2 +-   1.5 ms/yr  Delta BIC    69.6, rescaled   12.2, robust    7.8, scale 2.09
+  WASP-021       16 times  constant    -247.8 +-  94.6 ms/yr  Delta BIC    55.2, rescaled    4.1, robust    0.9, scale 2.90
+  WASP-045       23 times  constant    -266.6 +- 130.3 ms/yr  Delta BIC    56.8, rescaled    1.1, robust   -2.1, scale 3.78
+  WASP-046       86 times  constant     +59.3 +-  21.9 ms/yr  Delta BIC   232.6, rescaled    2.9, robust   -0.7, scale 5.67
+  WASP-121       58 times  possible    -113.5 +-  19.0 ms/yr  Delta BIC    69.2, rescaled   31.6, robust   21.1, scale 1.43
+  WASP-148       15 times  constant   +7362.1 +- 2572.2 ms/yr  Delta BIC   773.6, rescaled    5.5, robust    0.6, scale 9.73
+  XO-3           40 times  constant    -181.9 +-  36.8 ms/yr  Delta BIC   207.3, rescaled   20.8, robust    2.9, scale 2.94
+  XO-6           39 times  constant   +1859.6 +- 686.4 ms/yr  Delta BIC  1369.8, rescaled    3.7, robust   -3.2, scale 13.68

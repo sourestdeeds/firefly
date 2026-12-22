@@ -36,3 +36,26 @@ Read an O-C plot with care. The fitted times are only as good as the curves, and
 ```
 
 The functions are on [the functions page](../reference/functions.md).
+
+## Is the period changing?
+
+Every run measures a mid-time for each curve before the fit, writes them to `mid_times.csv`, and says so if they fit a steadily changing period much better
+than a constant one. To ask the same of any set of times:
+
+```python
+from firefly import period_change
+
+result = period_change(epochs, times, errors)      # orbit numbers; days, BJD in TDB
+print(result.grade, result.sentence())
+```
+
+With the 146 published times of WASP-12 b (Ivshina and Winn 2022), the one planet whose orbit is securely known to be shrinking, this prints:
+
+```
+changing The period is changing: -29.0 +- 2.8 ms per year (Delta BIC 515; 106 with the errors scaled by 2.17, 103 without the time that matters most; ADR 0053).
+```
+
+`grade` is `changing`, `possible` or `constant`. It is given after the errors have been scaled up to fit and with any one time left out, because a single wrong
+time from the literature is enough to make a false detection. **Do not mix** a published T0, or the time of several transits stacked together, with single transits, nor HJD
+in UTC with BJD in TDB (69 seconds apart). A changing period is not by itself orbital decay: over a few years the precession of an eccentric orbit looks the same. The method follows Adams et al.
+2024 ([arXiv:2404.07339](https://arxiv.org/abs/2404.07339)); the tests are in [ADR 0053](../adr/0053-is-the-period-changing.md).

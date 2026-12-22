@@ -9,6 +9,7 @@ Everything most users call is imported from `firefly`. The fitting function, `fi
 | `mast(target)` | List the TESS products on MAST |
 | `tess(...)`, `tess_candidate(...)`, `gen_tess(...)` | Build and read the lists of TESS targets |
 | `oc(...)`, `oc_fold(...)` | O-C plots and periodograms for [timing-variation fits](../guide/timing-variations.md) |
+| `period_change(epochs, times, errors)` | Whether mid-transit times show a changing period, with the rate ([timing](../guide/timing-variations.md#is-the-period-changing)) |
 | `reduce_hst(target)` | Download, reduce and cache a planet's HST WFC3 visits (`mission='hst'` does this itself) |
 
 ## priors
@@ -55,6 +56,14 @@ Query from MAST returned 29 data products for WASP-43 b (TIC 36734222).
 .. autofunction:: firefly.tess_candidate
 
 .. autofunction:: firefly.gen_tess
+```
+
+## Is the period changing?
+
+```{eval-rst}
+.. autofunction:: firefly.period_change
+
+.. autoclass:: firefly.analysis.period_change.PeriodChange
 ```
 
 ## Timing plots
