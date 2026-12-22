@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from pandas import read_csv
 
+from ..analysis.posterior import read_posterior
 from ..utils.geometry import impact_parameter
 
 R_SUN_IN_RJUP = 9.731      # R_sun / R_Jup (IAU nominal values 6.957e8 m / 7.1492e7 m)
@@ -45,6 +46,8 @@ class SystemInfo:
     k_err: float = np.nan       # fit's errors (summary_output.csv); NaN where fixed
     a_err: float = np.nan
     inc_err: float = np.nan
+    b_fit: float = np.nan       # b's own median and error where the run has them (ADR 0065): b of the medians of a/R* and i is another number
+    b_fit_err: float = np.nan
     rstar_err: float = np.nan   # archive
     inc_archive: float = np.nan     # archive inclination (folded to 90 or less) and its error
     inc_archive_err: float = np.nan
@@ -52,7 +55,7 @@ class SystemInfo:
 
     @property
     def b(self):
-        return impact_parameter(self.a, self.inc, self.ecc, self.w)
+        return self.b_fit if np.isfinite(self.b_fit) else impact_parameter(self.a, self.inc, self.ecc, self.w)
 
     @property
     def teq(self):
@@ -61,6 +64,8 @@ class SystemInfo:
     @property
     def b_err(self):
         """Error on b from the fit's errors on a/R* and i taken as independent: an upper estimate, since a and i are anticorrelated."""
+        if np.isfinite(self.b_fit_err):
+            return self.b_fit_err
         if not (np.isfinite(self.a_err) and np.isfinite(self.inc_err)):
             return np.nan
         i = np.radians(self.inc)
@@ -112,6 +117,12 @@ def read_fit(exoplanet, filter_idx, folder='firefly'):
                 return e if np.isfinite(e) and e > 0 else np.nan
             except (IndexError, ValueError):           # '-' for a fixed parameter
                 return np.nan
+        middle = read_posterior(f'{folder}/{exoplanet}/output_parameters')
+        if ('a/r*', '-') in middle and ('inc', '-') in middle and ('rp/r*', str(filter_idx)) in middle:       # what the run reports (ADR 0065)
+            a, inc, k, b = middle['a/r*', '-'], middle['inc', '-'], middle['rp/r*', str(filter_idx)], middle['b', '-']
+            return SystemInfo(k=k[0], a=a[0], inc=inc[0], ecc=value('ecc'), w=value('w'), u1=value('u0'), u2=value('u1'), P=value('P'),
+                              k_err=(k[1] + k[2]) / 2, a_err=(a[1] + a[2]) / 2, inc_err=(inc[1] + inc[2]) / 2,
+                              b_fit=b[0], b_fit_err=(b[1] + b[2]) / 2)
         return SystemInfo(k=value('rp/r*'), a=value('a/r*'), inc=value('inc'), ecc=value('ecc'), w=value('w'),
                           u1=value('u0'), u2=value('u1'), P=value('P'),
                           k_err=error('rp/r*'), a_err=error('a/r*'), inc_err=error('inc'))

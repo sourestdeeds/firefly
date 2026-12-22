@@ -22,6 +22,7 @@ The values a run reports for Rp/R\*, a/R\*, the inclination and b become the **m
 | P, t0 and the limb darkening stay as they are | P and t0 are combined with their correlation by the fork (ADR 0022), and none of them was seen to go wrong | |
 | TransitFit's files are left as they are. The new numbers are in `output_parameters/posterior.csv`, with `Best` and the share of the posterior below it beside them | Tools and older runs read TransitFit's files | Overwriting them |
 | If the samples cannot be read, the run reports `Best` as before and says so | Nothing after the sampler may lose a fit | |
+| Under 100 effective samples (1 / sum of the squared weights) in any batch, the medians are not made and the run reports `Best` | Added while building it, before any acceptance run: 16 of the 96 saved pickles are smoke fits that `maxiter` ended with all the weight on one sample, and their percentiles would be a false, tiny error. 100 is Firefly's own number; finished fits have thousands | Reporting them |
 | The verdict keeps reading `Best` | Its thresholds were chosen on `Best` (ADR 0049). A change of those needs its own test | |
 
 ## Acceptance test (written before the code and the runs)
