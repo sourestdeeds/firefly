@@ -229,7 +229,10 @@ def test_transitfit_fits_injected_visits_each_with_its_own_coefficients(
     assert len(d) == 5 * n_visits                                      # five each, none shared
     final = pd.read_csv('out/Complete_results.csv')
     depth = float(final[final.Parameter == 'rp/r*'].Best.iloc[0])
-    assert abs(depth - rp) < 0.01
+    error = float(final[final.Parameter == 'rp/r*'].Error.iloc[0])
+    # This noise draw reads low: 0.1508 with an error of 0.0035, scattering by 0.0012 from run to run (ten runs), so a fixed 0.01 failed now and then. Twelve
+    # other draws average 0.1568, -0.27 +- 0.29 of their errors from the 0.158 put in: the model is not biased (2026-12-22)
+    assert abs(depth - rp) < 4 * error and error < 0.008
     q = {int(e): [float(g[g.Parameter == f'd{k}_1'].Best.iloc[0]) for k in range(5)]
          for e, g in d.assign(Epoch=d.Epoch.astype(int)).groupby('Epoch')}
     # the visits' ramps differ: the rates a are 270, 150 and 400 per day

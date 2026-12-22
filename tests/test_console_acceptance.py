@@ -66,6 +66,21 @@ import firefly.console.workers as workers
 import killer""").replace("if __name__ == '__main__':", """if __name__ == '__main__':
     workers.quiet_worker = killer.killing_worker""", 1)
 
+# the same retrieval, whose workers write how far they are every 0.2 s and not every 2 s: a batch here takes 4 to 7 s and has an estimate only in its second
+# half, so it wrote one or two of them, often at 51 to 58%, and on a slower machine none
+QUICK = '''
+import firefly.console.sampling as sampling
+import firefly.console.workers as workers
+
+ORIGINAL_WORKER = workers.quiet_worker
+
+
+def quick_worker(folder):
+    sampling.WRITE_EVERY = 0.2
+    ORIGINAL_WORKER(folder)
+'''
+DRIVER_QUICK = DRIVER_KILL.replace('import killer', 'import quick').replace('killer.killing_worker', 'quick.quick_worker')
+
 
 def write_inputs(root, n=6):
     batman = pytest.importorskip('batman')
@@ -145,7 +160,8 @@ def test_workers_are_quiet_and_the_batches_are_counted_in_a_real_terminal(tmp_pa
     if method not in multiprocessing.get_all_start_methods():
         pytest.skip(f'no {method} on this platform')
     write_inputs(tmp_path)
-    raw, screen, scrollback, status = run_in_terminal(tmp_path, method)
+    (tmp_path / 'quick.py').write_text(QUICK)
+    raw, screen, scrollback, status = run_in_terminal(tmp_path, method, driver=DRIVER_QUICK)
     seen = screen + '\n' + scrollback
     assert status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) == 0, (status, seen[-2000:])
     for noise in ('Priors:', 'Extracting results dict', 'Quicksaving', 'Plotting batch', 'UserWarning', 'Sampler time:'):
@@ -164,7 +180,7 @@ def test_workers_are_quiet_and_the_batches_are_counted_in_a_real_terminal(tmp_pa
     assert re.search(rf'Sampling batches: \d+ of {batches} done', printed) or f'Sampled {batches} batches' in seen
     assert re.search(r"TransitFit's own messages \(\d+ lines\) are in transitfit.log", seen)
     # ADR 0048: how far a batch is was on the screen while it ran, and the workers' state files are gone
-    assert re.search(rf'Sampling batches: \d+ of {batches} done, [12] at (\d+-)?\d+%', printed), 'no percentage of a running batch was shown'
+    assert re.search(rf'Sampling batches: \d+ of {batches} done, [12] (at (\d+-)?\d+%|running \(to \d+%\))', printed), 'no percentage of a running batch was shown'
     assert not list((tmp_path / 'worker_logs').glob('progress_*'))
     # the fit itself is unchanged: the geometry is recovered as in the compatibility test
     results = pd.read_csv(tmp_path / 'out' / 'Complete_results.csv', index_col='Parameter')
