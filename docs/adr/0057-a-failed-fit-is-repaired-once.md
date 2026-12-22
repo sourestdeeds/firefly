@@ -1,6 +1,6 @@
 # 0057: A fit that failed for a known reason is repaired, once
 
-- Status: Proposed
+- Status: Accepted (criterion 2 half met: one planet failed and was repaired, the other did not fail; merged with the owner's agreement, 2026-12-22)
 - Date: 2026-12-22
 
 ## Feature
@@ -18,6 +18,14 @@ Firefly's own runs (ADR 0040, 0047). No paper was read for this, and none is cla
 4. **A run whose verdict is not `do not use` is unchanged**: dry run and replayed end of a run against the release before.
 5. **Never more than one repair**, and none with `repair=False`, after `edit_priors=True`, for a TTV fit, or with detrending limits, a bound or `normalise=False` given by the user.
 6. Mutations of each condition fail a test.
+
+## Results (2026-12-22)
+1. **Met** (`validation/repair/replay_2026-12-22.txt`): of 199 different saved fits 18 should be repaired and are, and none of the other 181 is, among them 102 near the published values and the injection of zero depth. Four more had no transit and are not repaired, because their detrending limits were given by hand.
+2. **Half met.** KELT-11 b failed (b 4.30, 20 of 21 curves at a wrong level), said so, and was fitted again by itself: a/R\* 4.95 +- 0.09, i 85.3, Rp/R\* 0.0463, 5.1 published spreads against the 11.6 allowed, `no problem found`, 75 minutes in all. **WASP-127 b did not fail**: its first fit found the transit without a bound (a/R\* 8.05 +- 0.07, i 88.7), where three
+   earlier fits with the same settings had lost it. Nothing was repaired, so it says nothing of the repair. It does say that the failure is partly chance.
+3. **Met** in the live run of KELT-11 b (both zips kept, `repair.json` in the second) and in tests for a second fit that crashes or fails.
+4. **Met:** the dry run (three TESS planets, WASP-39 b with NIRISS) has the same inputs; tests show that a run with another verdict makes one fit and says nothing new.
+5. **Met** by tests. 6. **Met:** 17 mutations, all caught.
 
 ## Decisions
 - **On by default** (`repair=True`). It costs a second fit only when the first is unusable; such a first fit is short (KELT-11 b's took 5 minutes).
