@@ -77,7 +77,8 @@ if __name__ == '__main__':
                 rows.append({**row, 'state': 'no bandpass'})
                 continue
             try:
-                csv = jwst.jwst_whitelight(o.obs_id, out_dir='curves')
+                csv, detectors = jwst.jwst_whitelight(o.obs_id, out_dir='curves')
+                row['detectors'] = ' '.join(detectors)
             except Exception as e:
                 rows.append({**row, 'state': f'not read: {type(e).__name__}: {str(e)[:120]}'})
                 continue

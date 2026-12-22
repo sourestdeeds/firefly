@@ -145,6 +145,7 @@ The [limitations page](../limitations.md) has the full list. The ones that matte
   or decorrelate against the detector position.
 - Only the stage 3 white-light curve is used, not the spectroscopic channels; its units and fitness for science use are
   not documented by MAST.
+- **NIRSpec G395H is fitted from its red detector alone** (NRS2, 3829 to 5172 nm) when MAST's white-light flux of the other is unusable, which it was in every G395H product read on 2026-12-22; the run says so. Until 0.48.0 those observations were skipped.
 - The bandpasses for limb darkening are approximate boxcars (`_JWST_BANDPASS` in `firefly/missions/jwst.py`); published
   analyses warn that fixed theoretical coefficients can bias depths. Observations of a mode with no known bandpass are
   skipped, as are those still within their proprietary period. MIRI has not been tested.

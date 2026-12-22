@@ -42,6 +42,18 @@ _JWST_BANDPASS = [
 ]
 
 
+# The band (nm) of one NIRSpec detector on its own, for the gratings whose spectrum falls on two: (filters substring, detector) -> (low, high).
+# G395H: Alderson et al. 2022, arXiv:2211.10488 (3.829 to 5.172 microns on NRS2, 2.725 to 3.716 on NRS1), who fit the two as separate curves too
+_DETECTOR_BAND = {('G395H', 'NRS1'): (2725, 3716), ('G395H', 'NRS2'): (3829, 5172)}
+
+
+def _detector_band(filters, detectors):
+    '''(low, high) in nm of the one detector in `detectors` for the mode `filters`, or None if it is not known or there is not exactly one.'''
+    if len(detectors) != 1:
+        return None
+    return next((band for (grating, detector), band in _DETECTOR_BAND.items() if grating in str(filters).upper() and detector == detectors[0]), None)
+
+
 def _bandpass(instrument, filters):
     '''
     (low, high) wavelength in nm for an instrument mode, or None if unknown.
@@ -108,14 +120,15 @@ def _unusable_flux(x):
 
 def _read_whtlt(t, order=1):
     '''
-    Return (BJD_TDB - 2400000.5, flux) from a white-light table.
+    Return (BJD_TDB - 2400000.5, flux, detectors) from a white-light table; `detectors` is the list of those used if only some of them could be, else [].
 
     Three layouts have been seen on MAST: a single `whitelight_flux` column
     (NIRCam, MIRI), one column per spectral order
     (`whitelight_flux_order_N`, NIRISS/SOSS), and one set of columns per
     detector (`BJD_TDB_NRS1`, `whitelight_flux_NRS1`, ... for NIRSpec). For
     the last, the detectors are summed over the integrations where they are
-    all finite, since together they cover the whole grating bandpass.
+    all finite, since together they cover the whole grating bandpass. A detector
+    whose flux is unusable is left out (NRS1 in every G395H product read, 2026-12-22).
 
     `t` is the astropy Table and `order` the NIRISS/SOSS spectral order.
 
@@ -124,7 +137,7 @@ def _read_whtlt(t, order=1):
     KeyError
         If there is no BJD_TDB column of any layout.
     ValueError
-        If the flux (of a detector, or of a single-column table) fails the sanity
+        If the flux (of every detector, or of a single-column table) fails the sanity
         check (non-positive median or scatter above 5%).
     '''
     names = t.colnames
@@ -135,7 +148,7 @@ def _read_whtlt(t, order=1):
         if _unusable_flux(flux):
             raise ValueError(f'The white-light flux ({fcol}) is unusable (non-positive median or scatter above 5%), '
                              'so this observation is skipped.')
-        return np.asarray(t['BJD_TDB'], dtype=float), flux
+        return np.asarray(t['BJD_TDB'], dtype=float), flux, []
     dets = sorted(n[len('BJD_TDB_'):] for n in names if n.startswith('BJD_TDB_'))
     if not dets:
         raise KeyError(f'No BJD_TDB column in white-light table: {names}')
@@ -143,18 +156,15 @@ def _read_whtlt(t, order=1):
     for d in dets:
         if _unusable_flux(np.asarray(t[f'whitelight_flux_{d}'], dtype=float)):
             bad.append(d)
-    if bad:
-        raise ValueError(
-            f'Detector(s) {bad} of {dets} have unusable white-light flux '
-            '(non-positive median or scatter above 5%). Using only the good '
-            'detector(s) would need a per-detector bandpass, which is not '
-            'supported yet, so this observation is skipped.')
+    if len(bad) == len(dets):
+        raise ValueError(f'Every detector ({", ".join(dets)}) has unusable white-light flux (non-positive median or scatter above 5%), so this observation is skipped.')
+    dets = [d for d in dets if d not in bad]
     times = np.vstack([np.asarray(t[f'BJD_TDB_{d}'], dtype=float) for d in dets])
     fluxes = np.vstack([np.asarray(t[f'whitelight_flux_{d}'], dtype=float)
                         for d in dets])
     ok = np.isfinite(times).all(axis=0) & np.isfinite(fluxes).all(axis=0)
     return (np.where(ok, times.mean(axis=0), np.nan),
-            np.where(ok, fluxes.sum(axis=0), np.nan))
+            np.where(ok, fluxes.sum(axis=0), np.nan), dets if bad else [])
 
 
 def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
@@ -166,7 +176,7 @@ def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     from the point-to-point scatter, since MAST does not provide one. `order`
     selects the NIRISS/SOSS spectral order (ignored for single-column files).
     `obs_id` is the MAST observation id and `out_dir` the download folder.
-    Returns the csv path.
+    Returns (the csv path, the detectors used if only some of them could be, else []).
 
     Raises
     ------
@@ -183,7 +193,7 @@ def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     with waiting(f'Downloading the white-light curve of {obs_id}'), quiet_astroquery(), quiet_progress_bars():
         dl = obs.download_products(products[keep], download_dir=out_dir)
     t = Table.read(dl['Local Path'][0])
-    time, flux = _read_whtlt(t, order)
+    time, flux, detectors = _read_whtlt(t, order)
     time = time + 2400000.5
     good = np.isfinite(time) & np.isfinite(flux)
     time, flux = time[good], flux[good]
@@ -197,7 +207,7 @@ def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     csv = f'{out_dir}/{obs_id}/{obs_id}.csv'
     os.makedirs(os.path.dirname(csv), exist_ok=True)
     df.to_csv(csv, index=False, na_rep='nan')
-    return csv
+    return csv, detectors
 
 
 class JwstMission(Mission):
@@ -258,14 +268,19 @@ class JwstMission(Mission):
                 print(f"No bandpass known for {row['instrument_name']} "
                       f"{row['filters']}; skipping {row['obs_id']}.")
                 continue
-            idx = filters.add((row['instrument_name'], row['filters']), *band,
-                              f"JWST {row['instrument_name']} {row['filters']}", self)
             try:
-                csv = jwst_whitelight(row['obs_id'],
-                                      out_dir=f'{self.exo_folder}/jwst')
+                csv, detectors = jwst_whitelight(row['obs_id'],
+                                                 out_dir=f'{self.exo_folder}/jwst')
+                if detectors:
+                    band = _detector_band(row['filters'], detectors)
+                    if band is None:
+                        raise ValueError(f'only {", ".join(detectors)} has usable white-light flux, and its bandpass in {row["filters"]} is not known')
+                    print(f"{row['obs_id']}: only {detectors[0]} has usable white-light flux; its curve is used, {band[0]} to {band[1]} nm.")
             except Exception as e:
                 print(f"Could not retrieve {row['obs_id']}: {e}")
                 continue
+            name = ' '.join((row['instrument_name'], row['filters'], *detectors))
+            idx = filters.add((row['instrument_name'], row['filters'], *detectors), *band, f'JWST {name}', self)
             used.append((row['obs_id'], scatter(csv)))
             yield idx, csv
         self.report_modes(used)

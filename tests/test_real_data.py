@@ -129,7 +129,8 @@ def whtlt(name):
 def test_the_single_detector_layouts_are_read(name, column):
     from firefly.missions.jwst import _read_whtlt
     table = whtlt(name)
-    time, flux = _read_whtlt(table)
+    time, flux, detectors = _read_whtlt(table)
+    assert detectors == []
     assert len(time) == len(flux) == 48
     np.testing.assert_array_equal(time, table['BJD_TDB'])      # MJD-style BJD_TDB, as served
     np.testing.assert_array_equal(flux, table[column])
@@ -139,15 +140,20 @@ def test_the_single_detector_layouts_are_read(name, column):
 def test_the_two_detector_layout_sums_the_detectors():
     from firefly.missions.jwst import _read_whtlt
     table = whtlt('g235h')
-    time, flux = _read_whtlt(table)
+    time, flux, detectors = _read_whtlt(table)
+    assert detectors == []
     np.testing.assert_allclose(flux, table['whitelight_flux_NRS1'] + table['whitelight_flux_NRS2'])
     np.testing.assert_allclose(time, (table['BJD_TDB_NRS1'] + table['BJD_TDB_NRS2']) / 2)
 
 
-def test_a_real_product_with_an_unusable_detector_is_refused():
+def test_a_real_product_with_one_unusable_detector_gives_the_curve_of_the_other():
     from firefly.missions.jwst import _read_whtlt
-    with pytest.raises(ValueError, match=r"Detector\(s\) \['NRS1'\]"):
-        _read_whtlt(whtlt('g395h_nrs1_unusable'))
+    table = whtlt('g395h_nrs1_unusable')
+    time, flux, detectors = _read_whtlt(table)
+    assert detectors == ['NRS2'] and np.median(table['whitelight_flux_NRS1']) < 0
+    np.testing.assert_array_equal(flux, table['whitelight_flux_NRS2'])
+    np.testing.assert_array_equal(time, table['BJD_TDB_NRS2'])
+    assert np.std(np.diff(flux)) / 2 ** .5 / np.median(flux) < 5e-3
 
 
 def test_jwst_whitelight_writes_a_normalised_curve_in_jd(tmp_path, monkeypatch):
@@ -158,7 +164,8 @@ def test_jwst_whitelight_writes_a_normalised_curve_in_jd(tmp_path, monkeypatch):
                         lambda o: Table({'productFilename': ['x_whtlt.ecsv']}))
     monkeypatch.setattr(jwst.obs, 'download_products',
                         lambda p, download_dir: Table({'Local Path': [ecsv]}))
-    path = jwst.jwst_whitelight('jw01366-o001', out_dir=str(tmp_path))
+    path, detectors = jwst.jwst_whitelight('jw01366-o001', out_dir=str(tmp_path))
+    assert detectors == []
     curve = pd.read_csv(path)
     assert list(curve.columns) == ['Time', 'Flux', 'Flux err'] and len(curve) == 48
     assert curve.Flux.median() == pytest.approx(1.0)
