@@ -766,17 +766,18 @@ class MultiRetrieval(Retrieval):
         setting: the other two do not apply to it (TransitFit's own defaults hold); and, with
         `level_bound`, the bounds of each curve's normalisation constant (ADR 0055, 0062).
         '''
-        bound = self.config.level_bound
-        bounds = {} if bound is None else {'normalise_limits': [1 - bound, 1 + bound]}
         if self.as_before:
-            return dict(allow_ttv=self.config.fit_ttv, **bounds)
-        scale = self.config.error_scaling
-        return dict(
-            **bounds,
-            allow_ttv=False,
-            ldtk_uncertainty_multiplier=self.config.ldtk_uncertainty_multiplier,
-            error_scaling=scale,
-            error_scaling_limits=[1e-7, 1e-2] if scale else None)
+            options = dict(allow_ttv=self.config.fit_ttv)
+        else:
+            scale = self.config.error_scaling
+            options = dict(
+                allow_ttv=False,
+                ldtk_uncertainty_multiplier=self.config.ldtk_uncertainty_multiplier,
+                error_scaling=scale,
+                error_scaling_limits=[1e-7, 1e-2] if scale else None)
+        if self.config.level_bound is not None:
+            options['normalise_limits'] = [1 - self.config.level_bound, 1 + self.config.level_bound]
+        return options
 
     def fit(self, filter_file):
         '''
