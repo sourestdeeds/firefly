@@ -41,6 +41,14 @@ The orbit is taken as eccentric when all three hold, and as circular otherwise:
 
 **C. No harm.** With no velocities found, no network, or a failed velocity fit, the run is the same as today's to the last digit (`dry_run.py` and `post_process_compare.py`), with one line that says so.
 
+## Result of test A (2026-12-22, one run each, `score_a.py` of the prototype)
+- **A1: not met.** WASP-19 b (Bonomo: circular) is called eccentric: e = 0.031 +- 0.007, 4.6 errors, ln evidence 5.4. Nine of the twelve flags agree; WASP-6 b and WASP-41 b, which we call circular, have the flag U (undetermined), which the criterion did not foresee and which counts against it as written.
+- **A2: met** (HD 17156 b, HD 80606 b, WASP-8 b; at most 1.4 combined errors).
+- **A3: met** (12 of 12, at most 1.9 combined errors).
+- Four planets (WASP-16 b, 19 b, 41 b, 80 b) were run after a filler value of 1e8 m/s in the RVBank had crashed the first attempt; removing fillers is the only change, the rule was not touched.
+
+**So the rule above is not good enough to be switched on.** WASP-19 b's false signal is in e cos w and leaves g at 1.001 +- 0.010, so a/R\* would not have moved; a condition on g, or the time of the secondary eclipse as a prior (Bonomo et al.), may be the remedy. Neither is tested, and testing them needs planets other than these twelve. A better rule is a condition for stage 2.
+
 ## Decisions
 1. **Velocities first, then the transit fit (route a).** The transit times enter the velocity fit as Gaussian priors; `e` and w enter the transit fit.
 2. **`e` and w are fixed in the transit fit at the velocities' medians, not given Gaussian priors**, and their uncertainty is added to a/R\* and the inclination afterwards from the velocity posterior through g. Why: TransitFit combines its batches by an inverse-variance average (`_utils.weighted_avg_and_std`), so a prior applied in every batch is counted once per batch (five batches turn 0.003 into 0.0013); it has no correlated priors; and it returns the absolute value of `e` and w. For HAT-P-2 b's posterior the rescaled a/R\* agreed with refitting to 0.004 in 9.0.
@@ -55,8 +63,8 @@ The orbit is taken as eccentric when all three hold, and as circular otherwise:
 | Stage | What | Needs |
 |---|---|---|
 | 0 | **No velocities at all:** a TESS-only fit fixes `e` and w at the archive's values when they pass conditions 1 and 3 above and w is stated, in place of a circle. Changes ADR 0039, so it needs its own ADR and test B's planets | nothing new |
-| 1 | `velocities('<planet>')`: finds and caches the public velocities, fits them, prints K, `e`, w, gravity, mass. Stands alone, touches no fit | sources of the research note, Section 4; `dynesty` (there already) |
-| 2 | `firefly(..., velocities=True)`: the result of stage 1 used as in decision 2; gravity, mass and density in the summary | test B |
+| 1 | `velocities('<planet>')`: finds, cleans and caches the public velocities, fits them, prints K, `e`, w, gravity, mass. Stands alone, touches no fit | sources of the research note, Section 4; `dynesty` (there already) |
+| 2 | `firefly(..., velocities=True)`: the result of stage 1 used as in decision 2; gravity, mass and density in the summary | a rule that passes A1 on new planets, then test B |
 | 3 | The default, if B is met | the owner |
 | later | several planets and activity; a joint likelihood with the star's density | a case that needs it |
 
@@ -68,4 +76,5 @@ The prototype's checks (Kepler's equation, batman's convention for w, the margin
 
 ## What would make this wrong
 - A published velocity set with times in another system, or in-transit velocities not recognised as such: 69 s moved WASP-18 b's e cos w by 4 errors.
-- An outer planet or activity taken for eccentricity (HD 3167 b). Condition 2 is meant for it; test A and the controls of B would show it.
+- An outer planet or activity taken for eccentricity (HD 3167 b). Condition 2 is meant for it. **It happened in test A (WASP-19 b).**
+- Filler values and repeated observations in the public files: one filler crashed the sampler with a segmentation fault that no `except` catches, so the velocity fit must run in a process of its own.
