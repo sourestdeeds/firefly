@@ -48,7 +48,7 @@ Duration and depth fix two numbers and the geometry has three; only the length o
 | 0.7 | 3.38 | 78.0 | 3.3 | × 1.06 | × 0.43 |
 | 0.83 | 2.76 | 72.5 | 5.3 | × 1.12 | × 0.23 |
 
-The last row is the "bad mode" of the real runs (a/R\* 2.75, i 72.4, k 0.0203; ADR 0040): **a/R\* low, i low, b high, k high, all together, and the same chi-squared.** It is a property of the geometry, not a numerical accident: only a 3-minute difference in ingress of a 270 ppm transit separates them.
+The last row is the "bad mode" of the real runs (a/R\* 2.75, i 72.4, k 0.0203; ADR 0040): **a/R\* low, i low, b high, k high, all together, and the same chi-squared.** Only a 3-minute difference in ingress of a 270 ppm transit separates them. **They are the ends of one flat valley, not two modes** (ADR 0063): the posterior of those runs is a/R\* 4.2 to 4.4 +- 0.5, and the reported value is TransitFit's highest-likelihood sample, which can be anywhere along it.
 
 How it looks in a run:
 
@@ -72,7 +72,7 @@ How it looks in a run:
 ## Ephemerides
 
 ExoClock's stated errors are 2.05 times too small and NASA's 5.17, measured on 3,944 TESS transits [F, ADR 0025]. Ask first how large the inflated error is **at the data**, then compare it with the duration: over a quarter, the transit is looked for (ADR 0060); over 10 minutes with NASA under half of it, NASA is used
-(ADR 0058). HD 3167 b used to start an hour from its transit; that did not cause its bad mode, since four runs from the right time all landed at b 0.74 to 0.87 (2026-12-22, `~/DEV/firefly-runs/hd3167_1222/report.txt`). A period change needs `period_change` with its errors rescaled, not a trend in O-C against the archive's t0 (ADR 0053).
+(ADR 0058). HD 3167 b used to start an hour from its transit; that is not why it is reported at a/R\* 2.8, since four runs from the right time all landed at b 0.74 to 0.87 (2026-12-22, `~/DEV/firefly-runs/hd3167_1222/report.txt`). A period change needs `period_change` with its errors rescaled, not a trend in O-C against the archive's t0 (ADR 0053).
 
 ## What a transit cannot measure, and what else can
 

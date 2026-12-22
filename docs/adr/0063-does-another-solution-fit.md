@@ -115,6 +115,8 @@ asymmetric errors in the zip show it: 2.82 -0.11 +1.76.
 The cause is `output_handler.py`, class `Results`: `self.best = results.samples[np.argmax(results.logl)]`. **`Best` is the sample of highest likelihood, which leaves the prior out**; along a valley that is flat to 1 in chi-squared, noise decides where that sample is. ADR 0031 and 0042 had noted what `Best` is; that it is what makes HD 3167 b "bimodal" (ADR 0040, 0041) had not been seen. The error printed beside it is a spread
 about that sample.
 
+**TransitFit's own `median`, `per_16` and `per_84` are no substitute** (checked in review): they are `np.median` and `np.percentile` of all samples, without the weights that nested samples need. The asymmetric errors are weighted, and agree with the table: r1 to r4 reach up to 4.42 to 4.58, E1 and E2 down to 4.03 to 4.11.
+
 **Proposed, for an ADR of its own (not built, not tested here):** report the posterior median with its 16th and 84th percentiles, weighted, for the geometry and Rp/R\*, or at least say when `Best` lies outside the central 68% of its own posterior. That needs no scan and no thresholds. Not known: what it does to the planets that are right today, and to the second stage, whose detrending is
 made with the `Best` of the first. It would not help 55 Cnc e or PLATO planet 0, whose likelihood itself points elsewhere.
 
