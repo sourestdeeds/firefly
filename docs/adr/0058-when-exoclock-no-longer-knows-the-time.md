@@ -34,6 +34,9 @@ A caution on 2 and 3: NASA's newer ephemerides may have been fitted to the same 
 4. See the pull request.
 5. **Met:** 8 mutations, all caught.
 
+**Written before the runs (2026-12-22): does the right start settle HD 3167 b?** Four runs of `firefly('HD 3167 b')` with nothing edited but `nlive=800` and `nprocs=8`. Without a bound it has landed in the good mode (a/R\* near 4.5, b under 0.3) once in three runs from the wrong start (ADR 0040).
+Four of four in the good mode would support that the wrong start made the second mode; it would still happen by chance once in 81 at one in three. Two or more in the other mode (a/R\* near 2.75, b near 0.8) would say that the start is not the cause. Three of four is reported as undecided.
+
 ## Decisions
 - **`ephemeris_source='exoclock'` and `'nasa'` still mean what they say**; the rule is part of `'auto'`.
 - **The run says so**, with both errors.
