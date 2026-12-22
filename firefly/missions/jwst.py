@@ -31,9 +31,12 @@ _JWST_BANDPASS = [
     ('NIRISS', 'GR700XD', 600, 2800),
     ('NIRCAM', 'F322W2', 2400, 4000),
     ('NIRCAM', 'F444W', 3880, 4990),
+    ('NIRCAM', 'F356W', 3136, 3981),
     ('NIRSPEC', 'PRISM', 600, 5300),
     ('NIRSPEC', 'G395H', 2900, 5200),
     ('NIRSPEC', 'G235H', 1700, 3100),
+    ('NIRSPEC', 'G395M', 2900, 5200),      # the medium gratings cover what the high ones do (JDox, NIRSpec Dispersers and Filters, Table 2)
+    ('NIRSPEC', 'G235M', 1700, 3100),
     ('NIRSPEC', 'G140H', 1000, 1800),
     ('MIRI', 'P750L', 5000, 12000),
 ]
