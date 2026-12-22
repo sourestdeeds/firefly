@@ -17,8 +17,8 @@ first attempt.
 
 ## What a run does
 
-The console draws a rule between the stages. Everything below is real output from Firefly {{ release }} fitting
-WASP-4 b (a run on 2026-12-19; the home folder is replaced by `~`, and lines that repeat are left out and marked `...`).
+The console draws a rule between the stages. Everything below is real output from a fit of
+WASP-4 b (a run on 2026-12-19, before 0.38; a current run also prints the lines of section 6; the home folder is replaced by `~`, and lines that repeat are left out and marked `...`).
 
 ### 1. The priors
 
@@ -135,6 +135,21 @@ run folder.
 `firefly()` catches exceptions during the fit and archives them, so an exit code of 0 proves nothing. Look for
 `Traceback` in the output and look at the folded plot before calling a fit good.
 ```
+
+### 6. What a current run adds
+
+Since 0.43 a run says before the fit whether the transit is in the data, and since 0.38 it ends with a verdict. For WASP-4 b, from later runs:
+
+```
+Transit in the data: TESS, depth 1.00 +- 0.0017 of the expected, S/N 586 from 122 curves.
+```
+
+```
+Verdict: no problem found.
+Not checked: whether another solution fits as well (one run cannot tell).
+```
+
+What the two mean, and what they cannot tell, is in [reading the results](reading-results.md).
 
 The density plot of the same run (`firefly/plots/density/WASP-4 b.png`), in which the 126 transits are stacked on one phase axis:
 

@@ -69,7 +69,7 @@ sampler is unseeded: a second run gave 4.62 ± 0.06, 81.3 ± 0.2 and 0.1589 ± 0
 - The fitted detrending coefficients in the results tables are `q`, five per visit in [-1, 1], that map to the model's
   s, v1, v2, a and b (`firefly.missions.hst_systematics.coefficients`).
 - HST curves are **not** used for the data ephemeris (their ramps bias a time), so a fit of HST alone reports "No data
-  ephemeris" and uses the archive's. The limb-darkening uncertainty is inflated by 10, as the paper does for HST.
+  ephemeris" and uses the archive's. The limb-darkening uncertainty is inflated by 10, as the paper does for all of its systems.
 - HST can join other missions in one fit (`mission=['tess', 'jwst', 'hst']`, [ADR 0014](../adr/0014-hst-in-a-joint-fit.md),
   Firefly's own extension). **Treat such a result with care**: the first real run of all four kinds of data (HAT-P-26 b,
   example 07) did not converge in its shared geometry, and neither the period-drift warning nor the fold-alignment report

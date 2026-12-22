@@ -6,15 +6,19 @@ This page collects what is known to be limited, from the pages that introduce ea
 ## The fit
 
 - **No-transit fits.** A planet with precise photometry can come out with curves at the wrong flux level and an impact parameter above
-  1 + Rp/R\* (a flat model). Firefly warns ([ADR 0034](adr/0034-wrong-level-curve-check.md)) but does not yet prevent it; bounding the
-  normalisation constant removed it for three planets in testing, and is proposed ([ADR 0040](adr/0040-bound-the-normalisation-constant.md)).
+  1 + Rp/R\* (a flat model). The run says so and its verdict is "do not use" ([ADR 0034](adr/0034-wrong-level-curve-check.md), [0049](adr/0049-a-verdict-on-every-fit.md)).
+  `level_bound=0.05` prevents it in every case tried, for TESS alone, and is off by default while it is compared on planets that already fit well ([ADR 0055](adr/0055-bound-each-curves-level.md)).
+- **The verdict cannot see every wrong fit.** Of 29 saved fits far from the published values, 11 had no problem that the run could see.
+- **The depth in `Transit in the data` is a check, not a measurement**: it reads too shallow for transits near the star's limb ([ADR 0054](adr/0054-is-the-transit-in-the-data.md)).
 - **Shallow planets are bimodal.** HD 3167 b lands in two different modes from the same code and settings. 55 Cnc e's geometry is still
   off after the normalisation is fixed. Repeat a run before concluding.
-- **TESS-only fits have no jitter term**, so the errors can be too small (chi-squared per point of 2 to 3 was seen).
+- **TESS-only fits have no jitter term**, so the errors are too small where the curves scatter more than their errors say (a chi-squared per point of 2 to 3 was seen for 55 Cnc e,
+  which makes them 1.4 to 1.7 times too small).
 - **The uncertainties are probably too small to quote** in JWST and joint fits. Red noise is not modelled, and a fixed circular orbit is
   assumed where the eccentricity is fixed.
-- **A single ephemeris** is assumed across all missions, which can be years apart; timing variations cannot be detected in a multi-mission
-  fit, and `fit_ttv` is refused with other missions.
+- **A single ephemeris** is assumed across all missions, which can be years apart; a multi-mission
+  fit does not allow for timing variations, and `fit_ttv` is refused with other missions. The mid-times measured before the fit are tested for a changing period
+  ([timing variations](guide/timing-variations.md#is-the-period-changing)), which short baselines and weak signals escape.
 - **The window cap** (`window_phase`) is shown to help for one planet (WASP-18 b); four others showed neither harm nor benefit.
 
 ## The priors
@@ -26,7 +30,7 @@ This page collects what is known to be limited, from the pages that introduce ea
 ## The missions
 
 - **JWST** is experimental: only the stage 3 white-light curve, approximate boxcar bandpasses for limb darkening, a polynomial baseline,
-  no ramp trimming or decorrelation, MIRI untested beyond WASP-43 b, only WASP-39 b checked in detail ([JWST](guide/jwst.md)).
+  no ramp trimming or decorrelation, MIRI tried on WASP-43 b only, only WASP-39 b checked in detail. The search by position (0.45) finds data of many more planets, few of which have been fitted ([JWST](guide/jwst.md)).
 - **HST**: the a/R\* of the WASP-43 b fit sits 7% below the TransitFit paper's and the gap is unexplained; the five-orbit limit has no
   published support; HST in a joint fit did not converge in its first real run ([Hubble WFC3](guide/hst.md)).
 - **K2** is experimental and no K2 fit has been run. **CHEOPS** has no roll-angle terms and the pipeline's errors are underestimated.

@@ -123,3 +123,6 @@ body, h1, h2, h3, h4, h5, h6, legend, input, textarea, select, button, .btn, .wy
    the sidebar (sidebar.js then moves the current page down below them) */
 .wy-side-nav-search { position: sticky; top: 0; z-index: 5; padding-bottom: .6em; }
 .wy-side-nav-search > a img.logo { width: 200px; margin: 0 auto .2em; }
+
+/* a centred picture keeps clear of the text before and after it */
+.rst-content img.align-center, .rst-content p > img:only-child { margin-top: 1.4em; margin-bottom: 1.8em; }
