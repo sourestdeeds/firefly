@@ -294,6 +294,8 @@ class PriorBuilder:
         self.inc = s.loc['pl_orbincl']
         self.inc_err = s.get('pl_orbinclerr1', np.nan)
         self.w = s.loc['pl_orblper']
+        if self.w < 0:                  # some archive rows run from -180 to 180; TransitFit takes |omega|, which would turn -80 into +80
+            self.w += 360
         self.w_err = s.get('pl_orblpererr1', np.nan)
         self.ecc = s.loc['pl_orbeccen']
         # the error toward zero is the one that matters for 'is e above zero' (ADR 0024); the

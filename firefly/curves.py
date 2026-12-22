@@ -163,18 +163,6 @@ class CurveSet:
             rows.append((str(labels[f]), len(paths), points))
         return rows
 
-    def sample(self, curve_sample):
-        '''
-        Keep a random fraction of all curves, pooled over filters.
-
-        `curve_sample` is the fraction, 0 < curve_sample <= 1; ceil(fraction x
-        number of curves) are kept, in natural path order. Replaces
-        self.curves and returns nothing.
-        '''
-        k = int(ceil(curve_sample * len(self.curves)))
-        self.curves = natsorted(self.rng.sample(self.curves, k=k),
-                                key=lambda c: c[0])
-
     def sample_each_filter(self, curve_sample):
         '''
         Keep a random fraction of each filter's curves, and at least one, so a

@@ -182,3 +182,5 @@ their own posteriors, and an archive row can mix analyses, as this one does.
 - **Fixing `e` is not enough on its own.** With `e` fixed and the data ephemeris (ADR 0015) off, the same fit
   failed twice (A: a/R\* 7.32; A2, 2026-12-10: 9.75, batches 11 sigma apart in a/R\*). With both, it converged
   twice (B, B2). The rule relies on `data_ephemeris` staying on, which is the default.
+
+**Correction, 0.42.1 (2026-12-22).** Where the eccentricity is fitted, an archive omega below zero is now given to TransitFit as the same angle from 0 to 360, because TransitFit takes the absolute value of the omega it samples ([the review](../review-2026-12-22.md), item 2).

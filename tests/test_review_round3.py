@@ -201,7 +201,7 @@ def test_the_check_writes_the_levels_and_warns(tmp_path, capsys):
     run = SimpleNamespace(exo_folder=str(folder))
     lines = Retrieval.check_curve_levels(run, ['TESS'])
     out = capsys.readouterr().out
-    assert len(lines) == 1 and out.count('Warning: Filter') == 1 and 'The cause is not known' in out
+    assert len(lines) == 1 and out.count('Warning: Filter') == 1 and 'normalisation constant' in out and 'ADR 0040' in out
     assert pd.read_csv(folder / 'curve_levels.csv')['epoch'].tolist() == [0, 1, 2, 13]
 
 

@@ -38,6 +38,7 @@ from .analysis.period_change import CONSTANT, period_change
 from .analysis.ephemeris import GENERIC_LD, data_ephemeris, fit_midtime, shape_from_priors
 from .missions import MISSIONS, FilterSet
 from .supersample import FALLBACK, required_factor, supersampled
+from .utils.jsonable import finite
 from .utils.paths import DATA_DIR
 from .utils.rng import seeded_random
 from .prior_builder import inclination_warning, priors
@@ -101,7 +102,7 @@ def timestamp():
 class Retrieval(ABC):
 
     '''
-    What both pipelines share: the run folder layout, priors and the
+    The base of the pipeline (MultiRetrieval): the run folder layout, priors and the
     TransitFit call.
     '''
     def __init__(self, exoplanet, config):
@@ -173,7 +174,7 @@ class Retrieval(ABC):
                                    out_of_line=getattr(self, 'out_of_line', False), star_prior=self.config.a_prior_width == 'star')
             found = verdict.judge(facts)
             with open(f'{self.exo_folder}/verdict.json', 'w') as f:
-                json.dump({**found, 'facts': facts}, f, indent=1)
+                json.dump(finite({**found, 'facts': facts}), f, indent=1)
         except Exception as e:                  # a check must never turn a finished fit into a failed run
             say(f'Could not make a verdict on the fit ({type(e).__name__}: {e}).')
             return None
@@ -237,9 +238,7 @@ class Retrieval(ABC):
 
     def priors_locked(self):
         '''
-        Whether the priors file is the user's and must be kept as it is. Never here; the TESS-only
-        pipeline overrides it (ADR 0029, step 2: whether the one pipeline waits for the user to edit
-        the file is a separate decision).
+        Whether the priors file is the user's and must be kept as it is. Never here; MultiRetrieval says when (ADR 0052).
         '''
         return False
 
@@ -287,7 +286,8 @@ class Retrieval(ABC):
         for line in lines:
             print(f'Warning: {line}')
         if lines:
-            print("The cause is not known (ADR 0031). A narrower geometry prior rescued one such planet, WASP-127 b "
+            print("The likely cause is the wide prior on each curve's normalisation constant, under which a flat model can win (ADR 0040). "
+                  "A narrower geometry prior rescued one such planet, WASP-127 b "
                   "(inclination_prior='scatter', a_prior_width=0.05; ADR 0026), and did not help two others; "
                   'curve_levels.csv in the run folder lists every curve.')
         return lines
@@ -970,7 +970,7 @@ class MultiRetrieval(Retrieval):
             words = f"a/R* {best['a']:.2f} +- {best['a_err']:.2f}, inclination {best['inc']:.1f} +- {best['inc_err']:.1f} degrees, in {found['seconds']:.0f} s"
             os.makedirs(self.exo_folder, exist_ok=True)
             with open(f'{self.exo_folder}/fast_fit.json', 'w') as f:
-                json.dump({**found, 'trusted': trusted, 'reasons': reasons}, f, indent=1, default=float)
+                json.dump(finite({**found, 'trusted': trusted, 'reasons': reasons}), f, indent=1, default=float)
             if not trusted:
                 say(f"The fast fit of the folded curve ({words}) is not used: {'; '.join(reasons)}. The archive's priors are kept (ADR 0045).")
                 return False
