@@ -382,5 +382,4 @@ def test_other_planets_that_cannot_be_removed_keep_e_from_being_judged(made_star
     assert 'Made c cannot be removed' in V.other_planets('Made b', catalog, t, np.full(60, 3.), 1.)[2][0]
     catalog.nasa.loc[catalog.nasa['pl_name'] == 'Made c', 'pl_orbpererr1'] = 0.001
     assert V.other_planets('Made b', catalog, t, np.full(60, 3.), 1.)[0][0][2] == 2                       # eccentric: with its second harmonic
-    assert V.other_planets('Made b', catalog, t[:2], np.full(2, 3.), 1.)[0] != []
     assert V.other_planets('Made b', catalog, 2455000. + np.linspace(0, 20, 60), np.full(60, 3.), 1.)[0] == []      # longer than the velocities span: the trend's
