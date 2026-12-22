@@ -66,6 +66,7 @@ The period and mid-time priors begin from the best available ephemeris, in three
    ephemeris was closer to TESS transits from 2024 on than NASA's for 85% of 318 planets, but its errors are about 2 times too
    small, so the period prior uses them inflated by 2.05. A guard lets NASA's replace it when the two disagree beyond 3
    (inflated) sigma **and** the planet's own timings favour NASA by 3 standard errors; the run says which it used and why.
+   When ExoClock's own error has grown past 10 minutes by today and NASA's is under half of it, NASA's is used outright, and the run says so ([ADR 0058](../adr/0058-when-exoclock-no-longer-knows-the-time.md)); for HD 3167 b ExoClock's prediction is an hour off.
    `ephemeris_source='nasa'` is the earlier behaviour; `'exoclock'` never switches. ExoClock states no licence, and the
    output cites Kokori et al. (arXiv:2511.14407).
 2. **Move to the data.** t0 is moved to the transit epoch nearest the data and P narrowed to the archive uncertainty (fixed if

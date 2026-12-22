@@ -25,6 +25,12 @@ NASA = pd.concat([pd.read_csv(FIX / 'nasa_ephemeris_rows.csv'), pd.read_csv(FIX 
 T_2024 = 2460500.0            # August 2024, inside the TESS sectors of the forward test
 
 
+@pytest.fixture(autouse=True)
+def exoclock_is_never_stale(monkeypatch):
+    """These tests are of ADR 0025. ExoClock's error grows with the date, and past 10 minutes NASA's ephemeris is used outright (ADR 0058, tests/test_stale_exoclock.py)."""
+    monkeypatch.setattr(E, 'STALE_MINUTES', np.inf)
+
+
 def catalog(exoclock=True):
     c = A.ArchiveCatalog()
     c.nasa = NASA

@@ -114,6 +114,24 @@ that the run could see; HD 3167 b's right and wrong solutions fit the data equal
 planet twice before relying on it. The grade, the reasons and the numbers behind them are in `verdict.json`; the thresholds come from Firefly's own runs
 and not from a paper ([ADR 0049](adr/0049-a-verdict-on-every-fit.md)).
 
+## A failed fit is repaired once
+
+When the verdict is "do not use" for a reason whose remedy has been shown to work, the run fits the planet once more by itself. There is one such case so far: a fit of TESS alone that lost a transit which is plainly in the data. This is KELT-11 b with nothing set but the sampler:
+
+```
+Verdict: do not use.
+- No transit was fitted: the planet misses the star (b = 4.30, and it would have to be under 1.04).
+- No transit was measured: Rp/R* is only 2.6 times its error.
+- 20 of 21 curves ended at the wrong flux level (ADR 0034).
+- The transit is in the data (S/N 143 before the fit), so it is the fit that went wrong.
+Not checked: whether another solution fits as well (one run cannot tell).
+
+The fit lost a transit that is in the data (S/N 143). Fitting once more with level_bound=0.05, which holds each curve's level (ADR 0057).
+```
+
+Both fits are kept: the zip of the first has `failed` at the end of its name, and the second holds `repair.json`, which says what was changed. There is never a third fit. `repair=False` turns it off, and there is none after `edit_priors=True`, for
+`fit_ttv`, or when you gave `detrending_limits` or `level_bound` yourself ([ADR 0057](adr/0057-a-failed-fit-is-repaired-once.md)).
+
 ## The density plot
 
 ![The density plot of WASP-4 b (126 transits from 8 TESS sectors), with the star and the planet inset](images/density_wasp4b.webp)
