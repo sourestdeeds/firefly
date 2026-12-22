@@ -41,7 +41,7 @@ second. Read the second as the result, and use `repair=False` in an experiment t
    jitter term, so 2 to 3 per point means that the errors are too small by its square root (1.4 to 1.7 times) and any significance is over-stated by as much.
 3. **Per-sector flux levels.** TESS sectors of one star can differ by 1 to 3% in median flux; `normalise_limits` is one pair for
    the whole retrieval, so a bound round the median of all curves excludes the true level of an outlying sector. `level_bound` divides each curve by its own median first, so it does not have this problem.
-4. **Repeat before concluding, for a shallow planet.** The a/R*-inclination-b degeneracy has two modes that the sampler finds by chance
+4. **Repeat before concluding, for a shallow planet.** Along the a/R*-inclination-b degeneracy the value reported, the highest-likelihood sample, moves by chance; the posterior does not (ADR 0063). Read `results_with_asymmetric_errors.csv`: a `Best` with nearly all of its error on one side is in the tail
    (HD 3167 b: two runs of three at b 0.83, same code and settings, and four of four at b 0.74 to 0.87 once the start time was right, `~/DEV/firefly-runs/hd3167_1222/report.txt`); 55 Cnc e's geometry (a/R* 2.61 and i 73 against 3.52 and
    84.65) is still unexplained after the normalisation is fixed.
 5. **The published yardstick.** `~/DEV/firefly-runs/scoreboard/ps_all.csv` holds every published row of the NASA table (median and

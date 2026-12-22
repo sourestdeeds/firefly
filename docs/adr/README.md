@@ -65,6 +65,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0057](0057-a-failed-fit-is-repaired-once.md) | A fit that failed for a known reason is repaired, once | Accepted (criterion 2 half met) | 2026-12-22 | analysis, runner |
 | [0058](0058-when-exoclock-no-longer-knows-the-time.md) | NASA's ephemeris when ExoClock's can no longer say when the transit is | Accepted | 2026-12-22 | ephemeris_source |
 | [0060](0060-find-the-transit-when-the-time-is-not-known.md) | Look for the transit when the ephemeris does not know the time | Accepted (all criteria met) | 2026-12-22 | analysis, retrieval |
+| [0063](0063-does-another-solution-fit.md) | Does another solution fit as well? | Rejected by its own acceptance test (criteria 1 and 2 not met); tool kept | 2026-12-22 | validation/verdict |
 
 ## References used across ADRs
 
@@ -80,7 +81,8 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [2303.03610](https://arxiv.org/abs/2303.03610) | A-thano et al., transit timing and atmosphere of HAT-P-26 b (published as [AJ 166, 2023](https://doi.org/10.3847/1538-3881/acfeea); title checked against Crossref 2026-12-06) | yes | 2026-12-05 | 0020 |
 | [2604.05570](https://arxiv.org/abs/2604.05570) | A-thano et al., transit timing and optical transmission spectrum of WASP-11 b | yes | 2026-12-05 | |
 | [1001.2010](https://arxiv.org/abs/1001.2010) | Winn, "Transits and Occultations" | no | 2026-12-06 | 0003 |
-| [astro-ph/0206228](https://arxiv.org/abs/astro-ph/0206228) | Seager and Mallen-Ornelas, "On the Unique Solution of Planet and Star Parameters from an Extrasolar Planet Transit Light Curve" | no | 2026-12-06 | 0003 |
+| [2201.08350](https://arxiv.org/abs/2201.08350) | Gilbert, "Accurate modeling of grazing transits using umbrella sampling" | no | 2026-12-22 | 0063 |
+| [astro-ph/0206228](https://arxiv.org/abs/astro-ph/0206228) | Seager and Mallen-Ornelas, "On the Unique Solution of Planet and Star Parameters from an Extrasolar Planet Transit Light Curve" | no | 2026-12-06 | 0003, 0063 |
 | [2409.07865](https://arxiv.org/abs/2409.07865) | Yang et al., transit timing variation of K2-237 b: hints toward planet disc migration (MNRAS Letters 535, doi 10.1093/mnrasl/slae083; title and authors checked against the arXiv API and Crossref) | yes | 2026-12-07 | |
 | [1410.2255](https://arxiv.org/abs/1410.2255) | Kreidberg et al., A Precise Water Abundance Measurement for the Hot Jupiter WASP-43b (title and first author checked against the arXiv API; values used only as quoted in Hayes et al.) | no | 2026-12-07 | 0011 |
 | [1511.07796](https://arxiv.org/abs/1511.07796) | Tsiaras et al., A new approach to analysing HST spatial scans: the transmission spectrum of HD 209458 b (id, title and first author checked against the arXiv API; the method section read from the raw text 2026-12-07) | no | 2026-12-07 | 0012 |
