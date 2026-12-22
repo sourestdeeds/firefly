@@ -39,7 +39,7 @@ transmission. The unit is required because it cannot be told from the numbers.
 - A file **with an `epoch` column** gives one curve per filter and epoch, used as it is. A file **without one** is cut into
   epochs with the planet's ephemeris, as for TESS.
 - Relative paths in a JSON file are taken relative to that file.
-- The limb-darkening uncertainty is inflated by 10 when JWST or HST is in the fit (as the TransitFit paper does for HST);
+- The limb-darkening uncertainty is inflated by 10 when JWST or HST is in the fit (the TransitFit paper does so for all of its systems, ground-based ones included);
   other data keep 1 unless you pass `ldtk_uncertainty_multiplier`.
 - Data for the SPEARNET planets are published as tables with the journal articles; see
   [ADR 0009](../adr/0009-external-light-curves.md) for where. The SPEARNET HAT-P-26 b light curves of A-thano et al. (AJ 166, 223)

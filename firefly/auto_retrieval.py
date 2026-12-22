@@ -225,8 +225,8 @@ def firefly(
         transit visits on MAST (a whole transit after the first orbit, no secondary eclipse, at most five orbits);
         a visit you name is used as it is (ADR 0032).
     ldtk_uncertainty_multiplier : float, optional
-        Inflates the LDTk limb-darkening uncertainty, as the TransitFit paper does
-        for JWST and HST. None means 10 when JWST or HST is in the fit and 1 otherwise.
+        Inflates the LDTk limb-darkening uncertainty. None means 10 when JWST or HST is in the fit and 1 otherwise. The TransitFit
+        paper uses 10 for all of its systems, TESS and ground-based ones included; to use it only for JWST and HST is Firefly's choice.
     error_scaling : bool, optional
         Runs other than TESS alone: fit a jitter term per curve. None means True.
     external_curves : list of dict or str, optional

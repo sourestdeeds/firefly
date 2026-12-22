@@ -28,7 +28,10 @@ or `'external'` without `external_curves`.
 **The wrong planet.** The name is matched to the closest NASA name and the first line shows the match and the close alternatives. The exact
 name, for example `'WASP-43 b'`, avoids any ambiguity.
 
-**The fit has b above 1 + Rp/R\*, or curves at the wrong level.** See [checking a fit](checking-a-fit.md): this is the no-transit failure.
+**The fit has b above 1 + Rp/R\*, or curves at the wrong level.** See [checking a fit](checking-a-fit.md): this is the no-transit failure. For TESS alone, fit again
+with `level_bound=0.05`.
+
+**`Warning: TESS: no transit stands out at the predicted times`.** The planet is too shallow for these curves, or the ephemeris is wrong. The fit goes on and gives numbers all the same.
 
 **The fit changes between runs.** Nested sampling is not seeded by `seed` (which only fixes the choice of curves). For a shallow planet the posterior can be
 bimodal and a run finds either mode: repeat it.
