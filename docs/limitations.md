@@ -12,14 +12,12 @@ This page collects what is known to be limited, from the pages that introduce ea
 - **The verdict cannot see every wrong fit.** Of 29 saved fits far from the published values, 11 had no inconsistency that the run could find.
 - **Long exposures in curves of your own need their `exposure`.** Without it each point is modelled as an instant. Where the points are precise and about as long as the ingress, the planet then comes out too large and its impact parameter too high: +7.7% in Rp/R\* for a simulated bright star with
   10-minute points and a 7.7-minute ingress, with no warning ([ADR 0059](adr/0059-firefly-on-plato-like-curves.md)). Give the [entry its exposure in minutes](guide/own-curves.md).
-- **The reported value is the most likely sample, not the middle of the posterior.** For a shallow planet whose impact parameter is poorly known it can lie well away from the median: in eight simulated planets the reported Rp/R\* was a median of 3.4% from the truth, and the
-  posterior median, computed from the same curves outside the fit, 0.9%. The asymmetric errors in `results_with_asymmetric_errors.csv` show it when one side is much longer than the other ([ADR 0059](adr/0059-firefly-on-plato-like-curves.md)).
 - **The verdict's red-noise check looks at 10-minute bins** and misses noise that varies over hours, as long as a transit.
 - **The depth in `Transit in the data` is a check, not a measurement**: it reads too shallow for transits near the star's limb ([ADR 0054](adr/0054-is-the-transit-in-the-data.md)).
-- **For a shallow planet the reported value can sit far from the middle of its own posterior.** TransitFit reports the sample of highest likelihood, and where the light curves hardly tell the solutions apart chance decides which that is: HD 3167 b is reported at a/R\* 2.5 to 3.2 by some runs and at 4.6 to 4.8 by others, although all of
-  them have the same posterior, 4.2 to 4.4 with an error of 0.5 (published 4.48; [ADR 0063](adr/0063-does-another-solution-fit.md)). The asymmetric errors in the zip show it. All of those fits started an hour from the transit, because the ephemeris was out of date
-  ([ADR 0058](adr/0058-when-exoclock-no-longer-knows-the-time.md)); that was not the cause: four fits from the right time were all reported at the low end. 55 Cnc e's geometry is still
-  off after the normalisation is fixed. Repeat a run before concluding.
+- **The numbers of runs before 0.52.0 are TransitFit's highest-likelihood sample, not the middle of the posterior.** For a shallow planet that can lie far from it: HD 3167 b was reported at a/R\* 2.5 to 4.8 by six runs with the same posterior, 4.2 to 4.4 with an error of 0.5 (published 4.48; [ADR 0063](adr/0063-does-another-solution-fit.md)). Since
+  0.52.0 a run reports the median ([ADR 0065](adr/0065-report-the-middle-of-the-posterior.md)). The verdict and the fitted curves still use the sample.
+- **A median near the archive's value can be the prior speaking.** Where the light curves say little, as for HD 3167 b, the posterior of a/R\* and the inclination is mostly the prior from the archive. Compare the error with the prior's width; the verdict does.
+- **55 Cnc e's geometry is still off** after the normalisation is fixed (a/R\* 2.7 against 3.52), and the median does not help there: its light curves themselves prefer the wrong place.
 - **TESS-only fits have no jitter term**, so the errors are too small where the curves scatter more than their errors say (a chi-squared per point of 2 to 3 was seen for 55 Cnc e,
   which makes them 1.4 to 1.7 times too small).
 - **The uncertainties are probably too small to quote** in JWST and joint fits. Red noise is not modelled, and a fixed circular orbit is
