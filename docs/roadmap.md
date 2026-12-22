@@ -96,6 +96,11 @@ What `PriorBuilder` and `FitConfig` do today.
 
 0b. **A prior on a/R\* from the star, with a published width** (from [the review of 2026-12-21](literature-review-2026-12-21.md), section 1). The published geometry of 55 Cnc e and HD 3167 b rests on priors from their stars; ours is 20% wide and has no source, where the star gives about 4.3%. ADR 0027 looked at the centre and not at the width. To be written as an ADR, tested on both planets and on those that are right.
 
+0c. **White-light curves of our own from the JWST spectra (the owner, 2026-12-22; next to be coded).** MAST's ready-made white-light flux of NIRSpec detector NRS1 is unusable in every G395H and G395M product read: a few wavelength channels at the red end swamp the sum. In the one observation tried (G395M, programme 1281, 816 integrations) leaving out 24 of 1,299 channels of
+   the stage 3 `x1dints` spectra gave a flat curve with a clean transit and a scatter of 172 ppm, where MAST's sum scatters by over 100%; the pipeline states 138 ppm. It would recover G395M (0 of 10 readable with 0.50.0, whose bandpass alone does not help) and the blue half of G395H, replace the errors Firefly estimates from the scatter by stated ones, and is the first step of a transmission spectrum (2.3 below).
+   - **The files are large** (about 150 MB for that one), so: only when MAST's own curve is unusable; **the spectra are held in memory, the light curve and its errors are extracted, and the rest is discarded** (the owner), so that only a small csv reaches the disk and the cache. To be tried: reading only the wanted columns of the remote file instead of downloading it whole.
+   - **To be shown first, in its ADR:** on modes whose ready-made curve is good (NIRISS, NIRCam, G395H NRS2) the curve built here agrees with MAST's in depth and scatter; the rule that leaves channels out is fixed before it is scored, and does not depend on the transit.
+
 1. **The test campaign (ADR 0031, proposed).** A: the TESS regression battery against the frozen baseline. B: the
    mission matrix, each mode on a planet that has the data (HAT-P-26 b with all missions, a Kepler, a CHEOPS and a
    joint TESS and JWST planet, K2). C: run-to-run scatter, four runs each, the number every "no worse than the
