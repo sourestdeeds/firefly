@@ -1,6 +1,6 @@
 ---
 name: firefly-maintain
-description: Use when updating the pinned TransitFit commit, setting up or repairing the Python environment, or asking what is known broken or already ruled out in Firefly. Holds the TransitFit update procedure, the environment notes, the known problems and the traps in dependencies and downloads. The decisions behind the fit defaults are in CLAUDE.md.
+description: Use when updating the pinned TransitFit commit, setting up or repairing the Python environment, or asking what is known broken or already ruled out in Firefly. Holds the TransitFit update procedure, the environment notes, the known problems and the traps in dependencies and downloads, and how the third-party astropy skill was installed and is updated. The decisions behind the fit defaults are in CLAUDE.md.
 ---
 
 # Maintaining Firefly: the TransitFit pin, the environment, known problems
@@ -110,3 +110,20 @@ Check what applies where you are running before copying any of this.
 - **LDTk cache:** a transient network failure leaves a zero-byte `.fits`, and LDTk then
   fails with "Empty or corrupt FITS file" on every run. `_clean_ldtk_cache` deletes
   files under 2 KB before fitting.
+
+## The third-party `astropy` skill
+
+Nothing has to be installed to use it: it is in the repository, in `.claude/skills/astropy/`, and Claude Code reads the skills there in every clone. It is a copy of `skills/astropy` of
+[K-Dense-AI/scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills) (MIT), at commit e4e38c1. It is text only and is not the `astropy` package, which comes with Firefly's own dependencies.
+
+To update it, or to add another third-party skill:
+
+```bash
+git clone --depth 1 https://github.com/K-Dense-AI/scientific-agent-skills ~/DEV/skills-review/k-dense     # or: git -C ~/DEV/skills-review/k-dense pull
+diff -r .claude/skills/astropy ~/DEV/skills-review/k-dense/skills/astropy
+```
+
+1. **Read every file first.** A skill is instructions that later sessions follow: look for commands, scripts, downloads and requests. Do not use a marketplace's installer (`npx ...`), which runs someone else's code to copy text files.
+2. Prefer the source to a marketplace's copy. The one on mcpmarket.com (`ovachiever/droid-tings`) is an old text of this skill, and five of its statements fail or are wrong with astropy 8.0.3.
+3. Copy `SKILL.md`, `references/` and the licence, and make again the changes listed in the note at the top of `SKILL.md`. Write the new commit there and here.
+4. Try the statements that matter with the installed version, then run `tests/test_docs.py` and `tests/test_literature_index.py` (an arXiv id in a skill needs its row).

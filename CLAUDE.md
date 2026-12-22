@@ -45,7 +45,7 @@ matches their description; the rules below do not depend on them.
 - `firefly-maintain`: updating the TransitFit pin, the environment, the known problems, and the traps in
   dependencies and downloads.
 - `firefly-astropy`: times, positions, MAST, FITS, flags, units, as Firefly uses them.
-- `astropy`: the general Astropy API, a third-party skill (K-Dense, MIT); `firefly-astropy` wins where they differ.
+- `astropy`: the general Astropy API, a third-party skill (K-Dense, MIT); `firefly-astropy` wins where they differ. How it was installed and is updated: `firefly-maintain`.
 - `firefly-data-pipeline`: adding, changing or auditing a data source; dry runs and fixtures.
 - `transit-astrophysics`: relations, degeneracies, biases, which published values are independent.
 - `firefly-literature`: searching, reading, checking and recording papers.
