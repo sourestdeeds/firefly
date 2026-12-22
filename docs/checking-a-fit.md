@@ -6,8 +6,8 @@ order in which each failure was found.
 
 ## Checks for every fit
 
-1. **Read the verdict** at the end of the run ([what it means](reading-results.md#the-verdict)), and the line `Transit in the data` before the fit. None of 130 good saved fits was called "do not use";
-   "no problem found" is not a promise that the values are right. No verdict at all means that the run failed: search the output for `Traceback`
+1. **Read the verdict** at the end of the run ([what it means](reading-results.md#the-verdict)), and the line `Transit in the data` before the fit. None of 130 good saved fits was called "no valid solution";
+   "no inconsistency found" is not a promise that the values are right. No verdict at all means that the run failed: search the output for `Traceback`
    (`python run_fit.py 2>&1 | tee log.txt`, then `grep Traceback log.txt`). A failed run is archived in `firefly/Exception/`.
 2. **Open the folded plot** (`firefly/plots/folded/<planet>.png`, or the density plot). The transit should be centred at phase 0,
    the baseline flat at 1 and the residuals without structure. In a multi-mission fit, every filter's panel should be centred.

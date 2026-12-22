@@ -22,6 +22,9 @@ import numpy as np
 
 SHIFT = 0.3                    # of a period: where the transit goes, after the real one
 AU_RS = 215.032
+# the grades of a verdict, and the words runs of 0.38 to 0.49 wrote for them
+GRADES = ('no valid solution', 'questionable solution', 'no inconsistency found')
+WORDS = dict(zip(('do not use', 'caution', 'no problem found'), GRADES))
 RUNS = os.path.expanduser('~/DEV/firefly-runs')
 # the star, a saved run that holds its curves, and the limb darkening TransitFit fitted there (read by `store`)
 STARS = {'HD 3167 b': 'shallow_1219/HD_3167_b_a', '55 Cnc e': 'shallow_1219/55_Cnc_e_D5', 'KELT-11 b': 'arms_1221/KELT-11_b_E1', 'WASP-127 b': 'arms_1221/WASP-127_b_E1',
@@ -141,7 +144,7 @@ def recovered(folder):
     (k, dk), (a, da), (inc, di) = fit['rp/r*'], fit['a/r*'], fit['inc']
     i = math.radians(inc)
     b, db = abs(a * math.cos(i)), math.hypot(math.cos(i) * da, a * math.sin(i) * math.radians(di))
-    return {**row, 'k': k, 'k_err': dk, 'a': a, 'a_err': da, 'b': b, 'b_err': db, 'inc': inc, 'inc_err': di, 'grade': verdict.get('grade', 'none'),
+    return {**row, 'k': k, 'k_err': dk, 'a': a, 'a_err': da, 'b': b, 'b_err': db, 'inc': inc, 'inc_err': di, 'grade': WORDS.get(g := verdict.get('grade', 'none'), g),
             'reasons': ' '.join(verdict.get('reasons', [])), 'chi2': verdict.get('facts', {}).get('chi2'), 'beta': verdict.get('facts', {}).get('beta')}
 
 
@@ -158,7 +161,7 @@ def summary(rows):
     for p in 'kab':
         fitted[f'z_{p}'] = (fitted[p] - fitted[f'true_{p}']) / fitted[f'{p}_err']
     fitted['far'] = fitted[['z_k', 'z_a', 'z_b']].abs().max(axis=1) > 3
-    good = fitted[(fitted.grade != 'do not use')]
+    good = fitted[(fitted.grade != GRADES[0])]
     for p, name in (('k', 'Rp/R*'), ('a', 'a/R*'), ('b', 'b')):
         z = good[f'z_{p}'].dropna()
         if len(z):
@@ -168,7 +171,7 @@ def summary(rows):
     lines.append(f'  b within 0.2 of the truth: {((good.b - good.true_b).abs() < 0.2).mean():.0%}')
     lost, near, far = fitted[fitted.no_transit], fitted[~fitted.no_transit & ~fitted.far], fitted[~fitted.no_transit & fitted.far]
     for name, s in (('no transit found', lost), ('within 3 errors', near), ('over 3 errors off', far)):
-        lines.append(f'  {name:18s} {len(s):3d}: ' + ', '.join(f'{g} {(s.grade == g).sum()}' for g in ('do not use', 'caution', 'no problem found')))
+        lines.append(f'  {name:18s} {len(s):3d}: ' + ', '.join(f'{g} {(s.grade == g).sum()}' for g in GRADES))
     for star, s in fitted.groupby('star'):
         lines.append(f'  {star:11s} {len(s):3d} fits, {int(s.no_transit.sum())} without a transit, median z of Rp/R* {s.z_k.median():+.2f}, median {s.minutes.median():.0f} min')
     return lines

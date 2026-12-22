@@ -77,14 +77,14 @@ def test_a_failed_fit_is_made_again_and_both_are_kept(tmp_path, monkeypatch, cap
     assert first.config.level_bound is None and first.config.detrending_limits == [[-1000, 1000]] and first.repaired is None
     assert second.config.level_bound == 0.05 and second.config.detrending_limits is None and second.config.nlive == 300          # the limits follow the star: the first fit's are not handed on
     assert second.repaired == dict(failed_fit='folded/X b 1 failed.zip', reasons=['No transit was fitted.'], changed={'level_bound': 0.05}, why=second.repaired['why'])
-    assert out.index('Fitting once more with level_bound=0.05') < out.index('X b 2.zip') < out.index('This is a repaired fit') and 'verdict: no problem found' in out
+    assert out.index('Fitting once more with level_bound=0.05') < out.index('X b 2.zip') < out.index('This is a repaired fit') and 'verdict: no inconsistency found' in out
     assert 'X b 1.zip' not in out.replace('X b 1 failed.zip', '')                       # the zip that no longer has that name is not announced
 
 
 def test_there_is_never_a_third(tmp_path, monkeypatch, capsys):
     assert play(tmp_path, monkeypatch, FAILED, FAILED, CLEAR) == ['folded/X b 1 failed.zip', 'folded/X b 2.zip'] and len(Fit.made) == 2
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'The second fit failed too' in out and 'This is a repaired fit' not in out
+    assert 'The second fit gave no valid solution either' in out and 'This is a repaired fit' not in out
 
 
 def test_a_second_fit_that_crashes_leaves_the_first(tmp_path, monkeypatch, capsys):

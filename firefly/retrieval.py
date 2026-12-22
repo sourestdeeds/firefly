@@ -185,7 +185,7 @@ class Retrieval(ABC):
         say_parts([('Verdict: ', 'bold'), (f"{found['grade']}.", role)])
         for reason in found['reasons']:
             say_parts([(f'- {reason}', '')])
-        say_parts([(f"Not checked: {'; '.join(found['unchecked'])}.", 'dim')])
+        say_parts([(f"Not tested: {'; '.join(found['unchecked'])}.", 'dim')])
         return {**found, 'facts': facts}
 
     def write_variables(self):

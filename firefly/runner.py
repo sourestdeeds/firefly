@@ -101,7 +101,7 @@ class FireflyRun:
         if again.verdict and again.verdict['grade'] != FAILED:
             say(f"This is a repaired fit: the first one failed, and this one was made with {', '.join(f'{k}={v}' for k, v in changes.items())} (ADR 0057). Its verdict: {again.verdict['grade']}.")
         else:
-            say('The second fit failed too, so there is no usable fit of this planet: both zips are kept.')
+            say('The second fit gave no valid solution either: both zips are kept.')
 
     def seed_sampling(self):
         '''

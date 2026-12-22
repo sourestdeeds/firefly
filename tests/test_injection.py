@@ -64,7 +64,7 @@ def test_the_summary_counts_what_it_says(tool, tmp_path):
     assert rows[0]['true_k'] == 0.1 and rows[0]['b'] == pytest.approx(0.3)
     text = '\n'.join(tool.summary(rows))
     assert '4 injections, 4 fits' in text and 'Rp/R*  n=  3  |z|<1 33%  <2 67%  <3 67%' in text
-    assert 'no transit found     1: do not use 1' in text and 'over 3 errors off    1: do not use 0, caution 1' in text and 'within 3 errors      2: do not use 0, caution 1, no problem found 1' in text
+    assert 'no transit found     1: no valid solution 1' in text and 'over 3 errors off    1: no valid solution 0, questionable solution 1' in text and 'within 3 errors      2: no valid solution 0, questionable solution 1, no inconsistency found 1' in text       # written with the words of 0.38 to 0.49: read as the new ones
 
 
 def test_a_run_that_left_nothing_is_counted_and_an_unfinished_one_is_not(tool, tmp_path):

@@ -73,7 +73,7 @@ By default each curve has a quadratic baseline (`detrending_list=[['nth order', 
 TransitFit, with the coefficient limits at [-1000, 1000] because the flux is in electrons per second. A TESS-only fit
 ignores `error_scaling` and `ldtk_uncertainty_multiplier` (a note says so).
 
-For a bright star or a very precise light curve a fit can end with **no transit at all**: a flat model wins because TransitFit's prior on each curve's level is wide. The verdict then says "do not use". Fit
+For a bright star or a very precise light curve a fit can end with **no transit at all**: a flat model wins because TransitFit's prior on each curve's level is wide. The verdict then says "no valid solution". Fit
 the planet again with `level_bound=0.05`:
 
 ```python

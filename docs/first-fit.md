@@ -145,8 +145,8 @@ Transit in the data: TESS, depth 1.00 +- 0.0017 of the expected, S/N 586 from 12
 ```
 
 ```
-Verdict: no problem found.
-Not checked: whether another solution fits as well (one run cannot tell).
+Verdict: no inconsistency found.
+Not tested: whether another solution fits equally well (a single run cannot show it).
 ```
 
 What the two mean, and what they cannot tell, is in [reading the results](reading-results.md).

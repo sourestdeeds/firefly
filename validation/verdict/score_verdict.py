@@ -18,7 +18,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from firefly.analysis.verdict import gather, judge  # noqa: E402
+from firefly.analysis.verdict import CLEAR, gather, judge  # noqa: E402
 
 WANTED = re.compile(r'(output_parameters/Complete_results\.csv|output_parameters/filter_\d+_parameters/filter_\d+_full_output\.csv|fitted_lightcurves/t0_f\d+_e\d+_detrended\.csv|/[^/]* Priors\.csv|/variables\.txt|/fold_alignment\.csv)$')
 
@@ -49,7 +49,7 @@ if __name__ == '__main__':
     d['truth'] = np.where(d.no_transit, 'no transit', np.where(~d.known, 'no consensus', np.where(d.far, 'far', 'near')))
     print(pd.crosstab(d.truth, d.grade).to_string())
     print(f'seconds: median {d.seconds.median():.2f}, most {d.seconds.max():.2f}')
-    print(d[(d.truth == 'near') & (d.grade != 'no problem found')].groupby('reasons').size().sort_values(ascending=False).head(12).to_string())
+    print(d[(d.truth == 'near') & (d.grade != CLEAR)].groupby('reasons').size().sort_values(ascending=False).head(12).to_string())
     for t in ('far', 'no consensus'):
         print(f'--- {t}')
         print(d[d.truth == t][['run', 'planet', 'a', 'grade', 'reasons']].round(2).to_string(index=False, max_colwidth=90))

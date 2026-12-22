@@ -136,7 +136,7 @@ def test_a_failure_there_never_stops_a_run(tmp_path, monkeypatch, capsys):
     assert out == [] and 'Could not check that the transit is in the data (ZeroDivisionError' in capsys.readouterr().out
 
 
-@pytest.mark.parametrize('snr, words', [(124., 'The transit is in the data (S/N 124 before the fit)'), (2.1, 'No transit stood out in the data before the fit either (S/N 2.1)'), (None, '')])
+@pytest.mark.parametrize('snr, words', [(124., 'The transit is present in the data (S/N 124 at the predicted times)'), (2.1, 'No transit was significant in the data before the fit either (S/N 2.1, under the 7.1 required)'), (None, '')])
 def test_the_verdict_on_a_fit_that_lost_its_transit_says_if_it_was_there(tmp_path, snr, words):
     from firefly.analysis.verdict import FAILED, gather
     from firefly.analysis.verdict import judge as verdict
