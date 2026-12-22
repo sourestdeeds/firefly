@@ -119,3 +119,5 @@ Run 2026-12-14 on the frozen snapshot (commit 18839df), after the fit queues; on
   the key and a mutation check covers it.
 - The visit rule excluding a visit that a user would want (a long single transit): the override exists for it, and
   the warning says how to use it.
+
+**Correction, 0.42.1 (2026-12-22).** The search by name also matched stars whose number only begins the same (WASP-121 for WASP-12); they are now left out ([the review](../review-2026-12-22.md), item 1).

@@ -44,7 +44,7 @@ def test_a_table_has_a_bold_header_dim_borders_and_dim_fixed_rows():
 
 
 def test_a_warning_paragraph_and_a_traceback_keep_their_colour_to_the_blank_line():
-    out = styles('Warning: the fit is not to be trusted', 'The cause is not known (ADR 0031).', 'and one more line of it', '', 'Window: +-2.9 h')
+    out = styles('Warning: the fit is not to be trusted', 'The likely cause is the wide prior (ADR 0040).', 'and one more line of it', '', 'Window: +-2.9 h')
     assert out == ['bold yellow', 'yellow', 'yellow', '', 'cyan']
     # a line of another kind ends the warning even with no blank line
     assert styles('Warning: x', 'continued', 'Light curves: 3 generated, all used.', 'plain') == ['bold yellow', 'yellow', 'green', '']

@@ -183,17 +183,20 @@ def find_visits(exoplanet, archive='nasa', visits=None):
     from rich import print
 
     from ..prior_builder import PriorBuilder
-    from .jwst import _host_name
+    from .base import host_name, is_target_of
 
     builder = PriorBuilder(exoplanet, archive=archive)
     builder.match_name()
     builder.build()
     name = builder.exoplanet
+    host = host_name(name)
     result = Observations.query_criteria(obs_collection='HST', instrument_name='WFC3/IR',
-                                         filters=GRISM, target_name=_host_name(name) + '*')
-    if len(result) == 0:
+                                         filters=GRISM, target_name=host + '*')
+    table = result['obs_id', 'target_name', 'filters', 't_min', 't_max', 'proposal_id'].to_pandas() if len(result) else None
+    if table is not None:               # the wildcard also finds the stars whose number only begins the same
+        table = table[table['target_name'].map(lambda target: is_target_of(target, host))].reset_index(drop=True)
+    if table is None or not len(table):
         raise ValueError(f'MAST has no WFC3/IR {GRISM} observations of {name}.')
-    table = result['obs_id', 'filters', 't_min', 't_max', 'proposal_id'].to_pandas()
     kept, left_out = select_visits(table, builder.t0, builder.P, builder.t14)
     if visits is None:
         kept, left_out = dedicated(kept, left_out)

@@ -140,21 +140,28 @@ class TessMission(Mission):
     def _search(self):
         '''
         Query MAST and return the light curve products at the chosen cadence.
-        Exits, removing the run folder, if there are none at all.
+        Exits, removing the run folder, if there are none.
         '''
         if self.tic_id is None:
             self.tic_id = archive.catalog.tic(self.exoplanet).replace('TIC ', '')
         search = self._query().to_pandas()
         if len(search) == 0:
-            rmtree(self.exo_folder)
-            print(f'Search result contains no data products for {self.exoplanet}.')
-            sys.exit(f'Search result contains no data products for {self.exoplanet}.')
+            self._nothing_found()
         data = search[['obs_id', 'target_name', 'dataURL', 't_exptime',
                        'provenance_name', 'project', 'sequence_number']].copy()   # a copy: columns are set below
         data['dataURL'] = ['https://mast.stsci.edu/api/v0.1/Download/file/?uri=' +
                            data['dataURL'][i] for i in range(len(search))]
         data = data[data['t_exptime'] == self.cadence]
-        return data[~data.dataURL.str.endswith('_dvt.fits')].reset_index(drop=True)
+        data = data[~data.dataURL.str.endswith('_dvt.fits')].reset_index(drop=True)
+        if len(data) == 0:              # rows, but no light curve among them (data validation files only)
+            self._nothing_found()
+        return data
+
+    def _nothing_found(self):
+        '''Stop the run, removing its folder, because MAST has no light curve of the planet at this cadence.'''
+        rmtree(self.exo_folder)
+        print(f'Search result contains no data products for {self.exoplanet}.')
+        sys.exit(f'Search result contains no data products for {self.exoplanet}.')
 
     def _query(self):
         '''

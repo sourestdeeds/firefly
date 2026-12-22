@@ -359,12 +359,14 @@ def test_tess_alone_gives_transitfit_its_own_defaults_for_the_options_that_do_no
 
 
 def test_a_single_filter_is_sampled_as_it_was_when_the_curves_were_pooled():
-    """TESS alone used CurveSet.sample; the one pipeline uses sample_each_filter. For one filter the draw must be the same."""
+    """TESS alone used to draw from all the curves at once; the one pipeline uses sample_each_filter. For one filter the draw must be the same."""
+    from math import ceil
+    from natsort import natsorted
     from firefly.curves import CurveSet
     for fraction in (0.1, 0.3, 0.5, 0.99, 1.0):
         pooled, each = (CurveSet(1.0, 1.0, 0.1, 1, 1, seed=7) for _ in range(2))
         pooled.curves = each.curves = [(f'/x/c{i:03d}.csv', 0) for i in range(37)]
-        pooled.sample(fraction)
+        pooled.curves = natsorted(pooled.rng.sample(pooled.curves, k=ceil(fraction * 37)), key=lambda c: c[0])
         each.sample_each_filter(fraction)
         assert pooled.curves == each.curves and len(pooled.curves) >= 1
 

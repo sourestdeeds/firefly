@@ -333,7 +333,7 @@ def test_a_seed_makes_the_curve_choice_repeat():
         curves = CurveSet(2455000, 1, 90, 0.25, 12, seed=seed)
         curves.curves = [(f'c{i}.csv', 0) for i in range(60)]
         random.random()             # other code drawing from `random` changes nothing
-        curves.sample(0.2)
+        curves.sample_each_filter(0.2)
         return curves.curves
 
     assert chosen(7) == chosen(7)
@@ -355,7 +355,7 @@ def test_seeding_changes_no_process_wide_state(capsys):
 def test_a_numpy_integer_seed_works():
     curves = CurveSet(2455000, 1, 90, 0.25, 12, seed=np.int64(3))
     curves.curves = [(f'c{i}.csv', 0) for i in range(10)]
-    curves.sample(0.5)
+    curves.sample_each_filter(0.5)
     assert len(curves) == 5
 
 

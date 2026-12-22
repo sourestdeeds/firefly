@@ -16,8 +16,7 @@ def append_summary(path, row):
     Add one planet's row (a dict with a 'pl_name' key) to the summary csv at
     `path`, creating it if needed, kept sorted by name. A planet that is run
     again gets another row and nothing is replaced, so the table is also the
-    history of the fits (the rows carry no date, so they stay in run order
-    within a name).
+    history of the fits (within a name the rows stay in run order; `Date` says when).
     '''
     df = DataFrame(row, index=[0])
     if not os.path.exists(path):

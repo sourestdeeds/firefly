@@ -11,6 +11,8 @@ import math
 
 import pandas as pd
 
+from ..utils.geometry import impact_parameter
+
 SOURCES = {'nasa': 'NASA', 'eu': 'EU', 'org': 'ORG', 'oec': 'OEC', 'spearnet': 'SPEARNET', 'all': 'archive'}
 SIGMA_LIMIT = 3.0
 
@@ -87,9 +89,10 @@ def block(path, archive, source='archive', labels=('TESS',), archive_name='archi
     row('a/R*', a[1], a[2], arch=archive.get('a/R*'))
     row('inclination', inc[1], inc[2], ' °', arch=archive.get('inc'))
     if a[2] is not None and inc[2] is not None:
-        i = math.radians(inc[1])
-        b = a[1] * math.cos(i)
-        err = math.hypot(math.cos(i) * a[2], a[1] * math.sin(i) * math.radians(inc[2]))
+        orbit = (fit['ecc'][0][1], fit['w'][0][1]) if 'ecc' in fit and 'w' in fit else ()
+        i, share = math.radians(inc[1]), impact_parameter(1., 0., *orbit)           # share: what an eccentric orbit makes of a cos i
+        b = impact_parameter(a[1], inc[1], *orbit)
+        err = share * math.hypot(math.cos(i) * a[2], a[1] * math.sin(i) * math.radians(inc[2]))
         row('b', b, err)
     if 'P' in fit:
         row('P', fit['P'][0][1], fit['P'][0][2], ' d')

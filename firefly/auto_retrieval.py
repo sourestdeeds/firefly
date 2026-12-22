@@ -184,7 +184,7 @@ def firefly(
         'cheops' takes the public visits from the DACE archive (needs dace-query; BJD in TT, the
         pipeline's default aperture, the newest version of each visit).
         'kepler' and 'k2' take the public light curves from MAST (PDCSAP flux, quality
-        0; Kepler uses short cadence where a quarter has it) and model the 30 minute
+        0; `kepler_cadence` chooses the cadence) and model the 30 minute
         points as integrated over their exposure (ADR 0028). With JWST,
         public white-light curves are used, each instrument mode is its own
         filter, and P, t0, a and inc are shared. JWST fitting is experimental:

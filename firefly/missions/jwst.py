@@ -12,7 +12,6 @@ Notes from probing MAST (WASP-39 b, programs 1366 / 2783 / 5634 / 8017):
   * Target names are inconsistent ('WASP-39' vs 'WASP-39b').
 """
 import os
-import re
 
 import numpy as np
 from astropy.table import Table
@@ -22,7 +21,7 @@ from pandas import DataFrame
 from tabulate import tabulate
 
 from ..console import jwst_found_line, quiet_astroquery, quiet_progress_bars, say, waiting
-from .base import Mission, scatter
+from .base import Mission, host_name, is_target_of, scatter
 
 # Approximate bandpasses (nm) per JWST time-series mode, used as boxcar
 # filters for TransitFit's limb darkening. (instrument substring,
@@ -51,31 +50,26 @@ def _bandpass(instrument, filters):
     return None
 
 
-def _host_name(exoplanet):
-    '''
-    WASP-39 b -> WASP-39 (drop a trailing planet letter). `exoplanet` is the
-    planet name; returns the host name as a str.
-    '''
-    return re.sub(r'\s*[b-z]$', '', exoplanet.strip())
-
-
 def jwst_search(exoplanet):
     '''
     List public stage-3 JWST time-series observations for a target.
 
     `exoplanet` is the planet name; MAST is searched for its host star with a
-    wildcard. Returns a DataFrame sorted by obs_id with the columns obs_id,
+    wildcard, and stars whose number only begins the same (WASP-121 for WASP-12) are left out. Returns a DataFrame sorted by obs_id with the columns obs_id,
     target_name, instrument_name, filters, t_exptime, t_obs_release,
     proposal_id and a boolean `public` (proprietary observations, with
     t_obs_release in the future, cannot be downloaded). If MAST returns
     nothing the empty result is returned as it is, without those columns.
     '''
-    host = _host_name(exoplanet)
+    host = host_name(exoplanet)
     res = obs.query_criteria(obs_collection='JWST', target_name=f'{host}*',
                              dataproduct_type='timeseries',
                              calib_level=3).to_pandas()
+    if not res.empty:
+        res = res[res['target_name'].map(lambda target: is_target_of(target, host))]
     if res.empty:
         return res
+    res = res.copy()                    # a column is set below
     now = Time.now().mjd
     res['public'] = res['t_obs_release'] <= now
     cols = ['obs_id', 'target_name', 'instrument_name', 'filters',

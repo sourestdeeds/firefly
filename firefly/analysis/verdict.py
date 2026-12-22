@@ -17,6 +17,7 @@ import numpy as np
 from pandas import read_csv
 
 from ..utils.binning import red_noise_beta
+from ..utils.geometry import impact_parameter
 from .alignment import LEVEL_TOLERANCE
 
 FAILED, CAUTION, CLEAR = 'do not use', 'caution', 'no problem found'
@@ -89,7 +90,9 @@ def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_
         first.setdefault(row.Parameter, (_number(row.Best), _number(row.Error)))
     radii = [(_number(r.Best), _number(r.Error)) for r in table[table.Parameter == 'rp/r*'].itertuples()]
     (a, _), (inc, inc_err), (a_au, a_au_err) = (first.get(k, (math.nan, math.nan)) for k in ('a/r*', 'inc', 'a/AU'))
-    facts.update(a=a, inc=inc, radii=radii, b=a * abs(math.cos(math.radians(inc))))
+    ecc, w = (first.get(k, (math.nan,))[0] for k in ('ecc', 'w'))
+    orbit = (ecc, w) if math.isfinite(ecc) and math.isfinite(w) else ()         # circular if the run says nothing of it
+    facts.update(a=a, inc=inc, radii=radii, b=abs(impact_parameter(a, inc, *orbit)))
 
     try:
         priors = read_csv(glob.glob(os.path.join(glob.escape(folder), '* Priors.csv'))[0]).set_index('Parameter')
