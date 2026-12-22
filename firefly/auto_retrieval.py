@@ -88,6 +88,7 @@ def firefly(
         a_prior_width=0.2,
         prior_start='archive',
         level_bound=None,
+        repair=True,
         ldtk_uncertainty_multiplier=None,
         error_scaling=None,
         external_curves=None,
@@ -214,6 +215,9 @@ def firefly(
         TESS alone. A fraction, for example 0.05: each curve is divided by its median, its normalisation is held within that fraction of 1, and the detrending limits
         are 1000 e-/s as a fraction of the star's flux. It keeps a flat model from winning for a precise light curve, which is how a fit of a bright star can end with no transit
         (KELT-11 b, WASP-127 b; ADR 0055). None (default) leaves TransitFit's own wide prior. `detrending_limits` you give are then fractions of the flux per day.
+    repair : bool
+        True (default): if the fit fails, so that its verdict is 'do not use', for a reason whose remedy has been shown to work, fit the planet once more with that remedy. The run says so,
+        and both fits are kept. The one case so far is a fit of TESS alone that lost a transit which is plainly in the data: it is fitted again with `level_bound=0.05` (ADR 0057).
     jwst_instruments : list of str, optional
         Restrict JWST data, e.g. ['NIRISS'].
     hst_visits : list of str, optional

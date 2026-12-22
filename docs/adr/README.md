@@ -62,6 +62,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0054](0054-is-the-transit-in-the-data.md) | Before the fit, is the transit in the data? | Accepted (criterion 3 not met) | 2026-12-22 | analysis, retrieval, validation/preflight |
 | [0055](0055-bound-each-curves-level.md) | `level_bound`: bound each curve's level, with detrending limits that follow the star | Proposed | 2026-12-22 | config, curves, retrieval |
 | [0056](0056-find-a-star-by-position.md) | Find a star's JWST and HST data by its position, and by its name | Accepted (all criteria met) | 2026-12-22 | missions, archive |
+| [0057](0057-a-failed-fit-is-repaired-once.md) | A fit that failed for a known reason is repaired, once | Accepted (criterion 2 half met) | 2026-12-22 | analysis, runner |
 
 ## References used across ADRs
 
