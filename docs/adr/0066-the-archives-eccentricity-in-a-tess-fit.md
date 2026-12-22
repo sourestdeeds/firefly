@@ -1,0 +1,48 @@
+# 0066: A TESS-only fit takes the archive's eccentricity when it is measured and matters
+
+- Status: Proposed (the acceptance test below was written before the code and the runs)
+- Date: 2026-12-22
+
+## Feature
+A TESS-only fit takes every orbit as a circle unless `fit_eccentricity=True` (ADR 0039). For a planet on a really eccentric orbit this puts a/R\* off by the factor g = (1 + e sin w)/sqrt(1 - e²), and nothing in the light curve shows it (ADR 0064). This ADR **holds e and w at the archive's values** for the planets where they are measured, do not look like a tide, and matter. The owner said it is worth a try (2026-12-22). It changes decision 1 of ADR 0039 for those planets only.
+
+## Scientific basis
+Nothing was read for this ADR; it uses what ADR 0064, 0039 and 0020 read, each with its row in `docs/literature.md`: g and what a circular fit returns (Dawson and Johnson 2012, arXiv:1203.5537, Eq. 3 to 7); 2.45 errors for a significant e (Bonomo et al. 2017, arXiv:1704.00373); a tide on the star looks like an orbit with w = 270 degrees (Arras et al. 2012, arXiv:1107.6005), and WASP-12 b's e is most likely that (Yee et al. 2020, arXiv:1911.09131).
+**No published support** was found for the limit of 0.1 on a tide-like e, for the 3% below which e is left out, or for holding e and w fixed in a transit fit; they are Firefly's own.
+
+## What the archive says (measured before the rule was chosen; NASA table of 2026-12-21, planets with a transit geometry)
+275 planets have an e of at least 2.45 errors and a w. 13 of them look like a tide by the rule below, WASP-12 b among them. Of the other 262 a circle puts a/R\* off by over 3% for 198 and by over 20% for 88.
+
+## The rule
+e and w are held at the archive's values when all hold; otherwise the orbit is a circle, as today:
+
+1. the archive is NASA's (the only one with a measured error), it gives e, its error and w, and e is not a limit;
+2. e is at least 2.45 times its error;
+3. it does not look like a tide: not (w within 30 degrees of 270 **and** e under 0.1);
+4. it matters: g is at least 3% from 1.
+
+| Decision | Why | Rejected |
+|---|---|---|
+| Fixed, not a Gaussian prior | A transit says nothing about e; TransitFit counts a prior once for each batch and returns the absolute value of w (ADR 0064) | The archive's error as the width; ADR 0039's R3 |
+| Condition 3 by e alone | Arras' amplitude needs K, the masses and the radius, which are not all in the row. Tidal signals have e K of tens of m/s against a K of hundreds or more | Their Eq. 17 |
+| Condition 4 | Under 3% a circle costs no more than the fit's own error, and small e are where false ones are (WASP-19 b, ADR 0064) | Taking every significant e |
+| w is given as 0 to 360 degrees | TransitFit returns absolute values | |
+| The run says what g is and what the errors of e and w add to a/R\*'s error | The fit's own error is conditional on them | Adding it to the reported error without saying so |
+| `fit_eccentricity=False` still gives a circle, `True` still frees e | As they are documented | |
+
+## Acceptance test (written before the code and the runs)
+1. **Who changes.** Dry runs: the priors of WASP-12 b, WASP-121 b, WASP-19 b, WASP-4 b, WASP-18 b, 55 Cnc e, WASP-43 b, HD 3167 b, KELT-11 b, WASP-127 b, HAT-P-26 b, TrES-2 b and WASP-39 b are identical to the release before; those of HAT-P-2 b, HD 17156 b, HD 118203 b and K2-25 b have e and w fixed at the archive's.
+2. **It gives back what was put in.** On noiseless transits of HAT-P-2 b's, HD 17156 b's and K2-25 b's orbits a fit with e and w held returns a/R\* within 0.5% and i within 0.1 degrees; with a circle a/R\* comes back g times too large.
+3. **Real fits** of HAT-P-2 b, HD 118203 b and HD 17156 b (whichever of them have TESS transits, in that order the first two that do), each with the rule and with `fit_eccentricity=False`, on the same curves (at most 32, `seed` 1). For each planet a/R\* with the rule is within 3 combined errors of a published value whose own fit had the eccentricity in it, the value and its source written here before the runs are read, and nearer to it than the circle's; Rp/R\* differs between the two by less than its error.
+4. **The prior is not what decides 3.** The archive's a/R\* is the centre of the prior in both arms (20% wide), so the pull of both posteriors from it is given in widths, and the circle's a/R\* is compared with g times the rule's.
+5. Nothing else that reads the priors assumes a circle: the transit duration and shape that the checks before the fit use (`preflight`, the data's own ephemeris, the search of ADR 0060) agree with batman's for an eccentric orbit within 2%.
+6. Mutations of each condition and of g fail a test.
+
+**It is wrong if** any planet of the first list in 1 changes, or if a/R\* moves away from the published value in 3.
+
+## Expected behaviour
+`Orbit held at the archive's e = 0.517 +- 0.002 and w = 188 degrees: a circle would make a/R* 1.08 times too large (ADR 0066). Their errors would add 0.6% to that of a/R*. fit_eccentricity=False gives a circle.`
+
+## What would make this wrong
+- **An archive value that is wrong, or w in the other convention.** Codes differ by 180 degrees (Householder and Weiss 2022, arXiv:2212.06966), which turns g into about 1/g. For 23 of the 104 planets with two or more published solutions one of them gives a g more than 10% from the table's (HAT-P-11 b: 0.95 to 1.16). The rule cannot see this; the line it prints lets the user.
+- The archive's composite row can take e from one paper and a from another.
