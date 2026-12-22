@@ -128,10 +128,6 @@ def test_the_fast_fit_of_a_circle_does_not_centre_the_priors_of_an_eccentric_orb
     run = MultiRetrieval.__new__(MultiRetrieval)
     run.config, run.exo_folder, run.host_r, run.priors_csv = SimpleNamespace(prior_start='fit'), str(tmp_path), (1.39, 0.07), str(tmp_path / 'p.csv')
     table.to_csv(run.priors_csv, index=False)
-    type(run).as_before, kept = True, type(run).as_before
-    try:
-        run.priors_locked = lambda: False
-        assert run.start_from_fit(SimpleNamespace(paths=[])) is False
-    finally:
-        type(run).as_before = kept
+    run.as_before, run.priors_locked = True, lambda: False
+    assert run.start_from_fit(SimpleNamespace(paths=[])) is False
     assert 'fits a circular orbit, and this one is eccentric' in ' '.join(capsys.readouterr().out.split())
