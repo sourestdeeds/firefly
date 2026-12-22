@@ -37,14 +37,15 @@ Every time work begins on a new feature, before writing code:
 
 ## Where the rest went
 
-Six project skills hold the reference material that does not apply to every session. They load when the task
+Seven project skills hold the reference material that does not apply to every session. They load when the task
 matches their description; the rules below do not depend on them.
 
 - `firefly-verify-fit`: running and checking a fit, the WASP-39 b pass criteria, the scope and limits of the JWST
   mode, where the research is and how to cite it, and the traps in fits, data and processes.
 - `firefly-maintain`: updating the TransitFit pin, the environment, the known problems, and the traps in
   dependencies and downloads.
-- `firefly-astropy`: times, positions, MAST, FITS, flags, units.
+- `firefly-astropy`: times, positions, MAST, FITS, flags, units, as Firefly uses them.
+- `astropy`: the general Astropy API, a third-party skill (K-Dense, MIT); `firefly-astropy` wins where they differ. How it was installed and is updated: `firefly-maintain`.
 - `firefly-data-pipeline`: adding, changing or auditing a data source; dry runs and fixtures.
 - `transit-astrophysics`: relations, degeneracies, biases, which published values are independent.
 - `firefly-literature`: searching, reading, checking and recording papers.
