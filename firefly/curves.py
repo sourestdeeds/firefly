@@ -6,6 +6,7 @@ import io
 import random
 import re
 from math import ceil
+from statistics import median
 
 from natsort import natsorted
 from pandas import DataFrame, read_csv
@@ -22,13 +23,14 @@ def normalise(path):
     (telescope, filter, epoch) array that several filters produce.
 
     `path` is the csv of one split curve (columns Flux and Flux_err are both
-    divided). The file is overwritten; nothing is returned.
+    divided). The file is overwritten. Returns the median it was divided by.
     '''
     d = read_csv(path)
     med = d['Flux'].median()
     d['Flux'] = d['Flux'] / med
     d['Flux_err'] = d['Flux_err'] / med
     d.to_csv(path, index=False)
+    return float(med)
 
 
 # The window around each transit is capped at this fraction of the period either side (ADR 0037), but never below
@@ -73,7 +75,7 @@ class CurveSet:
         self.window = capped_window(window, P, t14, window_phase)
         self.curves = []
         self.cuts = []          # (label, kept, discarded epochs) per file cut, for cut_summary()    # (split csv path, filter index)
-        self.meta = {}      # path -> dict(detrending, source_epoch, timed)
+        self.meta = {}      # path -> dict(detrending, source_epoch, timed, level: the median flux it was divided by, or None)
 
     def __len__(self):
         '''Number of curves.'''
@@ -143,10 +145,14 @@ class CurveSet:
         data file, and `source_epoch` is the epoch number the data came with,
         kept for later timing work; `timed` False keeps the curve out of the data ephemeris. Returns nothing.
         '''
-        if normalised:
-            normalise(path)
+        level = normalise(path) if normalised else None
         self.curves.append((path, filter_idx))
-        self.meta[path] = dict(detrending=detrending, source_epoch=source_epoch, timed=timed)
+        self.meta[path] = dict(detrending=detrending, source_epoch=source_epoch, timed=timed, level=level)
+
+    def median_level(self):
+        '''The star's flux: the median, over the curves that are kept, of the median flux each was divided by. NaN if none was normalised.'''
+        levels = [m['level'] for path in self.paths if (m := self.meta.get(path, {})).get('level')]
+        return median(levels) if levels else float('nan')
 
     def by_filter(self, labels):
         '''

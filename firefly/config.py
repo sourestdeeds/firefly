@@ -5,6 +5,9 @@ from dataclasses import dataclass, field, fields
 
 from rich import print
 
+# The limit of TESS's detrending coefficients in raw flux, e-/s per day: large because the flux is (ADR 0030)
+TESS_LIMIT = 1000
+
 
 @dataclass
 class FitConfig:
@@ -63,6 +66,7 @@ class FitConfig:
     inclination_prior: str = 'wide'
     a_prior_width: float = 0.2
     prior_start: str = 'archive'
+    level_bound: float = None
     ldtk_uncertainty_multiplier: float = None
     error_scaling: bool = None
     external_curves: object = None
@@ -117,14 +121,19 @@ class FitConfig:
             raise ValueError(f"a_prior_width must be 'star' or a fraction of a in (0, 1], not {self.a_prior_width!r}.")
         if self.prior_start not in ('archive', 'fit'):
             raise ValueError(f"prior_start must be 'archive' or 'fit', not {self.prior_start!r}.")
+        if self.level_bound is not None and (isinstance(self.level_bound, bool) or not isinstance(self.level_bound, (int, float)) or not 0 < self.level_bound < 1):
+            raise ValueError(f'level_bound must be None or a fraction in (0, 1), not {self.level_bound!r}.')
+        if self.level_bound is not None and not self.as_before:
+            print('level_bound is for TESS alone; ignoring it (ADR 0055).')
+            self.level_bound = None
         for name in ('hst_visits', 'jwst_instruments'):        # one name is one visit, not a string of letters
             if isinstance(getattr(self, name), str):
                 setattr(self, name, [getattr(self, name)])
-        if self.detrending_limits is None:
+        if self.detrending_limits is None and self.level_bound is None:       # with level_bound they follow the star's flux, known once the curves are cut (ADR 0055)
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission
             # fits median-normalise every curve to ~1, which needs tight limits;
             # loose ones let the detrending polynomial run away.
-            self.detrending_limits = [[-1000, 1000]] if self.as_before \
+            self.detrending_limits = [[-TESS_LIMIT, TESS_LIMIT]] if self.as_before \
                 else [[-1, 1]]
         if self.as_before:
             if self.ldtk_uncertainty_multiplier is not None or self.error_scaling is not None:
