@@ -29,6 +29,7 @@ that is not on it is shown as it is, except the three hidden ones in [the consol
 | Message begins | Meaning |
 |---|---|
 | `Could not check the levels of the fitted curves`, `Could not compare the ephemerides`, `Could not compare the filters with the folded ephemeris`, `Could not compare the filters' own fits ...` | A check failed; **it never stops or changes a run**. The reason is printed |
+| `The middle of the posterior could not be read (...)` | TransitFit's samples are missing, or the sampler was stopped too early for their median to mean anything; the run reports TransitFit's highest-likelihood values, as before 0.52.0 ([ADR 0065](../adr/0065-report-the-middle-of-the-posterior.md)) |
 | `Could not check that the transit is in the data (...)` | The check before the fit failed; the fit goes on |
 | `Could not look for the transit (...)` | The search failed; the archive's ephemeris is used |
 | `Unable to copy the folded plot`, `Unable to make the density plot for filter N`, `Unable to make the plots (...)`, `Unable to add the fit to the summary table (...)` | A plot could not be made; the fit's results are unaffected |
