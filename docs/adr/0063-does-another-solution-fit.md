@@ -61,3 +61,11 @@ and where the test was made and found nothing, no "Not tested" line for it.
 ## What would make this wrong
 - A misfit that is common to every b (exposure smearing, spots, a wrong limb darkening, a companion's light) moves the lowest point of the profile and the run with it: the test then says "the only solution" of a wrong one. It tests the sampler and the degeneracy, not the model.
 - 18 planets, most of them hot Jupiters whose ingress is well resolved: the near fits are the easy case for staying quiet.
+
+## Amendments after the tuning half and before the scoring half was looked at (2026-12-22)
+1. **Criterion 1 cannot be met as it was written, and is recorded as not met.** From a run in the wrong mode the right one is named by 6 runs of 6. From a run in the right one (a/R\* above 4) no threshold of the list names the other for 90%: at most 6 of 11 (`D` = 4). The reason is the prior: with it, the solutions under a/R\* 3.3 are 2 to 5
+   higher in chi-squared than those at 4.5, so they do not fit "equally well"; by the light curves alone chi-squared changes by about 1 from b = 0 to b = 0.9 (a/R\* 4.8 to 2.3). A run that is flagged therefore prints the range of the light curves alone beside the one with the priors, and for the choice of the thresholds the second half
+   of the criterion is read on that range. It had been meant to be "reported beside it" (Method), so nothing is added; but the criterion as written is failed.
+2. **Taken out of the comparison:** the two injected transits (`inject_1221`: their truth is the injected planet and not the published one), the Kepler long cadence run (smeared, outside the method; it had been let through), and fits that the verdict already calls `no valid solution`, for which the test is not made.
+3. The grid in b is halved three times beside the lowest point and at the edges of the range, since 0.05 is wider than the whole range of a planet with a well-resolved ingress (TrES-2 b).
+4. **Seen on the way: the detrending has almost no influence.** With level and baseline held as the run left them the same runs are flagged on the tuning half but for a few at the edge. Numbers with the results.
