@@ -2,12 +2,17 @@
 Run one target: choose the pipeline and make sure the output is archived
 however the run ends.
 """
+import json
 import os
+from dataclasses import replace
 from shutil import rmtree
 from traceback import format_exc
 
 from rich import print
 
+from .analysis.repair import remedy
+from .analysis.verdict import FAILED
+from .console import say, stage
 from .missions import MISSIONS, ExternalMission
 from .retrieval import (MultiRetrieval, timestamp,
                         write_variables, zip_target)
@@ -64,15 +69,39 @@ class FireflyRun:
         A keyboard interrupt is archived to firefly/KeyboardInterrupt/ and
         re-raised. Returns nothing.
         '''
+        given = replace(self.config)            # as the user gave it: pipeline() fills in the defaults
         retrieval = self.pipeline()
         self.seed_sampling()
         try:
-            self.report_success(retrieval.run())
+            archive = retrieval.run()
+            repair = remedy(retrieval.verdict, self.config, given, retrieval.priors_edited)
+            self.report_success(archive) if repair is None else self.fit_again(archive, retrieval.verdict, given, *repair)
         except KeyboardInterrupt:
             self.archive_failure('KeyboardInterrupt')
             raise
         except BaseException:
             self.record_exception()
+
+    def fit_again(self, archive, verdict, given, changes, why):
+        '''
+        Fit the planet once more with `changes` ({setting: value}) because its fit failed (ADR 0057), and say which of the two is the result. `archive` is the failed fit's zip below
+        firefly/ without the extension, which is kept and named as failed, `verdict` what was said of it, `given` the settings as the user gave them and `why` the sentence that
+        announces it. There is never a third fit. An error in the second is archived like any other; the first fit's zip is not touched by it.
+        '''
+        failed = f'{archive} failed'
+        os.replace(f'firefly/{archive}.zip', f'firefly/{failed}.zip')
+        stage('Fitting again')
+        say(why)
+        say(f'The failed fit is kept: firefly/{failed}.zip')
+        self.config = replace(given, **changes)
+        again = self.pipeline()
+        again.repaired = dict(failed_fit=f'{failed}.zip', reasons=verdict['reasons'], changed=changes, why=why)
+        archive = again.run()
+        self.report_success(archive)
+        if again.verdict and again.verdict['grade'] != FAILED:
+            say(f"This is a repaired fit: the first one failed, and this one was made with {', '.join(f'{k}={v}' for k, v in changes.items())} (ADR 0057). Its verdict: {again.verdict['grade']}.")
+        else:
+            say('The second fit failed too, so there is no usable fit of this planet: both zips are kept.')
 
     def seed_sampling(self):
         '''

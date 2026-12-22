@@ -185,7 +185,7 @@ class Retrieval(ABC):
         for reason in found['reasons']:
             say_parts([(f'- {reason}', '')])
         say_parts([(f"Not checked: {'; '.join(found['unchecked'])}.", 'dim')])
-        return found
+        return {**found, 'facts': facts}
 
     def write_variables(self):
         '''
@@ -740,6 +740,8 @@ class MultiRetrieval(Retrieval):
         self.as_before = config.as_before
         self.archive = 'spearnet' if config.fit_ttv == True else config.archive
         self.priors_edited = False      # set when the user is asked to edit them
+        self.verdict = None         # what show_verdict said, with its numbers
+        self.repaired = None        # for the second fit of a planet whose first failed: what was changed and why (ADR 0057)
         self.filter_csv = f'{self.exo_folder}/filters.csv'
         self.extra_models = {}      # key -> (index, TransitFit model, limits)
         self.filter_exposures = {}  # final filter index -> exposure (days) of the filters to smear
@@ -819,6 +821,9 @@ class MultiRetrieval(Retrieval):
         if self.config.fit_ttv and not self.as_before:
             raise ValueError('fit_ttv is not supported for JWST / multi-mission fits.')
         os.makedirs(self.exo_folder, exist_ok=True)
+        if self.repaired:
+            with open(f'{self.exo_folder}/repair.json', 'w') as f:
+                json.dump(self.repaired, f, indent=1)
         stage('Priors')
         repack = self.load_priors(self.archive, self.config.fit_eccentricity, transit_only=self.as_before)
         self.check_priors(repack)
@@ -846,7 +851,7 @@ class MultiRetrieval(Retrieval):
         self.check_inclination()
         self.check_curve_levels(labels)
         self.show_results(labels)
-        self.show_verdict()
+        self.verdict = self.show_verdict()
         return self.post_process(labels, owners, len(curves))
 
     def priors_locked(self):

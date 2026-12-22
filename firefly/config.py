@@ -67,6 +67,7 @@ class FitConfig:
     a_prior_width: float = 0.2
     prior_start: str = 'archive'
     level_bound: float = None
+    repair: bool = True
     ldtk_uncertainty_multiplier: float = None
     error_scaling: bool = None
     external_curves: object = None
