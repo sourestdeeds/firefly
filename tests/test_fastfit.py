@@ -1,4 +1,4 @@
-"""The prototype of ADR 0045 (validation/fastfit): the fast fit of the folded curve, its trust rules and the per-curve closed form, on synthetic transits."""
+"""ADR 0045 (firefly/analysis/fast_fit.py): the fast fit of the folded curve, its trust rules and the per-curve closed form, on synthetic transits."""
 import os
 import sys
 
@@ -9,7 +9,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, os.path.join(ROOT, 'validation', 'fastfit'))
 sys.path.insert(0, os.path.join(ROOT, 'validation', 'marginal'))
 pytest.importorskip('batman')
-import fastfit as ff  # noqa: E402
+from firefly.analysis import fast_fit as ff  # noqa: E402
 import marginal as mg  # noqa: E402
 
 P, T0, U = 3.0, 2455000.0, (0.3, 0.2)

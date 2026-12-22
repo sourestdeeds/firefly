@@ -14,8 +14,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import fastfit as ff  # noqa: E402
 import run_fastfit as rf  # noqa: E402
+from firefly.analysis import fast_fit as ff  # noqa: E402
 import marginal as mg  # noqa: E402
 
 

@@ -86,6 +86,7 @@ def firefly(
         hst_visits=None,
         inclination_prior='wide',
         a_prior_width=0.2,
+        prior_start='archive',
         ldtk_uncertainty_multiplier=None,
         error_scaling=None,
         external_curves=None,
@@ -204,6 +205,10 @@ def firefly(
         original rule, 17.7 degrees for HAT-P-26 b); 'scatter' is the larger of three times the
         archive's error and 3 degrees, from the scatter between published solutions (ADR 0026).
         A run says if the fitted inclination ends more than two widths from the archive value.
+    prior_start : {'archive', 'fit'}
+        Where the priors on a/R* and the inclination start (TESS alone). 'archive' (default) uses the archive's values. 'fit' fits the folded curves in a few seconds
+        first and centres both priors on that, five times its errors wide and never wider than the archive's; if the fit cannot be trusted (no clear transit, two solutions,
+        far from the archive) the archive's are kept and the run says why (ADR 0045). Not yet tested on enough fits to be the default.
     jwst_instruments : list of str, optional
         Restrict JWST data, e.g. ['NIRISS'].
     hst_visits : list of str, optional

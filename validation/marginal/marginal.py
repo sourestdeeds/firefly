@@ -13,59 +13,18 @@ import io
 import json
 import os
 import re
+import sys
 import tempfile
 import zipfile
 
-import batman
 import numpy as np
 import pandas as pd
 from scipy.special import ndtr, ndtri
 
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+from firefly.analysis.fast_fit import ORDER, Data, design_sums, transit_flux  # noqa: E402, F401
+
 R_SUN_PER_AU = 215.032
-ORDER = 2                      # TransitFit's default detrending order in Firefly
-
-
-class Data:
-    '''All curves of one run concatenated, with what the vectorised likelihood needs.'''
-
-    def __init__(self, curves, order=ORDER):
-        '''`curves`: a list of (time, flux, error) arrays. Flux and errors of each curve are divided by that curve's median flux (conditioning; L absorbs it).'''
-        self.order = order
-        t, f, e, seg = [], [], [], []
-        for k, (tt, ff, ee) in enumerate(curves):
-            med = float(np.median(ff))
-            t.append(np.asarray(tt, float))
-            f.append(np.asarray(ff, float) / med)
-            e.append(np.asarray(ee, float) / med)
-            seg.append(np.full(len(tt), k))
-        self.t, self.f, self.e = np.concatenate(t), np.concatenate(f), np.concatenate(e)
-        self.seg = np.concatenate(seg)
-        self.n_curves = len(curves)
-        self.starts = np.r_[0, np.flatnonzero(np.diff(self.seg)) + 1]
-        self.counts = np.diff(np.r_[self.starts, len(self.t)])
-        self.w = 1.0 / self.e ** 2
-        self.k = order + 1                     # L and a_1 .. a_order
-
-
-def transit_flux(tau, P, rp, a, inc, u):
-    '''batman at times `tau` measured from the conjunction (t0 = 0), circular orbit, quadratic limb darkening.'''
-    p = batman.TransitParams()
-    p.t0, p.per, p.rp, p.a, p.inc, p.ecc, p.w, p.u, p.limb_dark = 0.0, P, rp, a, min(inc, 90.0), 0.0, 90.0, list(u), 'quadratic'
-    return batman.TransitModel(p, tau).light_curve(p)
-
-
-def design_sums(data, m, tau):
-    '''Per-curve normal equations N (n_curves, k, k), b (n_curves, k) and the weighted sum of squares of the flux, for the columns [m, tau, tau^2, ...].'''
-    cols = [m] + [tau ** j for j in range(1, data.order + 1)]
-    w, f, s = data.w, data.f, data.starts
-    N = np.empty((data.n_curves, data.k, data.k))
-    b = np.empty((data.n_curves, data.k))
-    for i in range(data.k):
-        b[:, i] = np.add.reduceat(w * f * cols[i], s)
-        for j in range(i, data.k):
-            N[:, i, j] = N[:, j, i] = np.add.reduceat(w * cols[i] * cols[j], s)
-    ff = np.add.reduceat(w * f * f, s)
-    return N, b, ff
 
 
 def ln_marginal(data, P, t0, rp, a, inc, u, scale=1.0, profile=False):

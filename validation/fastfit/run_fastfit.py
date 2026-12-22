@@ -20,7 +20,8 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', 'marginal'))
-import fastfit as ff  # noqa: E402
+sys.path.insert(0, os.path.join(HERE, '..', '..'))
+from firefly.analysis import fast_fit as ff  # noqa: E402
 import marginal as mg  # noqa: E402
 
 RUNS = os.path.expanduser('~/DEV/firefly-runs')

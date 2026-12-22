@@ -1,6 +1,6 @@
 # 0045: A fast fit of the folded curve sets the centre and width of the geometry priors
 
-- Status: **Proposed** (2026-12-20): a plan and its acceptance test, written before any code or run; nothing in Firefly changes. **A prototype outside the package has been run on twelve saved runs (see Results): criterion T and the fast fit's half of K are met; S, C, R and H need nested runs and have not been made**
+- Status: **The option is built (`prior_start='fit'`, 0.42.0, off by default)**; criterion T and the fast fit's half of K are met; **S, C, R and H need nested runs and have not been made**, so nothing here says that it is faster or better. First **Proposed** 2026-12-20
 - Date: 2026-12-20
 
 ## Feature
@@ -101,3 +101,12 @@ The fast fit and the per-curve closed form, run on the saved runs of twelve plan
 Mutation checks: removing the b = 0 handling, the no-transit rules or the never-wider rule each fails a test.
 
 **What this does and does not show.** It shows that the fit is cheap (seconds), agrees with TransitFit where TransitFit is right, finds a transit where the unbounded baseline did not, refuses the shallow degenerate case, and gives priors that contained the truth in every injection. It does **not** show that a nested run with these priors is faster or gives the same posterior (S, C, R, H, and the sampled K): those are the next runs, to be queued after the other jobs, with `clean=False` for the likelihood-call counts. It also shows that the geometry priors remove 3 to 6 nats where the per-curve nuisance priors hold 35 to 65 per batch, so **the speed-up of narrowing a/R\* and the inclination alone may be small**, as the last paragraph of "What would make this wrong" feared; the per-curve starting values, which need TransitFit to accept per-curve limits, are the larger prize.
+
+## The option as built (2026-12-21, 0.42.0)
+`firefly(prior_start='fit')`, for TESS alone and priors left to Firefly; `firefly/analysis/fast_fit.py` is the prototype moved into the package (the validation scripts import it from there), `Retrieval.start_from_fit` applies it after the ephemeris is centred, and the fit is kept in `fast_fit.json`.
+
+**One change to the plan: the limb darkening is fitted.** The plan held it at the star's LDTk values, which are not known before TransitFit runs. Firefly's generic TESS values held fixed moved WASP-18 b by 1.8 widths of the prior it would set and made WASP-121 b's fit untrusted (its inclination went to 90 degrees). With u1 and u2 free under Gaussians of 0.35 and 0.25 +- 0.1 (our choice, no source), **every one of the twelve planets is within 0.5 widths of the fit with TransitFit's own limb darkening**, all are trusted as before (HD 3167 b is not, as before), in 1 to 13 s (`validation/fastfit/limb_darkening_2026-12-21.txt`).
+
+**A safer form, not built:** Chen et al. 2019 (arXiv:1908.04655) let the sampler decide how much of an informed prior to keep, so that a wrong one costs time and not the answer. It needs a change to TransitFit's likelihood.
+
+**It does not help where the light curve itself prefers a wrong geometry**: for 55 Cnc e the fit is trusted at a/R\* 2.7. The star's prior (ADR 0051) is the one aimed at that. The two can be used together: the fit is then judged against, and never made wider than, the star's prior.
