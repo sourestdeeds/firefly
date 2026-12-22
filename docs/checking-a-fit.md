@@ -6,8 +6,9 @@ order in which each failure was found.
 
 ## Checks for every fit
 
-1. **Search the output for `Traceback`.** (`python run_fit.py 2>&1 | tee log.txt`, then `grep Traceback log.txt`.) A failed run is
-   archived in `firefly/Exception/`.
+1. **Read the verdict** at the end of the run ([what it means](reading-results.md#the-verdict)), and the line `Transit in the data` before the fit. None of 130 good saved fits was called "do not use";
+   "no problem found" is not a promise that the values are right. No verdict at all means that the run failed: search the output for `Traceback`
+   (`python run_fit.py 2>&1 | tee log.txt`, then `grep Traceback log.txt`). A failed run is archived in `firefly/Exception/`.
 2. **Open the folded plot** (`firefly/plots/folded/<planet>.png`, or the density plot). The transit should be centred at phase 0,
    the baseline flat at 1 and the residuals without structure. In a multi-mission fit, every filter's panel should be centred.
 3. **Read every `Warning:` line** ([the list](reference/warnings.md)).
@@ -21,11 +22,13 @@ These are given in the order in which they were found.
 
 1. **A fit with no transit in it.** Open `curve_levels.csv` in the zip: curves whose fitted, detrended median is more than 5% from 1 mean
    a flat model, and Firefly warns ([ADR 0034](adr/0034-wrong-level-curve-check.md)). Check the impact parameter `b = a/R* × cos i`
-   against `1 + Rp/R*`: above it, the planet misses the star and there is nothing to fit. The cause is TransitFit's wide prior on each curve's
+   (for a circular orbit) against `1 + Rp/R*`: above it, the planet misses the star and there is nothing to fit. The cause is TransitFit's wide prior on each curve's
    normalisation constant, which for precise photometry makes a flat model score better than a transit with a wrong constant
-   ([ADR 0040](adr/0040-bound-the-normalisation-constant.md); the fix is proposed, not built).
-2. **Errors that are too small.** A TESS-only fit has no jitter term. A chi-squared per point of 2 to 3 on the folded plot means the
-   errors are too small, and any significance is over-stated by that factor.
+   ([ADR 0040](adr/0040-bound-the-normalisation-constant.md)). `level_bound=0.05` holds that constant and gave the transit back in every such case tried
+   ([ADR 0047](adr/0047-which-half-of-b5-failed.md)); it is off by default until it has been compared on planets that already fit well.
+2. **Errors that are too small.** A TESS-only fit has no jitter term. A chi-squared per point of 2 to 3 on the folded plot means that the
+   errors are too small by its square root, 1.4 to 1.7 times, and any significance is overstated by that factor. A jitter term widened 55 Cnc e's
+   errors 1.5 times and changed nothing for three planets whose scatter already matched their errors ([ADR 0047](adr/0047-which-half-of-b5-failed.md)).
 3. **Sectors at different levels.** TESS sectors of one star can differ by 1 to 3% in median flux. Anything that assumes one level for
    all curves excludes the true level of an outlying sector.
 4. **A shallow planet that lands in a different mode each run.** The a/R\*, inclination and impact-parameter degeneracy has two modes,

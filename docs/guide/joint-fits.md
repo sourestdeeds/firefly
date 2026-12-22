@@ -20,7 +20,7 @@ Compare a joint fit with the single-mission fits of the same planet.
 | Curves | Each divided by its own median | The missions' fluxes are in different units |
 | `detrending_limits` | `[[-1, 1]]` | Wider limits let the polynomial run away on flux normalised to 1 |
 | `error_scaling` | On | A fitted jitter per curve, `[1e-7, 1e-2]` |
-| `ldtk_uncertainty_multiplier` | 10 when JWST or HST is present | As the TransitFit paper does for HST |
+| `ldtk_uncertainty_multiplier` | 10 when JWST or HST is present | The TransitFit paper uses 10 for all five of its systems, TESS and ground-based ones included; to apply it only to fits with JWST or HST is Firefly's choice |
 | Eccentricity | Circular unless the NASA eccentricity is detected (2.45 times its error) | A transit cannot measure it ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
 | Curve sampling | `curve_sample` samples **within** each filter, at least one curve per filter | A filter can never be dropped |
 | Plots | One density plot per filter | Scatter and cadence differ by about 10 times, so they are never pooled |
@@ -40,8 +40,8 @@ Compare a joint fit with the single-mission fits of the same planet.
 ## A single ephemeris across missions
 
 One ephemeris is assumed for all the data, which can be years apart. TransitFit's paper warns this is inaccurate if
-transit timing variations are present, and `fit_ttv` is refused with other missions. Nothing in the fit can detect
-timing variations in this mode.
+transit timing variations are present, and `fit_ttv` is refused with other missions. The fit itself cannot detect
+them in this mode; the mid-times measured before it are kept in `mid_times.csv` and tested for a changing period ([timing variations](timing-variations.md#is-the-period-changing)).
 
 ## The first fit of every kind of data
 

@@ -24,6 +24,10 @@ the option is run once against ADR 0047's control runs (0.36.0; the dry runs sin
 5. **It does not if** any planet fails 4. A failing planet is repeated once in both arms, since one run proves little; if the repeat passes, the planet counts as undecided, the result is reported as mixed, and the option stays off.
 6. The sampling times are reported; the default is not adopted if the total over the eleven is more than twice the present one.
 
+**Amended 2026-12-22, before any of these runs had started (agreed with the owner): the planets with many transits are capped at 32 of them.** TrES-2 b, TrES-3 b, WASP-4 b, WASP-43 b and WASP-18 b are run in both arms with `curve_sample` set for 32 curves and `seed=1`; the two arms were checked to get the same curves. That is about
+8 batches, one for each process, so a fit takes one round of batches and not four to seven. WASP-4 b and WASP-43 b therefore get a control of their own instead of ADR 0047's. The errors of a capped fit are about twice as wide or more, so a small shift is harder to see; WASP-18 b, which has the most transits, is therefore run in full in both arms as well, last, and **has to pass in full
+before the default changes**. Criterion 4 reads the same for all of them, and criterion 6 is read over the pairs that were run. The six other planets are not capped. This makes 23 fits instead of 19, and shorter ones.
+
 ## Results
 **The option (2026-12-22).** 1. **Met:** on KELT-11 b the 21 curves are those of arm E's zip with no difference at all, the bounds are [0.95, 1.05] and the limit is 0.005269. 2. **Met:** the dry run against 0.43.0 (three TESS planets in three modes, WASP-39 b with NIRISS) shows the same inputs; the
 one difference is where the console wraps a line that holds a longer folder name. 3. **Met:** ten mutations, all caught.
