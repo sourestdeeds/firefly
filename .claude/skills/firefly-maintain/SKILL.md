@@ -83,7 +83,7 @@ Check what applies where you are running before copying any of this.
   0.37; a fit at the published geometry is worse by chi-squared 139, but the implied stellar density is 2.4 times below the
   archive's). Not the cause: a longer window than needed (`window_phase=0.10` changes nothing), a missing jitter term (ADR 0040), the detrending limits (0047). A 5% prior on a moved a/R* only to 3.00. Untested: thermal variability and the baseline model.
 - **HD 3167 b is bimodal run to run** (a/R* 4.6 or 2.75): the degeneracy of a 270 ppm transit. `a_prior_width=0.05` gave the good mode in two runs of two **by excluding the other, not by the data** (ADR 0040); `'star'` is the option with a published
-  width (0051, runs to do). The stale start time (0058) is not the cause: four runs from the right one all landed near b 0.8 (2026-12-22, `~/DEV/firefly-runs/hd3167_1222/report.txt`).
+  width (0051: did not bring back the good mode for certain, so it stays an option). The stale start time (0058) is not the cause: four runs from the right one all landed near b 0.8 (2026-12-22, `~/DEV/firefly-runs/hd3167_1222/report.txt`).
 - **Only synthetic tests exercise the TTV summary** (`summarise_ttv`, `tests/test_ttv_summary.py`): no finished TTV run exists to
   replay. A killed worker is tested in a real retrieval (`tests/test_console_acceptance.py`), not a real out-of-memory kill.
 - **A missing inclination or a is now derived, but never fitted for.** 847 of the 5,169 NASA planets that have a period and a mid-time lacked

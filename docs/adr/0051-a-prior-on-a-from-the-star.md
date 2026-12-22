@@ -51,7 +51,7 @@ All on a frozen snapshot, nlive 800, nprocs 8, `seed=None`, TESS alone. **A tigh
 
 1. **Not met.** Rp/R\* is in the range in all three, b is under 0.5 in two and 0.53 in the first. These fits also started an hour from the transit (ADR 0058), which was not known when the criterion was written.
 2. **Not met.** Rp/R\* stays above 0.0187 and the posterior ends 3.1 widths from the centre: the light curve objects, and as written above the prior is reported as hiding a problem of 55 Cnc e and not as solving it.
-3. **Met.** The four planets that were right are within 0.6 combined sigma of their controls in Rp/R\*, a/R\* and i, and none is more than 0.9 widths from the centre.
+3. **Met.** The four planets that were right are within 0.7 combined sigma of their controls in Rp/R\*, a/R\* and i, and none is more than 0.9 widths from the centre.
 So the condition for proposing it as the default (1 and 3) is not fulfilled.
 
 ## Results of criterion 4 (2026-12-21)
