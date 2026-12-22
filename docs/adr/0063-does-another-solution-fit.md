@@ -69,3 +69,7 @@ and where the test was made and found nothing, no "Not tested" line for it.
 2. **Taken out of the comparison:** the two injected transits (`inject_1221`: their truth is the injected planet and not the published one), the Kepler long cadence run (smeared, outside the method; it had been let through), and fits that the verdict already calls `no valid solution`, for which the test is not made.
 3. The grid in b is halved three times beside the lowest point and at the edges of the range, since 0.05 is wider than the whole range of a planet with a well-resolved ingress (TrES-2 b).
 4. **Seen on the way: the detrending has almost no influence.** With level and baseline held as the run left them the same runs are flagged on the tuning half but for a few at the edge. Numbers with the results.
+
+## Thresholds, chosen on the tuning half by the rule above (committed before the scoring half was looked at)
+**`D` = 4, `n` = 2, `B` = 9.** On the tuning half: 13 of 13 far fits flagged (55 Cnc e 10, KOI-94 d 3, neither with HD 3167 b), 3 of 34 near ones (all KOI-94 d). `D` = 4 is the usual 95% interval, so what is found is "cannot be told apart at 95%" and not "fits equally well", and the words of the reason say so.
+The tuning far fits are of two planets only: the choice rests on little.
