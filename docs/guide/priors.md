@@ -83,7 +83,7 @@ The run prints a line for each step, as in the [first fit](../first-fit.md). Ski
 A transit light curve on its own cannot measure the eccentricity: what an eccentric orbit does to the duration and shape, a star of another density on a circular orbit does as well.
 
 - **TESS only**: a circular orbit is fixed whatever the archive says, unless `fit_eccentricity=True`
-  ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)). A free eccentricity of 0.079 ± 0.020 for WASP-12 b (archive
+  ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)), except where NASA's archive has a significant eccentricity that would change a/R\* by 3% or more: then e and ω are held at the archive's values ([ADR 0066](../adr/0066-the-archives-eccentricity-in-a-tess-fit.md)). A free eccentricity of 0.079 ± 0.020 for WASP-12 b (archive
   0.0447) put its a/R\* and inclination outside the published ranges; circular, both were inside.
 - **With JWST, HST or your own curves**: circular when the NASA eccentricity is under 2.45 times its error, that is not a
   detection ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)). The other archives give no measured error, so with them it is fitted.

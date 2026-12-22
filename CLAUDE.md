@@ -202,7 +202,7 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
   JWST or external curves fixes a circular orbit when the NASA `e` is under 2.45 times its error
   (`PriorBuilder.choose_orbit`; `fit_eccentricity` overrides). `priors()` by hand is unchanged. **A TESS-only fit fixes a circular
   orbit unless `fit_eccentricity=True` (ADR 0039, owner 2026-12-19, 0.34.0)**: transits alone cannot measure `e`, and the free `e` of 0.079 +- 0.020 for WASP-12 b
-  (archive 0.0447) put its a/R* and i outside the published ranges; circular, both are inside. The evidence is offline MAP fits and real fits of WASP-12 b and WASP-4 b.
+  (archive 0.0447) put its a/R* and i outside the published ranges; circular, both are inside. The evidence is offline MAP fits and real fits of WASP-12 b and WASP-4 b. **Except (ADR 0066): where NASA has an `e` of 2.45 errors or more that is no tide (w within 30 degrees of 270 and e under 0.1) and a circle would move a/R\* by 3% or more, e and w are held at the archive's values** (`PriorBuilder.archive_orbit`); `shape_from_priors` gives the circular orbit with the same transit to every check before the fit.
 - **The width of the a/R\* prior (ADR 0051, an option, off by default).** `a_prior_width='star'` takes centre and width from the host (Kepler's third law; floors of 5% in mass and 4.2% in radius), as the published fits of 55 Cnc e and HD 3167 b do. A
   tight prior makes a/R\* look right by itself: judge it by Rp/R\*, b and the pull of the posterior, never by a/R\*. The default stays 20%: its acceptance runs (2026-12-22) did not meet criteria 1 and 2.
 - **Curve sampling.** In `MultiRetrieval`, `curve_sample` samples within each filter

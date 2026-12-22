@@ -17,7 +17,7 @@ Some defaults are `None` in the signature and resolved from the missions in the 
 | `detrending_limits` | `[[-1000, 1000]]` (raw flux in e⁻/s) | `[[-1, 1]]` (curves divided by their median) |
 | `error_scaling` | ignored, with a note | `True`: a fitted jitter per curve, limits `[1e-7, 1e-2]` |
 | `ldtk_uncertainty_multiplier` | 1 | 10 when JWST or HST is in the fit, 1 otherwise |
-| `fit_eccentricity` | circular unless `True` ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)) | circular unless the NASA eccentricity exceeds 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
+| `fit_eccentricity` | never fitted unless `True`: held at NASA's where it is significant and matters ([ADR 0066](../adr/0066-the-archives-eccentricity-in-a-tess-fit.md)), circular otherwise ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)) | circular unless the NASA eccentricity exceeds 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
 
 ```python
 from firefly.config import FitConfig

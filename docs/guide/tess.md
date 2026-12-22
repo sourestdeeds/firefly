@@ -63,7 +63,7 @@ the same code and settings, from the same posterior. See [checking a fit](../che
 
 ## Eccentricity
 
-A transit cannot measure the eccentricity. A TESS-only fit therefore fixes a circular orbit whatever the archive says, and
+A transit cannot measure the eccentricity. A TESS-only fit therefore never fits it. Where NASA's archive has an eccentricity that is significant, does not look like a tide on the star and would change a/R\* by 3% or more, the orbit is **held at the archive's values**, since a circle would then give a wrong a/R\* and inclination with nothing in the light curve to show it ([ADR 0066](../adr/0066-the-archives-eccentricity-in-a-tess-fit.md)). Otherwise it fixes a circular orbit, and
 prints a line saying so; the uncertainties assume that orbit. `fit_eccentricity=True` fits it with the archive's
 priors. The evidence (WASP-12 b and WASP-4 b) is in [ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md).
 

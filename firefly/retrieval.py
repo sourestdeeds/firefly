@@ -1101,6 +1101,9 @@ class MultiRetrieval(Retrieval):
             pr = read_csv(self.priors_csv)
             row = lambda name: pr.index[pr['Parameter'] == name][0]
             value = lambda name, column: float(pr.loc[row(name), column])
+            if value('ecc', 'Input_A') > 0:
+                say("prior_start='fit' fits a circular orbit, and this one is eccentric; the archive's priors are kept (ADR 0066).")
+                return False
             per_au = AU_IN_SOLAR_RADII / self.host_r[0]             # a in AU to a/R*
             archive = (value('a', 'Input_A') * per_au, value('a', 'Input_B') * per_au, value('inc', 'Input_A'), value('inc', 'Input_B'))
             data = []

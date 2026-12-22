@@ -182,11 +182,13 @@ def test_a_tess_only_run_no_longer_says_the_setting_does_nothing(capsys, value):
 # ---------------------------------------------------------------------------------------------------------
 # ADR 0039: a fit of transits alone fixes a circular orbit
 # ---------------------------------------------------------------------------------------------------------
-def test_transits_alone_make_a_detected_eccentricity_circular_and_say_why():
-    """HAT-P-17 b's e is 35 errors from zero in the archive; ADR 0020 keeps it free, a TESS-only fit does not (ADR 0039)."""
+def test_transits_alone_never_fit_the_eccentricity_and_say_why():
+    """HAT-P-17 b's e is 35 errors from zero in the archive; ADR 0020 keeps it free, a TESS-only fit holds it (ADR 0066); HAT-P-26 b's is not significant."""
     b, p = build(SIGNIFICANT, None)
     assert p['ecc'][0] == 'gaussian'                                                   # the earlier rule, for a fit with other data
     b, p = build(SIGNIFICANT, None, transit_only=True)
+    assert p['ecc'] == ('fixed', 0.35, '') and p['w'] == ('fixed', 201.0, '')
+    b, p = build(NOT_SIGNIFICANT, None, transit_only=True)
     assert_circular(p)
     assert 'cannot measure it' in b.ecc_note and 'ADR 0039' in b.ecc_note and 'fit_eccentricity=True fits it' in b.ecc_note
 
