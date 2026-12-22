@@ -9,6 +9,7 @@ what the run itself knows is used: no archive or published value. A run can tell
 so the best grade is "no problem found" and says what was not looked at. The thresholds come from Firefly's own saved runs, not from a paper.
 """
 import glob
+import json
 import math
 import os
 import re
@@ -19,6 +20,7 @@ from pandas import read_csv
 from ..utils.binning import red_noise_beta
 from ..utils.geometry import impact_parameter
 from .alignment import LEVEL_TOLERANCE
+from .preflight import MIN_SNR
 
 FAILED, CAUTION, CLEAR = 'do not use', 'caution', 'no problem found'
 
@@ -128,6 +130,11 @@ def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_
         batches = None
     if batches:
         facts['batches'], facts['batches_parameter'] = batches
+    try:
+        with open(os.path.join(folder, 'preflight.json')) as f:
+            facts['snr_before'] = max(row['snr'] for row in json.load(f))
+    except (OSError, KeyError, ValueError, TypeError):          # not checked, or nothing measured
+        pass
     return facts
 
 
@@ -141,15 +148,19 @@ def judge(facts):
     if not all(math.isfinite(v) for v in (b, facts['a'], facts['inc'], *[k for k, _ in radii])) or not radii:
         failed.append('The results hold a value that is not a number.')
     else:
-        smallest = min(k for k, _ in radii)
-        if b > 1 + max(k for k, _ in radii):
-            failed.append(f'No transit was fitted: the planet misses the star (b = {b:.2f}, and it would have to be under {1 + smallest:.2f}).')
+        largest = max(k for k, _ in radii)
+        if b > 1 + largest:
+            failed.append(f'No transit was fitted: the planet misses the star (b = {b:.2f}, and it would have to be under {1 + largest:.2f}).')
         for i, (k, error) in enumerate(radii):
             if error > 0 and k / error < DEPTH_ERRORS:
                 where = f' of filter {i}' if len(radii) > 1 else ''
                 failed.append(f'No transit was measured: Rp/R*{where} is only {k / error:.1f} times its error.')
     if facts.get('wrong_level'):
         failed.append(f"{facts['wrong_level']} of {facts['curves']} curves ended at the wrong flux level (ADR 0034).")
+    if failed and 'snr_before' in facts:
+        snr = facts['snr_before']
+        failed.append(f'The transit is in the data (S/N {snr:.0f} before the fit), so it is the fit that went wrong.' if snr >= MIN_SNR else
+                      f'No transit stood out in the data before the fit either (S/N {snr:.1f}).')
 
     if facts.get('batches', 0) > BATCHES_FAILED:
         failed.append(f"The batches of the first stage found different planets: they disagree about {NAMES[facts['batches_parameter']]} far beyond their errors.")

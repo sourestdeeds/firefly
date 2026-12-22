@@ -33,7 +33,7 @@ from .console.workers import defined_in_main
 from .curves import CurveSet
 from . import ephemeris_source
 from .console import results_block
-from .analysis import fast_fit, verdict
+from .analysis import fast_fit, preflight, verdict
 from .analysis.period_change import CONSTANT, period_change
 from .analysis.ephemeris import GENERIC_LD, data_ephemeris, fit_midtime, shape_from_priors
 from .missions import MISSIONS, FilterSet
@@ -826,6 +826,7 @@ class MultiRetrieval(Retrieval):
         DataFrame(filters, columns=['filter_idx', 'low_wl', 'high_wl']
                   ).to_csv(self.filter_csv, index=False)
         self.adapt_priors(curves, len(filters))
+        self.check_transit(curves, labels)
         self.start_from_fit(curves)
         self.filter_exposures = self.smearing_factors(owners, curves)
         if self.as_before:
@@ -940,6 +941,38 @@ class MultiRetrieval(Retrieval):
                              'from a terminal, or give y on standard input.')
                 if answer == 'q':
                     sys.exit('Exiting..')
+
+    def check_transit(self, curves, labels):
+        '''
+        Say for each filter how clearly the transit stands out in the curves at the predicted times, before the fit (ADR 0054), and write it to
+        preflight.json in the run folder, which the verdict reads. `curves` is the CurveSet and `labels` the name of each filter. Filters whose curves are not
+        to be timed (the HST ramps) are left out. It changes nothing and never stops a run. Returns the results, a list of dicts.
+        '''
+        try:
+            pr = read_csv(self.priors_csv)
+            value = lambda name, column: float(pr[pr['Parameter'] == name].iloc[0][column])
+            shape = shape_from_priors(pr, self.host_r[0])
+            low, high = ((value('rp', column) / shape[0]) ** 2 for column in ('Input_A', 'Input_B'))
+            out = []
+            for f, label in enumerate(labels):
+                paths = [path for path, i in curves.curves if i == f and curves.meta.get(path, {}).get('timed', True)]
+                found = preflight.measure(preflight.read_curves(paths), value('t0', 'Input_A'), value('P', 'Input_A'), *shape) if paths else None
+                if found is None:
+                    continue
+                warning = preflight.judge(found, low, high)
+                out.append({'filter': f, 'label': label, **found, 'warning': warning})
+                if warning:
+                    print(f'Warning: {label}: {warning}')
+                else:
+                    say(f"Transit in the data: {label}, depth {found['depth']:.2f} +- {found['error']:.2g} of the expected, S/N {found['snr']:.0f} "
+                        f"from {plural(found['curves'], 'curve')}.")
+            os.makedirs(self.exo_folder, exist_ok=True)
+            with open(f'{self.exo_folder}/preflight.json', 'w') as f:
+                json.dump(finite(out), f, indent=1)
+            return out
+        except Exception as e:                  # a check must never stop a fit that could run
+            say(f'Could not check that the transit is in the data ({type(e).__name__}: {e}).')
+            return []
 
     def start_from_fit(self, curves):
         '''

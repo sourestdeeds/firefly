@@ -1,6 +1,6 @@
 # 0054: Before the fit, is the transit in the data?
 
-- Status: Proposed
+- Status: Accepted (criterion 3 not met; the rest met, 4 as noted under Results)
 - Date: 2026-12-22
 
 ## Feature
@@ -30,6 +30,17 @@ Offline; no nested sampling. Script `validation/preflight/check_preflight.py`.
 5. **It is quick.** Under 10 s for WASP-18 b's 224 curves.
 6. **It is caught when broken.** Mutations of the depth, the error, both limits and the verdict's sentence fail a test.
 
+## Results (2026-12-22, `validation/preflight/check_preflight_2026-12-22.txt`)
+1. **Met.** 14 of 14 planets at S/N 7.1 or more (the lowest KOI-94 d, 27.8) and none warned about.
+2. **Met.** 40 trials: none at 7.1 or more, the largest 3.0; 97.5% under 3 in size. The spread of the S/N is 1.10, so the errors are about right.
+3. **Not met.** 83% of the 96 injections are within 3 errors or 15% of the true depth, against the 90% asked. The median offset is -0.5% and all 91 with a true depth over 10 errors are found.
+   The 16 misses all have an impact parameter of 0.64 or more and read 17 to 42% too shallow: the template has the archive's shape, and a transit near the limb is shorter and rounder. The depth is therefore documented as a check and not a measurement,
+   and the warning about a shallow transit names a grazing planet as a possible cause. No injection came near the limits that cause a warning (0.25 and 2.25; the lowest reading is 0.30).
+   Fitting the shape as well would remove the bias and is what the fast fit (ADR 0045) does; it was not added here, because finding the transit does not need it.
+4. See the pull request's dry run.
+5. **Met.** 0.2 s for WASP-18 b.
+6. **Met.** 17 mutations; two (beta, the limit 7.1) were missed at first, got tests, and are caught.
+
 ## Decisions
 - **One number for each filter.** Each curve is fitted by linear least squares with a straight baseline and the archive's transit shape (the template of ADR 0015), at the priors' period and t0. Curves that do not cover the transit are left out. The
   depths are averaged with their weights.
@@ -40,7 +51,7 @@ Offline; no nested sampling. Script `validation/preflight/check_preflight.py`.
 - **Rejected:** stopping the run (the check can be wrong and the user asked for a fit); a box search for the period (the period is known); lightkurve as a dependency (nothing here needs it).
 
 ## Expected behaviour
-One line for each filter before the fit, for example `Transit in the data: TESS, depth 1.02 +- 0.01 of the expected, S/N 146 from 21 curves.` A warning in its place when one of the limits is passed. If the
+One line for each filter before the fit, for example `Transit in the data: TESS, depth 1.01 +- 0.0086 of the expected, S/N 117 from 120 curves.` A warning in its place when one of the limits is passed. If the
 check cannot be made the run says why in one line and goes on.
 
 ## Verification

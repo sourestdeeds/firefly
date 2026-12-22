@@ -29,6 +29,7 @@ Names and columns are listed in [reading the results](../reading-results.md#insi
 | `fold_alignment.csv` | A folded fit with two or more filters |
 | `batch_consistency.csv` | A folded fit whose batches could be compared (several batches, plotting on) |
 | `fast_fit.json` | `prior_start='fit'`: the fast fit of the folded curve, whether it was used and why not |
+| `preflight.json` | Every run (since 0.43.0): for each filter the depth of the transit in the data before the fit, in units of the expected, its error and S/N ([is the transit in the data](../reading-results.md#is-the-transit-in-the-data)) |
 | `mid_times.csv` | A run whose curves could be timed (since 0.41.0): the epoch, mid-time and error of each curve, in BJD, before the fit |
 | `verdict.json` | Every run (since 0.38.0): the grade, the reasons and the numbers behind them ([the verdict](../reading-results.md#the-verdict)) |
 | `fitting_mode.json` | Every run (since 0.36.0, TESS alone included): records the mode that was asked for and the one used, so that a switch from `'folded'` to `'all'` shows in the zip |
