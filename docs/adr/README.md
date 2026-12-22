@@ -65,6 +65,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0057](0057-a-failed-fit-is-repaired-once.md) | A fit that failed for a known reason is repaired, once | Accepted (criterion 2 half met) | 2026-12-22 | analysis, runner |
 | [0058](0058-when-exoclock-no-longer-knows-the-time.md) | NASA's ephemeris when ExoClock's can no longer say when the transit is | Accepted | 2026-12-22 | ephemeris_source |
 | [0060](0060-find-the-transit-when-the-time-is-not-known.md) | Look for the transit when the ephemeris does not know the time | Accepted (all criteria met) | 2026-12-22 | analysis, retrieval |
+| [0062](0062-level-bound-for-every-mission.md) | `level_bound` for every choice of missions, and the exposure of a user's own curves | Proposed (option built, off by default; criteria 2, 3 and 4 not met as written; no fit made) | 2026-12-22 | config, curves, missions, retrieval, verdict |
 
 ## References used across ADRs
 
