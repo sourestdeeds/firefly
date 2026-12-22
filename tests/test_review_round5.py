@@ -8,7 +8,9 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly.missions import base, hst_reduction, jwst
+from firefly.missions import hst_reduction, jwst
+from firefly.missions import targets as base
+from firefly.missions.targets import Star
 from test_review_round3 import SIGNIFICANT, build, with_omega
 
 # the target names MAST gave for 'WASP-12*', 'WASP-3*', 'HAT-P-1*' and 'WASP-39*' (JWST time series) on 2026-12-21
@@ -26,6 +28,7 @@ def test_a_star_whose_number_only_begins_the_same_is_another_star(planet, monkey
     table = pd.DataFrame(dict(obs_id=[f'o{i}' for i in range(n)], target_name=names, instrument_name='NIRISS/SOSS', filters='CLEAR',
                               t_exptime=1., t_obs_release=50000., proposal_id='1', extra=0))
     asked = {}
+    monkeypatch.setattr(jwst, 'host_star', lambda name: Star(base.host_name(name)))          # a star the archive has no position for: the search is by name
     monkeypatch.setattr(jwst.obs, 'query_criteria', lambda **k: asked.update(k) or types.SimpleNamespace(to_pandas=lambda: table))
     found = jwst.jwst_search(planet)
     assert asked['target_name'] == base.host_name(planet) + '*'
@@ -35,13 +38,14 @@ def test_a_star_whose_number_only_begins_the_same_is_another_star(planet, monkey
 
 
 def test_a_search_that_finds_nothing_is_still_empty(monkeypatch):
+    monkeypatch.setattr(jwst, 'host_star', lambda name: Star('WASP-12'))
     monkeypatch.setattr(jwst.obs, 'query_criteria', lambda **k: types.SimpleNamespace(to_pandas=lambda: pd.DataFrame()))
     assert jwst.jwst_search('WASP-12 b').empty
 
 
 @pytest.mark.parametrize('target, host, same', [
     ('wasp-12', 'WASP-12', True), (' WASP-12 ', 'WASP-12', True), ('WASP-12-OFFSET', 'WASP-12', True), ('TOI-700', 'TOI-70', False),
-    ('55-CNC', '55 Cnc', False), ('', 'WASP-12', False), (np.nan, 'WASP-12', False), ('WASP-94 A', 'WASP-94 A', True)])
+    ('55-CNC', '55 Cnc', True), ('', 'WASP-12', False), (np.nan, 'WASP-12', False), ('WASP-94 A', 'WASP-94 A', True)])
 def test_the_target_names_of_a_host(target, host, same):
     assert base.is_target_of(target, host) is same
 
@@ -59,8 +63,8 @@ def test_hst_visits_of_another_star_are_not_the_planets(names, monkeypatch):
         def __len__(self):
             return len(table)
 
-        def __getitem__(self, cols):
-            return types.SimpleNamespace(to_pandas=lambda: table[list(cols)])
+        def to_pandas(self):
+            return table
 
     class Builder:
         t0, P, t14, exoplanet = 2455000., 1.09, 180., 'WASP-12 b'
@@ -72,6 +76,7 @@ def test_hst_visits_of_another_star_are_not_the_planets(names, monkeypatch):
     monkeypatch.setitem(sys.modules, 'astroquery.mast', types.SimpleNamespace(
         Observations=types.SimpleNamespace(query_criteria=lambda **k: Result())))
     monkeypatch.setattr('firefly.prior_builder.PriorBuilder', Builder)
+    monkeypatch.setattr(hst_reduction, 'host_star', lambda name: Star('WASP-12'))
     with pytest.raises(ValueError, match='no WFC3/IR G141 observations of WASP-12 b'):
         hst_reduction.find_visits('WASP-12 b')
     if names:                                       # its own visits stay, and only those: the others are not even left out by name

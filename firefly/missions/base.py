@@ -5,7 +5,6 @@ A mission downloads one planet's light curves and says which TransitFit filter
 each belongs to. To add a telescope, subclass Mission and register it in
 firefly.missions.MISSIONS.
 """
-import re
 from abc import ABC, abstractmethod
 
 import numpy as np
@@ -150,23 +149,6 @@ class Mission(ABC):
         yield (filter index, csv path) for each. A generator, so that each curve
         can be split as soon as it has arrived.
         '''
-
-
-def host_name(exoplanet):
-    '''
-    WASP-39 b -> WASP-39 (drop a trailing planet letter). `exoplanet` is the planet name; returns the host name as a str.
-    '''
-    return re.sub(r'\s*[b-z]$', '', exoplanet.strip())
-
-
-def is_target_of(target, host):
-    '''
-    Whether a MAST target name is the star `host`, for a search by name with a wildcard ('WASP-12*'), which also returns the stars whose
-    number only begins the same (WASP-121, WASP-127). True if `target` is the host's name, in any case, followed by nothing or by anything
-    but another digit: 'WASP-39b' and 'HAT-P-12MAIN' are targets of their stars.
-    '''
-    rest = str(target).strip()[len(host):]
-    return str(target).strip().upper().startswith(host.upper()) and not rest[:1].isdigit()
 
 
 def archive_position(exoplanet, ra=None, dec=None):

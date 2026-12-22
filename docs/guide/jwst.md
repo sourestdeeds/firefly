@@ -12,7 +12,8 @@ firefly('wasp39b', mission=['tess', 'jwst'])                             # TESS 
 firefly('wasp39b', mission=['tess', 'jwst'], jwst_instruments=['NIRISS'])
 ```
 
-Without `jwst_instruments` every public observation with a known bandpass is used. Each instrument mode is passed to
+The host star is found on MAST by its position, moved to the date of each observation, and by its name, so data that the observers filed under another name (BD+01-316 for WASP-76) are found too
+([ADR 0056](../adr/0056-find-a-star-by-position.md)). Without `jwst_instruments` every public observation with a known bandpass is used. Each instrument mode is passed to
 TransitFit as its own filter, with a boxcar bandpass in nm for the limb-darkening coefficients, so that P, t0, a and
 the inclination are shared across all of the data while Rp/R\* and the limb-darkening coefficients are fitted per filter.
 

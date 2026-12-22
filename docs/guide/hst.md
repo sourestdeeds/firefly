@@ -1,7 +1,7 @@
 # Hubble WFC3
 
 HST WFC3/IR spatial-scan curves carry a ramp in every orbit, a slower trend over the visit and a small offset between
-forward and reverse scans. `mission='hst'` finds a planet's G141 transit visits on MAST, downloads them, reduces them
+forward and reverse scans. `mission='hst'` finds a planet's G141 transit visits on MAST (by the position of its star, and by its name), downloads them, reduces them
 with [Iraclis](https://github.com/ucl-exoplanets/Iraclis) (a dependency, run in your Python process) and fits them with
 the model of the TransitFit paper (Hayes et al., arXiv:2103.12139, Sec. 3.4, Eq. 29). Following the paper, the first
 orbit of each visit and the first exposure of each later orbit are dropped ([ADR 0032](../adr/0032-hst-as-a-mission.md)).
