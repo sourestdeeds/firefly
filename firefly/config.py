@@ -7,6 +7,8 @@ from rich import print
 
 # The limit of TESS's detrending coefficients in raw flux, e-/s per day: large because the flux is (ADR 0030)
 TESS_LIMIT = 1000
+# With `level_bound`, how much one detrending term may change the flux at the end of a curve that is not TESS's (ADR 0062)
+TREND_SHARE = 0.02
 
 
 @dataclass
@@ -124,13 +126,10 @@ class FitConfig:
             raise ValueError(f"prior_start must be 'archive' or 'fit', not {self.prior_start!r}.")
         if self.level_bound is not None and (isinstance(self.level_bound, bool) or not isinstance(self.level_bound, (int, float)) or not 0 < self.level_bound < 1):
             raise ValueError(f'level_bound must be None or a fraction in (0, 1), not {self.level_bound!r}.')
-        if self.level_bound is not None and not self.as_before:
-            print('level_bound is for TESS alone; ignoring it (ADR 0055).')
-            self.level_bound = None
         for name in ('hst_visits', 'jwst_instruments'):        # one name is one visit, not a string of letters
             if isinstance(getattr(self, name), str):
                 setattr(self, name, [getattr(self, name)])
-        if self.detrending_limits is None and self.level_bound is None:       # with level_bound they follow the star's flux, known once the curves are cut (ADR 0055)
+        if self.detrending_limits is None and self.level_bound is None:       # with level_bound they follow the curves, known once those are cut (ADR 0055, 0062)
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission
             # fits median-normalise every curve to ~1, which needs tight limits;
             # loose ones let the detrending polynomial run away.

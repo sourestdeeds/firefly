@@ -10,6 +10,8 @@ from abc import ABC, abstractmethod
 import numpy as np
 from pandas import read_csv
 
+from ..config import TREND_SHARE
+
 
 def scatter(csv):
     '''
@@ -32,15 +34,17 @@ class FilterSet:
         self.rows = []      # [index, low wavelength (or filter file), high]
         self.labels = []    # human readable name per index
         self.owners = []    # the Mission that registered each index
+        self.exposures = []     # the exposure (days) of the curves of each index where a mission's filters have their own, else None
         self._index = {}
 
-    def add(self, key, low, high, label, owner):
+    def add(self, key, low, high, label, owner, exposure=None):
         '''
         Index of the filter for `key`, registering it the first time.
 
         `low` and `high` are the boxcar wavelength limits (nm) or, for a
         filter file, the file path and ''; `label` is a readable name and
-        `owner` the Mission registering it. They are only stored the first
+        `owner` the Mission registering it. `exposure` (days) is for a mission whose
+        filters do not share one (`Mission.exposure`). They are only stored the first
         time `key` is seen. Returns the integer filter index.
         '''
         if key not in self._index:
@@ -48,6 +52,7 @@ class FilterSet:
             self.rows.append([len(self.rows), low, high])
             self.labels.append(label)
             self.owners.append(owner)
+            self.exposures.append(exposure)
         return self._index[key]
 
 
@@ -74,7 +79,7 @@ class Mission(ABC):
     # The exposure of one point in days, if it is long enough to smear the transit (Kepler and K2 long
     # cadence), set by the mission from its files; None means treat points as instants.
     # firefly/supersample.py integrates the model over it. All of a mission's curves share one filter
-    # and so one exposure.
+    # and so one exposure; a mission whose filters differ gives each its own in FilterSet.add (ADR 0062).
     exposure = None
 
     # The run's defaults that depend on which missions are fitted (ADR 0029, step 4; FitConfig.resolve reads them).
@@ -125,6 +130,15 @@ class Mission(ABC):
         `csv` is the path fetch() or presplit() gave. Returns a dict, empty here.
         '''
         return {}
+
+    @staticmethod
+    def trend_limit(half_length, level, order):
+        '''
+        The largest detrending coefficient a curve of this mission may have when `level_bound` is on, as a fraction of the flux per day (per day^n for
+        the n-th term), never over 1 (ADR 0062). `half_length` is how far the curves reach from their transit in days, `level` the star's median flux
+        and `order` the order of the polynomial: TransitFit takes one limit for all its terms, so it is the one that lets each of them change the flux by TREND_SHARE at the end of a curve.
+        '''
+        return min(1., TREND_SHARE * max(1 / half_length, 1 / half_length ** order))
 
     def settings(self):
         '''

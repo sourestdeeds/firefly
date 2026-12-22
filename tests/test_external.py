@@ -274,3 +274,99 @@ def test_external_curves_are_summarised_by_filter_not_by_epoch():
     assert lines[2] == '  g: 1 curve (epochs 502), 197 points, scatter 1.9e-03'
     assert lines[3] == '  wfc3 2 curves (epochs 0-1), 112 points, scatter 6.1e-04 to 6.5e-04'
     assert len(lines) == 4 and all(len(l) < 90 for l in lines)
+
+
+# --- the exposure of a user's own curves (ADR 0062) ------------------------------------------------------
+
+def long_cadence(tmp_path, name='long', minutes=30., half=0.3):
+    path = tmp_path / f'{name}.csv'
+    t = 2457000.0 + np.arange(-half, half, minutes / 1440)
+    pd.DataFrame({'Time': t, 'Flux': 1 - 0.01 * (np.abs(t - 2457000.0) < 0.05), 'Flux err': 1e-4}).to_csv(path, index=False)
+    return dict(path=str(path), format='csv', time_system='BJD_TDB', filter=[500, 1000], name=name)
+
+
+@pytest.mark.parametrize('minutes, message', [(1800, 'is it in seconds'), (0, 'positive number'), (-5, 'positive number'), ('30', 'positive number'), (True, 'positive number'), (float('nan'), 'positive number'), (float('inf'), 'positive number')])
+def test_an_exposure_that_cannot_be_right_is_refused_before_anything_is_downloaded(tmp_path, minutes, message):
+    with pytest.raises(ValueError, match=message):
+        ExternalMission('', '', [{**long_cadence(tmp_path), 'exposure': minutes}])
+
+
+def test_the_step_of_a_file_is_measured_in_each_filter_and_not_across_them(tmp_path):
+    """Two bands observed in turn, or at the same times, are not one curve of half the step."""
+    table = pd.read_csv(long_cadence(tmp_path)['path'])
+    both = pd.concat([table.assign(band='g'), table.assign(band='r', Time=table.Time + 1 / 1440)])
+    both.to_csv(tmp_path / 'both.csv', index=False)
+    given = dict(path=str(tmp_path / 'both.csv'), format='csv', time_system='BJD_TDB', filters={'g': [400, 500], 'r': [500, 600]}, columns={'filter': 'band'})
+    m, filters = ExternalMission('X b', str(tmp_path / 'run'), [{**given, 'exposure': 30}]), FilterSet()
+    assert len(list(m.fetch(filters))) == 2 and filters.exposures == [pytest.approx(30 / 1440)] * 2
+
+
+def test_curves_of_one_band_with_different_exposures_are_two_filters_and_short_ones_are_not_smeared(tmp_path):
+    entries = [long_cadence(tmp_path, 'a'), {**long_cadence(tmp_path, 'b'), 'exposure': 30}, {**long_cadence(tmp_path, 'c', 10), 'exposure': 10}, {**long_cadence(tmp_path, 'd', 2), 'exposure': 2}, {**long_cadence(tmp_path, 'e'), 'exposure': 30}]
+    m, filters = ExternalMission('X b', str(tmp_path / 'run'), entries), FilterSet()
+    assert [i for i, _ in m.fetch(filters)] == [0, 1, 2, 0, 1]
+    assert filters.exposures == [None, pytest.approx(30 / 1440), pytest.approx(10 / 1440)] and m.exposure is None
+    assert filters.labels == ['External (500-1000 nm)', 'External (500-1000 nm, 30 min exposures)', 'External (500-1000 nm, 10 min exposures)']
+    assert m.settings()[1]['exposure'] == 30
+
+
+def test_the_run_smears_the_filter_that_states_an_exposure_under_its_final_number(tmp_path, monkeypatch, capsys):
+    """The first filter has no transit in it and is dropped, so the one with the exposure moves from 1 to 0."""
+    monkeypatch.chdir(tmp_path)
+    away = long_cadence(tmp_path, 'away', half=0.3)
+    table = pd.read_csv(away['path'])
+    table.assign(Time=table.Time + 1.2).to_csv(away['path'], index=False)
+    away['filter'] = [400, 500]
+    entries = [away, {**long_cadence(tmp_path, 'b'), 'exposure': 30}, long_cadence(tmp_path, 'c', 5)]
+    run = MultiRetrieval('X b', FitConfig(mission='external', external_curves=entries, level_bound=0.05))
+    run.config.resolve()
+    run.t0, run.P, run.t14, run.host_r = 2457000.0, 2.5, 144.0, (1., 0.01)
+    curves, rows, labels, owners = run.prepare_curves()
+    assert labels == ['External (500-1000 nm, 30 min exposures)', 'External (500-1000 nm)'] and run.own_exposures == [pytest.approx(30 / 1440), None]
+    pd.DataFrame([['P', 'gaussian', 2.5, 1e-5, None], ['a', 'gaussian', 0.04, 0.008, None], ['inc', 'gaussian', 89., 17., None], ['rp', 'uniform', 0.05, 0.15, 0], ['rp', 'uniform', 0.05, 0.15, 1]],
+                 columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']).to_csv(run.priors_csv, index=False)
+    smeared = run.smearing_factors(owners, curves)
+    assert list(smeared) == [0] and smeared[0][0] == pytest.approx(30 / 1440) and smeared[0][1] > 3
+    assert 'Could not set up' not in capsys.readouterr().out
+
+
+def test_with_the_exposure_transitfits_likelihood_finds_the_planet_and_without_it_does_not(tmp_path):
+    """A transit averaged over 30 minutes (from a model every 10 s), without noise: the least chi-squared of TransitFit's own likelihood, patched as a run patches it."""
+    import batman
+    from scipy.optimize import minimize
+    from transitfit._likelihood import LikelihoodCalculator
+    from transitfit.retriever import Retriever
+
+    from firefly.supersample import required_factor, supersampled
+    k, a, inc, u = 0.1, 9., 88., (0.4, 0.2)
+    p = batman.TransitParams()
+    p.t0, p.per, p.rp, p.a, p.inc, p.ecc, p.w, p.u, p.limb_dark = 0., 3., k, a, inc, 0., 90., list(u), 'quadratic'
+    t = np.arange(-0.2, 0.2, 7 / 1440)
+    fine = t[:, None] + (np.arange(180) + 0.5) * 10 / 86400 - 15 / 1440
+    flux = batman.TransitModel(p, fine.ravel()).light_curve(p).reshape(fine.shape).mean(axis=1)
+    pd.DataFrame({'Time': t, 'Flux': flux, 'Flux_err': 1e-5}).to_csv(tmp_path / 'c.csv', index=False)
+    pd.DataFrame([[str(tmp_path / 'c.csv'), 0, 0, 0, 0]], columns=['Path', 'Telescope', 'Filter', 'Epochs', 'Detrending']).to_csv(tmp_path / 'data.csv', index=False)
+    pd.DataFrame([['P', 'fixed', 3., '', ''], ['t0', 'fixed', 0., '', ''], ['a', 'gaussian', a / 215.032, 0.01, ''], ['inc', 'gaussian', 88., 4., ''], ['w', 'fixed', 90, '', ''], ['ecc', 'fixed', 0, '', ''], ['rp', 'uniform', 0.05, 0.15, 0]],
+                 columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']).to_csv(tmp_path / 'priors.csv', index=False)
+
+    def found(exposures):
+        with supersampled(exposures):
+            given = Retriever(str(tmp_path / 'data.csv'), str(tmp_path / 'priors.csv'), 1, 1, 1, detrending_list=[['off']], detrending_limits=[[-1, 1]], host_r=(1., .01), normalise=False)
+            info, light = given._get_priors_and_curves(given.all_lightcurves, 'independent', detrend=False, normalise=False)
+            likelihood = LikelihoodCalculator(light, info)
+            names = [n for n, *_ in info.fitting_params]
+            q = {'q0': sum(u) ** 2, 'q1': u[0] / (2 * sum(u))}
+
+            def cost(v):
+                values = {'rp': v[0] / 100, 'a': v[1] * a_unit, 'inc': 90 - abs(v[2]), **q}
+                return -likelihood.find_likelihood(info._interpret_param_array(np.array([values[n] for n in names])))
+            a_unit = info.priors['a'].default_value / a
+            x = [100 * k * 1.02, a * 0.97, 1.6]
+            for _ in range(4):                      # started again where it stopped: a/R* and the inclination trade along a narrow valley, in which one simplex gets stuck
+                best = minimize(cost, x, method='Nelder-Mead', options=dict(xatol=1e-7, fatol=1e-7, maxiter=4000))
+                x = best.x
+        return best.x[0] / 100, best.x[1]
+    good, bad = found({0: (30 / 1440, required_factor(30 / 1440, 7 / 1440, 3., k, a, inc, 1e-5, u))}), found({})
+    # What is left (0.4% and 2%, ADR 0062, criterion 4) is batman's: its sub-exposures include both ends of the exposure, which makes it 1% too long at the most the ladder has, 101
+    assert good == (pytest.approx(k, rel=0.005), pytest.approx(a, rel=0.025))
+    assert abs(bad[0] / k - 1) > 0.05 and abs(bad[1] / a - 1) > 0.2
