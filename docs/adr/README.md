@@ -60,6 +60,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0052](0052-editing-the-priors-in-every-run.md) | `auto=False` waits for the user's priors in every run | Accepted | 2026-12-21 | retrieval |
 | [0053](0053-is-the-period-changing.md) | Is the period changing? | Accepted (all criteria met) | 2026-12-21 | analysis, retrieval, validation/timing |
 | [0054](0054-is-the-transit-in-the-data.md) | Before the fit, is the transit in the data? | Accepted (criterion 3 not met) | 2026-12-22 | analysis, retrieval, validation/preflight |
+| [0055](0055-bound-each-curves-level.md) | `level_bound`: bound each curve's level, with detrending limits that follow the star | Proposed | 2026-12-22 | config, curves, retrieval |
 
 ## References used across ADRs
 
