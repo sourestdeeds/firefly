@@ -356,6 +356,8 @@ def slow_batch(k):
     """What a worker does for a batch, with a real nested sampler: its bar is the one the initializer set."""
     import dynesty
     import numpy as np
+    from firefly.console import sampling
+    sampling.WRITE_EVERY = 0.1          # of 2 s: a batch wrote one estimate, 7% past the half where they start, so a machine 8% slower saw none
     print(f'Running batch {k + 1} of 2')
     sampler = dynesty.NestedSampler(lambda x: -0.5 * np.sum(x ** 2) * 1e4, lambda u: 10 * u - 5, 4, nlive=300, rstate=np.random.default_rng(k))
     start = time.time()
