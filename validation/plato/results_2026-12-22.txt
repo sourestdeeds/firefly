@@ -1,0 +1,207 @@
+ADR 0059, results of 2026-12-22. First the sixteen runs (plato.py read; package 0.47, nlive 400, 4 processes); then the offline study of arm B (bias.py read; least squares, no sampler).
+From the Oxford set (doi:10.5287/ora-aeaxy98vd) this file has only the impact parameters of the eight planets, to two places; the true Rp/R* and a/R* that plato.py prints were taken out and the distances from them left in.
+
+A0: LOST  S/N before   217, depth 0.95; Rp/R* 0.02712 +- 0.00684 (+0.6 errors, +17.9%); a/R* -27% from the truth; b 25.82, true 0.05; 14 curves at a wrong level; do not use; 5.9 min
+A1: LOST  S/N before    68, depth 0.99; Rp/R* 0.01677 +- 0.00510 (-0.6 errors, -16.3%); a/R* +0% from the truth; b 13.03, true 0.53; 6 curves at a wrong level; do not use; 6.0 min
+A2: LOST  S/N before    17, depth 0.83; Rp/R* 0.00686 +- 0.00318 (-1.0 errors, -31.7%); a/R* -1% from the truth; b 12.07, true 0.02; 19 curves at a wrong level; do not use; 10.5 min
+A3: LOST  S/N before    40, depth 1.12; Rp/R* 0.01997 +- 0.00448 (+0.8 errors, +21.5%); a/R* +8% from the truth; b 6.09, true 0.30; 6 curves at a wrong level; do not use; 4.9 min
+A4: LOST  S/N before    13, depth 0.96; Rp/R* 0.01317 +- 0.00357 (+0.3 errors, +8.3%); a/R* +16% from the truth; b 46.66, true 0.28; 12 curves at a wrong level; do not use; 5.4 min
+A5: LOST  S/N before     5, depth 1.02; Rp/R* 0.01574 +- 0.00312 (+1.7 errors, +52.9%); a/R* -16% from the truth; b 3.51, true 0.01; 7 curves at a wrong level; do not use; 24.9 min
+A6: LOST  S/N before    16, depth 0.97; Rp/R* 0.00624 +- 0.00286 (-1.3 errors, -36.7%); a/R* +24% from the truth; b 7.17, true 0.43; 7 curves at a wrong level; do not use; 34.8 min
+A7: LOST  S/N before    10, depth 1.35; Rp/R* 0.01016 +- 0.00248 (+0.2 errors, +4.1%); a/R* -4% from the truth; b 29.94, true 0.45; 7 curves at a wrong level; do not use; 5.6 min
+arm A: 8 fits, 8 lost; Rp/R* within 3 errors 8, median distance 19.7%
+
+B0: found S/N before   217, depth 0.95; Rp/R* 0.02477 +- 0.00026 (+6.7 errors, +7.7%); a/R* -25% from the truth; b 0.66, true 0.05; 0 curves at a wrong level; no problem found; 39.8 min
+B1: found S/N before    68, depth 0.99; Rp/R* 0.01947 +- 0.00070 (-0.8 errors, -2.8%); a/R* +12% from the truth; b 0.32, true 0.53; 0 curves at a wrong level; caution; 22.0 min
+B2: found S/N before    17, depth 0.83; Rp/R* 0.01071 +- 0.00024 (+2.8 errors, +6.7%); a/R* -27% from the truth; b 0.69, true 0.02; 0 curves at a wrong level; no problem found; 55.1 min
+B3: found S/N before    40, depth 1.12; Rp/R* 0.01622 +- 0.00044 (-0.5 errors, -1.4%); a/R* +4% from the truth; b 0.07, true 0.30; 0 curves at a wrong level; no problem found; 18.8 min
+B4: found S/N before    13, depth 0.96; Rp/R* 0.01185 +- 0.00030 (-1.0 errors, -2.5%); a/R* +4% from the truth; b 0.08, true 0.28; 0 curves at a wrong level; no problem found; 38.1 min
+B5: found S/N before     5, depth 1.02; Rp/R* 0.01112 +- 0.00031 (+2.7 errors, +8.0%); a/R* -11% from the truth; b 0.50, true 0.01; 0 curves at a wrong level; no problem found; 37.9 min
+B6: found S/N before    16, depth 0.97; Rp/R* 0.00977 +- 0.00062 (-0.2 errors, -1.1%); a/R* +8% from the truth; b 0.17, true 0.43; 0 curves at a wrong level; caution; 53.9 min
+B7: found S/N before    10, depth 1.35; Rp/R* 0.01016 +- 0.00036 (+1.1 errors, +4.0%); a/R* -12% from the truth; b 0.63, true 0.45; 0 curves at a wrong level; no problem found; 20.1 min
+arm B: 8 fits, 0 lost; Rp/R* within 3 errors 7, median distance 3.4%
+
+
+----- bias.py -----
+Rp/R* in % from the truth, and b. `run`: what the run gave. `folded`: the same model on the detrended curves the run folded; `joint`: baselines fitted with the transit.
+MAP: the least-squares fit; best: the highest likelihood without the prior on a/R*, which is what TransitFit reports (the best sample); post.: the posterior median, its standard deviation
+      true b  ingress |  run          b    | folded: best   b     MAP    post.  +-     b    | joint: post. +-     b   (min, b_low to b_high)
+  B0   0.05    7.7   |  +7.7 +-1.1  0.66 |  +8.3        0.68   +8.1   +7.8  1.2  0.66  |  +7.7  1.2  0.66  (0.62 to 0.69)
+  B1   0.53   10.8   |  -2.8 +-3.5  0.32 |  +4.6        0.71   +2.3   -0.7  3.5  0.49  |  -0.5  3.6  0.49  (0.21 to 0.69)
+  B2   0.02    5.7   |  +6.7 +-2.4  0.69 | +12.4        0.83   +1.3   +2.2  3.8  0.45  |  +1.8  3.8  0.44  (0.15 to 0.70)
+  B3   0.30    9.0   |  -1.4 +-2.7  0.07 |  -1.4        0.00   -1.4   -0.2  2.8  0.27  |  -0.4  2.9  0.27  (0.08 to 0.56)
+  B4   0.28    6.4   |  -2.5 +-2.4  0.08 |  -2.3        0.14   -2.3   -1.1  2.5  0.30  |  -0.6  2.6  0.30  (0.10 to 0.54)
+  B5   0.01    5.8   |  +8.0 +-3.0  0.50 |  +4.7        0.10   +4.8   +6.5  3.4  0.35  |  +6.3  3.5  0.35  (0.11 to 0.60)
+  B6   0.43    3.8   |  -1.1 +-6.3  0.17 | +15.7        0.88   -0.6   +0.7  4.0  0.27  |  +0.8  4.1  0.27  (0.08 to 0.62)
+  B7   0.45    6.6   |  +4.0 +-3.7  0.63 |  +5.4        0.74   -0.1   -0.2  4.3  0.44  |  -0.3  4.5  0.44  (0.15 to 0.67)
+
+Where the distance of the reported Rp/R* comes from, in points of %. sample: the reported value less the posterior median of the same folded curves; held: folded less joint; smearing: joint, instant less
+smeared; b near 0: the smeared posterior median of the truth without noise (b cannot be negative, and its prior is flat); noise: what is left.
+  B0  +7.7 = sample  -0.1, held  +0.0, smearing  +6.2, b near 0  +0.9, noise  +0.6
+  B1  -2.8 = sample  -2.2, held  -0.2, smearing  -0.0, b near 0  -1.2, noise  +0.7
+  B2  +6.7 = sample  +4.5, held  +0.3, smearing  +0.7, b near 0  +1.5, noise  -0.4
+  B3  -1.4 = sample  -1.2, held  +0.3, smearing  -0.4, b near 0  +0.7, noise  -0.8
+  B4  -2.5 = sample  -1.4, held  -0.5, smearing  -0.1, b near 0  +1.0, noise  -1.4
+  B5  +8.0 = sample  +1.5, held  +0.2, smearing  -0.1, b near 0  +2.0, noise  +4.4
+  B6  -1.1 = sample  -1.8, held  -0.1, smearing  -0.9, b near 0  -0.1, noise  +1.9
+  B7  +4.0 = sample  +4.2, held  +0.1, smearing  +0.4, b near 0  +0.1, noise  -0.7
+  median distance: reported 3.4%, posterior median 0.9% (folded), smeared 0.9% (joint), smeared with a/R* from the star 0.9%; the highest likelihood, smeared 7.0%
+
+No noise: the truth itself fitted with each model (MAP; Rp/R* in %, b)
+                           B0           B1           B2           B3           B4           B5           B6           B7        
+  run                     +6.9 0.63    +2.5 0.64    -0.0 0.03    -0.1 0.24    +0.2 0.28    +0.5 0.15    -0.7 0.36    -0.2 0.42  
+  smear                   +0.2 0.09    +0.6 0.55    +0.1 0.00    -0.8 0.00    -0.3 0.18    +0.4 0.10    -0.8 0.34    -0.2 0.41  
+  ld10                    +6.7 0.62    +2.7 0.64    -0.1 0.05    -0.5 0.23    -0.1 0.27    +0.2 0.14    -1.0 0.35    -0.2 0.42  
+  smear+ld10              +0.6 0.22    +0.9 0.57    +0.1 0.00    -1.0 0.00    -0.5 0.17    +0.2 0.09    -0.8 0.34    -0.3 0.41  
+  true ld                 +6.7 0.62    +2.5 0.63    -0.1 0.00    -0.5 0.23    -0.3 0.25    +0.2 0.15    -0.9 0.35    -0.3 0.42  
+  smear+true ld           +0.6 0.21    +0.9 0.57    -0.0 0.00    -1.1 0.00    -0.6 0.17    +0.1 0.08    -0.9 0.34    -0.4 0.41  
+  run, linear             +6.9 0.63    +2.5 0.64    -0.0 0.03    -0.2 0.24    +0.2 0.28    +0.5 0.15    -0.7 0.36    -0.1 0.42  
+  run, level only         +6.9 0.63    +2.5 0.64    -0.0 0.03    -0.2 0.24    +0.2 0.28    +0.5 0.15    -0.7 0.36    -0.1 0.42  
+  all true, linear        +0.6 0.21    +0.9 0.57    -0.0 0.00    -1.1 0.00    -0.6 0.17    +0.1 0.08    -0.9 0.34    -0.4 0.41  
+  all true, level only    +0.6 0.21    +0.9 0.57    -0.0 0.00    -1.1 0.00    -0.6 0.17    +0.1 0.08    -0.9 0.34    -0.4 0.41  
+  run, best               +7.1 0.63    +3.9 0.68    +4.2 0.57    +5.0 0.64    +7.6 0.72    +8.1 0.71   +12.4 0.86    +5.6 0.72  
+  smear, best             +0.1 0.00    -3.4 0.23    +0.2 0.10    +0.9 0.37    +0.2 0.28    +0.8 0.21    -0.1 0.42    -1.4 0.28  
+  run+star                +3.5 0.48    +0.2 0.54    -0.0 0.00    +0.3 0.31    +0.2 0.29    +0.3 0.06    +0.1 0.44    +0.2 0.45  
+  smear+star              +0.1 0.00    +0.1 0.53    +0.1 0.04    +0.3 0.30    +0.3 0.29    +0.3 0.05    +0.2 0.44    +0.2 0.45  
+  smear+ld10+star         +0.0 0.05    +0.0 0.53    +0.1 0.04    +0.1 0.30    +0.1 0.29    +0.2 0.04    +0.1 0.44    +0.1 0.45  
+
+The curves of the runs (MAP; Rp/R* in %, b)
+                           B0           B1           B2           B3           B4           B5           B6           B7        
+  run                     +8.0 0.67    +2.5 0.63    +0.9 0.37    -1.7 0.00    -1.8 0.15    +4.5 0.12    -0.5 0.10    -0.2 0.48  
+  smear                   +2.6 0.43    +1.6 0.60    -0.6 0.00    -1.5 0.00    -1.5 0.20    +5.6 0.32    +1.2 0.37    -0.6 0.45  
+  ld10                    +7.9 0.67    +2.3 0.63    +1.6 0.07    -1.3 0.02    -3.0 0.14    +4.3 0.12    -0.2 0.11    -0.4 0.48  
+  smear+ld10              +2.8 0.45    +1.5 0.59    +1.3 0.00    -0.7 0.00    -3.3 0.14    +5.5 0.31    +2.0 0.35    -0.8 0.45  
+  true ld                 +8.1 0.67    +3.4 0.66    +1.4 0.43    -2.0 0.00    -2.0 0.12    +4.3 0.12    -0.8 0.10    -0.4 0.47  
+  smear+true ld           +3.7 0.50    +2.5 0.63    -0.0 0.26    -1.9 0.00    -2.0 0.11    +5.2 0.29    +1.2 0.39    -0.9 0.44  
+  run, linear             +7.9 0.67    +2.4 0.63    +2.5 0.40    -1.7 0.00    -7.0 0.23    +7.3 0.15    +0.2 0.10    +3.8 0.50  
+  run, level only         +7.7 0.67    +2.4 0.63    +0.5 0.32    -1.7 0.02    -7.0 0.22    -0.2 0.20    +0.2 0.10    +3.7 0.49  
+  all true, linear        +3.5 0.50    +2.5 0.63    +1.2 0.23    -1.9 0.00    -7.5 0.09    +7.7 0.26    +2.0 0.38    +2.9 0.44  
+  all true, level only    +3.0 0.47    +2.4 0.63    -0.5 0.15    -2.0 0.00    -7.5 0.11    +0.1 0.27    +1.8 0.37    +2.9 0.44  
+  run, best               +8.3 0.68    +4.8 0.71   +12.0 0.83    -1.7 0.00    -1.8 0.14    +4.5 0.10   +15.4 0.87    +5.4 0.74  
+  smear, best             +2.9 0.45    +1.9 0.61   +11.5 0.82    -1.5 0.00    -1.2 0.26   +11.0 0.66   +13.8 0.85   +15.4 0.90  
+  run+star                +4.2 0.53    +0.2 0.53    -0.6 0.07    -1.1 0.22    -1.1 0.28    +4.9 0.22    +1.1 0.40    -0.4 0.47  
+  smear+star              +0.3 0.17    +0.3 0.54    -0.6 0.04    -0.6 0.28    -1.0 0.29    +5.1 0.24    +2.0 0.44    -0.5 0.46  
+  smear+ld10+star         +0.2 0.17    +0.5 0.54    +1.4 0.09    +0.1 0.29    -2.4 0.27    +5.0 0.23    +2.7 0.45    -0.6 0.46  
+
+No noise: the posterior median (Rp/R* in %, b)
+                           B0                B1                B2                B3                B4                B5                B6                B7             
+  run                     +6.6 +-1.4  0.61    +0.4 +-3.7  0.54    +1.7 +-3.1  0.36    +0.9 +-2.9  0.35    +1.2 +-3.3  0.36    +2.1 +-3.5  0.35    +0.1 +-3.9  0.39    +0.3 +-4.3  0.41  
+  smear                   +0.9 +-1.3  0.24    -1.2 +-3.3  0.45    +1.5 +-2.8  0.31    +0.7 +-2.7  0.32    +1.0 +-3.1  0.33    +2.0 +-3.3  0.33    -0.1 +-3.6  0.35    +0.1 +-4.2  0.38  
+  smear+ld10              +1.0 +-1.5  0.26    -0.8 +-3.7  0.48    +1.7 +-3.0  0.33    +0.8 +-3.1  0.34    +1.1 +-3.4  0.35    +2.1 +-3.7  0.34    +0.1 +-4.0  0.37    +0.2 +-4.5  0.39  
+  smear+star              +0.5 +-0.7  0.16    -0.1 +-1.5  0.51    +0.6 +-1.3  0.17    +0.1 +-1.4  0.25    +0.2 +-1.7  0.24    +0.8 +-2.0  0.17    -0.2 +-2.5  0.40    -0.2 +-3.1  0.41  
+
+The curves of the runs: the posterior median and its standard deviation (Rp/R* in %, b)
+                           B0                B1                B2                B3                B4                B5                B6                B7             
+  run                     +7.7 +-1.2  0.66    -0.5 +-3.6  0.49    +1.8 +-3.8  0.44    -0.4 +-2.9  0.27    -0.6 +-2.6  0.30    +6.3 +-3.5  0.35    +0.8 +-4.1  0.27    -0.3 +-4.5  0.44  
+  smear                   +1.5 +-1.8  0.33    -0.5 +-3.3  0.49    +1.1 +-3.2  0.35    -0.1 +-2.8  0.31    -0.4 +-2.7  0.31    +6.4 +-3.5  0.35    +1.7 +-3.7  0.37    -0.7 +-4.3  0.39  
+  smear+ld10              +1.7 +-1.9  0.35    -0.0 +-3.2  0.51    +2.3 +-2.0  0.33    +0.8 +-2.6  0.34    -1.4 +-3.9  0.32    +6.6 +-3.8  0.37    +2.7 +-3.3  0.37    -0.6 +-4.7  0.40  
+  smear+star              +0.5 +-0.8  0.19    +0.1 +-1.5  0.53    -0.1 +-1.3  0.17    -0.7 +-1.4  0.24    -1.1 +-1.7  0.24    +5.2 +-2.1  0.21    +1.5 +-2.5  0.40    -1.0 +-3.2  0.43  
+
+The same transit at other times of the same star (star) and in white noise of the same size (white): the median over the phases of (value - truth) in %, the scatter of the values
+(half of the 16th to 84th percentile range), and the scatter of value - truth in units of the posterior standard deviation. b: median of the values.
+  run, best
+    B0  38 phases | star:  +6.9 +- 1.1, 1.30 errors (median +4.89, beyond 2.5:  92%), b 0.63 | white:  +7.0 +- 1.5, 1.48 errors (median +5.12, beyond 2.5:  95%), b 0.63
+    B1  49 phases | star:  +3.8 +- 5.9, 1.36 errors (median +1.12, beyond 2.5:   0%), b 0.69 | white:  -0.2 +- 4.9, 1.44 errors (median -0.07, beyond 2.5:   0%), b 0.50
+    B2  40 phases | star:  +4.9 +- 6.9, 1.98 errors (median +1.71, beyond 2.5:  30%), b 0.58 | white:  +1.6 +- 4.6, 1.50 errors (median +0.66, beyond 2.5:  22%), b 0.29
+    B3  50 phases | star:  +3.7 +- 5.8, 1.70 errors (median +1.20, beyond 2.5:  28%), b 0.56 | white:  +5.3 +- 6.4, 1.79 errors (median +1.96, beyond 2.5:  36%), b 0.67
+    B4  44 phases | star:  +4.0 +- 6.0, 1.69 errors (median +1.35, beyond 2.5:  20%), b 0.54 | white:  +1.7 +- 6.5, 1.80 errors (median +0.57, beyond 2.5:  32%), b 0.46
+    B5  47 phases | star:  +4.1 +- 6.7, 1.78 errors (median +1.28, beyond 2.5:  28%), b 0.50 | white:  +2.0 +- 7.1, 1.93 errors (median +0.61, beyond 2.5:  30%), b 0.16
+    B6  50 phases | star:  +2.3 +- 7.3, 1.89 errors (median +0.68, beyond 2.5:  24%), b 0.56 | white:  +3.9 +- 8.0, 1.93 errors (median +1.01, beyond 2.5:  28%), b 0.66
+    B7  50 phases | star:  +3.2 +- 7.6, 1.67 errors (median +0.79, beyond 2.5:  20%), b 0.52 | white:  +2.2 +- 5.4, 1.28 errors (median +0.52, beyond 2.5:  10%), b 0.49
+  run (posterior median)
+    B0  38 phases | star:  +6.3 +- 1.1, 1.31 errors (median +4.47, beyond 2.5:  89%), b 0.61 | white:  +6.4 +- 1.6, 1.51 errors (median +4.76, beyond 2.5:  92%), b 0.61
+    B1  49 phases | star:  -0.1 +- 2.1, 0.55 errors (median -0.02, beyond 2.5:   0%), b 0.52 | white:  -0.5 +- 1.9, 0.59 errors (median -0.14, beyond 2.5:   0%), b 0.48
+    B2  40 phases | star:  +1.5 +- 1.6, 0.53 errors (median +0.44, beyond 2.5:   0%), b 0.33 | white:  +1.5 +- 1.0, 0.33 errors (median +0.54, beyond 2.5:   0%), b 0.32
+    B3  50 phases | star:  +0.9 +- 1.2, 0.41 errors (median +0.25, beyond 2.5:   2%), b 0.33 | white:  +0.9 +- 1.1, 0.35 errors (median +0.24, beyond 2.5:   0%), b 0.35
+    B4  44 phases | star:  +1.3 +- 1.5, 0.52 errors (median +0.43, beyond 2.5:   0%), b 0.34 | white:  +1.3 +- 1.8, 0.48 errors (median +0.41, beyond 2.5:   0%), b 0.34
+    B5  47 phases | star:  +1.6 +- 4.1, 1.09 errors (median +0.37, beyond 2.5:   4%), b 0.33 | white:  +2.1 +- 2.5, 0.68 errors (median +0.61, beyond 2.5:   0%), b 0.33
+    B6  50 phases | star:  -0.1 +- 2.2, 0.58 errors (median -0.02, beyond 2.5:   0%), b 0.36 | white:  +0.1 +- 2.4, 0.61 errors (median +0.04, beyond 2.5:   0%), b 0.37
+    B7  50 phases | star:  +0.7 +- 3.0, 0.69 errors (median +0.16, beyond 2.5:   0%), b 0.40 | white:  +0.5 +- 2.3, 0.57 errors (median +0.12, beyond 2.5:   0%), b 0.39
+  smear, best
+    B0  38 phases | star:  +0.1 +- 0.7, 0.47 errors (median +0.13, beyond 2.5:   3%), b 0.00 | white:  +0.3 +- 1.7, 0.95 errors (median +0.23, beyond 2.5:   5%), b 0.00 | white b=0.5:  -0.7 +- 2.3, 1.19 errors (median -0.36, beyond 2.5:  11%), b 0.44
+    B1  49 phases | star:  -0.7 +- 5.9, 1.65 errors (median -0.22, beyond 2.5:   4%), b 0.47 | white:  -3.3 +- 4.8, 1.45 errors (median -1.01, beyond 2.5:   0%), b 0.00 | white b=0.5:  -3.0 +- 4.1, 1.31 errors (median -0.91, beyond 2.5:   0%), b 0.00
+    B2  40 phases | star:  +2.3 +- 7.2, 2.36 errors (median +0.88, beyond 2.5:  35%), b 0.14 | white:  +1.5 +- 5.4, 1.84 errors (median +0.61, beyond 2.5:  32%), b 0.12 | white b=0.5:  -1.2 +- 5.6, 1.74 errors (median -0.44, beyond 2.5:  15%), b 0.15
+    B3  50 phases | star:  +1.0 +- 5.7, 1.79 errors (median +0.42, beyond 2.5:  30%), b 0.17 | white:  +3.5 +- 7.4, 2.02 errors (median +1.34, beyond 2.5:  36%), b 0.56 | white b=0.5:  +3.7 +- 7.6, 2.06 errors (median +1.19, beyond 2.5:  30%), b 0.66
+    B4  44 phases | star:  +0.8 +- 5.9, 1.85 errors (median +0.27, beyond 2.5:  25%), b 0.30 | white:  +2.9 +- 8.7, 2.38 errors (median +0.95, beyond 2.5:  27%), b 0.54 | white b=0.5:  +1.2 +- 8.7, 2.24 errors (median +0.36, beyond 2.5:  18%), b 0.57
+    B5  47 phases | star:  +4.1 +- 8.7, 2.50 errors (median +1.24, beyond 2.5:  32%), b 0.48 | white:  +3.9 +- 9.1, 2.34 errors (median +1.14, beyond 2.5:  32%), b 0.47 | white b=0.5:  +1.1 +- 8.9, 2.10 errors (median +0.27, beyond 2.5:  23%), b 0.50
+    B6  50 phases | star:  +4.5 +-10.2, 2.64 errors (median +1.26, beyond 2.5:  42%), b 0.63 | white:  +1.8 +- 8.2, 2.24 errors (median +0.52, beyond 2.5:  30%), b 0.51 | white b=0.5:  +1.1 +- 8.2, 2.17 errors (median +0.31, beyond 2.5:  26%), b 0.51
+    B7  50 phases | star:  +2.7 +- 9.7, 2.21 errors (median +0.67, beyond 2.5:  30%), b 0.55 | white:  +3.1 +- 7.6, 1.78 errors (median +0.75, beyond 2.5:  24%), b 0.50 | white b=0.5:  +2.4 +- 7.6, 1.73 errors (median +0.55, beyond 2.5:  22%), b 0.49
+  smear (posterior median)
+    B0  38 phases | star:  +0.8 +- 0.4, 0.17 errors (median +0.63, beyond 2.5:   0%), b 0.22 | white:  +1.0 +- 0.7, 0.30 errors (median +0.74, beyond 2.5:   0%), b 0.25 | white b=0.5:  -1.3 +- 1.3, 0.75 errors (median -0.71, beyond 2.5:   3%), b 0.39
+    B1  49 phases | star:  -0.9 +- 1.4, 0.48 errors (median -0.24, beyond 2.5:   0%), b 0.45 | white:  -1.1 +- 1.1, 0.43 errors (median -0.33, beyond 2.5:   0%), b 0.43 | white b=0.5:  -0.8 +- 1.0, 0.40 errors (median -0.28, beyond 2.5:   0%), b 0.40
+    B2  40 phases | star:  +1.1 +- 1.3, 0.50 errors (median +0.37, beyond 2.5:   0%), b 0.31 | white:  +1.5 +- 0.9, 0.35 errors (median +0.57, beyond 2.5:   0%), b 0.30 | white b=0.5:  -1.0 +- 1.0, 0.31 errors (median -0.32, beyond 2.5:   0%), b 0.38
+    B3  50 phases | star:  +0.8 +- 1.1, 0.40 errors (median +0.25, beyond 2.5:   0%), b 0.32 | white:  +0.7 +- 1.0, 0.34 errors (median +0.21, beyond 2.5:   0%), b 0.33 | white b=0.5:  -1.1 +- 1.1, 0.38 errors (median -0.30, beyond 2.5:   0%), b 0.39
+    B4  44 phases | star:  +1.1 +- 1.4, 0.49 errors (median +0.38, beyond 2.5:   0%), b 0.32 | white:  +1.0 +- 1.8, 0.56 errors (median +0.34, beyond 2.5:   0%), b 0.33 | white b=0.5:  -0.7 +- 1.9, 0.55 errors (median -0.18, beyond 2.5:   0%), b 0.39
+    B5  47 phases | star:  +1.8 +- 3.8, 1.08 errors (median +0.49, beyond 2.5:   2%), b 0.33 | white:  +2.1 +- 2.6, 0.73 errors (median +0.63, beyond 2.5:   0%), b 0.32 | white b=0.5:  -0.3 +- 2.7, 0.67 errors (median -0.07, beyond 2.5:   0%), b 0.42
+    B6  50 phases | star:  -0.2 +- 2.1, 0.56 errors (median -0.04, beyond 2.5:   0%), b 0.36 | white:  -0.0 +- 1.9, 0.53 errors (median -0.00, beyond 2.5:   0%), b 0.36 | white b=0.5:  -0.6 +- 1.9, 0.52 errors (median -0.16, beyond 2.5:   0%), b 0.38
+    B7  50 phases | star:  +0.8 +- 2.9, 0.70 errors (median +0.20, beyond 2.5:   0%), b 0.38 | white:  +0.7 +- 2.8, 0.68 errors (median +0.16, beyond 2.5:   0%), b 0.37 | white b=0.5:  +0.2 +- 2.8, 0.67 errors (median +0.04, beyond 2.5:   0%), b 0.40
+  smear+ld10 (posterior median)
+    B0  38 phases | star:  +0.8 +- 0.5, 0.19 errors (median +0.61, beyond 2.5:   0%), b 0.24 | white:  +1.1 +- 0.9, 0.36 errors (median +0.73, beyond 2.5:   3%), b 0.27
+    B1  49 phases | star:  -0.5 +- 1.4, 0.46 errors (median -0.14, beyond 2.5:   0%), b 0.49 | white:  -0.8 +- 1.4, 0.42 errors (median -0.23, beyond 2.5:   0%), b 0.45
+    B2  40 phases | star:  +1.6 +- 1.6, 0.53 errors (median +0.46, beyond 2.5:   2%), b 0.32 | white:  +1.7 +- 1.0, 0.38 errors (median +0.57, beyond 2.5:   0%), b 0.32
+    B3  50 phases | star:  +0.8 +- 1.3, 0.46 errors (median +0.29, beyond 2.5:   2%), b 0.33 | white:  +1.0 +- 1.4, 0.52 errors (median +0.32, beyond 2.5:   0%), b 0.34
+    B4  44 phases | star:  +1.1 +- 1.9, 0.62 errors (median +0.37, beyond 2.5:   0%), b 0.34 | white:  +1.4 +- 1.5, 0.48 errors (median +0.37, beyond 2.5:   0%), b 0.34
+    B5  47 phases | star:  +1.7 +- 4.1, 1.16 errors (median +0.38, beyond 2.5:  11%), b 0.33 | white:  +2.3 +- 2.6, 0.70 errors (median +0.58, beyond 2.5:   0%), b 0.33
+    B6  50 phases | star:  +0.1 +- 2.0, 0.52 errors (median +0.04, beyond 2.5:   0%), b 0.36 | white:  -0.2 +- 2.3, 0.49 errors (median -0.04, beyond 2.5:   0%), b 0.36
+    B7  50 phases | star:  +0.5 +- 3.3, 0.78 errors (median +0.11, beyond 2.5:   0%), b 0.39 | white:  +0.9 +- 2.8, 0.67 errors (median +0.19, beyond 2.5:   0%), b 0.37
+  smear+star (posterior median)
+    B0  38 phases | star:  +0.5 +- 0.2, 0.27 errors (median +0.70, beyond 2.5:   0%), b 0.15 | white:  +0.6 +- 0.2, 0.29 errors (median +0.80, beyond 2.5:   0%), b 0.16
+    B1  49 phases | star:  -0.2 +- 0.8, 0.50 errors (median -0.11, beyond 2.5:   0%), b 0.52 | white:  -0.1 +- 0.9, 0.60 errors (median -0.05, beyond 2.5:   0%), b 0.51
+    B2  40 phases | star:  +0.1 +- 1.3, 0.96 errors (median +0.11, beyond 2.5:   2%), b 0.17 | white:  +0.6 +- 1.0, 0.78 errors (median +0.45, beyond 2.5:   2%), b 0.17
+    B3  50 phases | star:  +0.1 +- 1.1, 0.76 errors (median +0.07, beyond 2.5:   2%), b 0.25 | white:  -0.0 +- 1.0, 0.67 errors (median -0.02, beyond 2.5:   0%), b 0.25
+    B4  44 phases | star:  +0.3 +- 1.4, 0.83 errors (median +0.15, beyond 2.5:   2%), b 0.24 | white:  +0.1 +- 1.8, 1.02 errors (median +0.05, beyond 2.5:   0%), b 0.25
+    B5  47 phases | star:  +0.7 +- 3.8, 1.79 errors (median +0.31, beyond 2.5:  15%), b 0.18 | white:  +0.9 +- 2.6, 1.17 errors (median +0.41, beyond 2.5:   2%), b 0.18
+    B6  50 phases | star:  -0.3 +- 2.2, 0.87 errors (median -0.14, beyond 2.5:   0%), b 0.40 | white:  -0.3 +- 1.8, 0.73 errors (median -0.13, beyond 2.5:   0%), b 0.40
+    B7  50 phases | star:  +0.4 +- 3.1, 1.00 errors (median +0.14, beyond 2.5:   2%), b 0.42 | white:  +0.4 +- 3.0, 0.98 errors (median +0.12, beyond 2.5:   0%), b 0.41
+
+Correlated noise. depth: the scatter of the depth the noise adds at other times (matched to the transit after the quadratic), star over white. here: that depth at the real transits, and in units of the star scatter.
+beta after a quadratic per curve: 10 min of the folded curve as the verdict does; then per curve in bins of the ingress (20 min at least), 1 h and the transit; and the transit in the folded curve
+  B0 depth 0.33% (linear, level only: 0.47%, 0.47%) against 0.36%: 0.91; here  -0.6% (-1.9); beta 1.00, 1.01, 1.02, 1.04, 1.09
+  B1 depth 1.37% (linear, level only: 1.36%, 1.33%) against 1.49%: 0.92; here  -0.2% (-0.1); beta 1.00, 0.99, 0.99, 0.91, 0.90
+  B2 depth 2.64% (linear, level only: 3.99%, 4.05%) against 2.10%: 1.26; here  -1.5% (-0.6); beta 0.99, 1.09, 1.17, 1.36, 1.16
+  B3 depth 2.67% (linear, level only: 3.17%, 3.43%) against 2.16%: 1.24; here  -1.5% (-0.6); beta 1.00, 1.00, 1.00, 0.94, 0.94
+  B4 depth 3.50% (linear, level only: 8.91%, 9.38%) against 3.07%: 1.14; here  -2.4% (-0.7); beta 1.01, 1.02, 1.04, 1.17, 1.18
+  B5 depth 7.42% (linear, level only: 40.39%, 41.26%) against 4.58%: 1.62; here  +7.1% (+1.0); beta 0.96, 1.10, 1.40, 3.13, 2.53
+  B6 depth 4.13% (linear, level only: 4.39%, 4.37%) against 3.85%: 1.07; here  +3.5% (+0.8); beta 1.00, 1.00, 1.00, 0.92, 0.88
+  B7 depth 6.38% (linear, level only: 7.36%, 7.41%) against 5.52%: 1.16; here  -1.9% (-0.3); beta 1.00, 1.01, 1.01, 0.93, 0.92
+
+The most likely of 10,000 posterior samples, which TransitFit reports, against the posterior median, Rp/R* in % from the truth. folded: 100 draws of the 10,000 for the curves the run folded, 16th, 50th
+and 84th percentile, beside what the run reported. Then the same transit at other times of the star: median and scatter of both, and how often each is beyond 2.5 posterior standard deviations.
+  B0 folded  +8.1  +8.3  +8.4 (run  +7.7, posterior median  +7.8) | run: best  +7.0 +- 1.3,  92%; median  +6.3 +- 1.1,  89% | smear: best  +0.1 +- 0.5,   3%; median  +0.8 +- 0.4,   0%
+  B1 folded  +3.5  +4.1  +4.6 (run  -2.8, posterior median  -0.7) | run: best  +3.1 +- 6.3,   6%; median  -0.1 +- 2.1,   0% | smear: best  -0.9 +- 5.9,   6%; median  -0.9 +- 1.4,   0%
+  B2 folded +11.6 +12.7 +13.7 (run  +6.7, posterior median  +2.2) | run: best  +4.8 +- 6.6,  38%; median  +1.5 +- 1.6,   0% | smear: best  +2.4 +- 7.0,  30%; median  +1.1 +- 1.3,   0%
+  B3 folded  -1.5  -1.3  -1.2 (run  -1.4, posterior median  -0.2) | run: best  +3.5 +- 6.3,  30%; median  +0.9 +- 1.2,   2% | smear: best  +0.9 +- 5.5,  26%; median  +0.8 +- 1.1,   0%
+  B4 folded  -2.5  -2.3  -1.7 (run  -2.5, posterior median  -1.1) | run: best  +3.8 +- 7.2,  27%; median  +1.3 +- 1.5,   0% | smear: best  +1.0 +- 5.5,  23%; median  +1.1 +- 1.4,   0%
+  B5 folded  +4.5  +4.8  +5.1 (run  +8.0, posterior median  +6.5) | run: best  +4.6 +- 9.5,  36%; median  +1.6 +- 4.1,   4% | smear: best  +5.3 +-11.5,  45%; median  +1.8 +- 3.8,   2%
+  B6 folded  -0.5 +15.0 +16.5 (run  -1.1, posterior median  +0.7) | run: best  +4.0 +- 9.0,  34%; median  -0.1 +- 2.2,   0% | smear: best  +3.9 +- 8.3,  32%; median  -0.2 +- 2.1,   0%
+  B7 folded  +4.7  +7.8 +14.7 (run  +4.0, posterior median  -0.2) | run: best  +5.1 +- 8.7,  30%; median  +0.7 +- 3.0,   0% | smear: best  +3.2 +- 9.4,  28%; median  +0.8 +- 2.9,   0%
+
+Criterion 1: S/N of the check before the fit, and the depth it measured over the true one in mid-transit
+  B0 S/N 217.3, depth 0.92 +- 0.004 (-17.9 errors)
+  B1 S/N 67.7, depth 0.82 +- 0.012 (-14.9 errors)
+  B2 S/N 16.5, depth 1.00 +- 0.060 (+0.0 errors)
+  B3 S/N 40.0, depth 0.97 +- 0.024 (-1.1 errors)
+  B4 S/N 13.1, depth 0.92 +- 0.070 (-1.1 errors)
+  B5 S/N 5.0, depth 1.12 +- 0.225 (+0.5 errors)
+  B6 S/N 16.5, depth 1.02 +- 0.062 (+0.3 errors)
+  B7 S/N 10.5, depth 1.08 +- 0.103 (+0.8 errors)
+
+Three things a run could look at: the length of an exposure over that of the ingress; the sub-exposures firefly/supersample.py would ask for (1: none); and a/R* against the star (the truth here, with 5% for its density) in the errors of both.
+  B0 exposure / ingress 1.3; sub-exposures 5; a/R* -25%: -4.2
+  B1 exposure / ingress 0.9; sub-exposures 1; a/R* +12%: +0.9
+  B2 exposure / ingress 1.8; sub-exposures 1; a/R* -27%: -2.8
+  B3 exposure / ingress 1.1; sub-exposures 1; a/R* +4%: +0.3
+  B4 exposure / ingress 1.6; sub-exposures 1; a/R* +4%: +0.4
+  B5 exposure / ingress 1.7; sub-exposures 1; a/R* -11%: -1.0
+  B6 exposure / ingress 2.6; sub-exposures 1; a/R* +8%: +0.4
+  B7 exposure / ingress 1.5; sub-exposures 1; a/R* -12%: -1.0
+
+-2 ln L of the folded curves above its smallest value: at what the run reported, at the least-squares fit under the prior on a/R*, and at the true shape as an instant and smeared.
+  B0 reported 0.8, least squares 0.0, truth as an instant 31.7, smeared 0.3
+  B1 reported 0.3, least squares 0.1, truth as an instant 1.8, smeared 1.7
+  B2 reported 1.8, least squares 2.5, truth as an instant 3.1, smeared 2.3
+  B3 reported 0.3, least squares 0.0, truth as an instant 2.0, smeared 1.1
+  B4 reported 0.1, least squares 0.0, truth as an instant 1.5, smeared 2.9
+  B5 reported 0.2, least squares 0.0, truth as an instant 11.8, smeared 11.1
+  B6 reported 0.6, least squares 0.3, truth as an instant 2.9, smeared 1.7
+  B7 reported 0.6, least squares 0.3, truth as an instant 0.8, smeared 0.5

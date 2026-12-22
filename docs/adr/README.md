@@ -64,6 +64,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0056](0056-find-a-star-by-position.md) | Find a star's JWST and HST data by its position, and by its name | Accepted (all criteria met) | 2026-12-22 | missions, archive |
 | [0057](0057-a-failed-fit-is-repaired-once.md) | A fit that failed for a known reason is repaired, once | Accepted (criterion 2 half met) | 2026-12-22 | analysis, runner |
 | [0058](0058-when-exoclock-no-longer-knows-the-time.md) | NASA's ephemeris when ExoClock's can no longer say when the transit is | Accepted | 2026-12-22 | ephemeris_source |
+| [0059](0059-firefly-on-plato-like-curves.md) | Firefly on simulated PLATO light curves | Accepted as an experiment (criterion 2 met, 1 and 3 not met; nothing extended) | 2026-12-22 | validation/plato |
 | [0060](0060-find-the-transit-when-the-time-is-not-known.md) | Look for the transit when the ephemeris does not know the time | Accepted (all criteria met) | 2026-12-22 | analysis, retrieval |
 | [0062](0062-level-bound-for-every-mission.md) | `level_bound` for every choice of missions, and the exposure of a user's own curves | Proposed (option built, off by default; criteria 2, 3 and 4 not met as written; no fit made) | 2026-12-22 | config, curves, missions, retrieval, verdict |
 | [0063](0063-does-another-solution-fit.md) | Does another solution fit as well? | Rejected by its own acceptance test (criteria 1 and 2 not met); tool kept | 2026-12-22 | validation/verdict |
@@ -111,6 +112,7 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [1811.06020](https://arxiv.org/abs/1811.06020) | Shporer et al., TESS full orbital phase curve of the WASP-18b system (abstract only; body not read) | no | 2026-12-17 | 0037 |
 | [astro-ph/0608597](https://arxiv.org/abs/astro-ph/0608597) | Pont, Zucker & Queloz, The effect of red noise on planetary transit detection (Sections 2.1 to 2.6 read) | no | 2026-12-22 | 0054 |
 | [1506.03845](https://arxiv.org/abs/1506.03845) | Sullivan et al., The Transiting Exoplanet Survey Satellite: Simulations of planet detections and astrophysical false positives (the threshold paragraph read) | no | 2026-12-22 | 0054 |
+| [2609.15493](https://arxiv.org/abs/2609.15493) | Talens et al., Detecting transiting exoplanets in simulated PLATO data (Section 2.1, read by an agent) | no | 2026-12-22 | 0059 |
 | [0704.1570](https://arxiv.org/abs/0704.1570) | Southworth, Wheatley & Sams, a method for the surface gravity of transiting planets | no | 2026-12-22 | 0064 |
 | [1107.6005](https://arxiv.org/abs/1107.6005) | Arras et al., the radial velocity signature of tides raised by a close planet | no | 2026-12-22 | 0064 |
 | [1706.02532](https://arxiv.org/abs/1706.02532) | Gandolfi et al., the planets of HD 3167 | no | 2026-12-22 | 0064 |
