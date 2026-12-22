@@ -32,6 +32,7 @@ one difference is where the console wraps a line that holds a longer folder name
 
 ## Decisions
 - **An option first, off by default** (`None`), as ADR 0045 and 0051 did.
+- **The owner approved the default on 2026-12-22, before the pairs were read.** It is switched on when criteria 4 and 6 are met; if a planet fails, criterion 5 holds and it stays off.
 - **One limit for the star, not one for each curve.** TransitFit takes one pair for each detrending model. The star's flux is the median over its curves of each curve's median.
 - **1000 e-/s is kept as the number to scale.** It is the present limit, and it is what the runs tested; nothing says that it is the best one.
 - **`detrending_limits` still overrides**, and is then a fraction of the flux per day, as in a fit of several missions.
