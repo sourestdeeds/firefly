@@ -54,7 +54,7 @@ introduces it says so.
 
 The design records say which of these are built. At the time of writing **ADR 0041** (UltraNest) and **0042** (marginalising the nuisance
 parameters) are experiments, not code. Options that are built and **off by default** until they have been tested on more planets are `level_bound`
-(ADR 0055, which came out of ADR 0040), `a_prior_width='star'` (ADR 0051) and `prior_start='fit'` (ADR 0045). The [roadmap](roadmap.md) says what is next.
+(ADR 0055, which came out of ADR 0040, and 0062 for missions other than TESS), `a_prior_width='star'` (ADR 0051) and `prior_start='fit'` (ADR 0045). The [roadmap](roadmap.md) says what is next.
 
 ## The code
 

@@ -33,6 +33,7 @@ Firefly's own runs (ADR 0040, 0047). No paper was read for this, and none is cla
 - **The failed fit's zip stays**, with `failed` in its name. Its row in `spear.csv` stays too; the last row of a planet is its latest fit.
 - **Only a remedy with evidence.** Rejected: running the same settings again (nothing shows that it helps a fit without a transit), `fitting_mode='all'` when a filter was folded out of line (ADR 0016 decided against it: hours, and it is a caution and not a failure), a tighter a/R\* prior (it makes a/R\* look right by itself, ADR 0051).
 - **If `level_bound` becomes the default (ADR 0055)** this remedy has nothing left to do; the mechanism stays for the next one.
+- **Other missions (added 2026-12-22):** ADR 0062 says what speaks for and against the same remedy there. It is not switched on.
 
 ## Expected behaviour
 ```

@@ -81,7 +81,8 @@ def _batch_scatter(folder):
 def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_prior=False):
     '''
     The numbers a verdict is made from, a dict, read from the run folder `folder` (`output_parameters/Complete_results.csv`, the priors file,
-    the fitted curves, the first-stage batches). `detrending_limit` is the largest coefficient the detrending polynomial could take, `jitter`
+    the fitted curves, the first-stage batches). `detrending_limit` is the largest coefficient the detrending polynomial could take, or
+    {index of the detrending model: that} where the filters have their own (ADR 0062), `jitter`
     whether the fit had an error term per curve (`error_scaling`), and `out_of_line` whether a filter was found folded out of line. With a jitter
     term the scatter is not compared with the errors: TransitFit saves the curves with the errors they came with, without the term it fitted.
     `star_prior` says that the prior on a/R* came from the star (ADR 0051). What cannot be read is left out of the dict.
@@ -122,9 +123,10 @@ def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_
         if any(math.isfinite(v) for v in beta):
             facts['beta'] = max(v for v in beta if math.isfinite(v))
 
-    slopes = [abs(_number(v)) for v in table[table.Parameter.str.fullmatch(r'd\d+_0')].Best]
-    if slopes and detrending_limit:
-        facts['at_limit'] = float(np.mean(np.array(slopes) > 0.9 * detrending_limit))
+    limits = detrending_limit if isinstance(detrending_limit, dict) else {0: detrending_limit} if detrending_limit else {}
+    shares = [abs(_number(v)) / limit for k, limit in limits.items() for v in table[table.Parameter.str.fullmatch(rf'd\d+_{k}')].Best]
+    if shares:
+        facts['at_limit'] = float(np.mean(np.array(shares) > 0.9))
     try:
         batches = _batch_scatter(folder)
     except (OSError, KeyError, ValueError):

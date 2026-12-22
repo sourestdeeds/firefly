@@ -149,10 +149,23 @@ class CurveSet:
         self.curves.append((path, filter_idx))
         self.meta[path] = dict(detrending=detrending, source_epoch=source_epoch, timed=timed, level=level)
 
-    def median_level(self):
-        '''The star's flux: the median, over the curves that are kept, of the median flux each was divided by. NaN if none was normalised.'''
-        levels = [m['level'] for path in self.paths if (m := self.meta.get(path, {})).get('level')]
+    def median_level(self, filter_idx=None):
+        '''
+        The star's flux: the median, over the curves that are kept (of one filter, if `filter_idx` is given), of the median flux each was divided by.
+        NaN if none was normalised.
+        '''
+        levels = [m['level'] for path, f in self.curves if filter_idx in (None, f) and (m := self.meta.get(path, {})).get('level')]
         return median(levels) if levels else float('nan')
+
+    def half_length(self, filter_idx):
+        '''How far a curve of this filter reaches from its transit, in days: the median, over the filter's curves that are kept, of the furthest point's distance from the predicted mid-time.'''
+        reach = []
+        for path, f in self.curves:
+            if f == filter_idx:
+                t = read_csv(path)['Time']
+                middle = (t.min() + t.max()) / 2                    # as TransitFit's detrending chooses the transit of a curve
+                reach.append(float((t - self.t0 - round((middle - self.t0) / self.P) * self.P).abs().max()))
+        return median(reach)
 
     def by_filter(self, labels):
         '''

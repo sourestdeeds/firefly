@@ -31,6 +31,7 @@ message names the entry.
 | `filter` | The band of the whole file: `[low, high]` in nm, or a profile (below) |
 | `filters` | A map from each value of the file's filter column to its band |
 | `detrended` | `True` if trends were already removed, so that TransitFit is told not to detrend (default `False`) |
+| `exposure` | The minutes of light in one point (600 s is `10`; for binned points, the width of a bin). Over 2 minutes the model is integrated over it; without it a point is taken as an instant ([long exposures](#long-exposures)) |
 | `name` | A name for the entry (default the file's name); names must differ |
 
 A **profile** is `{'profile': path, 'unit': 'nm' | 'angstrom' | 'm'}`: a csv with a header line, then wavelength and
@@ -44,6 +45,25 @@ transmission. The unit is required because it cannot be told from the numbers.
 - Data for the SPEARNET planets are published as tables with the journal articles; see
   [ADR 0009](../adr/0009-external-light-curves.md) for where. The SPEARNET HAT-P-26 b light curves of A-thano et al. (AJ 166, 223)
   are an `'mrt'` table.
+
+## Long exposures
+
+A point that is 10 or 30 minutes long rounds off the ingress and egress, and a model that takes it as an instant gets the shape wrong. On a noiseless transit averaged over 30 minutes, leaving
+the exposure out moved Rp/R\* by 9% and a/R\* by 31%. Say how long the exposure is:
+
+```python
+curves = [dict(path='long_cadence.csv', format='csv', time_system='BJD_TDB', filter=[500, 1000], exposure=30)]
+```
+
+The model is then integrated over it, as it is for [Kepler's long cadence](kepler-k2-cheops.md), and the run says in how many steps. It is in **minutes**: an exposure much longer than the time between the points is refused,
+since it is probably in seconds. A TransitFit filter has one exposure, so curves of one band with different exposures become two filters, each with its own Rp/R\*
+([ADR 0062](../adr/0062-level-bound-for-every-mission.md)).
+
+## Very precise curves
+
+For precise photometry a fit can end with **no transit at all** ([why](sampler.md#detrending-and-normalisation)). `level_bound=0.05` holds each curve's level and sets the detrending limits by how long the curves are. In an experiment on
+simulated PLATO curves with a bound and limits like these, 8 of 8 transits were kept that were all lost without them; the median radius was 3.4% from the truth
+([ADR 0062](../adr/0062-level-bound-for-every-mission.md)). It is an option, off by default, and **has not yet been tried in a fit of real curves of your own**.
 
 ## With another mission
 

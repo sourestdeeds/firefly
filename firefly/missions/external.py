@@ -13,6 +13,7 @@ import numpy as np
 from pandas import DataFrame, read_csv
 from pandas import isna as pd_isna
 
+from .. import supersample
 from ..console import say
 from ..utils.text import ranges
 from .base import Mission, scatter
@@ -25,9 +26,11 @@ FORMATS = ('csv', 'mrt')
 DEFAULT_COLUMNS = {'time': 'Time', 'flux': 'Flux', 'error': 'Flux err'}
 COLUMN_KEYS = ('time', 'flux', 'error', 'epoch', 'filter')
 ENTRY_FIELDS = {'path', 'format', 'time_system', 'time_offset', 'columns', 'filter',
-                'filters', 'detrended', 'name', 'systematics'}   # 'systematics' is known only to be refused (ADR 0032)
+                'filters', 'detrended', 'name', 'exposure', 'systematics'}   # 'systematics' is known only to be refused (ADR 0032)
 # A Julian date in the years 1700 to 2100: anything else is an offset time
 JD_RANGE = (2.3e6, 2.5e6)
+# An `exposure` of more than this many time steps of the file is refused: it is probably in seconds. Curves of several telescopes at once can overlap, so it is not 1.
+MAX_STEPS = 5
 
 
 def load_entries(spec):
@@ -239,6 +242,9 @@ class ExternalMission(Mission):
       of the file's filter column to its band. A band is [low, high] in nm, or a
       filter profile {'profile': path, 'unit': 'nm' | 'angstrom' | 'm'} (a csv with
       a header line, then wavelength and transmission). The unit is required.
+    - `exposure`: optional, the minutes of light in one point (600 s is 10; for binned points, the width of a bin). Over
+      supersample.MIN_EXPOSURE the model is integrated over it, as Kepler's is (ADR 0028, 0062). Without it points are taken as
+      instants. Curves of one band with different exposures are different filters, since a filter has one.
     - `detrended` (bool, default False: the curves have had their trends
       removed, so TransitFit is told not to detrend) and `name` (default the
       file's name; names must differ).
@@ -325,9 +331,26 @@ class ExternalMission(Mission):
         if ('filter' in entry) == ('filters' in entry):
             raise ValueError(f'{where}: give either `filter` (one band for the whole '
                              'file) or `filters` (a map from the file\'s filter column).')
+        if 'exposure' in entry:
+            minutes = entry['exposure']
+            if isinstance(minutes, bool) or not isinstance(minutes, (int, float, np.number)) or not 0 < minutes < np.inf:
+                raise ValueError(f'{where}: `exposure` is the minutes of light in one point, a positive number, not {minutes!r}.')
+            data = read_table(entry)
+            step = ExternalMission._step(data)
+            if minutes > MAX_STEPS * step:
+                raise ValueError(f'{where}: an `exposure` of {minutes:g} minutes is longer than the {step:.2g} minutes between the points of the file. '
+                                 'It is in minutes: is it in seconds?')
         entry['name'] = re.sub(r'[^A-Za-z0-9_.-]+', '_', entry['name'])
         entry['_where'] = where
         return entry
+
+    @staticmethod
+    def _step(data):
+        '''The time between the points of a file in minutes, the median within each filter of `data` (from read_table); infinite if no filter has two points at different times.'''
+        labels = data['filter'] if data['filter'] is not None else np.zeros(len(data['time']))
+        steps = np.concatenate([np.diff(np.sort(data['time'][labels == v])) for v in np.unique(labels)] or [[]])
+        steps = steps[steps > 0]
+        return float(np.median(steps)) * 1440 if len(steps) else np.inf
 
     def settings(self):
         '''
@@ -373,6 +396,8 @@ class ExternalMission(Mission):
             values = list(np.unique(data['filter']))
             bands = ({str(v): entry['filter'] for v in values} if 'filter' in entry
                      else {str(k): v for k, v in entry['filters'].items()})
+        exposure = entry.get('exposure', 0) / 1440
+        exposure = float(exposure) if exposure > supersample.MIN_EXPOSURE else None
         groups = []
         for value in values:
             label = None if value is None else str(value)
@@ -383,8 +408,8 @@ class ExternalMission(Mission):
                 self.exo_folder, 'external', 'filters'))
             band = (os.path.basename(key[0]) if isinstance(key[0], str)
                     else f'{low:g}-{high:g} nm')
-            idx = filters.add(('external', key), low, high,
-                              f"External {label + ' ' if label else ''}({band})", self)
+            idx = filters.add(('external', key) + ((exposure,) if exposure else ()), low, high,
+                              f"External {label + ' ' if label else ''}({band}{f', {exposure * 1440:g} min exposures' if exposure else ''})", self, exposure)
             mask = np.ones(len(data['time']), bool) if label is None \
                 else data['filter'] == value
             epochs = [None] if data['epoch'] is None else np.unique(data['epoch'][mask])

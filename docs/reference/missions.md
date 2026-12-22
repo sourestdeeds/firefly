@@ -33,7 +33,8 @@ the rule of the most demanding one:
 | `alone_as_before` | TESS only: when it is the only mission its earlier settings hold: raw flux, ±1000 detrending limits, no jitter term, no LDTk multiplier |
 | `ldtk_multiplier` | 10 for JWST and HST, 1 otherwise; the largest of the fitted missions wins |
 | `timed` | Whether its curves are timed for the data ephemeris (False for HST, whose ramps bias a time) |
-| `exposure` | The exposure the model is integrated over (long-cadence Kepler and K2) |
+| `exposure` | The exposure the model is integrated over (long-cadence Kepler and K2). Your own curves state theirs for each entry, and `FilterSet.add` keeps it for the filter |
+| `trend_limit` | The detrending limit of a filter when `level_bound` is on: from the star's flux for TESS, from the length of the curves for the others ([ADR 0062](../adr/0062-level-bound-for-every-mission.md)) |
 
 ## Adding a telescope
 

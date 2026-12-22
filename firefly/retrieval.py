@@ -171,7 +171,7 @@ class Retrieval(ABC):
         '''
         try:
             limits = self.config.detrending_limits
-            facts = verdict.gather(self.exo_folder, detrending_limit=limits[0][1] if limits else None,
+            facts = verdict.gather(self.exo_folder, detrending_limit=getattr(self, 'trend_limits', None) or (limits[0][1] if limits else None),
                                    jitter=bool(self.transitfit_options().get('error_scaling')),
                                    out_of_line=getattr(self, 'out_of_line', False), star_prior=self.config.a_prior_width == 'star')
             found = verdict.judge(facts)
@@ -195,7 +195,8 @@ class Retrieval(ABC):
         '''
         write_variables(f'{self.exo_folder}/variables.txt',
                         [('target', self.exoplanet), ('archive', getattr(self, 'archive', self.config.archive))]
-                        + [(n, v) for n, v in self.config.record() if n != 'archive'])
+                        + [(n, v) for n, v in self.config.record() if n != 'archive']
+                        + ([('detrending_limits_by_filter', self.limits_by_filter)] if getattr(self, 'limits_by_filter', None) else []))
 
     def post_process(self, labels, owners, transits):
         '''
@@ -753,6 +754,9 @@ class MultiRetrieval(Retrieval):
         self.filter_csv = f'{self.exo_folder}/filters.csv'
         self.extra_models = {}      # key -> (index, TransitFit model, limits)
         self.filter_exposures = {}  # final filter index -> exposure (days) of the filters to smear
+        self.own_exposures = []     # the exposure (days) or None of each final filter, for a mission whose filters differ (ADR 0062)
+        self.trend_limits = {}      # index of a detrending model -> its limit, where `level_bound` gives each filter its own (ADR 0062)
+        self.limits_by_filter = {}  # the same by the filter's name, for variables.txt
 
     def transitfit_options(self):
         '''
@@ -760,24 +764,25 @@ class MultiRetrieval(Retrieval):
         limb darkening uncertainty multiplier, and error scaling with limits
         [1e-7, 1e-2] when it is on (None otherwise). TESS alone gives only the TTV
         setting: the other two do not apply to it (TransitFit's own defaults hold); and, with
-        `level_bound`, the bounds of each curve's normalisation constant (ADR 0055).
+        `level_bound`, the bounds of each curve's normalisation constant (ADR 0055, 0062).
         '''
         if self.as_before:
             options = dict(allow_ttv=self.config.fit_ttv)
-            if self.config.level_bound is not None:
-                options['normalise_limits'] = [1 - self.config.level_bound, 1 + self.config.level_bound]
-            return options
-        scale = self.config.error_scaling
-        return dict(
-            allow_ttv=False,
-            ldtk_uncertainty_multiplier=self.config.ldtk_uncertainty_multiplier,
-            error_scaling=scale,
-            error_scaling_limits=[1e-7, 1e-2] if scale else None)
+        else:
+            scale = self.config.error_scaling
+            options = dict(
+                allow_ttv=False,
+                ldtk_uncertainty_multiplier=self.config.ldtk_uncertainty_multiplier,
+                error_scaling=scale,
+                error_scaling_limits=[1e-7, 1e-2] if scale else None)
+        if self.config.level_bound is not None:
+            options['normalise_limits'] = [1 - self.config.level_bound, 1 + self.config.level_bound]
+        return options
 
     def fit(self, filter_file):
         '''
-        Run TransitFit as the base class does. With Kepler or K2 in the fit, the long cadence
-        curves are modelled as integrated over their exposure (firefly/supersample.py, ADR 0028).
+        Run TransitFit as the base class does. The long cadence curves of Kepler and K2, and curves of the user's own
+        that state a long exposure, are modelled as integrated over it (firefly/supersample.py, ADR 0028 and 0062).
         '''
         if not self.filter_exposures:
             return super().fit(filter_file)
@@ -789,15 +794,16 @@ class MultiRetrieval(Retrieval):
 
     def smearing_factors(self, owners, curves):
         '''
-        {filter index: (exposure in days, supersample factor)} for the filters whose mission names an exposure that matters
-        (ADR 0028). The factor is chosen by Kipping's criterion (supersample.required_factor) from the transit the priors
+        {filter index: (exposure in days, supersample factor)} for the filters whose mission names an exposure that matters, for all of its curves or for that filter
+        (ADR 0028, 0062). The factor is chosen by Kipping's criterion (supersample.required_factor) from the transit the priors
         describe and from the noise of the filter's curves, which is read here, so it follows the planet. If the transit
         cannot be set up the fallback factor is used and the run says so. `owners` is the list of Missions per filter
         and `curves` the CurveSet.
         '''
         out = {}
         for i, mission in enumerate(owners):
-            if not mission.exposure:
+            exposure = mission.exposure or (self.own_exposures[i] if i < len(self.own_exposures) else None)
+            if not exposure:
                 continue
             try:
                 pr = read_csv(self.priors_csv).set_index('Parameter')
@@ -807,12 +813,12 @@ class MultiRetrieval(Retrieval):
                 files = [path for path, f in curves.curves if f == i]
                 rel = np.concatenate([(lambda d: d.iloc[:, 2] / d.iloc[:, 1])(read_csv(path)) for path in files[:20]])
                 step = float(np.median(np.diff(np.sort(np.concatenate([read_csv(path).iloc[:, 0] for path in files[:20]])))))
-                n = required_factor(mission.exposure, step, float(pr.loc['P', 'Input_A']), k,
+                n = required_factor(exposure, step, float(pr.loc['P', 'Input_A']), k,
                                     a_rs, float(pr.loc['inc', 'Input_A']), float(np.median(rel)))
             except Exception as e:
                 n = FALLBACK
                 say(f'Could not set up the transit to choose the number of sub-exposures ({e!r}); using {n}.')
-            out[i] = (mission.exposure, n)
+            out[i] = (exposure, n)
         return out
 
     def run(self):
@@ -928,8 +934,10 @@ class MultiRetrieval(Retrieval):
             curves.sample_each_filter(self.config.curve_sample)
             if len(curves) != n:
                 say(f'curve_sample {self.config.curve_sample:g} keeps {len(curves)} of {n} curves.')
-        return (curves, *curves.compact_filters(
-            filter_set.rows, filter_set.labels, filter_set.owners))
+        rows, labels, owners, self.own_exposures = curves.compact_filters(
+            filter_set.rows, filter_set.labels, filter_set.owners, filter_set.exposures)
+        self.limit_trends(curves, labels, owners)
+        return curves, rows, labels, owners
 
     def find_transit(self, csvs):
         '''
@@ -985,6 +993,35 @@ class MultiRetrieval(Retrieval):
             c.detrending_limits = [[-limit, limit]]
         say(f'Levels: each curve divided by its median, its normalisation held within {100 * c.level_bound:g}% of 1, detrending limits '
             f'+-{max(abs(v) for v in c.detrending_limits[0]):.3g} of the flux per day (ADR 0055).')
+
+    def limit_trends(self, curves, labels, owners):
+        '''
+        With `level_bound` in a fit that is not of TESS alone, give each filter its own detrending limits, unless the user gave some, and say how the levels are held (ADR 0062).
+        TransitFit's limits belong to a detrending model and not to a curve, so each filter gets the run's model once more under its own index, with the limit its mission's
+        `trend_limit` gives. Curves with another model (WFC3's) or none keep it. `labels` and `owners` are the names and the Missions of the filters. Returns nothing.
+        '''
+        c = self.config
+        if self.as_before or c.level_bound is None:
+            return
+        words = f'Levels: the normalisation of each curve is held within {100 * c.level_bound:g}% of 1'
+        if c.detrending_limits is not None:
+            say(f'{words}; the detrending limits are the ones you gave, +-{max(abs(v) for v in c.detrending_limits[0]):.3g} of the flux per day (ADR 0062).')
+            return
+        c.detrending_limits = [[-1, 1] for _ in c.detrending_list]
+        model, said = c.detrending_list[0], []
+        for i, label in enumerate(labels):
+            mine = [path for path, f in curves.curves if f == i and not curves.meta[path]['detrending']]
+            if not mine:
+                continue
+            # a model of the user's own is no polynomial in time: nothing is known of its coefficients, and today's limit stays
+            limit = owners[i].trend_limit(curves.half_length(i), curves.median_level(i), int(model[1])) if model[0] == 'nth order' else 1.
+            index = len(c.detrending_list) + len(self.extra_models)
+            self.extra_models['limits', i] = (index, model, [-limit, limit])
+            for path in mine:
+                curves.meta[path]['detrending'] = index
+            self.trend_limits[index] = self.limits_by_filter[f'filter {i}, {label}'] = limit
+            said.append(f'{label} +-{limit:.3g}')
+        say(words + (f"; detrending limits, of the flux per day: {', '.join(said)}" if said else '') + ' (ADR 0062).')
 
     def check_priors(self, repack):
         '''

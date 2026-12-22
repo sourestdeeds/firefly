@@ -18,12 +18,23 @@ Compare a joint fit with the single-mission fits of the same planet.
 | Setting | Value | Why |
 |---|---|---|
 | Curves | Each divided by its own median | The missions' fluxes are in different units |
-| `detrending_limits` | `[[-1, 1]]` | Wider limits let the polynomial run away on flux normalised to 1 |
+| `detrending_limits` | `[[-1, 1]]`; with `level_bound`, one for each filter (below) | Wider limits let the polynomial run away on flux normalised to 1 |
 | `error_scaling` | On | A fitted jitter per curve, `[1e-7, 1e-2]` |
 | `ldtk_uncertainty_multiplier` | 10 when JWST or HST is present | The TransitFit paper uses 10 for all five of its systems, TESS and ground-based ones included; to apply it only to fits with JWST or HST is Firefly's choice |
 | Eccentricity | Circular unless the NASA eccentricity is detected (2.45 times its error) | A transit cannot measure it ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
 | Curve sampling | `curve_sample` samples **within** each filter, at least one curve per filter | A filter can never be dropped |
 | Plots | One density plot per filter | Scatter and cadence differ by about 10 times, so they are never pooled |
+
+## Holding the levels
+
+`level_bound=0.05` holds the normalisation of every curve within 5% of its median, so that a flat model cannot win ([why](sampler.md#detrending-and-normalisation)). The detrending limits then follow the curves, and each filter has its own:
+for TESS 1000 e-/s as a fraction of the star's flux, for the others the coefficient that changes the flux by about 2% at the end of a curve, never over 1. The run says what they are (WASP-39 b, TESS and NIRISS):
+
+```text
+Levels: the normalisation of each curve is held within 5% of 1; detrending limits, of the flux per day: TESS +-0.222, JWST NIRISS/SOSS CLEAR;GR700XD +-0.552 (ADR 0062).
+```
+
+It is an option, off by default. **No fit of several missions has been made with it yet** ([ADR 0062](../adr/0062-level-bound-for-every-mission.md)).
 
 ## Checks specific to a joint fit
 

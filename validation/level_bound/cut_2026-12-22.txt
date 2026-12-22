@@ -1,0 +1,28 @@
+curves with a limit; of them with a coefficient beyond it by 3 errors; with the transit measured (S/N over 7.1); of those with the depth moved by over 1 error when the coefficients are held within the limit
+
+CHEOPS                       1 curves, limit 0.141 to 0.141: 0 beyond (0.0%); 1 measured, 0 moved (0.0%)
+External                     8 curves, limit 0.835 to 1: 0 beyond (0.0%); 5 measured, 0 moved (0.0%)
+JWST                         1 curves, limit 1 to 1: 0 beyond (0.0%); 1 measured, 0 moved (0.0%)
+JWST, even programmes      153 curves, limit 0.192 to 1: 1 beyond (0.7%); 127 measured, 1 moved (0.8%)
+JWST, odd programmes       187 curves, limit 0.0156 to 1: 1 beyond (0.5%); 168 measured, 0 moved (0.0%)
+PLATO                       96 curves, limit 0.00839 to 0.0152: 0 beyond (0.0%); 75 measured, 0 moved (0.0%)
+TESS                      1066 curves, limit 0.0207 to 0.34: 0 beyond (0.0%); 1066 measured, 15 moved (1.4%)
+204 TESS curves were saved without their flux and have no limit to check
+
+NIRISS CLEAR;GR700XD WASP-17 b jw01353-o001_t001_niriss_clear-gr700xd-substrip256: d0 -0.0218 +- 0.0059, d1 0.669 +- 0.067, limit 0.365; depth over the expected -0.134 (S/N -1), held 0.204 (3.2 errors)
+NIRSPEC CLEAR;PRISM TOI-4010 d jw05894-o003_t001_nirspec_clear-prism-s1600a1-sub512: d0 -0.427 +- 0.0088, d1 -10 +- 0.18, limit 0.634; depth over the expected 19.3 (S/N 35), held -4.34 (42.3 errors)
+TESS WASP-18 b split_curve_2.csv: d0 -0.000813 +- 0.00049, d1 0.0417 +- 0.0088, limit 0.021; depth over the expected 0.968 (S/N 84), held 0.986 (1.5 errors)
+TESS WASP-18 b split_curve_16.csv: d0 -0.000482 +- 0.00047, d1 0.036 +- 0.0084, limit 0.0209; depth over the expected 0.976 (S/N 87), held 0.989 (1.2 errors)
+TESS WASP-18 b split_curve_24.csv: d0 -0.000381 +- 0.00047, d1 0.0345 +- 0.0086, limit 0.0209; depth over the expected 0.976 (S/N 86), held 0.987 (1.0 errors)
+TESS WASP-18 b split_curve_16.csv: d0 0.000305 +- 0.00046, d1 0.0353 +- 0.0084, limit 0.0211; depth over the expected 0.966 (S/N 87), held 0.979 (1.1 errors)
+TESS WASP-18 b split_curve_1.csv: d0 0.00135 +- 0.00047, d1 0.034 +- 0.0085, limit 0.0209; depth over the expected 0.951 (S/N 84), held 0.962 (1.0 errors)
+TESS WASP-18 b split_curve_11.csv: d0 1.16e-05 +- 0.00056, d1 0.0449 +- 0.01, limit 0.0209; depth over the expected 0.95 (S/N 70), held 0.971 (1.5 errors)
+TESS WASP-18 b split_curve_8.csv: d0 0.00123 +- 0.0005, d1 0.0421 +- 0.0091, limit 0.0208; depth over the expected 0.964 (S/N 81), held 0.983 (1.6 errors)
+TESS WASP-18 b split_curve_0.csv: d0 -0.000671 +- 0.00052, d1 0.0384 +- 0.0095, limit 0.0208; depth over the expected 0.959 (S/N 77), held 0.975 (1.2 errors)
+TESS WASP-18 b split_curve_9.csv: d0 -0.000619 +- 0.00052, d1 0.0413 +- 0.0094, limit 0.0211; depth over the expected 0.962 (S/N 77), held 0.98 (1.4 errors)
+TESS WASP-18 b split_curve_2.csv: d0 0.000114 +- 0.00053, d1 0.0403 +- 0.0096, limit 0.0215; depth over the expected 0.963 (S/N 76), held 0.979 (1.3 errors)
+TESS WASP-18 b split_curve_16.csv: d0 0.000339 +- 0.00052, d1 0.0377 +- 0.0094, limit 0.0214; depth over the expected 0.971 (S/N 77), held 0.985 (1.1 errors)
+TESS WASP-18 b split_curve_18.csv: d0 -0.000252 +- 0.00047, d1 0.035 +- 0.0085, limit 0.0215; depth over the expected 0.957 (S/N 85), held 0.969 (1.0 errors)
+TESS WASP-18 b split_curve_4.csv: d0 0.000719 +- 0.00067, d1 0.0492 +- 0.012, limit 0.0207; depth over the expected 0.981 (S/N 61), held 1.01 (1.5 errors)
+TESS WASP-18 b split_curve_16.csv: d0 -0.00134 +- 0.00084, d1 0.0489 +- 0.015, limit 0.0207; depth over the expected 0.94 (S/N 46), held 0.964 (1.2 errors)
+TESS WASP-19 b split_curve_32.csv: d0 -0.0506 +- 0.0079, d1 -0.574 +- 0.13, limit 0.289; depth over the expected 0.941 (S/N 25), held 0.898 (1.2 errors)
