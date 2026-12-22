@@ -20,10 +20,11 @@ planet name ──► archives (NASA, ExoClock, EU, ...) ──► priors ──
 4. **Split** each curve into one file per transit, with the window capped at 0.15 of the period each side (ADR 0037).
 5. **Centre the ephemeris**: a mid-time is fitted for every curve with a fixed shape, and a robust weighted line through them gives a
    period and t0 that replace the archive's when they are better (ADR 0004, 0015).
-6. **Fit** with TransitFit. In `'folded'` mode, first each filter's curves are fitted in batches (parallel across `nprocs`), then every
+6. **Look for the transit** at the predicted times and say how clearly it stands out (ADR 0054), then **fit** with TransitFit. In `'folded'` mode, first each filter's curves are fitted in batches (parallel across `nprocs`), then every
    curve is folded on the ephemeris that those fits give and fitted together. The period and t0 are combined with their correlation
    (ADR 0022).
-7. **Check**: wrong-level curves, fold alignment, batch consistency, period drift, the fitted inclination against its prior.
+7. **Check**: wrong-level curves, fold alignment, batch consistency, period drift, the fitted inclination against its prior, and a verdict on the
+   whole: do not use, caution or no problem found (ADR 0049).
 8. **Write** the results, the plots and the zip, and print the fit beside the archive's values.
 
 ## Each telescope mode is one filter
@@ -51,9 +52,9 @@ introduces it says so.
 
 ## What is in the code and what is not
 
-The design records say which of these are built. At the time of writing, **ADR 0040** (bounding each curve's normalisation constant),
-**0041** (UltraNest) and **0042** (marginalising the nuisance parameters) are proposals and experiments, not code. The
-[roadmap](roadmap.md) says what is next.
+The design records say which of these are built. At the time of writing **ADR 0041** (UltraNest) and **0042** (marginalising the nuisance
+parameters) are experiments, not code. Options that are built and **off by default** until they have been tested on more planets are `level_bound`
+(ADR 0055, which came out of ADR 0040), `a_prior_width='star'` (ADR 0051) and `prior_start='fit'` (ADR 0045). The [roadmap](roadmap.md) says what is next.
 
 ## The code
 
