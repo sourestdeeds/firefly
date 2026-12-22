@@ -76,17 +76,20 @@ def test_an_archive_with_unknown_columns_loads_empty(tmp_path, reader, columns):
     assert list(df.columns) == columns and df.empty
 
 
-def test_nirspec_detectors_are_summed_and_a_bad_one_is_refused():
+def test_nirspec_detectors_are_summed_and_a_bad_one_is_left_out():
     n = 20
     t = np.linspace(59000, 59000.1, n)
     good = 100 + np.random.RandomState(0).normal(0, 0.1, n)
     both = Table({'BJD_TDB_NRS1': t, 'whitelight_flux_NRS1': good,
                   'BJD_TDB_NRS2': t, 'whitelight_flux_NRS2': np.r_[np.nan, good[1:]]})
-    time_, flux = _read_whtlt(both)
+    time_, flux, used = _read_whtlt(both)
+    assert used == []
     assert np.isnan(flux[0]) and np.allclose(flux[1:], 2 * good[1:])
     assert np.allclose(time_[1:], t[1:])
-    with pytest.raises(ValueError, match='unusable'):
+    with pytest.raises(ValueError, match='Every detector'):
         _read_whtlt(Table({'BJD_TDB_NRS1': t, 'whitelight_flux_NRS1': -good}))
+    _, flux, used = _read_whtlt(Table({'BJD_TDB_NRS1': t, 'whitelight_flux_NRS1': good, 'BJD_TDB_NRS2': t, 'whitelight_flux_NRS2': -good}))
+    assert used == ['NRS1'] and np.array_equal(flux, good)
     with pytest.raises(KeyError):
         _read_whtlt(Table({'time': t}))
 

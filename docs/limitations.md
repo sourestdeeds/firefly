@@ -7,10 +7,12 @@ This page collects what is known to be limited, from the pages that introduce ea
 
 - **No-transit fits.** A planet with precise photometry can come out with curves at the wrong flux level and an impact parameter above
   1 + Rp/R\* (a flat model). The run says so and its verdict is "do not use" ([ADR 0034](adr/0034-wrong-level-curve-check.md), [0049](adr/0049-a-verdict-on-every-fit.md)).
-  `level_bound=0.05` prevents it in every case tried, for TESS alone, and is off by default while it is compared on planets that already fit well ([ADR 0055](adr/0055-bound-each-curves-level.md)).
+  `level_bound=0.05` prevents it in every case tried, for TESS alone, and is off by default while it is compared on planets that already fit well ([ADR 0055](adr/0055-bound-each-curves-level.md)). A TESS fit that fails this way although the transit is in the data is made once more
+  with it, by itself ([a failed fit is repaired once](reading-results.md#a-failed-fit-is-repaired-once)).
 - **The verdict cannot see every wrong fit.** Of 29 saved fits far from the published values, 11 had no problem that the run could see.
 - **The depth in `Transit in the data` is a check, not a measurement**: it reads too shallow for transits near the star's limb ([ADR 0054](adr/0054-is-the-transit-in-the-data.md)).
-- **Shallow planets are bimodal.** HD 3167 b lands in two different modes from the same code and settings. 55 Cnc e's geometry is still
+- **Shallow planets are bimodal.** HD 3167 b landed in two different modes from the same code and settings. All of those fits started an hour from the transit, because the ephemeris was out of date
+  ([ADR 0058](adr/0058-when-exoclock-no-longer-knows-the-time.md)); whether that was the cause is being tested. 55 Cnc e's geometry is still
   off after the normalisation is fixed. Repeat a run before concluding.
 - **TESS-only fits have no jitter term**, so the errors are too small where the curves scatter more than their errors say (a chi-squared per point of 2 to 3 was seen for 55 Cnc e,
   which makes them 1.4 to 1.7 times too small).

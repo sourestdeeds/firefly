@@ -17,14 +17,14 @@ planet name ──► archives (NASA, ExoClock, EU, ...) ──► priors ──
 1. **Match the name** to the closest NASA Exoplanet Archive name and load the archives (cached for 7 days).
 2. **Build the priors** ([priors](guide/priors.md)) and print them.
 3. **Fetch the light curves**: each mission downloads its data and writes it as csv files. Quality masks drop flagged cadences.
-4. **Split** each curve into one file per transit, with the window capped at 0.15 of the period each side (ADR 0037).
+4. **Split** each curve into one file per transit (after looking for the transit, if the ephemeris is too uncertain to say when it is; TESS alone, ADR 0060), with the window capped at 0.15 of the period each side (ADR 0037).
 5. **Centre the ephemeris**: a mid-time is fitted for every curve with a fixed shape, and a robust weighted line through them gives a
    period and t0 that replace the archive's when they are better (ADR 0004, 0015).
 6. **Look for the transit** at the predicted times and say how clearly it stands out (ADR 0054), then **fit** with TransitFit. In `'folded'` mode, first each filter's curves are fitted in batches (parallel across `nprocs`), then every
    curve is folded on the ephemeris that those fits give and fitted together. The period and t0 are combined with their correlation
    (ADR 0022).
 7. **Check**: wrong-level curves, fold alignment, batch consistency, period drift, the fitted inclination against its prior, and a verdict on the
-   whole: do not use, caution or no problem found (ADR 0049).
+   whole: do not use, caution or no problem found (ADR 0049). A TESS fit that lost a transit which is in the data is made once more (ADR 0057).
 8. **Write** the results, the plots and the zip, and print the fit beside the archive's values.
 
 ## Each telescope mode is one filter
@@ -39,7 +39,7 @@ paper's own arrangement. **Joint fits of different telescopes in one run are Fir
 | Choice | Reason | Record |
 |---|---|---|
 | Period prior narrowed to the archive uncertainty, t0 moved to the epoch nearest the data | The TESS-style prior (σ = P × 10⁻³, t0 at the archive epoch) let WASP-43 b land at the wrong phase on TransitFit 4.3.0 (P 0.81426 against 0.81347) | [ADR 0004](adr/0004-centre-tess-ephemeris-priors.md) |
-| ExoClock's ephemeris first, NASA's where the planet's own timings favour it | Closer to TESS transits from 2024 on than NASA's for 85% of 318 planets | [ADR 0025](adr/0025-exoclock-ephemeris.md) |
+| ExoClock's ephemeris first, NASA's where the planet's own timings favour it | Closer to TESS transits from 2024 on than NASA's for 85% of 318 planets. NASA's outright where ExoClock's is out of date and NASA's is not | [ADR 0025](adr/0025-exoclock-ephemeris.md), [0058](adr/0058-when-exoclock-no-longer-knows-the-time.md) |
 | Median-normalise curves in Firefly | TransitFit's `median_normalisation` crashed on `None.flux` in 3.4.1 with more than one filter; 4.3.0 skips the empty slots but Firefly's own step is kept | |
 | Circular orbit unless detected | A transit cannot measure the eccentricity | [ADR 0020](adr/0020-eccentricity-in-joint-fits.md), [0039](adr/0039-eccentricity-in-tess-only-fits.md) |
 | `nlive` of 400 to 800 for TESS and joint fits | 50 gave wrong-phase fits | [Sampler](guide/sampler.md) |

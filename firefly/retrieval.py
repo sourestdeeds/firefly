@@ -12,6 +12,7 @@ import os
 import re
 import sys
 from abc import ABC, abstractmethod
+from dataclasses import replace
 from datetime import datetime
 from shutil import rmtree, make_archive, copy
 
@@ -34,9 +35,9 @@ from .console.workers import defined_in_main
 from .curves import CurveSet
 from . import ephemeris_source
 from .console import results_block
-from .analysis import fast_fit, preflight, verdict
+from .analysis import fast_fit, find, preflight, verdict
 from .analysis.period_change import CONSTANT, period_change
-from .analysis.ephemeris import GENERIC_LD, data_ephemeris, fit_midtime, shape_from_priors
+from .analysis.ephemeris import GENERIC_LD, data_ephemeris, fit_midtime, shape_from_priors, transit_shape
 from .missions import MISSIONS, FilterSet
 from .supersample import FALLBACK, required_factor, supersampled
 from .utils.jsonable import finite
@@ -899,6 +900,7 @@ class MultiRetrieval(Retrieval):
             pairs = mission.fetch(filter_set)
             if self.as_before:
                 pairs = list(pairs)                 # the download says what it found before the window note, as it always did
+                self.find_transit([csv for _, csv in pairs])
                 curves = self.curve_set()
                 self.cut_curves(curves, pairs, normalised=self.config.level_bound is not None, title='Cutting the light curves into epochs')
             else:
@@ -928,6 +930,47 @@ class MultiRetrieval(Retrieval):
                 say(f'curve_sample {self.config.curve_sample:g} keeps {len(curves)} of {n} curves.')
         return (curves, *curves.compact_filters(
             filter_set.rows, filter_set.labels, filter_set.owners))
+
+    def find_transit(self, csvs):
+        '''
+        When the ephemeris is too uncertain at the data to say when the transit is, look for it in the uncut light curves `csvs`, all epochs together, and move the ephemeris to where it is
+        found (ADR 0060). Nothing is done for a TTV fit, for priors that are the user's, or without an ephemeris that states its errors, and a failure keeps the ephemeris.
+        Returns the `find.Found`, or None if nothing was searched.
+        '''
+        try:
+            eph = (getattr(self, 'ephemerides', None) or (None,))[0]
+            if eph is None or self.priors_locked() or not csvs:
+                return None
+            series = [tuple(d.iloc[:, i].to_numpy(float) for i in range(3)) for d in map(read_csv, csvs)]
+            middle = float(np.median(np.concatenate([time[np.isfinite(time)] for time, *_ in series])))
+            uncertain = ephemeris_source.measured_error(eph, middle)
+            if not np.isfinite(uncertain):
+                return None
+            pr = read_csv(self.priors_csv)
+            value = lambda name, column: float(pr[pr['Parameter'] == name].iloc[0][column])
+            shape = shape_from_priors(pr, self.host_r[0])
+            low, high = ((value('rp', column) / shape[0]) ** 2 for column in ('Input_A', 'Input_B'))
+            t0 = eph.nearest(middle)[0]
+            with waiting('Looking for the transit'):
+                found = find.look(series, t0, eph.P, uncertain, *shape, low, high)
+            if found is None:
+                return None
+            words = f'The ephemeris is uncertain by {uncertain:.0f} min at the data.'
+            if not found.accepted:
+                say(f'{words} No transit stands out more within +-{found.reach / 60:.1f} h of the predicted time (S/N {found.snr:.1f} at best, {found.before:.1f} there); the ephemeris is kept (ADR 0060).')
+                return found
+            width = max(find.STEP * preflight.contacts(transit_shape(eph.P, *shape)), 5 * found.error) / 1440
+            # the epoch moves to the data as well: from there the error of the period no longer adds up
+            self.ephemerides = (replace(eph, t0=t0 + found.offset / 1440, t0_err=found.error / 1440), None)
+            self.t0 = t0 + found.offset / 1440
+            pr['Input_B'] = pr['Input_B'].astype(object)
+            pr.loc[pr['Parameter'] == 't0', ['Input_A', 'Input_B']] = [self.t0, width]
+            pr.to_csv(self.priors_csv, index=False)
+            say(f"{words} The transit is {abs(found.offset):.0f} min {'later' if found.offset > 0 else 'earlier'} than predicted (S/N {found.snr:.0f} there, {found.before:.1f} at the predicted time): t0 moved (ADR 0060).")
+            return found
+        except Exception as e:
+            say(f'Could not look for the transit ({type(e).__name__}: {e}); the ephemeris is kept.')
+            return None
 
     def bound_levels(self, curves):
         '''

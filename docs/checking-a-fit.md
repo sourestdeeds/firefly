@@ -25,7 +25,7 @@ These are given in the order in which they were found.
    (for a circular orbit) against `1 + Rp/R*`: above it, the planet misses the star and there is nothing to fit. The cause is TransitFit's wide prior on each curve's
    normalisation constant, which for precise photometry makes a flat model score better than a transit with a wrong constant
    ([ADR 0040](adr/0040-bound-the-normalisation-constant.md)). `level_bound=0.05` holds that constant and gave the transit back in every such case tried
-   ([ADR 0047](adr/0047-which-half-of-b5-failed.md)); it is off by default until it has been compared on planets that already fit well.
+   ([ADR 0047](adr/0047-which-half-of-b5-failed.md)); it is off by default until it has been compared on planets that already fit well, and a TESS fit that lost a transit that is in the data is made once more with it.
 2. **Errors that are too small.** A TESS-only fit has no jitter term. A chi-squared per point of 2 to 3 on the folded plot means that the
    errors are too small by its square root, 1.4 to 1.7 times, and any significance is overstated by that factor. A jitter term widened 55 Cnc e's
    errors 1.5 times and changed nothing for three planets whose scatter already matched their errors ([ADR 0047](adr/0047-which-half-of-b5-failed.md)).
@@ -33,7 +33,7 @@ These are given in the order in which they were found.
    all curves excludes the true level of an outlying sector.
 4. **A shallow planet that lands in a different mode each run.** The a/R\*, inclination and impact-parameter degeneracy has two modes,
    and the sampler finds either by chance. HD 3167 b landed in two different modes from the same code and settings (a/R\* 4.6 or 2.75;
-   two of three runs at the wrong one). **Repeat the run before concluding**, and read the per-curve levels, b against 1 + Rp/R\*, and
+   two of three runs at the wrong one), from a mid-time that was an hour off. **Repeat the run before concluding**, and read the per-curve levels, b against 1 + Rp/R\*, and
    the chi-squared per point. 55 Cnc e's geometry (a/R\* 2.61 and i 73° against 3.52 and 84.65°) is still unexplained after the
    normalisation is fixed.
 5. **Fold alignment.** In a multi-filter folded fit, read `fold_alignment.csv`: a filter more than 3 sigma and 60 s from the ephemeris it was

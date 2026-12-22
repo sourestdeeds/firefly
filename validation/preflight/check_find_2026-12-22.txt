@@ -1,0 +1,12 @@
+1. No transit there (0.3 of a period from the real one, 0.15 either side)
+   0 of 40 accepted: []; highest S/N [3.2 3.6 4.1 4.4 4.6]
+2. Known transits, predicted wrongly by up to 0.15 of a period
+   96 injections, 90 with S/N over 10 at the true time: 96.7% found within a quarter of the duration; median miss 0.011 durations; miss over its error 2.26
+ n      star    b  wrong_by  miss  error   snr  truth  accepted  found
+25  55 Cnc e 0.15      6.23  0.01   0.00 85.74  85.40     False  False
+33  55 Cnc e 0.83     -0.70  0.05   0.01 54.34  53.79     False  False
+80 HD 3167 b 0.50     -2.24 -0.04   0.02 19.16  18.18     False  False
+3. HD 3167 b from ExoClock's ephemeris
+   Found(offset=55.63735570133843, error=2.369415886245394, snr=16.586284384428, depth=1.0808084913302691, before=0.8672563135911169, reach=313.1271260317637, accepted=True) 1.0 s
+5. The time for ten sectors (TrES-2 b, 0.15 of a period either side)
+   10 sectors: 5.7 s

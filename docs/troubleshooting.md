@@ -28,8 +28,8 @@ or `'external'` without `external_curves`.
 **The wrong planet.** The name is matched to the closest NASA name and the first line shows the match and the close alternatives. The exact
 name, for example `'WASP-43 b'`, avoids any ambiguity.
 
-**The fit has b above 1 + Rp/R\*, or curves at the wrong level.** See [checking a fit](checking-a-fit.md): this is the no-transit failure. For TESS alone, fit again
-with `level_bound=0.05`.
+**The fit has b above 1 + Rp/R\*, or curves at the wrong level.** See [checking a fit](checking-a-fit.md): this is the no-transit failure. For TESS alone the run
+fits once more by itself when the transit is in the data; if it did not (`repair=False`, edited priors, limits of your own), fit again with `level_bound=0.05`.
 
 **`Warning: TESS: no transit stands out at the predicted times`.** The planet is too shallow for these curves, or the ephemeris is wrong. The fit goes on and gives numbers all the same.
 
@@ -47,8 +47,8 @@ slowly (about 7 KB/s), so the first refresh without a cached copy waits for it.
 **MAST returned an HTTP error.** MAST has had outages; the query is retried five times, and a longer outage fails with the real error in `firefly/Exception/`.
 Run again later.
 
-**JWST: an observation is skipped.** Observations still within their proprietary period, or of a mode with no known bandpass, are skipped; so is a detector whose
-white-light flux fails a sanity check (for WASP-43 b programme 1224 the NRS1 flux is unusable). The printed table lists what was used.
+**JWST: an observation is skipped.** Observations still within their proprietary period, or of a mode with no known bandpass, are skipped. When the
+white-light flux of one NIRSpec detector fails a sanity check (NRS1 in every G395H product read so far) the other is fitted alone, with its own band, and the run says so. The printed table lists what was used.
 
 **Hubble: a visit was left out.** The run lists each with its reason (`no whole transit after the first orbit`, `fewer than two orbits`). Name the visits you want
 with `hst_visits`.
