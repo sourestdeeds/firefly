@@ -78,7 +78,7 @@ The run prints a line for each step, as in the [first fit](../first-fit.md). Ski
 
 ## Eccentricity
 
-A transit light curve cannot measure the eccentricity:
+A transit light curve on its own cannot measure the eccentricity: what an eccentric orbit does to the duration and shape, a star of another density on a circular orbit does as well.
 
 - **TESS only**: a circular orbit is fixed whatever the archive says, unless `fit_eccentricity=True`
   ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)). A free eccentricity of 0.079 ± 0.020 for WASP-12 b (archive

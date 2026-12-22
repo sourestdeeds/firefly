@@ -18,19 +18,20 @@
 
 The focus of this investigation is Transit Photometry, which was first suggested as a
 method of exoplanet discovery by Struve (1952), and expanded upon by Rosenblatt
-(1971). HD 209458 b was the first to be found via the transit method (Charbonneau
-et al., 2000), which was previously confirmed via Radial Velocity measurements (Mazeh
-et al., 2000). Combined detections such as these allow both the minimum planet mass
-and radius to be measured, which can then be compared with planetary evolution
-predictions (Guillot, 2005; Baraffe et al., 2008) to infer the majority of planetary
-ephemera. For this reason, confirmed exoplanets detected via multiple detection
-methods, provide a more complete and accurate constraints on the parameters.
+(1971). HD 209458 b was the first planet seen to transit its star (Charbonneau
+et al., 2000), after it was found via Radial Velocity measurements (Mazeh
+et al., 2000). Radial velocities alone give only the minimum mass of a planet, because
+the inclination of its orbit is unknown; a transit gives the inclination and the radius.
+Together they give the mass and the density, which can then be compared with planetary
+evolution predictions (Guillot, 2005; Baraffe et al., 2008). For this reason, confirmed
+exoplanets detected via multiple detection methods provide more complete and accurate
+constraints on the parameters.
 
 The Transiting Exoplanet Survey Satellite (Ricker et al., 2014) (TESS) is an all-sky
-transit survey, whose primary goal is to detect Earth-sized planets orbiting bright stars,
+transit survey, whose primary goal is to detect planets smaller than Neptune orbiting bright stars,
 allowing follow-up observations to determine planet masses and atmospheric
 compositions. TESS has an 85% sky coverage, of which each sector is continuously
-observed for 4 weeks. For higher ecliptic lattitudes, the sectors overlap creating
+observed for 4 weeks. For higher ecliptic latitudes, the sectors overlap creating
 photometric time series for durations up to a year. The upper and lower ecliptic poles
 are called the continuous viewing zones (CVZ), and are constantly
 observed in a yearly rotation between the two poles regardless of sector. Such
@@ -38,8 +39,9 @@ multi-sector photometry allows for a steady stream of transits to be observed, w
 lends itself well to probe for transit timing variations (TTV’s). Increasing the accuracy
 of known parameters through the use of lightcurve fitting programs also benefits from a
 consistent single source of observations, as the systematic variance between sectors is
-minimal. TESS aims for 50 ppm photometric precision on stars with a TESS magnitude
-of 9-15.
+minimal. Over an hour its photometric precision
+was expected to be limited to about 60 ppm for bright stars, and to be worse for fainter
+ones (Ricker et al., 2014, Figure 8).
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/sourestdeeds/firefly/main/docs/images/tess_staring_contest.webp" width="560" alt="TESS against the stars">

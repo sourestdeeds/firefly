@@ -1,11 +1,12 @@
 # Firefly
 
 Transit photometry was first suggested as a method of exoplanet discovery by Struve (1952), and expanded upon by
-Rosenblatt (1971). HD 209458 b was the first planet to be found via the transit method (Charbonneau et al., 2000), which
-had previously been confirmed via radial velocity measurements (Mazeh et al., 2000). Combined detections such as these
-allow both the minimum planet mass and the radius to be measured, which can then be compared with planetary evolution
-predictions (Guillot, 2005; Baraffe et al., 2008). For this reason, confirmed exoplanets detected by more than one
-method provide more complete and accurate constraints on their parameters.
+Rosenblatt (1971). HD 209458 b was the first planet seen to transit its star (Charbonneau et al., 2000). It had been found by radial
+velocity measurements (Mazeh et al., 2000), which predicted when the transits would occur. The two methods complete each
+other: radial velocities alone give only the minimum mass of a planet, because the inclination of the orbit is unknown,
+while a transit gives the inclination and the radius. Together they give the mass and the density, which can be compared
+with planetary evolution predictions (Guillot, 2005; Baraffe et al., 2008). For this reason, confirmed exoplanets detected
+by more than one method provide more complete and accurate constraints on their parameters.
 
 ```{image} images/tess_staring_contest.webp
 :alt: TESS against the stars
