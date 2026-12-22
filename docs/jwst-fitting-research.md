@@ -187,7 +187,21 @@ Fixed in this work:
   now deletes cached spectra under 2 KB before fitting.
 - NIRSpec `_whtlt` files hold one set of columns per detector, which the reader did
   not handle. For the WASP-43 b observation (programme 1224) the NRS1 flux is also
-  unusable (negative, with scatter of about 100%); **so it is in every G395H product read on 2026-12-22 (31 products, 15 programmes), and since 0.48.0 NRS2 is then used alone.** The reader now handles the layout
+  unusable (negative, with scatter of about 100%); **so it is in nearly every G395H product, and since 0.48.0 NRS2 is then used alone.**
+
+**The audit of 2026-12-22** (`validation/jwst/audit.py`): of 460 public stage 3 time series of hosts of transiting planets, the code of 0.47 read 314. It refused 115 G395H products for NRS1, had no bandpass for 25 of G395M, and could not read 5 of MIRI. With 0.48.0 430 of 462 are read: all of G395H, from NRS2 where NRS1 is unusable. **G395M is still not read** (24 of 24
+tried): its only detector is NRS1; the roadmap has light curves built from the spectra for it. The curves that are read hold 340 transits of 124 planets, clear (S/N 7.1 or more, ADR 0054) in 284:
+
+| Mode | Transits | Clear | Median S/N | Median scatter of a point |
+|---|---|---|---|---|
+| NIRSpec PRISM | 108 | 80 | 15 | 0.0007 |
+| NIRSpec G395H | 100 | 92 | 44 | 0.0002 |
+| NIRISS SOSS | 82 | 70 | 49 | 0.0001 |
+| MIRI LRS | 27 | 21 | 45 | 0.0011 |
+| NIRCam F322W2, F444W | 18 | 17 | 129, 75 | 0.0005 |
+| NIRSpec G235H, G140H | 5 | 4 | 80, 362 | 0.0001 |
+
+Reading a curve is not fitting it: only WASP-39 b and WASP-43 b have been fitted. The reader now handles the layout
   and rejects such a detector.
 - With `nprocs > 1`, forked TransitFit workers sat idle at 0% CPU for over 20 minutes.
   Starting Python with `OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1`

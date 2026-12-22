@@ -37,13 +37,18 @@ Every time work begins on a new feature, before writing code:
 
 ## Where the rest went
 
-Two project skills hold the reference material that does not apply to every session. They load when the task
+Seven project skills hold the reference material that does not apply to every session. They load when the task
 matches their description; the rules below do not depend on them.
 
 - `firefly-verify-fit`: running and checking a fit, the WASP-39 b pass criteria, the scope and limits of the JWST
   mode, where the research is and how to cite it, and the traps in fits, data and processes.
 - `firefly-maintain`: updating the TransitFit pin, the environment, the known problems, and the traps in
   dependencies and downloads.
+- `firefly-astropy`: times, positions, MAST, FITS, flags, units, as Firefly uses them.
+- `astropy`: the general Astropy API, a third-party skill (K-Dense, MIT); `firefly-astropy` wins where they differ. How it was installed and is updated: `firefly-maintain`.
+- `firefly-data-pipeline`: adding, changing or auditing a data source; dry runs and fixtures.
+- `transit-astrophysics`: relations, degeneracies, biases, which published values are independent.
+- `firefly-literature`: searching, reading, checking and recording papers.
 
 ## Rules that always apply
 
@@ -56,7 +61,7 @@ matches their description; the rules below do not depend on them.
   of this repository all the same (a test that makes a pool of its own is not covered, and a custom detrending model defined in the
   script keeps the import), and workers import whatever `firefly` is on `sys.path`: put the code folder there by absolute path.
 - Cite only numbers read from a paper's text, check arXiv ids against the arXiv API, and say when a choice has
-  no published support (full rules in `firefly-verify-fit`). Look in `docs/literature.md` before reading a paper, and
+  no published support (full rules in `firefly-literature`). Look in `docs/literature.md` before reading a paper, and
   add every paper you read to it.
 - **Write the acceptance test into the ADR before the runs that decide it**, and report the criteria as met or not met
   as written, even when the result is better than the criteria. A criterion that turns out to be a poor yardstick is
@@ -200,7 +205,7 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
   orbit unless `fit_eccentricity=True` (ADR 0039, owner 2026-12-19, 0.34.0)**: transits alone cannot measure `e`, and the free `e` of 0.079 +- 0.020 for WASP-12 b
   (archive 0.0447) put its a/R* and i outside the published ranges; circular, both are inside. The evidence is offline MAP fits and real fits of WASP-12 b and WASP-4 b.
 - **The width of the a/R\* prior (ADR 0051, an option, off by default).** `a_prior_width='star'` takes centre and width from the host (Kepler's third law; floors of 5% in mass and 4.2% in radius), as the published fits of 55 Cnc e and HD 3167 b do. A
-  tight prior makes a/R\* look right by itself: judge it by Rp/R\*, b and the pull of the posterior, never by a/R\*. The default stays 20% until its acceptance runs are read.
+  tight prior makes a/R\* look right by itself: judge it by Rp/R\*, b and the pull of the posterior, never by a/R\*. The default stays 20%: its acceptance runs (2026-12-22) did not meet criteria 1 and 2.
 - **Curve sampling.** In `MultiRetrieval`, `curve_sample` samples within each filter
   (at least one curve per filter) so a filter can never be dropped.
 - **Density plots** are per filter (`read_fitted_lc` and `density_scatter` take
