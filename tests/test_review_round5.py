@@ -127,3 +127,34 @@ def test_tess_rows_with_no_light_curve_among_them_stop_the_run_with_a_clear_mess
     with pytest.raises(SystemExit, match='no data products for X b'):
         mission._search()
     assert not folder.exists()
+
+
+def eccentric(source, target, ecc, w):
+    """A copy of a results file of a circular fit, with the eccentricity and omega given."""
+    table = pd.read_csv(source, dtype=str)
+    for name, value in (('ecc', ecc), ('w', w)):
+        assert (table['Parameter'] == name).any()
+        table.loc[table['Parameter'] == name, 'Best'] = str(value)
+    table.to_csv(target, index=False)
+
+
+def test_the_impact_parameter_of_the_results_and_of_the_verdict_has_the_eccentricity_in_it(tmp_path):
+    """At periastron (omega 90) with e = 0.5 the planet is half as far from the star, so b is half of a cos i; the density plot always had it."""
+    import shutil
+    from pathlib import Path
+    from firefly.analysis.verdict import gather
+    from firefly.console.results_block import block
+    fixtures = Path(__file__).parent / 'fixtures'
+    circular = fixtures / 'results_block' / 'wasp43b_summary_output.csv'
+    eccentric(circular, tmp_path / 's.csv', 0.5, 90)
+
+    def b_of(path):
+        row = next(parts for parts in block(str(path), {}) if parts[0][0].strip() == 'b')
+        return [float(x) for x in row[1][0].split(' ± ')]
+    assert b_of(tmp_path / 's.csv') == pytest.approx([x / 2 for x in b_of(circular)], rel=0.02)
+    run = tmp_path / 'KELT-11 b'
+    shutil.copytree(fixtures / 'verdict' / 'transit' / 'KELT-11 b', run)
+    before = gather(str(run))['b']
+    results = run / 'output_parameters' / 'Complete_results.csv'
+    eccentric(results, results, 0.5, 90)
+    assert gather(str(run))['b'] == pytest.approx(before / 2)

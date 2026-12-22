@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 import numpy as np
 from pandas import read_csv
 
+from ..utils.geometry import impact_parameter
+
 R_SUN_IN_RJUP = 9.731      # R_sun / R_Jup (IAU nominal values 6.957e8 m / 7.1492e7 m)
 R_SUN_IN_REARTH = 109.1    # R_sun / R_earth (6.957e8 m / 6.3781e6 m)
 M_JUP_IN_MEARTH = 317.83   # M_Jup / M_earth
@@ -92,11 +94,6 @@ class SystemInfo:
     @property
     def rp_earth(self):
         return self.k * self.rstar * R_SUN_IN_REARTH
-
-
-def impact_parameter(a, inc, ecc=0.0, w=90.0):
-    """Impact parameter at mid-transit, b = a cos i (1 - e^2) / (1 + e sin w), in stellar radii (w in degrees)."""
-    return float(a * np.cos(np.radians(inc)) * (1 - ecc ** 2) / (1 + ecc * np.sin(np.radians(w))))
 
 
 def read_fit(exoplanet, filter_idx, folder='firefly'):
