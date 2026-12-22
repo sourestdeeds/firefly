@@ -212,8 +212,9 @@ def firefly(
         first and centres both priors on that, five times its errors wide and never wider than the archive's; if the fit cannot be trusted (no clear transit, two solutions,
         far from the archive) the archive's are kept and the run says why (ADR 0045). Not yet tested on enough fits to be the default.
     level_bound : float, optional
-        TESS alone. A fraction, for example 0.05: each curve is divided by its median, its normalisation is held within that fraction of 1, and the detrending limits
-        are 1000 e-/s as a fraction of the star's flux. It keeps a flat model from winning for a precise light curve, which is how a fit of a bright star can end with no transit
+        A fraction, for example 0.05: each curve is divided by its median, its normalisation is held within that fraction of 1, and the detrending limits
+        follow the curves: for TESS 1000 e-/s as a fraction of the star's flux, for the others 0.02 over the length of a curve from its transit (its square, below a day), never over 1; each filter has
+        its own (ADR 0062; not yet tried in a fit for missions other than TESS). It keeps a flat model from winning for a precise light curve, which is how a fit of a bright star can end with no transit
         (KELT-11 b, WASP-127 b; ADR 0055). None (default) leaves TransitFit's own wide prior. `detrending_limits` you give are then fractions of the flux per day.
     repair : bool
         True (default): if the fit fails, so that its verdict is 'no valid solution', for a reason whose remedy has been shown to work, fit the planet once more with that remedy. The run says so,
@@ -234,7 +235,7 @@ def firefly(
         a list of dicts or the path of a JSON file holding one. Needs 'external'
         in `mission`, e.g. mission=['tess', 'external']. Each entry names a file,
         its format ('csv' or 'mrt'), `time_system` (only 'BJD_TDB') and the band
-        of each filter; see firefly.missions.ExternalMission for all the fields.
+        of each filter; `exposure` (minutes) is for long exposures, which the model is then integrated over. See firefly.missions.ExternalMission for all the fields.
     '''
     arguments = dict(locals())
     with quiet_known_warnings(), pinned_status():

@@ -17,6 +17,7 @@ from rich import print
 from tabulate import tabulate
 
 from .. import archive
+from ..config import TESS_LIMIT
 from ..console import progress, quiet_progress_bars, quality_mask_line, say, sector_of, tess_found_line, waiting
 from ..utils.paths import DATA_DIR
 from .base import Mission
@@ -79,6 +80,11 @@ class TessMission(Mission):
         self.bitmask = bitmask
         self.tic_id = tic_id
         self.masked = []          # (label, cadences removed, cadences) per file, for the summary line
+
+    @staticmethod
+    def trend_limit(half_length, level, order):
+        '''TESS_LIMIT as a fraction of the star's median flux `level` (e-/s), never over 1: the rule ADR 0055 tested for TESS alone (ADR 0062). The length of the curves is not used.'''
+        return min(1., TESS_LIMIT / level)
 
     @classmethod
     def from_config(cls, exoplanet, exo_folder, config):
