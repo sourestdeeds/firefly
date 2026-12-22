@@ -40,7 +40,7 @@ one difference is where the console wraps a line that holds a longer folder name
 - **One limit for the star, not one for each curve.** TransitFit takes one pair for each detrending model. The star's flux is the median over its curves of each curve's median.
 - **1000 e-/s is kept as the number to scale.** It is the present limit, and it is what the runs tested; nothing says that it is the best one.
 - **`detrending_limits` still overrides**, and is then a fraction of the flux per day, as in a fit of several missions.
-- **TESS alone.** With other missions the option is ignored and the run says so: their curves are already normalised, with limits of +-1, and that combination with a bound is the one that failed (B5). Whether those fits need it is open.
+- **TESS alone.** With other missions the option is ignored and the run says so: their curves are already normalised, with limits of +-1, and that combination with a bound is the one that failed (B5). Whether those fits need it is open. **Added 2026-12-22:** ADR 0062 makes it an option for them, with limits that follow the length of the curves.
 - **Rejected:** a bound on raw flux round the median of all curves (D5). It works, and breaks when sectors differ by more than the bound (ADR 0040, arm D1).
 
 ## Expected behaviour

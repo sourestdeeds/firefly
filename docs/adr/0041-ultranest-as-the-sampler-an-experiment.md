@@ -5,7 +5,7 @@
 
 ## Feature
 TransitFit can sample with UltraNest instead of dynesty (`use_ultranest=True`); Firefly does not offer it. The question is whether it removes two failures that dynesty shows in our runs, at an acceptable cost:
-1. **HD 3167 b lands in one of two modes from run to run** (a/R\* 4.6 or 2.75, i 88 or 72, b 0.16 or 0.83; three unbounded runs of the same code, two in the wrong mode; ADR 0040). A sampler that finds both modes and weighs them by their evidence would not give a different answer each time.
+1. **[Added 2026-12-22: not a failure of the sampler, see ADR 0063, so this reason for the experiment is gone.]** **HD 3167 b lands in one of two modes from run to run** (a/R\* 4.6 or 2.75, i 88 or 72, b 0.16 or 0.83; three unbounded runs of the same code, two in the wrong mode; ADR 0040). A sampler that finds both modes and weighs them by their evidence would not give a different answer each time.
 2. **The flat-model plateau** (ADR 0040), which the +-5% bound on the normalisation constant already removes at its source. A sampler that did not need the bound would be a second, independent fix; one that did better with the bound than without would say something about the mechanism.
 
 ## What TransitFit does with it (read from the installed 4.3.0, `retriever.py`)

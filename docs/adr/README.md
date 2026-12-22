@@ -56,7 +56,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0048](0048-progress-during-the-fit.md) | Progress during the fit, with one process and with several | Accepted | 2026-12-21 | console |
 | [0049](0049-a-verdict-on-every-fit.md) | A verdict on every fit: do not use, caution, no problem found | Built (out-of-sample and injection tests pending) | 2026-12-21 | analysis, retrieval, validation/verdict |
 | [0050](0050-injection-and-recovery.md) | Injection and recovery: are the values and the errors honest? | Proposed (tool built; runs queued) | 2026-12-21 | validation/injection |
-| [0051](0051-a-prior-on-a-from-the-star.md) | The width of the prior on a/R\* from the star | Proposed (an option, off by default; runs to do) | 2026-12-21 | prior_builder |
+| [0051](0051-a-prior-on-a-from-the-star.md) | The width of the prior on a/R\* from the star | Accepted as an option (criteria 1 and 2 not met) | 2026-12-21 | prior_builder |
 | [0052](0052-editing-the-priors-in-every-run.md) | `auto=False` waits for the user's priors in every run | Accepted | 2026-12-21 | retrieval |
 | [0053](0053-is-the-period-changing.md) | Is the period changing? | Accepted (all criteria met) | 2026-12-21 | analysis, retrieval, validation/timing |
 | [0054](0054-is-the-transit-in-the-data.md) | Before the fit, is the transit in the data? | Accepted (criterion 3 not met) | 2026-12-22 | analysis, retrieval, validation/preflight |
@@ -64,8 +64,11 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0056](0056-find-a-star-by-position.md) | Find a star's JWST and HST data by its position, and by its name | Accepted (all criteria met) | 2026-12-22 | missions, archive |
 | [0057](0057-a-failed-fit-is-repaired-once.md) | A fit that failed for a known reason is repaired, once | Accepted (criterion 2 half met) | 2026-12-22 | analysis, runner |
 | [0058](0058-when-exoclock-no-longer-knows-the-time.md) | NASA's ephemeris when ExoClock's can no longer say when the transit is | Accepted | 2026-12-22 | ephemeris_source |
-| [0059](0059-firefly-on-plato-like-curves.md) | Firefly on simulated PLATO light curves | Proposed (experiment) | 2026-12-22 | validation/plato |
+| [0059](0059-firefly-on-plato-like-curves.md) | Firefly on simulated PLATO light curves | Accepted as an experiment (criterion 2 met, 1 and 3 not met; nothing extended) | 2026-12-22 | validation/plato |
 | [0060](0060-find-the-transit-when-the-time-is-not-known.md) | Look for the transit when the ephemeris does not know the time | Accepted (all criteria met) | 2026-12-22 | analysis, retrieval |
+| [0062](0062-level-bound-for-every-mission.md) | `level_bound` for every choice of missions, and the exposure of a user's own curves | Proposed (option built, off by default; criteria 2, 3 and 4 not met as written; no fit made) | 2026-12-22 | config, curves, missions, retrieval, verdict |
+| [0063](0063-does-another-solution-fit.md) | Does another solution fit as well? | Rejected by its own acceptance test (criteria 1 and 2 not met); tool kept | 2026-12-22 | validation/verdict |
+| [0064](0064-radial-velocities.md) | Radial velocities beside the transit fit | Proposed (research and a prototype; its rule failed test A1) | 2026-12-22 | none yet |
 
 ## References used across ADRs
 
@@ -81,7 +84,8 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [2303.03610](https://arxiv.org/abs/2303.03610) | A-thano et al., transit timing and atmosphere of HAT-P-26 b (published as [AJ 166, 2023](https://doi.org/10.3847/1538-3881/acfeea); title checked against Crossref 2026-12-06) | yes | 2026-12-05 | 0020 |
 | [2604.05570](https://arxiv.org/abs/2604.05570) | A-thano et al., transit timing and optical transmission spectrum of WASP-11 b | yes | 2026-12-05 | |
 | [1001.2010](https://arxiv.org/abs/1001.2010) | Winn, "Transits and Occultations" | no | 2026-12-06 | 0003 |
-| [astro-ph/0206228](https://arxiv.org/abs/astro-ph/0206228) | Seager and Mallen-Ornelas, "On the Unique Solution of Planet and Star Parameters from an Extrasolar Planet Transit Light Curve" | no | 2026-12-06 | 0003 |
+| [2201.08350](https://arxiv.org/abs/2201.08350) | Gilbert, "Accurate modeling of grazing transits using umbrella sampling" | no | 2026-12-22 | 0063 |
+| [astro-ph/0206228](https://arxiv.org/abs/astro-ph/0206228) | Seager and Mallen-Ornelas, "On the Unique Solution of Planet and Star Parameters from an Extrasolar Planet Transit Light Curve" | no | 2026-12-06 | 0003, 0063 |
 | [2409.07865](https://arxiv.org/abs/2409.07865) | Yang et al., transit timing variation of K2-237 b: hints toward planet disc migration (MNRAS Letters 535, doi 10.1093/mnrasl/slae083; title and authors checked against the arXiv API and Crossref) | yes | 2026-12-07 | |
 | [1410.2255](https://arxiv.org/abs/1410.2255) | Kreidberg et al., A Precise Water Abundance Measurement for the Hot Jupiter WASP-43b (title and first author checked against the arXiv API; values used only as quoted in Hayes et al.) | no | 2026-12-07 | 0011 |
 | [1511.07796](https://arxiv.org/abs/1511.07796) | Tsiaras et al., A new approach to analysing HST spatial scans: the transmission spectrum of HD 209458 b (id, title and first author checked against the arXiv API; the method section read from the raw text 2026-12-07) | no | 2026-12-07 | 0012 |
@@ -90,9 +94,9 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [1010.1008](https://arxiv.org/abs/1010.1008) | Hartman et al., HAT-P-26b: A Low-Density Neptune-Mass Planet Transiting a K Star | no | 2026-12-10 | 0020 |
 | [1312.2954](https://arxiv.org/abs/1312.2954) | Knutson et al., Friends of Hot Jupiters I: A Radial Velocity Search for Massive, Long-Period Companions to Close-In Gas Giant Planets | no | 2026-12-10 | 0020 |
 | [1908.00014](https://arxiv.org/abs/1908.00014) | Wallack et al., Investigating Trends in Atmospheric Compositions of Cool Gas Giant Planets Using Spitzer Secondary Eclipses | no | 2026-12-10 | 0020 |
-| [1704.00373](https://arxiv.org/abs/1704.00373) | Bonomo et al., The GAPS Programme with HARPS-N@TNG XIV (eccentricities of 231 transiting giant planets) | no | 2026-12-10 | 0020 |
+| [1704.00373](https://arxiv.org/abs/1704.00373) | Bonomo et al., The GAPS Programme with HARPS-N@TNG XIV (eccentricities of 231 transiting giant planets) | no | 2026-12-10 | 0020, 0064 |
 | [1105.3179](https://arxiv.org/abs/1105.3179) | Anderson et al., WASP-44b, WASP-45b and WASP-46b: three short-period, transiting extrasolar planets | no | 2026-12-10 | 0020 |
-| [1203.5537](https://arxiv.org/abs/1203.5537) | Dawson & Johnson, The Photoeccentric Effect and Proto-Hot Jupiters I | no | 2026-12-10 | 0020 |
+| [1203.5537](https://arxiv.org/abs/1203.5537) | Dawson & Johnson, The Photoeccentric Effect and Proto-Hot Jupiters I | no | 2026-12-10 | 0020, 0064 |
 | [1505.02814](https://arxiv.org/abs/1505.02814) | Van Eylen & Albrecht, Eccentricity from transit photometry | no | 2026-12-10 | 0020 |
 | [2511.14407](https://arxiv.org/abs/2511.14407) | Kokori et al., ExoClock Project IV: A homogeneous catalogue of 620 updated exoplanet ephemerides (id and title checked; not read) | no | 2026-12-10 | 0021 |
 | [1001.0268](https://arxiv.org/abs/1001.0268) | Koch et al., Kepler Mission Design, Realized Photometric Performance, and Early Science (passbands and cadences read) | no | 2026-12-13 | 0028 |
@@ -109,3 +113,7 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [astro-ph/0608597](https://arxiv.org/abs/astro-ph/0608597) | Pont, Zucker & Queloz, The effect of red noise on planetary transit detection (Sections 2.1 to 2.6 read) | no | 2026-12-22 | 0054 |
 | [1506.03845](https://arxiv.org/abs/1506.03845) | Sullivan et al., The Transiting Exoplanet Survey Satellite: Simulations of planet detections and astrophysical false positives (the threshold paragraph read) | no | 2026-12-22 | 0054 |
 | [2609.15493](https://arxiv.org/abs/2609.15493) | Talens et al., Detecting transiting exoplanets in simulated PLATO data (Section 2.1, read by an agent) | no | 2026-12-22 | 0059 |
+| [0704.1570](https://arxiv.org/abs/0704.1570) | Southworth, Wheatley & Sams, a method for the surface gravity of transiting planets | no | 2026-12-22 | 0064 |
+| [1107.6005](https://arxiv.org/abs/1107.6005) | Arras et al., the radial velocity signature of tides raised by a close planet | no | 2026-12-22 | 0064 |
+| [1706.02532](https://arxiv.org/abs/1706.02532) | Gandolfi et al., the planets of HD 3167 | no | 2026-12-22 | 0064 |
+| [2212.06966](https://arxiv.org/abs/2212.06966) | Householder & Weiss, conventions of the argument of periastron | no | 2026-12-22 | 0064 |

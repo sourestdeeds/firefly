@@ -37,13 +37,18 @@ Every time work begins on a new feature, before writing code:
 
 ## Where the rest went
 
-Two project skills hold the reference material that does not apply to every session. They load when the task
+Seven project skills hold the reference material that does not apply to every session. They load when the task
 matches their description; the rules below do not depend on them.
 
 - `firefly-verify-fit`: running and checking a fit, the WASP-39 b pass criteria, the scope and limits of the JWST
   mode, where the research is and how to cite it, and the traps in fits, data and processes.
 - `firefly-maintain`: updating the TransitFit pin, the environment, the known problems, and the traps in
   dependencies and downloads.
+- `firefly-astropy`: times, positions, MAST, FITS, flags, units, as Firefly uses them.
+- `astropy`: the general Astropy API, a third-party skill (K-Dense, MIT); `firefly-astropy` wins where they differ. How it was installed and is updated: `firefly-maintain`.
+- `firefly-data-pipeline`: adding, changing or auditing a data source; dry runs and fixtures.
+- `transit-astrophysics`: relations, degeneracies, biases, which published values are independent.
+- `firefly-literature`: searching, reading, checking and recording papers.
 
 ## Rules that always apply
 
@@ -56,7 +61,7 @@ matches their description; the rules below do not depend on them.
   of this repository all the same (a test that makes a pool of its own is not covered, and a custom detrending model defined in the
   script keeps the import), and workers import whatever `firefly` is on `sys.path`: put the code folder there by absolute path.
 - Cite only numbers read from a paper's text, check arXiv ids against the arXiv API, and say when a choice has
-  no published support (full rules in `firefly-verify-fit`). Look in `docs/literature.md` before reading a paper, and
+  no published support (full rules in `firefly-literature`). Look in `docs/literature.md` before reading a paper, and
   add every paper you read to it.
 - **Write the acceptance test into the ADR before the runs that decide it**, and report the criteria as met or not met
   as written, even when the result is better than the criteria. A criterion that turns out to be a poor yardstick is
@@ -66,8 +71,7 @@ matches their description; the rules below do not depend on them.
   `fit_ttv`, `edit_priors=True` (`auto=False` before 0.40.0) and `curve_sample`) and `post_process_compare.py` (the console of the Results stage and what a finished run leaves behind) against a frozen
   snapshot of the previous release; and show that the comparison can fail (break a line, see it caught).
 - **A change a user can see updates its documentation page in the same pull request** (a new argument needs its entry in the `firefly()` docstring, which is the site's argument reference; a new warning, environment variable, mission or output file needs its line on the matching `docs/reference/` page, which `tests/test_docs.py` checks). Build with `python -m sphinx -b html -W --keep-going -n docs docs/_build/html`; show real console output only, and document Proposed ADRs as not in the code.
-- **One run proves little for a shallow planet.** HD 3167 b lands in two different modes from the same code and settings
-  (a/R\* 4.6 or 2.75, two runs of three at the wrong one). Repeat a run before concluding, and read the per-curve levels,
+- **One run proves little for a shallow planet.** HD 3167 b is reported at a/R\* 4.6 or 2.75 by the same code and settings. **It is one broad posterior and not two modes: TransitFit's `Best` is the sample of highest likelihood, which leaves the prior out and moves by chance along a flat valley (ADR 0063)**; read the asymmetric errors. TransitFit's own `median` is no way out: it is not weighted. Repeat a run before concluding, and read the per-curve levels,
   b against 1 + Rp/R\* and chi-squared per point (`validation/scoreboard/norm_arms.py`).
 - **Cap the curves of a test run at about one batch for each process** (owner, 2026-12-22): `curve_sample` for 32 curves with a fixed `seed`, the same curves in every arm, when two settings are compared or a feature is shown to work. Batches run side by side, so fewer than `nprocs` of them save nothing. Not for shallow planets, which need every transit, nor for a
   last check against published values: a capped fit's wider errors hide a small bias.
@@ -166,7 +170,7 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
   1.5/min of its flux, and a flat model (a planet that misses the star) scores a constant 1e7 in chi-squared; for precise
   photometry a transit model with a wrong constant scores worse than that, so the sampler sits on the plateau and returns
   wrong-level curves and b above 1 + Rp/R\*. Bounding the constant to +-5% removed the failure on all three (the owner prefers
-  +-5% as the default, 2026-12-19; the per-curve version is being verified before it is built). **The per-curve version is `level_bound` (0.44.0, ADR 0055, TESS alone, off by default until its pairs of runs are read): curves divided by their median, the constant within 5% of 1, detrending limits 1000 e-/s as a share of the star's flux. With limits of +-1 (B5) it failed on two planets; the limits were the cause (ADR 0047).** `normalise_limits` is **one pair
+  +-5% as the default, 2026-12-19; the per-curve version is being verified before it is built). **The per-curve version is `level_bound` (0.44.0, ADR 0055, TESS alone, off by default until its pairs of runs are read): curves divided by their median, the constant within 5% of 1, detrending limits 1000 e-/s as a share of the star's flux. With limits of +-1 (B5) it failed on two planets; the limits were the cause (ADR 0047).** For other missions it is an option since 0.51.0 (ADR 0062): each filter has limits that follow the length of its curves (`Mission.trend_limit`; TESS keeps its own rule), and no fit has been made with it yet. An entry of `external_curves` takes `exposure` in minutes. `normalise_limits` is **one pair
   for the whole retrieval**: set round the median of all curves it breaks when sectors differ by more than the bound
   (it did at +-1%), so a shipped bound needs curves divided by their own median first.
 - **Window cap (ADR 0037, 0.32.0).** `window_phase=0.15` limits each transit window to 0.15 of the period either side (never
@@ -200,7 +204,7 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
   orbit unless `fit_eccentricity=True` (ADR 0039, owner 2026-12-19, 0.34.0)**: transits alone cannot measure `e`, and the free `e` of 0.079 +- 0.020 for WASP-12 b
   (archive 0.0447) put its a/R* and i outside the published ranges; circular, both are inside. The evidence is offline MAP fits and real fits of WASP-12 b and WASP-4 b.
 - **The width of the a/R\* prior (ADR 0051, an option, off by default).** `a_prior_width='star'` takes centre and width from the host (Kepler's third law; floors of 5% in mass and 4.2% in radius), as the published fits of 55 Cnc e and HD 3167 b do. A
-  tight prior makes a/R\* look right by itself: judge it by Rp/R\*, b and the pull of the posterior, never by a/R\*. The default stays 20% until its acceptance runs are read.
+  tight prior makes a/R\* look right by itself: judge it by Rp/R\*, b and the pull of the posterior, never by a/R\*. The default stays 20%: its acceptance runs (2026-12-22) did not meet criteria 1 and 2.
 - **Curve sampling.** In `MultiRetrieval`, `curve_sample` samples within each filter
   (at least one curve per filter) so a filter can never be dropped.
 - **Density plots** are per filter (`read_fitted_lc` and `density_scatter` take

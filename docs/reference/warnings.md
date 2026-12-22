@@ -49,6 +49,7 @@ These are not warnings, but each says that Firefly changed something for you:
 |---|---|
 | `Window: +-X h (0.15 of the orbit) around each transit, not +-Y h` | The window cap ([ADR 0037](../adr/0037-window-cap-for-short-periods.md)) |
 | `Levels: each curve divided by its median, its normalisation held within X% of 1, detrending limits +-Y of the flux per day` | `level_bound` is on ([ADR 0055](../adr/0055-bound-each-curves-level.md)) |
+| `Levels: the normalisation of each curve is held within X% of 1; detrending limits, of the flux per day: TESS +-Y, JWST ... +-Z` or `... the detrending limits are the ones you gave` | The same in a fit that is not of TESS alone: each filter has its own limits ([ADR 0062](../adr/0062-level-bound-for-every-mission.md)) |
 | `The ephemeris is uncertain by X min at the data. The transit is Y min later than predicted ...: t0 moved` or `... the ephemeris is kept` | The transit was looked for because the archive no longer says when it is ([ADR 0060](../adr/0060-find-the-transit-when-the-time-is-not-known.md)) |
 | `Ephemeris from NASA: ExoClock's is uncertain by X min today, NASA's by Y min` | ExoClock's ephemeris is too old to say when the transit is, so NASA's is used ([ADR 0058](../adr/0058-when-exoclock-no-longer-knows-the-time.md)) |
 | `The fit lost a transit that is present in the data (S/N ...). Fitting once more with level_bound=0.05` | The fit failed for a reason whose remedy is known, and is made once more ([a failed fit is repaired](../reading-results.md#a-failed-fit-is-repaired-once)) |

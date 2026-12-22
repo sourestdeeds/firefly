@@ -1,6 +1,6 @@
 ---
 name: firefly-maintain
-description: Use when updating the pinned TransitFit commit, setting up or repairing the Python environment, or asking what is known broken in Firefly. Holds the TransitFit update procedure, the environment notes, the known problems and the traps in dependencies and downloads. The decisions behind the fit defaults are in CLAUDE.md.
+description: Use when updating the pinned TransitFit commit, setting up or repairing the Python environment, or asking what is known broken or already ruled out in Firefly. Holds the TransitFit update procedure, the environment notes, the known problems and the traps in dependencies and downloads, and how the third-party astropy skill was installed and is updated. The decisions behind the fit defaults are in CLAUDE.md.
 ---
 
 # Maintaining Firefly: the TransitFit pin, the environment, known problems
@@ -60,7 +60,7 @@ Check what applies where you are running before copying any of this.
 - The `kep` (K2 names) archive is downloaded but nothing reads it. TEP was dropped
   from the download lists for the same reason (nothing reads it and its server failed
   the TLS handshake from here).
-- The TESS path uses no `error_scaling` (`docs/roadmap.md`, item 2.5).
+- The TESS path uses no `error_scaling`. Tested (ADR 0047, part 2): on WASP-39 b, WASP-43 b and WASP-4 b it moved nothing beyond 0.7 sigma and left the errors as they were; for 55 Cnc e it widened them 1.5 times. No reason to adopt it was shown.
 - **JWST multi-mode fits need `fitting_mode='all'` (ADR 0010).** TransitFit's folded mode
   folds filters that each saw one visit with a period nothing measured: NIRISS + G235H gave
   a/r* 11.02 folded and 11.41 in `all` mode (11.44 and 11.40 alone). `MultiRetrieval` now
@@ -76,14 +76,14 @@ Check what applies where you are running before copying any of this.
   (55 Cnc e, KELT-11 b, WASP-127 b) has curves whose median flux is far from 1. Mechanism (read from TransitFit's code, then tested):
   `norm` has a uniform prior from 0.5/max to 1.5/min of the flux and a flat model adds a constant 1e7 to chi-squared, so for
   photometry more precise than about 7% of that range a transit model with a wrong constant scores worse than the plateau and the
-  sampler stays on it. **Bounding `norm` to +-5% of the data's level removed the failure on all three** (a global bound, in
-  experiments; the shipped version must divide each curve by its median first; the owner prefers +-5% as the default, not yet
-  built, 2026-12-19). Until then a warning says so (`alignment.wrong_level`, ADR 0034) and nothing stops or retries the run.
+  sampler stays on it. **Bounding `norm` to +-5% of the data's level removed the failure on all three.** It is built as `level_bound=0.05` (0.44.0, ADR 0055; TESS alone): each curve divided by its median, and detrending limits
+  that follow the star's flux, since +-1 on normalised flux loses the transit again (ADR 0047). It is **off by default** until its pairs of runs are read (`~/DEV/firefly-runs/bound_1222`). Meanwhile the run warns (ADR 0034), the verdict is
+  `no valid solution` (0049), and a TESS fit whose transit is in the data is fitted once more with the bound (0057). The failure is partly chance: WASP-127 b found its transit without a bound once.
 - **55 Cnc e's geometry stays wrong after the normalisation is fixed** (a/R* 2.61 and i 73 against 3.52 and 84.65, b 0.75 against about
   0.37; a fit at the published geometry is worse by chi-squared 139, but the implied stellar density is 2.4 times below the
-  archive's): window (whole orbit), thermal variability or the baseline model are untested suspects.
-- **HD 3167 b is bimodal run to run** (a/R* 4.6 or 2.75): the degeneracy of a 270 ppm transit. A density prior
-  (`a_prior_width=0.05`) is the untested remedy; the normalisation bound does not touch it.
+  archive's). Not the cause: a longer window than needed (`window_phase=0.10` changes nothing), a missing jitter term (ADR 0040), the detrending limits (0047). A 5% prior on a moved a/R* only to 3.00. Untested: thermal variability and the baseline model.
+- **HD 3167 b is reported at a/R* 4.6 or 2.75 run to run, from one and the same posterior** (4.2 to 4.4 +- 0.5): `Best` is the highest-likelihood sample (`Results` in TransitFit's `output_handler.py`; ADR 0063). To fix: report a weighted posterior median (its own `median` is unweighted). `a_prior_width=0.05` gave the good mode in two runs of two **by excluding the other, not by the data** (ADR 0040); `'star'` is the option with a published
+  width (0051: did not bring back the good mode for certain, so it stays an option). The stale start time (0058) is not the cause: four runs from the right one all landed near b 0.8 (2026-12-22, `~/DEV/firefly-runs/hd3167_1222/report.txt`).
 - **Only synthetic tests exercise the TTV summary** (`summarise_ttv`, `tests/test_ttv_summary.py`): no finished TTV run exists to
   replay. A killed worker is tested in a real retrieval (`tests/test_console_acceptance.py`), not a real out-of-memory kill.
 - **A missing inclination or a is now derived, but never fitted for.** 847 of the 5,169 NASA planets that have a period and a mid-time lacked
@@ -91,6 +91,7 @@ Check what applies where you are running before copying any of this.
   inclination from the stated transit duration (3 degrees wide) or the population (88.7 +- 5), and only when the archive lacks it. No fit of such a
   planet has been run, and the derived inclination has no run-time warning if the fit moves far from it. A planet with no stellar mass or planet
   radius still stops at the priors prompt, which names the parameter.
+- **JWST: MAST's white-light flux of NIRSpec NRS1 is unusable** (all 114 G395H and 24 G395M products of the audit of 2026-12-22): G395H is fitted from NRS2 alone, G395M not at all, until curves are built from the spectra (roadmap 0c).
 - **omega 0 or missing means a circular orbit** (`fill_missing`): 407 NASA rows have e above 0 and no omega, 16 have omega 0, and
   fitting `e` is impossible for them whatever `fit_eccentricity` says. A fitted omega would need a width rule (`_w_width` gives
   0 x 0.5 for omega 0). Only an omega of exactly 90 with a stated error is now taken as known (2 of 20 such rows).
@@ -109,3 +110,20 @@ Check what applies where you are running before copying any of this.
 - **LDTk cache:** a transient network failure leaves a zero-byte `.fits`, and LDTk then
   fails with "Empty or corrupt FITS file" on every run. `_clean_ldtk_cache` deletes
   files under 2 KB before fitting.
+
+## The third-party `astropy` skill
+
+Nothing has to be installed to use it: it is in the repository, in `.claude/skills/astropy/`, and Claude Code reads the skills there in every clone. It is a copy of `skills/astropy` of
+[K-Dense-AI/scientific-agent-skills](https://github.com/K-Dense-AI/scientific-agent-skills) (MIT), at commit e4e38c1. It is text only and is not the `astropy` package, which comes with Firefly's own dependencies.
+
+To update it, or to add another third-party skill:
+
+```bash
+git clone --depth 1 https://github.com/K-Dense-AI/scientific-agent-skills ~/DEV/skills-review/k-dense     # or: git -C ~/DEV/skills-review/k-dense pull
+diff -r .claude/skills/astropy ~/DEV/skills-review/k-dense/skills/astropy
+```
+
+1. **Read every file first.** A skill is instructions that later sessions follow: look for commands, scripts, downloads and requests. Do not use a marketplace's installer (`npx ...`), which runs someone else's code to copy text files.
+2. Prefer the source to a marketplace's copy. The one on mcpmarket.com (`ovachiever/droid-tings`) is an old text of this skill, and five of its statements fail or are wrong with astropy 8.0.3.
+3. Copy `SKILL.md`, `references/` and the licence, and make again the changes listed in the note at the top of `SKILL.md`. Write the new commit there and here.
+4. Try the statements that matter with the installed version, then run `tests/test_docs.py` and `tests/test_literature_index.py` (an arXiv id in a skill needs its row).

@@ -27,8 +27,7 @@ sets it apart is a short list of branches (`self.as_before`), each waiting for a
 that moves `firefly('<planet>')` towards the published values:** (1) bright stars whose fit finds no transit (KELT-11 b, WASP-127 b) or the
 wrong geometry (55 Cnc e, a/R\* 2.7 against 3.52): ADR 0047 showed that a bound on each curve's level
 rescues KELT-11 b and WASP-127 b when the detrending limits follow the star's flux (four runs of four), and that B5 failed because its limits were +-1; it is `level_bound` since 0.44.0, off by default until ADR 0055's pairs of
-runs are read. 55 Cnc e's geometry stays wrong whatever the convention; (2) HD 3167 b's two modes (a one-in-two draw for
-the unbounded run and for B5; a tighter a/R\* prior makes it good by excluding the bad mode, not by the data); (3) the errors, since no TESS
+runs are read. 55 Cnc e's geometry stays wrong whatever the convention; (2) HD 3167 b, whose "two modes" are one posterior and TransitFit's highest-likelihood sample falling anywhere along it (ADR 0063); (3) the errors, since no TESS
 fit has a jitter term. **Making TESS match the other missions' detrending limits is not itself an improvement**: B5 changed them (with the
 normalisation) and the fits did not get better; WASP-18 b, WASP-39 b and WASP-43 b did not move beyond scatter. What failed in B5 was the +-1 limits (ADR 0047).
 
@@ -94,12 +93,21 @@ What `PriorBuilder` and `FitConfig` do today.
 0. **Is `level_bound=0.05` to be the default for TESS alone? (ADR 0055.)** ADR 0047 is finished (2026-12-22): the limits, not the normalisation, cost B5 its two planets, and the bound with limits that follow the star rescues them. The option is built (0.44.0); pairs of
    runs with and without it on eleven planets of the scoreboard are queued, and it becomes the default if none gets worse. That also decides ADR 0030's convention. 55 Cnc e's geometry and HD 3167 b's modes are not settled by it.
 
-0b. **A prior on a/R\* from the star, with a published width** (from [the review of 2026-12-21](literature-review-2026-12-21.md), section 1). The published geometry of 55 Cnc e and HD 3167 b rests on priors from their stars; ours is 20% wide and has no source, where the star gives about 4.3%. ADR 0027 looked at the centre and not at the width. To be written as an ADR, tested on both planets and on those that are right.
+0b. **A prior on a/R\* from the star: done, an option** (ADR 0051, 2026-12-22). It harms none of four planets that were right, does not make HD 3167 b reliable (two of three) and is rejected by the light curve of 55 Cnc e (3.1 widths), so it is not the default.
+
+0d. **Report the middle of the posterior and not the highest-likelihood sample (found 2026-12-22, ADR 0063; the owner to decide).** TransitFit's `Best` leaves the prior out, and for HD 3167 b lands at a/R\* 2.5 to 4.8 from one posterior of 4.2 to 4.4. TransitFit's own `median` and percentiles ignore the samples' weights and cannot be used.
+   Needs an ADR: a weighted median with its 16th and 84th percentiles, what it does to the planets that are right today, and what the second stage, detrended with the first's `Best`, should use.
+
+0e. **Eccentric planets (ADR 0064, research done 2026-12-22; the owner to decide).** A TESS-only fit takes every orbit as a circle, which puts a/R\* off by over 3% for 189 planets of the archive and by over 20% for 83, with nothing in the light curve to show it. First step: use the archive's `e` and w where they are significant, which needs no velocities but changes ADR 0039.
+   Then a stand-alone fit of the public velocities (K, `e`, w, the planet's gravity and mass), then as an option in the transit fit. The rule for a real eccentricity failed its first test (WASP-19 b) and needs another before that.
 
 0c. **White-light curves of our own from the JWST spectra (the owner, 2026-12-22; next to be coded).** MAST's ready-made white-light flux of NIRSpec detector NRS1 is unusable in every G395H and G395M product read: a few wavelength channels at the red end swamp the sum. In the one observation tried (G395M, programme 1281, 816 integrations) leaving out 24 of 1,299 channels of
    the stage 3 `x1dints` spectra gave a flat curve with a clean transit and a scatter of 172 ppm, where MAST's sum scatters by over 100%; the pipeline states 138 ppm. It would recover G395M (0 of 10 readable with 0.50.0, whose bandpass alone does not help) and the blue half of G395H, replace the errors Firefly estimates from the scatter by stated ones, and is the first step of a transmission spectrum (2.3 below).
    - **The files are large** (about 150 MB for that one), so: only when MAST's own curve is unusable; **the spectra are held in memory, the light curve and its errors are extracted, and the rest is discarded** (the owner), so that only a small csv reaches the disk and the cache. To be tried: reading only the wanted columns of the remote file instead of downloading it whole.
    - **To be shown first, in its ADR:** on modes whose ready-made curve is good (NIRISS, NIRCam, G395H NRS2) the curve built here agrees with MAST's in depth and scatter; the rule that leaves channels out is fixed before it is scored, and does not depend on the transit.
+
+   **For the other missions** the option is built and off since 0.51.0 (ADR 0062). Its runs are listed there, the eight simulated PLATO planets first; they also decide whether a failed fit of another mission is repaired with it (ADR 0057).
+   **Found on the way, to fix:** batman's sub-exposures include both ends of the exposure, so a smeared exposure is modelled slightly too long, for Kepler and K2 too (Rp/R\* 0.4% and a/R\* 2% on a noiseless 30-minute curve). Giving it `exp_time x (n-1)/n` should remove that; it needs its test and a correction to ADR 0028.
 
 1. **The test campaign (ADR 0031, proposed).** A: the TESS regression battery against the frozen baseline. B: the
    mission matrix, each mode on a planet that has the data (HAT-P-26 b with all missions, a Kepler, a CHEOPS and a
