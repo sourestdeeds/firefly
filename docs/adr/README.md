@@ -66,6 +66,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0058](0058-when-exoclock-no-longer-knows-the-time.md) | NASA's ephemeris when ExoClock's can no longer say when the transit is | Accepted | 2026-12-22 | ephemeris_source |
 | [0060](0060-find-the-transit-when-the-time-is-not-known.md) | Look for the transit when the ephemeris does not know the time | Accepted (all criteria met) | 2026-12-22 | analysis, retrieval |
 | [0063](0063-does-another-solution-fit.md) | Does another solution fit as well? | Rejected by its own acceptance test (criteria 1 and 2 not met); tool kept | 2026-12-22 | validation/verdict |
+| [0064](0064-radial-velocities.md) | Radial velocities beside the transit fit | Proposed (research and a prototype; its rule failed test A1) | 2026-12-22 | none yet |
 
 ## References used across ADRs
 
@@ -91,9 +92,9 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [1010.1008](https://arxiv.org/abs/1010.1008) | Hartman et al., HAT-P-26b: A Low-Density Neptune-Mass Planet Transiting a K Star | no | 2026-12-10 | 0020 |
 | [1312.2954](https://arxiv.org/abs/1312.2954) | Knutson et al., Friends of Hot Jupiters I: A Radial Velocity Search for Massive, Long-Period Companions to Close-In Gas Giant Planets | no | 2026-12-10 | 0020 |
 | [1908.00014](https://arxiv.org/abs/1908.00014) | Wallack et al., Investigating Trends in Atmospheric Compositions of Cool Gas Giant Planets Using Spitzer Secondary Eclipses | no | 2026-12-10 | 0020 |
-| [1704.00373](https://arxiv.org/abs/1704.00373) | Bonomo et al., The GAPS Programme with HARPS-N@TNG XIV (eccentricities of 231 transiting giant planets) | no | 2026-12-10 | 0020 |
+| [1704.00373](https://arxiv.org/abs/1704.00373) | Bonomo et al., The GAPS Programme with HARPS-N@TNG XIV (eccentricities of 231 transiting giant planets) | no | 2026-12-10 | 0020, 0064 |
 | [1105.3179](https://arxiv.org/abs/1105.3179) | Anderson et al., WASP-44b, WASP-45b and WASP-46b: three short-period, transiting extrasolar planets | no | 2026-12-10 | 0020 |
-| [1203.5537](https://arxiv.org/abs/1203.5537) | Dawson & Johnson, The Photoeccentric Effect and Proto-Hot Jupiters I | no | 2026-12-10 | 0020 |
+| [1203.5537](https://arxiv.org/abs/1203.5537) | Dawson & Johnson, The Photoeccentric Effect and Proto-Hot Jupiters I | no | 2026-12-10 | 0020, 0064 |
 | [1505.02814](https://arxiv.org/abs/1505.02814) | Van Eylen & Albrecht, Eccentricity from transit photometry | no | 2026-12-10 | 0020 |
 | [2511.14407](https://arxiv.org/abs/2511.14407) | Kokori et al., ExoClock Project IV: A homogeneous catalogue of 620 updated exoplanet ephemerides (id and title checked; not read) | no | 2026-12-10 | 0021 |
 | [1001.0268](https://arxiv.org/abs/1001.0268) | Koch et al., Kepler Mission Design, Realized Photometric Performance, and Early Science (passbands and cadences read) | no | 2026-12-13 | 0028 |
@@ -109,3 +110,7 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [1811.06020](https://arxiv.org/abs/1811.06020) | Shporer et al., TESS full orbital phase curve of the WASP-18b system (abstract only; body not read) | no | 2026-12-17 | 0037 |
 | [astro-ph/0608597](https://arxiv.org/abs/astro-ph/0608597) | Pont, Zucker & Queloz, The effect of red noise on planetary transit detection (Sections 2.1 to 2.6 read) | no | 2026-12-22 | 0054 |
 | [1506.03845](https://arxiv.org/abs/1506.03845) | Sullivan et al., The Transiting Exoplanet Survey Satellite: Simulations of planet detections and astrophysical false positives (the threshold paragraph read) | no | 2026-12-22 | 0054 |
+| [0704.1570](https://arxiv.org/abs/0704.1570) | Southworth, Wheatley & Sams, a method for the surface gravity of transiting planets | no | 2026-12-22 | 0064 |
+| [1107.6005](https://arxiv.org/abs/1107.6005) | Arras et al., the radial velocity signature of tides raised by a close planet | no | 2026-12-22 | 0064 |
+| [1706.02532](https://arxiv.org/abs/1706.02532) | Gandolfi et al., the planets of HD 3167 | no | 2026-12-22 | 0064 |
+| [2212.06966](https://arxiv.org/abs/2212.06966) | Householder & Weiss, conventions of the argument of periastron | no | 2026-12-22 | 0064 |
