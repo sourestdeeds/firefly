@@ -1,0 +1,24 @@
+199 different fits, 197 of TESS alone; 22 without a transit; 102 near the published values
+should be repaired 18: repaired 18; should not 181: repaired 0; near and repaired 0
+
+repaired:
+            fits    snr    b
+planet                      
+55 Cnc e      11  117.2  1.3
+KELT-11 b      4  123.6  1.6
+WASP-127 b     3  130.3  3.0
+
+without a transit and not repaired:
+                     run     planet  tess    snr    b  wrong      grade  given_limits
+  arms_1221/KELT-11_b_B0  KELT-11 b  True 142.63 1.72     20 do not use          True
+ arms_1221/WASP-127_b_B0 WASP-127 b  True 146.02 3.73     29 do not use          True
+ norm_1219b/KELT-11_b_B5  KELT-11 b  True 142.63 1.13      8 do not use          True
+norm_1219b/WASP-127_b_B5 WASP-127 b  True 146.02 4.05      0 do not use          True
+
+lowest S/N of a TESS fit:
+                        run    planet  snr      grade
+      inject_1221/zero/0005  WASP-4 b -0.5 do not use
+    norm_1219b/HD_3167_b_B5 HD 3167 b  2.9    caution
+norm_1219b/HD_3167_b_B5_rep HD 3167 b  2.9    caution
+     arms_1221/HD_3167_b_E2 HD 3167 b  2.9    caution
+     arms_1221/HD_3167_b_E1 HD 3167 b  2.9    caution

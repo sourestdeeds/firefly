@@ -1,0 +1,18 @@
+26 planets without a TTV flag switch to NASA; 19 of them with the two over 10 min apart
+  TOI-640 b      apart    -44.4 min, errors    18.9 and   9.0, T14  162; S/N at ExoClock   64.8, at NASA   65.7 (depth 2.29)
+  GJ 367 b       apart    +37.3 min, errors   261.5 and  67.3, T14   35; S/N at ExoClock    1.1, at NASA   12.0 (depth 0.93)
+  LTT 3780 b     apart   +366.0 min, errors   602.9 and   7.2, T14   48; S/N at ExoClock   -1.8, at NASA    8.1 (depth 0.88)
+  HD 152843 c    apart -13708.1 min, errors 1802314.1 and  68.8, T14  398; S/N at ExoClock   19.2, at NASA   26.1 (depth 0.81)
+  TOI-2443 b     apart   +188.7 min, errors   393.6 and 107.3, T14  205; S/N at ExoClock   17.7, at NASA   17.7 (depth 0.99)
+  HD 3167 b      apart    -80.1 min, errors   147.8 and   4.6, T14   99; S/N at ExoClock    2.9, at NASA   18.6 (depth 1.13)
+  TOI-561 b      apart   -564.7 min, errors   323.5 and  10.8, T14   78; S/N at ExoClock    6.1, at NASA   10.4 (depth 1.06)
+  Wolf 503 b     apart    -68.3 min, errors   173.7 and  83.5, T14  159; S/N at ExoClock    1.9, at NASA    6.7 (depth 0.42)
+  K2-370 b       apart    +73.8 min, errors   177.5 and  15.1, T14  100; S/N at ExoClock    5.5, at NASA    9.2 (depth 0.95)
+  K2-321 b       apart    +51.8 min, errors  4481.2 and  18.6, T14   78; S/N at ExoClock    5.2, at NASA    5.5 (depth 1.21)
+  TOI-451 c      apart    -29.4 min, errors    64.1 and  23.9, T14  209; S/N at ExoClock    0.2, at NASA    0.2 (depth 0.14)
+  HD 21749 c     apart    +80.0 min, errors   584.2 and  53.3, T14  162; S/N at ExoClock    4.1, at NASA    5.4 (depth 1.12)
+  K2-33 b        apart   +467.8 min, errors   636.3 and 216.2, T14  308; S/N at ExoClock    0.9, at NASA    6.8 (depth 1.62)
+  K2-79 b        apart   -192.0 min, errors   542.5 and  27.8, T14  278; S/N at ExoClock  -25.0, at NASA    6.0 (depth 4.12)
+  HIP 41378 e    apart -303838.0 min, errors 10674432.0 and 245678.4, T14 1366; S/N at ExoClock    0.0, at NASA    0.0 (depth nan)
+  TOI-700 b      apart    -85.4 min, errors   206.3 and  24.2, T14  128; S/N at ExoClock    0.7, at NASA    0.8 (depth 0.25)
+16 planets; 8 seen at either time (S/N 7.1); NASA higher on 7 of them

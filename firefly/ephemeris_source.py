@@ -7,6 +7,7 @@ keep a guard in case either archive goes stale: NASA replaces ExoClock only when
 3 sigma (their stated errors inflated by what the test measured) and the timings the planet's own curves give favour
 NASA by more than 3 standard errors.
 """
+import time
 from dataclasses import dataclass
 
 import numpy as np
@@ -18,6 +19,8 @@ NASA_INFLATION = 1.0           # NASA's errors are used as stated, as before: in
 SIGMAS = 3.0                   # the two disagree beyond this many (inflated) sigma
 MARGIN = 3.0                   # NASA must be better than ExoClock by this many standard errors of the data's offset
 MIN_TIMED = 2                  # curves that must be timed for the data to say anything
+STALE_MINUTES = 10.0            # ExoClock's (inflated) error at today's date beyond which NASA's ephemeris is used if it is much better (ADR 0058)
+STALE_RATIO = 0.5              # and what much better means: NASA's (inflated) error is under this share of ExoClock's
 MAX_GAP_DAYS = 3.0             # beyond this the two predict different transits and cannot be compared
 # Whether the period the curves measure replaces the archive's at the centre of the prior: 'compare' is the rule of
 # ADR 0015 (only if its error is smaller than the archive's width, which is ExoClock's error x 2.05 here); 'always'
@@ -74,12 +77,29 @@ def _exoclock(row):
     return Ephemeris('ExoClock', row['t0'], row['t0_err'], row['P'], row['P_err'], str(row.get('ref', '')))
 
 
+def measured_error(ephemeris, time):
+    """The error in minutes of the predicted transit nearest `time` (BJD), the stated one inflated by what the forward test of ADR 0025 measured for its source."""
+    factor = EXOCLOCK_INFLATION if ephemeris.source == 'ExoClock' else NASA_MEASURED_INFLATION
+    return factor * ephemeris.nearest(time)[1] * 1440
+
+
+def stale(exo, nasa, time):
+    """Whether ExoClock's ephemeris no longer says when the transit is at `time` and NASA's does (ADR 0058)."""
+    ours, theirs = measured_error(exo, time), measured_error(nasa, time)
+    return bool(ours > STALE_MINUTES and theirs < STALE_RATIO * ours)
+
+
+def today():
+    """Now, as a Julian date."""
+    return time.time() / 86400 + 2440587.5
+
+
 def candidates(planet, catalog, mode='auto'):
     """
     The ephemeris to start from and the one to fall back on, as (default, other, note).
 
     `catalog` is the ArchiveCatalog, `mode` 'auto' (ExoClock if it has the planet, NASA otherwise, NASA the other),
-    'exoclock' (ExoClock if it has the planet, no other) or 'nasa' (NASA alone, as before ADR 0025). `default` is None
+    'exoclock' (ExoClock if it has the planet, no other; 'auto' takes NASA's alone when ExoClock's is `stale`) or 'nasa' (NASA alone, as before ADR 0025). `default` is None
     if NASA has no ephemeris for the planet either; `other` is None unless both archives have one. `note` is one line
     saying where the ephemeris comes from, for the log.
     """
@@ -103,6 +123,10 @@ def candidates(planet, catalog, mode='auto'):
     # width of a period prior taken from NASA, are undefined (ADR 0025, decision 3)
     if nasa is not None and not all(np.isfinite(x) and x > 0 for x in (nasa.t0_err, nasa.P_err)):
         nasa = None
+    now = today()
+    if mode == 'auto' and nasa is not None and stale(exo, nasa, now):
+        return nasa, None, (f"Ephemeris from NASA: ExoClock's is uncertain by {measured_error(exo, now):.0f} min today, NASA's by {measured_error(nasa, now):.0f} min "
+                            f"(errors inflated as measured in ADR 0025; ADR 0058).")
     note = (f'Ephemeris from ExoClock ({CITATION}): P = {exo.P:.8f} +- {exo.P_err:.1e} d, '
             f'T0 = {exo.t0:.5f} +- {exo.t0_err:.1e}.')
     return exo, (nasa if mode == 'auto' else None), note
