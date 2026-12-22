@@ -47,13 +47,13 @@ nested sampling has no seed argument and is not affected, so two runs with one s
 | Argument | Default | Meaning |
 |---|---|---|
 | `detrending_list` | `[['nth order', 2]]` | A quadratic baseline per curve |
-| `detrending_limits` | `None` | Resolved from the missions: ±1000 for TESS alone (with `level_bound`, that as a fraction of the star's flux), ±1 otherwise |
+| `detrending_limits` | `None` | Resolved from the missions: ±1000 for TESS alone (with `level_bound`, that as a fraction of the star's flux), ±1 otherwise (with `level_bound`, one for each filter by the length of its curves, never over 1) |
 | `normalise`, `detrend` | `True` | Passed to TransitFit |
 
 Each curve also has a normalisation constant with a prior from 0.5 / max to 1.5 / min of its flux in TransitFit. For precise
 photometry that wide prior is the cause of the **no-transit fits** (the sampler sits on a flat plateau and returns curves at the wrong
 level, and b above 1 + Rp/R\*): [ADR 0040](../adr/0040-bound-the-normalisation-constant.md) shows this, and
-`level_bound=0.05` holds the constant within 5% of each curve's level (TESS alone, off by default: [TESS](tess.md#detrending-and-normalisation), [ADR 0055](../adr/0055-bound-each-curves-level.md)). Firefly warns about curves
+`level_bound=0.05` holds the constant within 5% of each curve's level (off by default: [TESS](tess.md#detrending-and-normalisation), [ADR 0055](../adr/0055-bound-each-curves-level.md); [other missions](joint-fits.md#holding-the-levels), for which it has not been tried in a fit, [ADR 0062](../adr/0062-level-bound-for-every-mission.md)). Firefly warns about curves
 that came out at the wrong level ([the warning](../reference/warnings.md)).
 
 ## What else is being tried

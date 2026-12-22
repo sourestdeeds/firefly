@@ -29,7 +29,8 @@ or `'external'` without `external_curves`.
 name, for example `'WASP-43 b'`, avoids any ambiguity.
 
 **The fit has b above 1 + Rp/R\*, or curves at the wrong level.** See [checking a fit](checking-a-fit.md): this is the no-transit failure. For TESS alone the run
-fits once more by itself when the transit is in the data; if it did not (`repair=False`, edited priors, limits of your own), fit again with `level_bound=0.05`.
+fits once more by itself when the transit is in the data; if it did not (`repair=False`, edited priors, limits of your own), fit again with `level_bound=0.05`. A fit with other missions or your own curves is not
+repeated by itself; the same option can be tried there.
 
 **`Warning: TESS: no transit stands out at the predicted times`.** The planet is too shallow for these curves, or the ephemeris is wrong. The fit goes on and gives numbers all the same.
 

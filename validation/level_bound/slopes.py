@@ -5,6 +5,7 @@ How steep are real light curves (ADR 0062)? The linear and the quadratic detrend
     python -I slopes.py plato <store of validation/plato> <out.csv>
     python -I slopes.py zips  <out.csv> <run zip> [<run zip> ...]                            # the split curves of finished runs, with the shape they fitted
     python -I slopes.py report <csv> [<csv> ...]
+    python -I slopes.py cut <csv> [<csv> ...]                                               # what the package's limits cut (criterion 3)
 
 Nothing is sampled. Each curve is cut as a run cuts it (`capped_window`), divided by its median and fitted by linear least squares with TransitFit's own detrending model,
 
@@ -28,13 +29,18 @@ import batman  # noqa: E402
 from firefly.analysis.ephemeris import covers_the_transit, transit_shape  # noqa: E402
 from firefly.analysis.preflight import contacts  # noqa: E402
 from firefly.curves import capped_window  # noqa: E402
+from firefly.missions import Mission, TessMission  # noqa: E402
+from scipy.optimize import lsq_linear  # noqa: E402
 
 LIMITS = (0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0)
 SHARES = (0.001, 0.002, 0.005, 0.01, 0.02, 0.05)
 
 
-def coefficients(time, flux, error, P, t0, shape):
-    '''One curve (all of one visit or epoch): a dict with d0, d1 and their errors, or None if it does not cover the transit.'''
+def coefficients(time, flux, error, P, t0, shape, mission=Mission):
+    '''
+    One curve (all of one visit or epoch): a dict with d0, d1 and their errors, the limit `mission` gives a curve of this length and flux, and the depth with d0 and d1 held
+    within it; or None if it does not cover the transit. A TESS curve that was saved divided by its median has no limit (NaN): its flux is not in the file.
+    '''
     good = np.isfinite(time) & np.isfinite(flux) & np.isfinite(error) & (error > 0)
     time, flux, error = time[good], flux[good], error[good]
     t14 = contacts(shape)
@@ -68,7 +74,15 @@ def coefficients(time, flux, error, P, t0, shape):
         chi2, x, r, cov = fit(dt, keep)
         scale = max(1., chi2 / max(keep.sum() - 4, 1))
     e = np.sqrt(np.diag(cov) * scale)
-    return dict(level=level, points=int(keep.sum()), half_window=float(np.abs(time - centre).max()), norm=1 / x[0], depth=x[1], snr=x[1] / e[1], d0=x[2], e0=e[2], d1=x[3], e1=e[3], shift=dt * 1440)
+    reach = float(np.abs(time - centre).max())
+    limit = np.nan if mission is TessMission and level < 10 else mission.trend_limit(reach, level, 2)
+    held = x[1]
+    if np.isfinite(limit) and max(abs(x[2]), abs(x[3])) > limit:
+        t = time - centre - dt
+        shape.t0 = centre + dt
+        A = np.column_stack([np.ones_like(t), batman.TransitModel(shape, time).light_curve(shape) - 1, t, t ** 2])[keep] / error[keep, None]
+        held = lsq_linear(A, flux[keep] / error[keep], bounds=([-np.inf, -np.inf, -limit, -limit], [np.inf, np.inf, limit, limit])).x[1]
+    return dict(level=level, points=int(keep.sum()), half_window=reach, limit=limit, held=held, norm=1 / x[0], depth=x[1], snr=x[1] / e[1], d0=x[2], e0=e[2], d1=x[3], e1=e[3], shift=dt * 1440)
 
 
 def split(time, P, t0):
@@ -137,17 +151,35 @@ def zips(out, *paths):
                 if name not in names:
                     continue
                 d = pd.read_csv(io.BytesIO(z.read(name))).to_numpy(float)
-                c = coefficients(d[:, 0], d[:, 1], d[:, 2], value('P'), value('t0'), transit_shape(value('P'), value('rp/r*', r.Filter), value('a/r*'), value('inc')))
+                c = coefficients(d[:, 0], d[:, 1], d[:, 2], value('P'), value('t0'), transit_shape(value('P'), value('rp/r*', r.Filter), value('a/r*'), value('inc')), TessMission if str(labels.get(r.Filter, 'TESS')).startswith('TESS') else Mission)
                 label = str(labels.get(r.Filter, 'TESS'))
                 if c:
                     rows.append(dict(mission=label.split()[0], mode=label, planet=planet, curve=name, **c))
     pd.DataFrame(rows).to_csv(out, index=False)
 
 
-def report(*paths):
+def read(paths):
     d = pd.concat([pd.read_csv(p) for p in paths])
     programme = d.curve.str.extract(r'^jw(\d{5})')[0].astype(float)
     d['mission'] = np.where(programme.isna(), d.mission, np.where(programme % 2 == 1, 'JWST, odd programmes', 'JWST, even programmes'))
+    return d
+
+
+def cut(*paths):
+    d = read(paths)
+    print('curves with a limit; of them with a coefficient beyond it by 3 errors; with the transit measured (S/N over 7.1); of those with the depth moved by over 1 error when the coefficients are held within the limit\n')
+    d['beyond'] = np.maximum(d.d0.abs() - 3 * d.e0, d.d1.abs() - 3 * d.e1) > d.limit
+    d['moved'] = (d.held - d.depth).abs() / (d.depth / d.snr).abs()
+    for name, g in d[d.limit.notna()].groupby('mission'):
+        clear = g[g.snr > 7.1]
+        print(f'{name:24s} {len(g):5d} curves, limit {g.limit.min():.3g} to {g.limit.max():.3g}: {int(g.beyond.sum())} beyond ({g.beyond.mean():.1%}); {len(clear)} measured, {int((clear.moved > 1).sum())} moved ({(clear.moved > 1).mean():.1%})')
+    print(f'{int(d.limit.isna().sum())} TESS curves were saved without their flux and have no limit to check\n')
+    for r in d[d.beyond | ((d.moved > 1) & (d.snr > 7.1))].itertuples():
+        print(f'{r.mode} {r.planet} {r.curve.split("/")[-1]}: d0 {r.d0:.3g} +- {r.e0:.2g}, d1 {r.d1:.3g} +- {r.e1:.2g}, limit {r.limit:.3g}; depth over the expected {r.depth:.3g} (S/N {r.snr:.0f}), held {r.held:.3g} ({r.moved:.1f} errors)')
+
+
+def report(*paths):
+    d = read(paths)
     for by in (['mission'], ['mission', 'mode'], ['mission', 'planet']):
         for key, g in d.groupby(by):
             if by[-1] != 'mission' and (by[-1] == 'planet') != (key[0] == 'TESS'):
@@ -165,4 +197,4 @@ def report(*paths):
 
 if __name__ == '__main__':
     what, *rest = sys.argv[1:]
-    {'jwst': jwst, 'plato': plato, 'zips': zips, 'report': report}[what](*[os.path.abspath(os.path.expanduser(r)) for r in rest])
+    {'jwst': jwst, 'plato': plato, 'zips': zips, 'report': report, 'cut': cut}[what](*[os.path.abspath(os.path.expanduser(r)) for r in rest])

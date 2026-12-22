@@ -241,3 +241,15 @@ def test_the_verdict_measures_each_coefficient_against_its_own_limit(tmp_path):
     assert verdict.gather(str(tmp_path), detrending_limit={2: 0.01, 3: 1.})['at_limit'] == pytest.approx(0.25)
     assert verdict.gather(str(tmp_path), detrending_limit=0.5)['at_limit'] == 1.                # one number is the run's own model, as before
     assert 'at_limit' not in verdict.gather(str(tmp_path))
+
+
+def test_a_run_judges_its_fit_by_the_limits_of_each_filter(tmp_path, monkeypatch):
+    from firefly import retrieval
+    r, *_ = joint(tmp_path, monkeypatch, level_bound=0.05)
+    seen = []
+    monkeypatch.setattr(retrieval.verdict, 'gather', lambda folder, detrending_limit=None, **rest: seen.append(detrending_limit) or 1 / 0)
+    assert r.show_verdict() is None and seen == [r.trend_limits]
+    assert seen[0] == {k: limits[1] for k, limits in enumerate(r.detrending_models()[1]) if k > 1} and len(seen[0]) == 4
+    plain, *_ = joint(tmp_path, monkeypatch)
+    plain.show_verdict()
+    assert seen[1] == 1

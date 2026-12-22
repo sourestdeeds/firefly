@@ -30,7 +30,7 @@ Real file tree from a WASP-4 b run (126 curves, one filter). Numbers in names (`
 | Path | What it holds |
 |---|---|
 | `WASP-4 b Priors.csv` | The priors Firefly gave TransitFit: `Parameter, Distribution, Input_A, Input_B, Filter` |
-| `variables.txt` | Every argument of the call, so that the run can be repeated |
+| `variables.txt` | Every argument of the call, so that the run can be repeated; with `level_bound` in a fit that is not of TESS alone, also the detrending limits of each filter |
 | `transitfit_priors.txt` | The priors as TransitFit read them (a/R\* converted from AU, and so on) |
 | `transitfit.log` | TransitFit's own messages, kept out of the console |
 | `data_paths.csv` | Each curve's file, telescope, filter, epoch and detrending index |
