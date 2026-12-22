@@ -56,7 +56,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0048](0048-progress-during-the-fit.md) | Progress during the fit, with one process and with several | Accepted | 2026-12-21 | console |
 | [0049](0049-a-verdict-on-every-fit.md) | A verdict on every fit: do not use, caution, no problem found | Built (out-of-sample and injection tests pending) | 2026-12-21 | analysis, retrieval, validation/verdict |
 | [0050](0050-injection-and-recovery.md) | Injection and recovery: are the values and the errors honest? | Proposed (tool built; runs queued) | 2026-12-21 | validation/injection |
-| [0051](0051-a-prior-on-a-from-the-star.md) | The width of the prior on a/R\* from the star | Proposed (an option, off by default; runs to do) | 2026-12-21 | prior_builder |
+| [0051](0051-a-prior-on-a-from-the-star.md) | The width of the prior on a/R\* from the star | Accepted as an option (criteria 1 and 2 not met) | 2026-12-21 | prior_builder |
 | [0052](0052-editing-the-priors-in-every-run.md) | `auto=False` waits for the user's priors in every run | Accepted | 2026-12-21 | retrieval |
 | [0053](0053-is-the-period-changing.md) | Is the period changing? | Accepted (all criteria met) | 2026-12-21 | analysis, retrieval, validation/timing |
 | [0054](0054-is-the-transit-in-the-data.md) | Before the fit, is the transit in the data? | Accepted (criterion 3 not met) | 2026-12-22 | analysis, retrieval, validation/preflight |
