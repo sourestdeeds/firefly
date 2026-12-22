@@ -33,7 +33,7 @@ These are given in the order in which they were found.
    all curves excludes the true level of an outlying sector.
 4. **A shallow planet that lands in a different mode each run.** The a/R\*, inclination and impact-parameter degeneracy has two modes,
    and the sampler finds either by chance. HD 3167 b landed in two different modes from the same code and settings (a/R\* 4.6 or 2.75;
-   two of three runs at the wrong one), from a mid-time that was an hour off. **Repeat the run before concluding**, and read the per-curve levels, b against 1 + Rp/R\*, and
+   two of three runs at the wrong one), and four fits of 0.47, from a better mid-time, all landed at the wrong one (a/R\* 2.5 to 3.2). **Repeat the run before concluding**, and read the per-curve levels, b against 1 + Rp/R\*, and
    the chi-squared per point. 55 Cnc e's geometry (a/R\* 2.61 and i 73° against 3.52 and 84.65°) is still unexplained after the
    normalisation is fixed.
 5. **Fold alignment.** In a multi-filter folded fit, read `fold_alignment.csv`: a filter more than 3 sigma and 60 s from the ephemeris it was
