@@ -1,6 +1,6 @@
 # 0051: The width of the prior on a/R\* from the star
 
-- Status: **Proposed** (2026-12-21); acceptance test written before the code and the runs; built as an option, off by default. (0050 is kept for injection and recovery, which ADR 0049 names.)
+- Status: **Accepted as an option, not as a default** (2026-12-22: criterion 1 not met, 2 not met, 3 met, 4 half met); acceptance test written before the code and the runs; built as an option, off by default. (0050 is kept for injection and recovery, which ADR 0049 names.)
 - Date: 2026-12-21
 
 ## Feature
@@ -39,7 +39,22 @@ All on a frozen snapshot, nlive 800, nprocs 8, `seed=None`, TESS alone. **A tigh
 - A host whose mass or radius is wrong pulls the fit to a wrong geometry with small errors: about 4% of planets by the offline check. The verdict (ADR 0049) warns when a posterior ends over 2 widths from the centre, which is the sign of it.
 - Results are then not independent of the star: a stellar density cannot be read back from such a fit.
 
-## Results so far (2026-12-21; the fits of criteria 1 to 3 are queued)
+## Results of the fits (2026-12-22; nine runs of 0.39.0, no tracebacks)
+| Run | Rp/R\* | a/R\* | b | Widths from the prior's centre | Chi-squared per point |
+|---|---|---|---|---|---|
+| HD 3167 b, three | 0.01811, 0.01768, 0.01726 (+- 0.0004) | 4.06, 4.76, 4.66 | **0.53**, 0.15, 0.13 | 2.1, 1.4, 0.9 | 1.62 each |
+| 55 Cnc e, two | **0.01919, 0.01924** (+- 0.0001) | 2.79, 2.78 | 0.70, 0.70 | **3.1, 3.1** | 2.56 each (2.57 without) |
+| WASP-39 b | 0.1422 | 11.53 | 0.42 | 0.9 | 0.92 |
+| WASP-4 b | 0.1523 | 5.43 | 0.17 | 0.1 | 0.92 |
+| WASP-43 b | 0.1583 | 4.82 | 0.67 | 0.7 | 0.96 |
+| WASP-18 b | 0.0975 | 3.49 | 0.36 | 0.9 | 1.23 |
+
+1. **Not met.** Rp/R\* is in the range in all three, b is under 0.5 in two and 0.53 in the first. These fits also started an hour from the transit (ADR 0058), which was not known when the criterion was written.
+2. **Not met.** Rp/R\* stays above 0.0187 and the posterior ends 3.1 widths from the centre: the light curve objects, and as written above the prior is reported as hiding a problem of 55 Cnc e and not as solving it.
+3. **Met.** The four planets that were right are within 0.6 combined sigma of their controls in Rp/R\*, a/R\* and i, and none is more than 0.9 widths from the centre.
+So the condition for proposing it as the default (1 and 3) is not fulfilled.
+
+## Results of criterion 4 (2026-12-21)
 **4. Half met.** Option off (0.40.0 against 0.37.0): 0 differences in four settings and a joint fit. Option on: **not met as written** ("only the row of `a`"). P and t0 move as well, because the mid-times are measured with a transit shape that uses a/R\*, so the data ephemeris comes out at a neighbouring reference epoch. WASP-4 b and WASP-43 b: the same period to 3e-9 d, and the same line. TrES-2 b: P moves by 1.7e-7 d (0.4 of its error), its error halves and one more curve is kept. The criterion overlooked that step; nothing else changed.
 
 **Seen on the way:** for TrES-2 b the archive's a and stellar radius give a/R\* 6.85 (its composite row mixes papers), the star's mass and radius 7.61; the published median is 7.94.
