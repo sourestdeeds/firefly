@@ -1,6 +1,6 @@
 # 0063: Does another solution fit as well?
 
-- Status: **Proposed** (acceptance test written before the code and before any profile was computed)
+- Status: **Rejected by its own acceptance test** (2026-12-22): criterion 2 is not met, so nothing of it is in the package. The scan is kept as a tool in `validation/verdict/`, and it found what is wrong with HD 3167 b, which is not what this ADR supposed (Results)
 - Date: 2026-12-22
 
 ## Feature
@@ -71,5 +71,54 @@ and where the test was made and found nothing, no "Not tested" line for it.
 4. **Seen on the way: the detrending has almost no influence.** With level and baseline held as the run left them the same runs are flagged on the tuning half but for a few at the edge. Numbers with the results.
 
 ## Thresholds, chosen on the tuning half by the rule above (committed before the scoring half was looked at)
-**`D` = 4, `n` = 2, `B` = 9.** On the tuning half: 13 of 13 far fits flagged (55 Cnc e 10, KOI-94 d 3, neither with HD 3167 b), 3 of 34 near ones (all KOI-94 d). `D` = 4 is the usual 95% interval, so what is found is "cannot be told apart at 95%" and not "fits equally well", and the words of the reason say so.
+**`D` = 4, `n` = 2, `B` = 9.** On the tuning half: 13 of 13 far fits flagged (55 Cnc e 9, KOI-94 d 4; HD 3167 b is not counted), 3 of 34 near ones (all KOI-94 d). `D` = 4 is the usual 95% interval, so what is found is "cannot be told apart at 95%" and not "fits equally well", and the words of the reason say so.
 The tuning far fits are of two planets only: the choice rests on little.
+
+## Results (2026-12-22)
+Every fit, line by line: `validation/verdict/other_solution_2026-12-22.txt`. Made with `validation/verdict/other_solution.py` and `scan_b.py`.
+
+| Criterion | | |
+|---|---|---|
+| 1. HD 3167 b | **not met as written** | From the wrong place the right one is named 6 times of 6. From the right place a/R\* under 3.3 is named 5 times of 10 with the priors, 10 of 10 by the light curves alone (amendment 1) |
+| 2. At most 10% of the near fits flagged | **not met** | **10 of 69 (14%)**: HAT-P-26 b 4, Kepler-7 b 3 and the simulated PLATO planets 3, 4 and 6. Without the simulated ones 7 of 66 (11%), which is not met either. WASP-43 b, WASP-39 b, WASP-18 b, TrES-3 b and GJ 3470 b: none |
+| 3. Far fits flagged three times as often, and a third of those with no inconsistency | met | 7 of 14 (50%), 3.4 times the near ones; 5 of the 12 with no inconsistency (5 of 7 without KELT-11 b). One of them (`hst_bin_02`) is WFC3 data that the exclusion let through: without it 6 of 13 (3.2 times) and 4 of 11 |
+| 4. Simulated planets | met | 4 of the 5 that are far off. But **the other 3 are flagged too**, so on these it says nothing |
+| 5. Time | met | 17 s at most, on a busy machine (WASP-18 b, whole-orbit windows); 11 s for 209 curves. No run of 224 curves was among them |
+
+**Of ADR 0049's 11** far fits with no inconsistency: 5 flagged (KOI-94 d three times, HAT-P-26 b `scatter_1214`, WASP-43 b `hst_bin_02`), 5 not (KELT-11 b four times, HAT-P-26 b `exoclock_1213`), 1 not covered (HAT-P-26 b with several filters).
+
+**`better` was never said**, on either half. No sampler was found to have missed a clearly better solution.
+
+**Why criterion 2 fails, for whoever takes it up; the criterion stays failed.** Each of the flagged near fits has a range that is really that wide: HAT-P-26 b from TESS alone allows a/R\* 9.4 to 14.5, and its saved runs return 10.9 to 12.5; Kepler-7 b 6.3 to 7.9. They are near the published value by the luck of the run. "Near" was a poor yardstick for "has one solution",
+but that was not seen before the numbers, and a new criterion needs runs that have not been looked at.
+
+**The detrending hardly matters** (measured): the ends of the ranges move by 0.1 to 0.2% in the median and 4.6% at most when level and baseline are held as the run left them instead of refitted, and no fit of the 151 changes its outcome. **The prior decides** in 1 fit of 151 whether another solution is named, though it narrows the range of every HD 3167 b fit.
+
+**What it cannot see.** The simulated PLATO planet 0 (b 0.05, a/R\* 71.0, fitted as 0.66 and 53.6) has "one solution": by the light curves and TransitFit's model b = 0 is 25 higher in chi-squared than b = 0.66. The model or the data are at fault there and not the sampler. 55 Cnc e is flagged in all 9 runs, but the light curves alone prefer a/R\* 2.4 to 3.1
+and exclude 3.52: again not the sampler.
+
+## What is wrong with HD 3167 b: the number that is reported, not the sampling
+The scan shows no second mode. By the light curves alone chi-squared changes by about 1 from b = 0 to 0.9: one long flat valley. So the posterior of the same curves and priors was computed on a grid, without a sampler (`validation/verdict/grid_posterior.py`):
+
+| Run | reported a/R\*, b | grid posterior a/R\* (16 to 84%), b | share under 3.5 |
+|---|---|---|---|
+| `hd3167_1222/r1` | 2.82, 0.83 | 4.26 +- 0.49 (3.8 to 4.7), 0.36 | 8% |
+| `r2` | 2.53, 0.86 | 4.23 +- 0.47 (3.8 to 4.7), 0.35 | 8% |
+| `r3` | 3.16, 0.74 | 4.19 +- 0.41 (3.8 to 4.5), 0.33 | 7% |
+| `r4` | 2.51, 0.87 | 4.27 +- 0.50 (3.8 to 4.7), 0.36 | 8% |
+| `arms_1221/HD_3167_b_E1` | 4.80, 0.14 | 4.36 +- 0.50 (3.9 to 4.8), 0.36 | 6% |
+| `E2` | 4.76, 0.16 | 4.35 +- 0.49 (3.9 to 4.8), 0.36 | 7% |
+
+**The runs that "land in different modes" have the same posterior, and it agrees with the published 4.48.** With the errors as they came instead of rescaled the means move by 0.02 at most. TransitFit's own samples say so too: the posterior plots of r1 and r4 (`plots/posteriors/folded/batch_0_samples.png`, the two that were looked at) peak at a/R\* of about 4.5 and an inclination near 90, and the reported value is a line in the tail. The
+asymmetric errors in the zip show it: 2.82 -0.11 +1.76.
+
+The cause is `output_handler.py`, class `Results`: `self.best = results.samples[np.argmax(results.logl)]`. **`Best` is the sample of highest likelihood, which leaves the prior out**; along a valley that is flat to 1 in chi-squared, noise decides where that sample is. ADR 0031 and 0042 had noted what `Best` is; that it is what makes HD 3167 b "bimodal" (ADR 0040, 0041) had not been seen. The error printed beside it is a spread
+about that sample.
+
+**Proposed, for an ADR of its own (not built, not tested here):** report the posterior median with its 16th and 84th percentiles, weighted, for the geometry and Rp/R\*, or at least say when `Best` lies outside the central 68% of its own posterior. That needs no scan and no thresholds. Not known: what it does to the planets that are right today, and to the second stage, whose detrending is
+made with the `Best` of the first. It would not help 55 Cnc e or PLATO planet 0, whose likelihood itself points elsewhere.
+
+**Limits of the grid:** limb darkening, P and t0 held at the run's; level and baseline refitted at each point and not integrated over; a/R\* in steps of 0.1. HD 3167 b only.
+
+## Decision
+Nothing is added to the package; the verdict keeps its "Not tested" line. `tests/test_other_solution.py` guards the tool on synthetic runs.

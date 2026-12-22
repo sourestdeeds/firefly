@@ -1,5 +1,5 @@
 """
-ADR 0063: the scan of `firefly.analysis.other_solution` on every saved run of one half of the planets, and what a choice of thresholds flags.
+ADR 0063: the scan of `scan_b.py` on every saved run of one half of the planets, and what a choice of thresholds flags.
 
     python -I other_solution.py scan <runs folder> <features.csv of features.py> tuning|scoring <out.json>
     python -I other_solution.py choose <tuning.json>                      # the thresholds, by the rule of the ADR
@@ -21,10 +21,10 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from firefly.analysis.other_solution import compare, scan  # noqa: E402
-from firefly.analysis.verdict import FAILED  # noqa: E402
-
+from scan_b import compare, scan  # noqa: E402
 from score_verdict import verdict  # noqa: E402
+
+from firefly.analysis.verdict import FAILED  # noqa: E402
 
 WANTED = re.compile(r'(output_parameters/Complete_results\.csv|fitted_lightcurves/t0_f\d+_e\d+_detrended\.csv|/[^/]* Priors\.csv|/filters\.csv|/verdict\.json)$')
 HD3167 = dict(a=4.483, k=0.017265, inc=87.7)            # hd3167_1222/report.txt: it has no row in the consensus file

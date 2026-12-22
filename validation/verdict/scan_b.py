@@ -1,5 +1,5 @@
 """
-Does another solution fit a finished run's light curves as well as its own (ADR 0063)?
+Does another solution fit a finished run's light curves as well as its own (ADR 0063)? A tool, not part of the package: it did not meet its acceptance test.
 
     found = scan('firefly/HD 3167 b')      # {'run': ..., 'rows': [...], 'rows_no_prior': [...], ...} or {'skipped': why}
     compare(found)                         # what differs from the run's solution and fits as well, or better
@@ -12,16 +12,19 @@ import glob
 import math
 import os
 import re
+import sys
 import time
+from pathlib import Path
 
 import batman
 import numpy as np
 from pandas import read_csv
 from scipy.optimize import least_squares
 
-from ..utils.binning import red_noise_beta
-from ..utils.geometry import impact_parameter
-from .fast_fit import Data, design_sums
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from firefly.analysis.fast_fit import Data, design_sums  # noqa: E402
+from firefly.utils.binning import red_noise_beta  # noqa: E402
+from firefly.utils.geometry import impact_parameter  # noqa: E402
 
 STEP = 0.05                 # of the grid in b
 FINE = 4.                   # the grid is made finer where chi-squared rises through this much above its lowest
