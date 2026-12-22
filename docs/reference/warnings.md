@@ -30,6 +30,7 @@ that is not on it is shown as it is, except the three hidden ones in [the consol
 |---|---|
 | `Could not check the levels of the fitted curves`, `Could not compare the ephemerides`, `Could not compare the filters with the folded ephemeris`, `Could not compare the filters' own fits ...` | A check failed; **it never stops or changes a run**. The reason is printed |
 | `Could not check that the transit is in the data (...)` | The check before the fit failed; the fit goes on |
+| `Could not look for the transit (...)` | The search failed; the archive's ephemeris is used |
 | `Unable to copy the folded plot`, `Unable to make the density plot for filter N`, `Unable to make the plots (...)`, `Unable to add the fit to the summary table (...)` | A plot could not be made; the fit's results are unaffected |
 | `No data ephemeris (...)` | The curves could not be timed (too few, or HST); the archive's values are used |
 | `The data measure the period no better than the archive, which is kept.` | The ephemeris from the data is not tighter than the archive's, so it does not replace it |
@@ -48,6 +49,7 @@ These are not warnings, but each says that Firefly changed something for you:
 |---|---|
 | `Window: +-X h (0.15 of the orbit) around each transit, not +-Y h` | The window cap ([ADR 0037](../adr/0037-window-cap-for-short-periods.md)) |
 | `Levels: each curve divided by its median, its normalisation held within X% of 1, detrending limits +-Y of the flux per day` | `level_bound` is on ([ADR 0055](../adr/0055-bound-each-curves-level.md)) |
+| `The ephemeris is uncertain by X min at the data. The transit is Y min later than predicted ...: t0 moved` or `... the ephemeris is kept` | The transit was looked for because the archive no longer says when it is ([ADR 0060](../adr/0060-find-the-transit-when-the-time-is-not-known.md)) |
 | `Ephemeris from NASA: ExoClock's is uncertain by X min today, NASA's by Y min` | ExoClock's ephemeris is too old to say when the transit is, so NASA's is used ([ADR 0058](../adr/0058-when-exoclock-no-longer-knows-the-time.md)) |
 | `The fit lost a transit that is in the data (S/N ...). Fitting once more with level_bound=0.05` | The fit failed for a reason whose remedy is known, and is made once more ([a failed fit is repaired](../reading-results.md#a-failed-fit-is-repaired-once)) |
 | `NASA predicts the transit X min from ExoClock at the data (...): ExoClock kept.` | The ephemeris guard compared the two sources ([ADR 0025](../adr/0025-exoclock-ephemeris.md)) |

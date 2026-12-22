@@ -58,6 +58,17 @@ def curve_depth(time, flux, error, centre, t14, shape):
     return float(drop / level), float(factor * math.sqrt(covariance[2, 2]) / level)
 
 
+def mean_depth(found):
+    '''The weighted mean of (depth, error) pairs and its error, scaled up by the scatter between them when that is larger than their errors say.'''
+    depths, errors = np.array(found).T
+    weight = errors ** -2.
+    depth = float(np.sum(weight * depths) / np.sum(weight))
+    error = float(np.sum(weight) ** -0.5)
+    if len(found) > 1:
+        error *= max(1., math.sqrt(float(np.sum(weight * (depths - depth) ** 2)) / (len(found) - 1)))
+    return depth, error
+
+
 def measure(curves, t0, P, rp, a, inc):
     '''
     The depth of the transits in `curves`, a list of (time, flux, error) arrays, at the times `t0` + n `P` (days), in units of the depth of a transit
@@ -79,12 +90,7 @@ def measure(curves, t0, P, rp, a, inc):
             found.append(one)
     if not found or not expected > 0:
         return None
-    depths, errors = np.array(found).T
-    weight = errors ** -2.
-    depth = float(np.sum(weight * depths) / np.sum(weight))
-    error = float(np.sum(weight) ** -0.5)
-    if len(found) > 1:
-        error *= max(1., math.sqrt(float(np.sum(weight * (depths - depth) ** 2)) / (len(found) - 1)))
+    depth, error = mean_depth(found)
     return dict(depth=depth, error=error, snr=depth / error, curves=len(found), expected=expected)
 
 

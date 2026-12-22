@@ -1,6 +1,6 @@
 # 0060: Look for the transit when the ephemeris does not know the time
 
-- Status: Proposed
+- Status: Accepted (all criteria met)
 - Date: 2026-12-22
 
 ## Feature
@@ -28,6 +28,17 @@ Offline, `validation/preflight/check_find.py`, on the injection store of ADR 005
 4. **Nothing moves that is known:** none of the 14 scoreboard planets is searched, and the dry run of WASP-43 b, WASP-4 b and TrES-2 b is unchanged.
 5. Under 30 s for ten sectors.
 6. Mutations of the trigger, range, threshold, gain and sign fail a test.
+
+## Results (2026-12-22, `validation/preflight/check_find_2026-12-22.txt`)
+1. **Met:** 0 of 40 accepted; the highest S/N is 4.6.
+2. **Met:** 96.7% of the 90 with an S/N over 10 at the true time. The other three (6, 1 and 2 minutes from the truth to begin with) were not moved because nothing was to be gained. The first run of the script gave 92.2%: its range reached the star's own planet, which was found instead of the injected one in four cases. The range was then limited to the
+   injected one, as criterion 1 does; the rule was not changed.
+3. **Met:** moved by 56 minutes. In the run itself t0 becomes 2460220.5559; NASA's ephemeris, which was not used, says 2460220.5563.
+4. See the pull request for the dry run. None of the 14 planets is searched: their errors at the data are at most 4 minutes and a quarter of their durations at least 15. How often it will be used: 2,930 of the 4,270 planets with an ephemeris, its errors and a duration have an error over a quarter of the duration today, most of them planets of Kepler with NASA's errors inflated by 5.17.
+5. **Met:** 5.7 s for ten sectors.
+6. **Met:** 15 mutations, all caught.
+
+The error of the offset is too small by about a factor of two (the median miss is 2.3 of them), which the width of the prior, five of them, allows for.
 
 ## Decisions
 - **Before the cut**, not after: a window of 0.15 of the period does not hold a transit that is further away.
