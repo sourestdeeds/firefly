@@ -2,11 +2,11 @@
 A verdict on a finished fit (ADR 0049): what its own files say about it, as one of three grades with the reasons.
 
     facts = gather('firefly/WASP-43 b', detrending_limit=1000.)
-    judge(facts)      # {'grade': 'caution', 'reasons': [...], 'unchecked': [...]}
+    judge(facts)      # {'grade': 'questionable solution', 'reasons': [...], 'unchecked': [...]}
 
 `gather` reads the run folder and computes numbers; `judge` turns the numbers into words, and is the only place with thresholds. Only
 what the run itself knows is used: no archive or published value. A run can tell that it failed and often cannot tell that it is biased,
-so the best grade is "no problem found" and says what was not looked at. The thresholds come from Firefly's own saved runs, not from a paper.
+so the best grade is "no inconsistency found" and says what was not tested. The thresholds come from Firefly's own saved runs, not from a paper.
 """
 import glob
 import json
@@ -22,7 +22,8 @@ from ..utils.geometry import impact_parameter
 from .alignment import LEVEL_TOLERANCE
 from .preflight import MIN_SNR
 
-FAILED, CAUTION, CLEAR = 'do not use', 'caution', 'no problem found'
+FAILED, CAUTION, CLEAR = 'no valid solution', 'questionable solution', 'no inconsistency found'
+BEFORE_050 = {'do not use': FAILED, 'caution': CAUTION, 'no problem found': CLEAR}        # the words in the verdict.json of a run of 0.38 to 0.49
 
 DEPTH_ERRORS = 5.          # Rp/R* over its error: under this no transit was measured (1.8 to 4.7 without one, 36 and up with)
 CHI2 = 2.                  # chi-squared per point of the fitted curves
@@ -36,7 +37,7 @@ BIN_MINUTES = 10
 
 NAMES = {'inc': 'the inclination', 'a': 'a/R*', 'rp/r*': 'Rp/R*', 'a/r*': 'a/R*'}
 START = {'inc': 'The inclination', 'a': 'a/R*'}
-ALWAYS_UNCHECKED = 'whether another solution fits as well (one run cannot tell)'
+ALWAYS_UNCHECKED = 'whether another solution fits equally well (a single run cannot show it)'
 
 
 def _number(value):
@@ -146,45 +147,45 @@ def judge(facts):
     failed, caution, unchecked = [], [], []
     b, radii = facts['b'], facts['radii']
     if not all(math.isfinite(v) for v in (b, facts['a'], facts['inc'], *[k for k, _ in radii])) or not radii:
-        failed.append('The results hold a value that is not a number.')
+        failed.append('The solution contains a value that is not finite.')
     else:
         largest = max(k for k, _ in radii)
         if b > 1 + largest:
-            failed.append(f'No transit was fitted: the planet misses the star (b = {b:.2f}, and it would have to be under {1 + largest:.2f}).')
+            failed.append(f'The fitted orbit does not transit: b = {b:.2f} exceeds 1 + Rp/R* = {1 + largest:.2f}.')
         for i, (k, error) in enumerate(radii):
             if error > 0 and k / error < DEPTH_ERRORS:
                 where = f' of filter {i}' if len(radii) > 1 else ''
-                failed.append(f'No transit was measured: Rp/R*{where} is only {k / error:.1f} times its error.')
+                failed.append(f'The transit depth is not significant: Rp/R*{where} is {k / error:.1f} times its uncertainty, under the {DEPTH_ERRORS:g} required.')
     if facts.get('wrong_level'):
-        failed.append(f"{facts['wrong_level']} of {facts['curves']} curves ended at the wrong flux level (ADR 0034).")
+        failed.append(f"{facts['wrong_level']} of {facts['curves']} light curves have a fitted level more than {LEVEL_TOLERANCE:.0%} from unity: their normalisation did not converge (ADR 0034).")
     if failed and 'snr_before' in facts:
         snr = facts['snr_before']
-        failed.append(f'The transit is in the data (S/N {snr:.0f} before the fit), so it is the fit that went wrong.' if snr >= MIN_SNR else
-                      f'No transit stood out in the data before the fit either (S/N {snr:.1f}).')
+        failed.append(f'The transit is present in the data (S/N {snr:.0f} at the predicted times), so the failure is of the fit and not of the data.' if snr >= MIN_SNR else
+                      f'No transit was significant in the data before the fit either (S/N {snr:.1f}, under the {MIN_SNR} required).')
 
     if facts.get('batches', 0) > BATCHES_FAILED:
-        failed.append(f"The batches of the first stage found different planets: they disagree about {NAMES[facts['batches_parameter']]} far beyond their errors.")
+        failed.append(f"The batches of the first stage converged to different solutions: reduced chi-squared {facts['batches']:.0f} between them in {NAMES[facts['batches_parameter']]}, where 1 is expected.")
 
     if facts.get('chi2', 0) > CHI2:
-        caution.append(f"The curves scatter more than their errors say (chi-squared per point {facts['chi2']:.1f}), so the errors of the results are too small.")
+        caution.append(f"The residual scatter exceeds the photometric uncertainties (chi-squared per point {facts['chi2']:.1f}): the uncertainties of the results are underestimated by a factor of about {math.sqrt(facts['chi2']):.1f}.")
     if facts.get('beta', 0) > BETA:
-        caution.append(f"The residuals are not white (beta {facts['beta']:.1f}): something in the light curves is not in the model.")
+        caution.append(f"The residuals contain correlated noise: in {BIN_MINUTES}-minute bins they scatter {facts['beta']:.1f} times as much as white noise would (beta), so the model leaves something in the light curves unexplained.")
     if facts.get('batches', 0) > BATCHES:
-        caution.append(f"The batches of the first stage disagree about {NAMES[facts['batches_parameter']]} by more than their errors.")
+        caution.append(f"The batches of the first stage disagree in {NAMES[facts['batches_parameter']]} beyond their uncertainties: reduced chi-squared {facts['batches']:.0f} between them, where 1 is expected.")
     for key, most in NARROW.items():
         if key == 'a' and facts.get('star_prior'):
             continue                    # meant to come from the star: said below, and not a fault
         if facts.get(f'{key}_width', 0) > most:
             other = 'a/R*' if key == 'inc' else 'the inclination'
-            caution.append(f"{START[key]} is hardly measured (its error is {facts[f'{key}_width']:.2f} of the prior's width), "
-                           f'so it and {other} may be one of several solutions.')
+            caution.append(f"{START[key]} is weakly constrained by the data: its uncertainty is {facts[f'{key}_width']:.2f} of the prior's width, "
+                           f'so it and {other} may be one of several degenerate solutions.')
     for key in ('inc', 'a'):
         if facts.get(f'{key}_pull', 0) > PULL:
-            caution.append(f"{START[key]} ended {facts[f'{key}_pull']:.1f} prior widths from where it started.")
+            caution.append(f"{START[key]} lies {facts[f'{key}_pull']:.1f} prior widths from the centre of its prior.")
     if facts.get('at_limit', 0) > AT_LIMIT:
-        caution.append(f"{facts['at_limit']:.0%} of the detrending coefficients are at their limit.")
+        caution.append(f"{facts['at_limit']:.0%} of the detrending coefficients lie at the bounds of their prior.")
     if facts['out_of_line']:
-        caution.append('A filter was folded out of line; the warning above says which (ADR 0010).')
+        caution.append('One filter is offset in phase from the ephemeris it was folded with; the warning above says which (ADR 0010).')
 
     for key, what in (('chi2', 'the scatter of the curves against their errors'), ('inc_width', 'how much of the geometry comes from the prior')):
         if key not in facts:

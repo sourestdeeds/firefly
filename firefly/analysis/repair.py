@@ -28,5 +28,5 @@ def remedy(verdict, config, given, priors_edited=False):
         return None
     if not lost_the_transit(facts) or not facts.get('snr_before', 0) >= MIN_SNR:
         return None
-    return {'level_bound': LEVEL_BOUND}, (f"The fit lost a transit that is in the data (S/N {facts['snr_before']:.0f}). Fitting once more with level_bound={LEVEL_BOUND}, "
+    return {'level_bound': LEVEL_BOUND}, (f"The fit lost a transit that is present in the data (S/N {facts['snr_before']:.0f}). Fitting once more with level_bound={LEVEL_BOUND}, "
                                           "which holds each curve's level (ADR 0057).")

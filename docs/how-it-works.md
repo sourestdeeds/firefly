@@ -24,7 +24,7 @@ planet name ──► archives (NASA, ExoClock, EU, ...) ──► priors ──
    curve is folded on the ephemeris that those fits give and fitted together. The period and t0 are combined with their correlation
    (ADR 0022).
 7. **Check**: wrong-level curves, fold alignment, batch consistency, period drift, the fitted inclination against its prior, and a verdict on the
-   whole: do not use, caution or no problem found (ADR 0049). A TESS fit that lost a transit which is in the data is made once more (ADR 0057).
+   whole: no valid solution, questionable solution or no inconsistency found (ADR 0049). A TESS fit that lost a transit which is in the data is made once more (ADR 0057).
 8. **Write** the results, the plots and the zip, and print the fit beside the archive's values.
 
 ## Each telescope mode is one filter

@@ -98,35 +98,38 @@ After the fitted values the run says in one of three grades what its own files s
 inclination a transit hardly measures:
 
 ```
-Verdict: caution.
-- The inclination is hardly measured (its error is 0.22 of the prior's width), so it and a/R* may be one of several solutions.
-Not checked: whether another solution fits as well (one run cannot tell).
+Verdict: questionable solution.
+- The inclination is weakly constrained by the data: its uncertainty is 0.25 of the prior's width, so it and a/R* may be one of several degenerate solutions.
+- a/R* is weakly constrained by the data: its uncertainty is 0.66 of the prior's width, so it and the inclination may be one of several degenerate solutions.
+Not tested: whether another solution fits equally well (a single run cannot show it).
 ```
 
 | Grade | Meaning |
 |---|---|
-| **do not use** | No transit was fitted or measured, curves ended at the wrong flux level, or the batches of the first stage found different planets |
-| **caution** | The fit finished, and something says that its values or its errors may be off: scatter above the errors, residuals that are not white, batches that disagree, a geometry that comes mostly from the prior, detrending coefficients at their limit, a filter folded out of line |
-| **no problem found** | None of these. **It does not mean that the values are right** |
+| **no valid solution** | The fitted orbit does not transit, the depth is not significant, light curves did not converge in level, or the batches of the first stage converged to different solutions |
+| **questionable solution** | There is a transit, and a test says that its values or uncertainties may be off: scatter above the uncertainties, correlated noise, batches that disagree, a geometry that comes mostly from the prior, detrending coefficients at their bounds, a filter offset in phase |
+| **no inconsistency found** | None of these. **It does not mean that the values are right** |
 
-**A run can tell that it failed, and often cannot tell that it is biased.** Of 29 saved fits that were far from the published values, 11 had no problem
-that the run could see; HD 3167 b's right and wrong solutions fit the data equally well. Compare with the archive's values printed above the verdict, and run a
+(Runs of 0.38 to 0.49 say `do not use`, `caution` and `no problem found`.)
+
+**A run can tell that it failed, and often cannot tell that it is biased.** Of 29 saved fits that were far from the published values, 11 had no inconsistency
+that the run could find; HD 3167 b's right and wrong solutions fit the data equally well. Compare with the archive's values printed above the verdict, and run a
 planet twice before relying on it. The grade, the reasons and the numbers behind them are in `verdict.json`; the thresholds come from Firefly's own runs
 and not from a paper ([ADR 0049](adr/0049-a-verdict-on-every-fit.md)).
 
 ## A failed fit is repaired once
 
-When the verdict is "do not use" for a reason whose remedy has been shown to work, the run fits the planet once more by itself. There is one such case so far: a fit of TESS alone that lost a transit which is plainly in the data. This is KELT-11 b with nothing set but the sampler:
+When the verdict is "no valid solution" for a reason whose remedy has been shown to work, the run fits the planet once more by itself. There is one such case so far: a fit of TESS alone that lost a transit which is plainly in the data. This is KELT-11 b with nothing set but the sampler:
 
 ```
-Verdict: do not use.
-- No transit was fitted: the planet misses the star (b = 4.30, and it would have to be under 1.04).
-- No transit was measured: Rp/R* is only 2.6 times its error.
-- 20 of 21 curves ended at the wrong flux level (ADR 0034).
-- The transit is in the data (S/N 143 before the fit), so it is the fit that went wrong.
-Not checked: whether another solution fits as well (one run cannot tell).
+Verdict: no valid solution.
+- The fitted orbit does not transit: b = 4.30 exceeds 1 + Rp/R* = 1.04.
+- The transit depth is not significant: Rp/R* is 2.6 times its uncertainty, under the 5 required.
+- 20 of 21 light curves have a fitted level more than 5% from unity: their normalisation did not converge (ADR 0034).
+- The transit is present in the data (S/N 143 at the predicted times), so the failure is of the fit and not of the data.
+Not tested: whether another solution fits equally well (a single run cannot show it).
 
-The fit lost a transit that is in the data (S/N 143). Fitting once more with level_bound=0.05, which holds each curve's level (ADR 0057).
+The fit lost a transit that is present in the data (S/N 143). Fitting once more with level_bound=0.05, which holds each curve's level (ADR 0057).
 ```
 
 Both fits are kept: the zip of the first has `failed` at the end of its name, and the second holds `repair.json`, which says what was changed. There is never a third fit. `repair=False` turns it off, and there is none after `edit_priors=True`, for

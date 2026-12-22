@@ -216,7 +216,7 @@ def firefly(
         are 1000 e-/s as a fraction of the star's flux. It keeps a flat model from winning for a precise light curve, which is how a fit of a bright star can end with no transit
         (KELT-11 b, WASP-127 b; ADR 0055). None (default) leaves TransitFit's own wide prior. `detrending_limits` you give are then fractions of the flux per day.
     repair : bool
-        True (default): if the fit fails, so that its verdict is 'do not use', for a reason whose remedy has been shown to work, fit the planet once more with that remedy. The run says so,
+        True (default): if the fit fails, so that its verdict is 'no valid solution', for a reason whose remedy has been shown to work, fit the planet once more with that remedy. The run says so,
         and both fits are kept. The one case so far is a fit of TESS alone that lost a transit which is plainly in the data: it is fitted again with `level_bound=0.05` (ADR 0057).
     jwst_instruments : list of str, optional
         Restrict JWST data, e.g. ['NIRISS'].
