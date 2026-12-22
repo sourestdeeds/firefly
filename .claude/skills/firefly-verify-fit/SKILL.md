@@ -1,6 +1,6 @@
 ---
 name: firefly-verify-fit
-description: Use when running a Firefly fit, judging whether a fit is right, comparing results with published papers, citing literature values, or looking for the research already done (TransitFit, SPEARNET, JWST and HST papers). Covers the pass criteria for WASP-39 b, the limits of the JWST mode, where each paper was read, how to cite, and the traps that make a fit look fine when it is not.
+description: Use when running a Firefly fit, reading its console, verdict, zip or plots, judging whether the fit is right, or comparing its values with published ones already in the register. Covers what to read first, the verdict and the automatic repair, the pass criteria for WASP-39 b, the limits of the JWST mode, which key papers to compare with, and the traps that make a fit look fine when it is not. Not for finding or reading new papers (firefly-literature) or the physics behind a value (transit-astrophysics).
 ---
 
 # Verifying a Firefly fit against the literature
@@ -26,16 +26,23 @@ limits (the jitter is `escale`, one per curve, in `output_parameters/filter_N_pa
 not in `Complete_results.csv` or `summary_output.csv`). Compare the three modes (`tess`, `jwst`, `['tess', 'jwst']`) with each other
 and with sourced literature values (`docs/jwst-fitting-research.md`).
 
+**What the run says about itself** (0.50.0). Before the fit, `Transit in the data: TESS, depth ..., S/N ...` or a warning under 7.1 (`preflight.json`, ADR 0054), and a line if the
+transit had to be looked for (ADR 0060). At the end a verdict, also in `verdict.json` (ADR 0049): `no valid solution`, `questionable solution` or `no inconsistency found`. Runs of 0.38 to 0.49 and the ADRs
+of those days say `do not use`, `caution` and `no problem found` for the same three. **The best grade is not "right"**: 11 of 29 fits far from the published values got it (4 of them, KELT-11 b, by the yardstick's fault).
+A TESS fit that lost a transit which is in the data is **fitted once more with `level_bound=0.05`** (`repair=True`, ADR 0057): two zips, the first with `failed` in its name, and `repair.json` in the
+second. Read the second as the result, and use `repair=False` in an experiment that compares settings.
+
 **What to read first in a finished fit** (the failures that look fine on the console, in the order they were found):
 1. **The zip's `curve_levels.csv` and the warning of ADR 0034.** Curves whose fitted, detrended median is more than 5% from 1 mean a
    flat model: the fit found no transit. Check `b = a/R* cos i` against `1 + Rp/R*` (above it, the planet misses the star).
-   Cause and the proposed fix: ADR 0040 (the normalisation constant's wide prior against TransitFit's flat-model penalty).
+   Cause: the normalisation constant's wide prior against TransitFit's flat-model penalty (ADR 0040). Remedy: `level_bound=0.05` (ADR 0055; TESS alone, off by default while its pairs of runs are read), which gave the transit
+   back in every run tried (ADR 0047).
 2. **The folded plot's chi-squared per point** (`validation/scoreboard/norm_arms.py` prints the rest): TESS-only fits have no
-   jitter term, so 2 to 3 per point means the errors are too small and any significance is over-stated by that factor.
+   jitter term, so 2 to 3 per point means that the errors are too small by its square root (1.4 to 1.7 times) and any significance is over-stated by as much.
 3. **Per-sector flux levels.** TESS sectors of one star can differ by 1 to 3% in median flux; `normalise_limits` is one pair for
-   the whole retrieval, so a bound round the median of all curves excludes the true level of an outlying sector.
-4. **Repeat before concluding, for a shallow planet.** The a/R*-inclination-b degeneracy has two modes that the sampler finds by chance
-   (HD 3167 b: two runs of three at b 0.83, same code and settings); 55 Cnc e's geometry (a/R* 2.61 and i 73 against 3.52 and
+   the whole retrieval, so a bound round the median of all curves excludes the true level of an outlying sector. `level_bound` divides each curve by its own median first, so it does not have this problem.
+4. **Repeat before concluding, for a shallow planet.** Along the a/R*-inclination-b degeneracy the value reported, the highest-likelihood sample, moves by chance; the posterior does not (ADR 0063). Read `results_with_asymmetric_errors.csv`: a `Best` with nearly all of its error on one side is in the tail
+   (HD 3167 b: two runs of three at b 0.83, same code and settings, and four of four at b 0.74 to 0.87 once the start time was right, `~/DEV/firefly-runs/hd3167_1222/report.txt`); 55 Cnc e's geometry (a/R* 2.61 and i 73 against 3.52 and
    84.65) is still unexplained after the normalisation is fixed.
 5. **The published yardstick.** `~/DEV/firefly-runs/scoreboard/ps_all.csv` holds every published row of the NASA table (median and
    1.4826 x the MAD as the spread; a spread of 0 happens when most rows are one number: use half the range and say so; the range
@@ -54,9 +61,8 @@ wavelengths, and a single ephemeris is assumed across missions. Fit uncertaintie
 too small to quote. Checked on WASP-39 b (NIRISS) and WASP-43 b (MIRI), all three modes each, at
 nlive=800. WASP-39 b results are in `README.md` and `docs/jwst-fitting-research.md`;
 WASP-43 b results and the comparison with the SPEARNET paper are in
-`docs/wasp43b-report.md`. MIRI worked for limb darkening; NIRSpec is unsupported for
-programme 1224 (above). Next steps are in
-`docs/roadmap.md`.
+`docs/wasp43b-report.md`. MIRI worked for limb darkening. NIRSpec G395H is fitted from its red detector alone (NRS2, 3829 to
+5172 nm), since the ready-made NRS1 flux is unusable; G395M has only NRS1 and is skipped. Next steps are in `docs/roadmap.md` (item 0c: curves of our own from the spectra).
 
 ## Where the research is, and how to get more
 
@@ -66,7 +72,7 @@ Read these before re-researching. Local first:
 - `docs/jwst-fitting-research.md`: the literature check, a verdict per methodological
   choice, WASP-39 b reference values tagged by provenance, limitations and next steps.
 - `docs/hst-support-notes.md`: what was learned about HST data on MAST.
-- `docs/priors-in-the-literature.md`: how published fits choose priors (two passes, 23 papers). The TransitFit authors' own prior
+- `docs/literature-review-2026-12-21.md`: what limits the precision; `docs/priors-in-the-literature.md`: how published fits choose priors (two passes, 23 papers). The TransitFit authors' own prior
   tables are in the Manchester thesis, Tables B.1 (WASP-127 b: inclination 20% of the value, t0 0.007 d, P 1e-3 P: Firefly's
   defaults) and C.1 (WASP-126 b, TESS: inclination 1%, a/R* 8%, circular).
 - `validation/scoreboard/`: the tools that read and compare runs (see CLAUDE.md, Layout).
@@ -78,35 +84,12 @@ Read these before re-researching. Local first:
   mode, batching, `median_normalisation`), `lightcurve.py` (detrending, `escale`
   jitter), `_pipeline.py` (`run_retrieval` arguments and docstring).
 
-External sources (arXiv ids and titles were checked against the arXiv API; the numbers
-inside the papers were read by research agents, not independently re-read):
-- TransitFit paper: Hayes et al., arXiv:2103.12139 (MNRAS 527, 4936). Read all of it.
-  Sec 2.1 limb darkening, 2.3 TTV mode, 2.4 batching, 2.5 folded mode, 3 case studies.
-- TransitFit docs: https://transitfit.readthedocs.io/ and code at
-  https://github.com/SPEARNET/TransitFit. The docs were only read through a summarising
-  fetch, so confirm API details against the source.
-- SPEARNET papers using TransitFit (A-thano et al.): arXiv:2604.05907 (WASP-43 b,
-  TESS and JWST fitted in separate runs, then combined), arXiv:2604.05570 (WASP-11 b),
-  arXiv:2303.03610 (HAT-P-26 b, 1000 live points for 85 curves; published as AJ 166,
-  doi 10.3847/1538-3881/acfeea). Their parameter tables are the best like-for-like
-  comparison for new fits. What has been read of each (the arXiv HTML text through a
-  summarising fetch tool, so numbers are as reported by it):
-  - 2604.05907: the data statements, the linear ephemeris (P 0.81347406, T0
-    2457423.44976) and the orbital-decay fit (dP/dE -3 +1/-1 x 10^-11 d per orbit;
-    chi-squared 18.8 and 18.3, BIC 3511 and 3408, so no strong evidence of decay).
-    Not read closely: the TransitFit set-up, the transmission spectrum.
-  - 2604.05570: only its data statements (full tables "in machine-readable form" with the
-    journal). Everything else is from an earlier agent read.
-  - 2303.03610: the fitted-parameter tables and the data statements (Table 4 is the
-    SPEARNET photometry, downloaded and parsed).
-- Timing analysis outside TransitFit: Yang et al., arXiv:2409.07865 (MNRAS Letters 535,
-  doi 10.1093/mnrasl/slae083; Kerins, Awiphan, A-thano, Priyadarshi among the authors).
-  Period decay of K2-237 b from K2 and TESS timings: constant period, quadratic period
-  decay and a sinusoid compared by BIC (decay 11.1, constant 25.2, delta BIC 14.1;
-  P-dot -1.14 +/- 0.28 x 10^-8 d per day). It uses MCMC with a Mandel and Agol model, not
-  TransitFit. Read for method only (2026-12-07); relevant to `docs/roadmap.md`
-  item 2.1 (timing statistics and orbital decay). Its caveats: the authors favour
-  disc migration without excluding tides, and a multi-planet sinusoid remains possible.
+The papers a new fit is most often compared with (ids checked against the arXiv API; **what was read of each, and how, is in its row of `docs/literature.md`**, not here):
+- TransitFit: Hayes et al., arXiv:2103.12139 (MNRAS 527, 4936). Sec 2.1 limb darkening, 2.3 TTV mode, 2.4 batching, 2.5 folded mode, 3 case studies.
+  Docs: https://transitfit.readthedocs.io/; confirm API details against the installed source.
+- SPEARNET papers using TransitFit (A-thano et al.): arXiv:2604.05907 (WASP-43 b, TESS and JWST fitted in separate runs, then combined), arXiv:2604.05570 (WASP-11 b),
+  arXiv:2303.03610 (HAT-P-26 b, 1000 live points for 85 curves). Their parameter tables are the best like-for-like comparison.
+- Timing: Yang et al., arXiv:2409.07865 (K2-237 b, its own MCMC, not TransitFit); Adams et al., arXiv:2404.07339 (the test behind `period_change`, ADR 0053).
 - Firefly itself has no paper: https://github.com/sourestdeeds/firefly.
 - JWST WASP-39 b: Feinstein et al. arXiv:2211.10493 (NIRISS), Rustamkulov et al.
   2211.10487 (PRISM), Ahrer et al. 2211.10489 (NIRCam), Alderson et al. 2211.10488
@@ -121,41 +104,22 @@ inside the papers were read by research agents, not independently re-read):
   (`exoplanetarchive.ipac.caltech.edu/overview/<planet>`) list which paper each
   parameter set comes from.
 
-Practicalities when searching for more:
-- Fetch tools return PDFs as binary or truncate long pages (about 100k characters).
-  Try `arxiv.org/abs`, ar5iv, PMC full text (open for the Nature papers), or fetch long
-  pages in parts, and say what could not be read.
-- Many fetch results are summaries by an intermediary model, not raw text. Treat quotes
-  as reported.
-- The arXiv API (`export.arxiv.org/api/query?id_list=<id>`) is a cheap way to confirm an
-  id, title, first author and year before citing.
-- A list of papers citing TransitFit was not reachable through search (ADS and Google
-  Scholar are not accessible this way), so ask the user for it or search arXiv for
-  "TransitFit" directly.
-
 ## Literature handling
 
-Research was done with parallel read-only agents plus an advisor review. Their output
-was treated as secondhand: some papers were truncated or summarised by an intermediary,
-so numbers are tagged read from a paper, from the Archive page, or not obtained. Cite
-only numbers read from paper text. Check arXiv ids against the arXiv API before citing
-them. Do not quote literature values from memory. Record every paper you read in `docs/literature.md` (one row per paper,
-updated in place) with the passages read and how: `raw` (read in the paper's own text), `agent` (an agent's report,
-not re-read), `register` (a number from `docs/reference-values.csv`) or `id only` (the id and title checked, text not
-opened). PDF text is extracted with `pypdf` in a throwaway virtualenv; arXiv HTML is the better source where it exists.
+Cite only numbers read from a paper's text, check arXiv ids against the arXiv API, never quote from memory, and record every paper read in `docs/literature.md` in the same session as `raw`, `agent`, `register` or
+`id only`. How to search, extract, split the reading and check quotes is in the `firefly-literature` skill.
 
 ## Traps found the hard way (fits, data and processes)
 
 - **`_whtlt.ecsv` layouts differ:** single `whitelight_flux` (NIRCam, MIRI), one column
   per order (`..._order_N`, NIRISS), or one set per detector (`..._NRS1`, `..._NRS2`,
-  NIRSpec). `_read_whtlt` in `missions/jwst.py` handles these. For WASP-43 b programme 1224 the NRS1 flux is
-  unusable (negative, +-100% scatter), so a detector failing a sanity check raises and
-  the observation is skipped. Using only the good detector would need a per-detector
-  bandpass, which is not implemented.
+  NIRSpec). `_read_whtlt` in `missions/jwst.py` handles these. The NRS1 flux is
+  unusable (negative, +-100% scatter) in every G395H product read, so a detector that fails the sanity check is left out and the other is
+  fitted with its own band (`_DETECTOR_BAND`); the observation is skipped only if no detector is usable or the band is not known.
 - **Units:** TransitFit `t14` is in minutes; the `a` prior is in AU; `density_scatter`
   takes cadence in seconds.
-- **MAST** target names are inconsistent (`WASP-39` vs `WASP-39b`), so JWST search uses
-  a wildcard on the host name.
+- **MAST** target names are inconsistent (`WASP-39`, `WASP-39b`, `BD+01-316` for WASP-76), so JWST and HST are searched by position with the proper motion, and by name
+  (ADR 0056). The old wildcard on the host name also matched other stars (`WASP-12*` and WASP-121).
 - **Archive values:** the NASA Archive period and inclination for WASP-39 b come from a
   single source that is the outlier among published values. Do not treat Archive values
   as ground truth when comparing.

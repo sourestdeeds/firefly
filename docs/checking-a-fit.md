@@ -31,9 +31,9 @@ These are given in the order in which they were found.
    errors 1.5 times and changed nothing for three planets whose scatter already matched their errors ([ADR 0047](adr/0047-which-half-of-b5-failed.md)).
 3. **Sectors at different levels.** TESS sectors of one star can differ by 1 to 3% in median flux. Anything that assumes one level for
    all curves excludes the true level of an outlying sector.
-4. **A shallow planet that lands in a different mode each run.** The a/R\*, inclination and impact-parameter degeneracy has two modes,
-   and the sampler finds either by chance. HD 3167 b landed in two different modes from the same code and settings (a/R\* 4.6 or 2.75;
-   two of three runs at the wrong one), from a mid-time that was an hour off. **Repeat the run before concluding**, and read the per-curve levels, b against 1 + Rp/R\*, and
+4. **A shallow planet that is reported differently each run.** Along the a/R\*, inclination and impact-parameter degeneracy the light curves hardly tell the solutions apart, and
+   the reported value, the sample of highest likelihood, falls anywhere along it by chance. HD 3167 b was reported at a/R\* 4.6 or 2.75 by the same code and settings, and at 2.5 to 3.2 by four fits of 0.47 from a better mid-time,
+   while the posterior is the same in all of them (4.2 to 4.4, with an error of 0.5; [ADR 0063](adr/0063-does-another-solution-fit.md)). Look at `results_with_asymmetric_errors.csv`: 2.82 -0.11 +1.76 is a value in the tail. **Repeat the run before concluding**, and read the per-curve levels, b against 1 + Rp/R\*, and
    the chi-squared per point. 55 Cnc e's geometry (a/R\* 2.61 and i 73° against 3.52 and 84.65°) is still unexplained after the
    normalisation is fixed.
 5. **Fold alignment.** In a multi-filter folded fit, read `fold_alignment.csv`: a filter more than 3 sigma and 60 s from the ephemeris it was

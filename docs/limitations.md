@@ -11,8 +11,9 @@ This page collects what is known to be limited, from the pages that introduce ea
   with it, by itself ([a failed fit is repaired once](reading-results.md#a-failed-fit-is-repaired-once)).
 - **The verdict cannot see every wrong fit.** Of 29 saved fits far from the published values, 11 had no inconsistency that the run could find.
 - **The depth in `Transit in the data` is a check, not a measurement**: it reads too shallow for transits near the star's limb ([ADR 0054](adr/0054-is-the-transit-in-the-data.md)).
-- **Shallow planets are bimodal.** HD 3167 b landed in two different modes from the same code and settings. All of those fits started an hour from the transit, because the ephemeris was out of date
-  ([ADR 0058](adr/0058-when-exoclock-no-longer-knows-the-time.md)); whether that was the cause is being tested. 55 Cnc e's geometry is still
+- **For a shallow planet the reported value can sit far from the middle of its own posterior.** TransitFit reports the sample of highest likelihood, and where the light curves hardly tell the solutions apart chance decides which that is: HD 3167 b is reported at a/R\* 2.5 to 3.2 by some runs and at 4.6 to 4.8 by others, although all of
+  them have the same posterior, 4.2 to 4.4 with an error of 0.5 (published 4.48; [ADR 0063](adr/0063-does-another-solution-fit.md)). The asymmetric errors in the zip show it. All of those fits started an hour from the transit, because the ephemeris was out of date
+  ([ADR 0058](adr/0058-when-exoclock-no-longer-knows-the-time.md)); that was not the cause: four fits from the right time were all reported at the low end. 55 Cnc e's geometry is still
   off after the normalisation is fixed. Repeat a run before concluding.
 - **TESS-only fits have no jitter term**, so the errors are too small where the curves scatter more than their errors say (a chi-squared per point of 2 to 3 was seen for 55 Cnc e,
   which makes them 1.4 to 1.7 times too small).

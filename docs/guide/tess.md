@@ -58,8 +58,8 @@ Fitting every transit of a short-period planet takes hours. `curve_sample` (0 to
 one curve; `seed` makes the choice repeatable. The seed fixes **which curves** are chosen; TransitFit's nested sampling
 has no seed argument, so two runs with one seed still give slightly different fits.
 
-A shallow planet needs more than one run before you believe it: the HD 3167 b fit lands in two different modes from
-the same code and settings. See [checking a fit](../checking-a-fit.md).
+A shallow planet needs more than one run before you believe it: the HD 3167 b fit is reported at a/R\* 2.8 or 4.7 by
+the same code and settings, from the same posterior. See [checking a fit](../checking-a-fit.md).
 
 ## Eccentricity
 
