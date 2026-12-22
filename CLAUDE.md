@@ -69,6 +69,8 @@ matches their description; the rules below do not depend on them.
 - **One run proves little for a shallow planet.** HD 3167 b lands in two different modes from the same code and settings
   (a/R\* 4.6 or 2.75, two runs of three at the wrong one). Repeat a run before concluding, and read the per-curve levels,
   b against 1 + Rp/R\* and chi-squared per point (`validation/scoreboard/norm_arms.py`).
+- **Cap the curves of a test run at about one batch for each process** (owner, 2026-12-22): `curve_sample` for 32 curves with a fixed `seed`, the same curves in every arm, when two settings are compared or a feature is shown to work. Batches run side by side, so fewer than `nprocs` of them save nothing. Not for shallow planets, which need every transit, nor for a
+  last check against published values: a capped fit's wider errors hide a small bias.
 ## Layout
 
 | Path | Role |
