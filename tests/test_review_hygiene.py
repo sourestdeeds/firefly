@@ -69,7 +69,7 @@ def test_a_single_column_white_light_curve_gets_the_same_sanity_check_as_a_detec
         _read_whtlt(Table({'BJD_TDB': t, 'whitelight_flux': -1000 + rng.normal(0, 1000, 200)}))
     with pytest.raises(ValueError, match='unusable'):
         _read_whtlt(Table({'BJD_TDB': t, 'whitelight_flux_order_1': 100 + rng.normal(0, 20, 200)}))   # 20% scatter
-    time, flux = _read_whtlt(Table({'BJD_TDB': t, 'whitelight_flux': 100 + rng.normal(0, 0.01, 200)}))
+    time, flux, _ = _read_whtlt(Table({'BJD_TDB': t, 'whitelight_flux': 100 + rng.normal(0, 0.01, 200)}))
     assert len(flux) == 200
 
 

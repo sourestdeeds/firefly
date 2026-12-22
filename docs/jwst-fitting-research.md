@@ -187,7 +187,7 @@ Fixed in this work:
   now deletes cached spectra under 2 KB before fitting.
 - NIRSpec `_whtlt` files hold one set of columns per detector, which the reader did
   not handle. For the WASP-43 b observation (programme 1224) the NRS1 flux is also
-  unusable (negative, with scatter of about 100%). The reader now handles the layout
+  unusable (negative, with scatter of about 100%); **so it is in every G395H product read on 2026-12-22 (31 products, 15 programmes), and since 0.48.0 NRS2 is then used alone.** The reader now handles the layout
   and rejects such a detector.
 - With `nprocs > 1`, forked TransitFit workers sat idle at 0% CPU for over 20 minutes.
   Starting Python with `OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 OMP_NUM_THREADS=1`

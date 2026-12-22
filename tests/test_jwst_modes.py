@@ -17,3 +17,36 @@ def test_the_modes_that_were_left_out():
     """STScI, JDox (read 2026-12-22): G395M 2.87 to 5.27 and G235M 1.66 to 3.17 microns, as G395H and G235H; F356W half power at 3.136 and 3.981."""
     assert _bandpass('NIRSPEC/SLIT', 'F290LP;G395M') == _bandpass('NIRSPEC/SLIT', 'F290LP;G395H') and _bandpass('NIRSPEC/SLIT', 'F170LP;G235M') == _bandpass('NIRSPEC/SLIT', 'F170LP;G235H')
     assert _bandpass('NIRCAM/GRISM', 'F356W;GRISMR') == (3136, 3981) and _bandpass('NIRCAM/GRISM', 'F999W;GRISMR') is None
+
+
+def fetched(monkeypatch, tmp_path, *observations):
+    """JwstMission.fetch on (obs_id, filters, what jwst_whitelight gives): (labels, rows, csvs)."""
+    import pandas as pd
+    from firefly.missions import FilterSet, jwst
+    csv = tmp_path / 'c.csv'
+    pd.DataFrame({'Time': [1., 2., 3.], 'Flux': [1., 1.001, 1.], 'Flux err': 1e-3}).to_csv(csv, index=False)
+    given = {o: r for o, _, r in observations}
+
+    def read(obs_id, out_dir):
+        if isinstance(given[obs_id], Exception):
+            raise given[obs_id]
+        return str(csv), given[obs_id]
+    monkeypatch.setattr(jwst, 'jwst_whitelight', read)
+    monkeypatch.setattr(jwst.JwstMission, 'observations', lambda self: pd.DataFrame([dict(obs_id=o, instrument_name='NIRSPEC/SLIT', filters=f) for o, f, _ in observations]))
+    filters = FilterSet()
+    pairs = list(jwst.JwstMission('X b', str(tmp_path)).fetch(filters))
+    return filters.labels, filters.rows, [i for i, _ in pairs]
+
+
+def test_one_good_detector_is_a_filter_of_its_own_with_its_own_band(tmp_path, monkeypatch, capsys):
+    """G395H: NRS2 is 3.829 to 5.172 microns (Alderson et al. 2022, arXiv:2211.10488)."""
+    labels, rows, used = fetched(monkeypatch, tmp_path, ('a', 'F290LP;G395H', ['NRS2']), ('b', 'F290LP;G395H', []), ('c', 'F290LP;G395H', ['NRS2']))
+    assert labels == ['JWST NIRSPEC/SLIT F290LP;G395H NRS2', 'JWST NIRSPEC/SLIT F290LP;G395H'] and used == [0, 1, 0]
+    assert rows == [[0, 3829, 5172], [1, 2900, 5200]]
+    assert 'a: only NRS2 has usable white-light flux; its curve is used, 3829 to 5172 nm.' in ' '.join(capsys.readouterr().out.split())
+
+
+def test_a_good_detector_whose_band_is_not_known_is_skipped_and_said(tmp_path, monkeypatch, capsys):
+    labels, _, used = fetched(monkeypatch, tmp_path, ('a', 'F170LP;G235H', ['NRS2']), ('b', 'F170LP;G235H', ValueError('Every detector')))
+    out = ' '.join(capsys.readouterr().out.split())
+    assert used == [] and labels == [] and 'Could not retrieve a: only NRS2 has usable white-light flux, and its bandpass in F170LP;G235H is not known' in out and 'Could not retrieve b: Every detector' in out
