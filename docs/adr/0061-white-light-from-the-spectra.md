@@ -1,6 +1,6 @@
 # 0061: A JWST white-light curve built from the spectra where MAST's own is unusable
 
-- Status: Accepted (all criteria met; PRISM, which did not decide, missed the depth and is left out. The rule and the test were written before any curve was scored)
+- Status: Accepted (criteria 1 to 8 met; of the fits F2 to F4 met and F1 not, for slow noise that is in the data; PRISM, which did not decide, missed the depth and is left out. The rule and the test were written before any curve was scored)
 - Date: 2026-12-22
 
 ## Feature
@@ -100,6 +100,24 @@ WASP-107 b (G395H, programme 1224: NRS1 beside MAST's NRS2) and HAT-P-12 b (G395
 
 If F1, F2 or F4 fails for a reason that lies in the summed curve, the feature is not released.
 
+**Results (2026-12-23, from the frozen branch, 41 and 21 min):**
+
+| | WASP-107 b, NRS1 | WASP-107 b, NRS2 (MAST's) | HAT-P-12 b, G395M |
+|---|---|---|---|
+| Rp/R\* | 0.14346 +- 0.00008 | 0.14387 +- 0.00009 | 0.13713 +- 0.00013 (archive 0.1406) |
+| a/R\* | 18.097 +- 0.024 (archive 18.001, no error) | shared | 11.732 +- 0.029 (archive 11.779, no error) |
+| i | 89.659 +0.049 -0.041 (archive 89.570 +- 0.030) | shared | 88.960 +0.068 -0.064 (archive 89.00 +- 0.40) |
+| Residuals, beta in 10 minutes | 133 ppm, **1.67** | 201 ppm, 0.95 | 151 ppm, 1.16 |
+
+- **F1: not met for WASP-107 b, met for HAT-P-12 b.** No step and no transit shape is seen in either, but NRS1's beta is over 1.5 and over 1.2 times NRS2's: bumps of 39 ppm in 10 minutes where white noise would give 23. **They are not made by the sum** (`validation/jwst/rednoise.py`): with the outliers removed another way, each channel clipped in time at 5, 10 or 20 sigma, the curve has the same
+  bumps (39 ppm, correlation with ours 0.999 to 1.000), and a plain sum of the same channels has bumps of 47 ppm that go with ours (0.79) under more white noise (226 ppm). Beta divides by the white noise, so the quieter curve gets the higher beta. The blue and the red half of the detector do not share them (0.14, chance gives 0.16). Alderson et al. also found
+  systematics that differ between the detectors.
+- **F2: met**, 0.3% apart (limit 2.5%).
+- **F3: met:** a/R\* within 0.5 and 0.4% (limit 5%), i within 1.6 and 0.1 combined errors, Rp/R\* of HAT-P-12 b 2.5% low (limit 3%).
+- **F4: met.**
+
+F1 failed for a reason that does not lie in the summed curve, so the feature is released. What it leaves: the errors of a fit with NRS1 are somewhat too small, since the slow noise is not in the model.
+
 ## Decisions
 - **Not for PRISM and MIRI** (`_SUMMED` in `firefly/missions/jwst.py`): the first missed the depth, the second could not be compared. Four MIRI observations of the audit stay unreadable, and a fifth that MAST holds in an older layout. G235M is not in the list either, since no public observation of it was in the audit.
 - **Only where the ready-made curve is unusable**, so the fits that work today keep their data. The files are 0.1 to 1 GB or more.
@@ -112,7 +130,7 @@ If F1, F2 or F4 fails for a reason that lies in the summed curve, the feature is
 The run says which observation, or which detector, was rebuilt and how many channels were left out. A failure to read the spectra is reported and the run goes on with what is left.
 
 ## Verification
-`validation/jwst/spectra.py` scores the criteria on independent data (MAST's own sums, and the archive's depths). `tests/test_jwst_spectra.py` reads a cut of a real file from a small web server. **Not checked:** no fit was run on such a curve, alone or with NRS2 as a second filter; whether the baseline of NRS1 needs more than
+`validation/jwst/spectra.py` scores the criteria on independent data (MAST's own sums, and the archive's depths). `tests/test_jwst_spectra.py` reads a cut of a real file from a small web server. Three fits were made (above). **Not checked:** whether the baseline of NRS1 needs more than
 a polynomial (Alderson et al. found its systematics differ) is open.
 
 ## What would make this wrong
