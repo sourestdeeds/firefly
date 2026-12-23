@@ -200,3 +200,16 @@ def test_the_orbit_reaches_the_run(monkeypatch, tmp_path):
     run.exoplanet, run.config = 'HAT-P-2 b', SimpleNamespace(fit_ttv=True, ephemeris_source='auto', inclination_prior='wide', a_prior_width=0.2)
     run.load_priors('nasa', None, transit_only=True)
     assert run.orbit is builder.orbit and run.orbit['g'] == pytest.approx(1.084, abs=1e-3)
+
+
+def test_the_orbits_errors_are_added_to_those_of_the_fit_on_both_sides():
+    """In quadrature: neither the fit's own error nor the orbit's may be lost, which a small one would hide."""
+    from firefly.analysis.posterior import with_orbit_errors
+    orbit = dict(ecc=0.517, ecc_err=0.02, w=188., w_err=2.)
+    made = {}
+    for size in (0., 0.3):
+        found = {('a/r*', None): dict(median=9.2, lower=size, upper=2 * size), ('inc', None): dict(median=86.8, lower=size, upper=2 * size)}
+        made[size] = with_orbit_errors(found, orbit)
+    for key in made[0.]:
+        for side, own in (('lower', 0.3), ('upper', 0.6)):
+            assert made[0.][key][side] > 0 and made[0.3][key][side] == pytest.approx(np.hypot(own, made[0.][key][side]))

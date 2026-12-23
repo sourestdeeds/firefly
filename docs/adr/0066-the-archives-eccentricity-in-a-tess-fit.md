@@ -109,6 +109,8 @@ HAT-P-2 b's Rp/R\* is 5 combined errors under Pal et al.'s, with the circle as w
 
 **V1, dry runs:** @@DRY@@
 
+- V5: **met**. 19 mutations of g, b, the conversion, the moved priors, the errors and the rule: 18 were caught at once, and the one that was not (the fit's own error replaced by the orbit's) has a test now. The summary catches any error and says so, so a finished fit stays finished.
+
 ## Expected behaviour
 `Eccentric orbit: the archive's e = 0.517 +- 0.0019 and w = 188 degrees would make the a/R* of a circle 8% too large. The circular orbit with the same transit is fitted, and its a/R* and inclination are converted at the end (ADR 0066). fit_eccentricity=False leaves it a circle.`
 
