@@ -1,6 +1,6 @@
 # 0069: `Queue`: several planets, each with its own settings, sharing the cores
 
-- Status: Proposed (the acceptance tests of both steps were written before their code)
+- Status: **Step 1 accepted** (all six criteria met, 2026-12-23); step 2 proposed. The acceptance tests of both steps were written before their code
 - Date: 2026-12-23
 
 ## Feature
@@ -43,6 +43,10 @@ So the time is in cores that wait for the slowest batch, and planets that fill t
 4. A script of four lines without a `__main__` guard runs it, with two real planets of few curves: each zip and `posterior.csv` is there, and the settings in each `variables.txt` are its own.
 5. Ctrl-C ends the running planet and the queue, leaves no process behind, and the next `run()` goes on.
 6. `firefly()` is not changed: its files differ only in what a run says of itself to the queue.
+
+**Results of step 1 (2026-12-23):** 1, 2, 3 and 5 **met** by `tests/test_planet_queue.py`, with stand-in runs and real signals. 4 **met**: HAT-P-26 b (`nlive` 100) and WASP-43 b (4 of its curves, `nlive` 60) from a script of four lines, in 7 minutes; both zips have their `posterior.csv` and each `variables.txt` its own settings. 6 **met**: `auto_retrieval.py` is not
+touched and `runner.py` gained the lines that tell the queue how the run ended. 16 mutations, all caught, two of them after a test was sharpened; a seventeenth showed a piece of code that did nothing, which was removed.
+**Found by trying it:** the output of a queue whose output is a file stayed in a buffer until the end, and a queue that was ended by `kill` left its planet running alone; both are mended, and closing the terminal is treated like Ctrl-C too.
 
 **Step 2 (written before its code):**
 7. No more batches at any time than cores, measured from the locks and from the process table, with three planets open; and a run that is killed while it holds cores frees them.

@@ -12,6 +12,7 @@ writes and where, with the working-directory layout.
 | `firefly/<planet> <missions> <date>.zip` | every other run | The zip of the run |
 | `firefly/Exception/` | a run that failed | The archived run folder; the traceback is printed |
 | `firefly/plots/density/`, `densitynoerr/`, `folded/` | every run | Copies of the density plot (with and without error bars) and the folded plot; one file per filter in a multi-mission run (`<planet> filter_N.png`) |
+| `firefly/queue/<name>/` | [`Queue`](../guide/queue.md) | `queue.json` (what was done), `summary.csv` (the table) and a log for each planet |
 | `firefly/plots/oc/` | `fit_ttv` | The O-C plots |
 | `firefly/data/spear.csv` | TESS-only runs | One row per fit: the archive values, the fitted limb darkening, the sensitivity numbers and the asymmetric errors; Rp/R\*, a and the inclination are the medians of the posterior since 0.52.0, and the highest-likelihood values in older rows |
 | `firefly/data/spear_ttv.csv` | `fit_ttv` | The same plus the O-C statistics |
