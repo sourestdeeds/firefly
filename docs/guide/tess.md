@@ -90,7 +90,7 @@ holding three curves the fold cannot measure the period, and Firefly falls back 
 
 ## Many processes
 
-`nprocs` runs TransitFit in several processes. Nothing needs to be set or guarded for them ([install](../install.md)). Each worker writes to `firefly/<planet>/worker_logs/`
+TransitFit samples the batches in several processes: the machine's cores less 2, at most 8, or the number you give as `nprocs`. Nothing needs to be set or guarded for them ([install](../install.md)). Each worker writes to `firefly/<planet>/worker_logs/`
 and the status line counts the batches.
 
 ## Output

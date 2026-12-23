@@ -5,7 +5,7 @@ settings through; `firefly()` lists them as "sampler settings".
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `nlive` | `2000` | Live points. Too few gives wrong fits (see below) |
+| `nlive` | `800` | Live points: the number that Firefly's acceptance runs use (2000 before 0.54.0, [ADR 0068](../adr/0068-defaults-that-are-tested.md)). Too few gives wrong fits (see below) |
 | `dynesty_sample` | `'rslice'` | The sampling method (random slice) |
 | `dynesty_bounding` | `'multi'` | The bounding method |
 | `walks`, `slices` | `100`, `10` | Passed to dynesty (`walks` is unused by a slice sampler, and a harmless dynesty notice about it is hidden) |
@@ -13,7 +13,7 @@ settings through; `firefly()` lists them as "sampler settings".
 | `fitting_mode` | `'folded'` | TransitFit's `'folded'`, `'all'`, `'2_stage'` or `'batched'`, or `'auto'` (below) |
 | `max_batch_parameters`, `batch_overlap` | `25`, `2` | The most parameters in one retrieval in the `'folded'` and `'batched'` modes, and how many filters or epochs adjacent batches overlap by |
 | `limb_darkening_model`, `ld_fit_method` | `'quadratic'`, `'coupled'` | Passed to TransitFit |
-| `nprocs` | `1` | Worker processes |
+| `nprocs` | `None` | Worker processes. `None` takes the cores this process may use less 2, at most 8 (it was 1 before 0.54.0). It is 1 when `detrending_list` holds a model defined in your own script, which would need a guard ([install](../install.md)), and when `firefly()` runs inside a worker process of yours |
 
 ## How many live points
 
@@ -22,6 +22,10 @@ sampling, so 250 to 340 for the 25 to 34 parameters of a joint fit, and the Tran
 nested sampling unstable. **`nlive=50` with 19 to 34 parameters gave wrong-phase TESS and joint fits, with two identical runs
 disagreeing; 400 to 800 converged.** A JWST-only fit has 5 parameters and gave the same answer at 50 and 400. A shallow
 planet may need more than one run before the result can be trusted.
+
+The time a fit takes grows roughly in proportion to `nlive`. 800 is a trade between time and accuracy: it is over three times dynesty's advice for the 25 parameters a batch has at most, but it has not been compared with 2000 on the same curves. For a last run that you want to publish, a larger `nlive` costs only time.
+
+**If the machine runs out of memory** give fewer processes: each holds the curves and samples of its batch.
 
 ## Fitting modes
 
