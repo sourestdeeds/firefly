@@ -19,6 +19,8 @@ def test_the_sun_and_a_year_give_215_and_the_errors_have_their_floors():
     (names, value, error), = stars.ratios('X b', 365.25, {'NASA': table()})
     assert names == 'NASA' and value == pytest.approx(215.03, rel=1e-3) and error / value == pytest.approx(math.hypot(.05 / 3, .042), rel=1e-6)
     assert stars.ratios('X b', 365.25, {'NASA': table(st_masserr1=.3, st_raderr1=.1)})[0][2] / value == pytest.approx(math.hypot(.1, .1), rel=1e-6)
+    assert stars.ratios('X b', 365.25, {'NASA': table(st_masserr1=.3, st_raderr1=.6)})[0][2] / value == pytest.approx(math.hypot(.1, .6), rel=1e-6)      # not capped
+    assert stars.ratios('X b', 365.25, {'NASA': table(st_masserr1=math.nan, st_raderr1=math.nan)})[0][2] == pytest.approx(error)
 
 
 def test_archives_that_agree_are_one_source_and_those_without_a_star_are_left_out():

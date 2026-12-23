@@ -7,7 +7,7 @@ import math
 import numpy as np
 
 from ..utils.constants import AU, R_SUN
-from ..utils.star import a_from_kepler, star_width
+from ..utils.star import MASS_FLOOR, RADIUS_FLOOR, a_from_kepler
 
 FAR, SIGMA = 0.10, 3.0          # a value is questioned beyond both, and only if it is so from every star (Firefly's own numbers, from its saved runs)
 SAME = 0.01                     # two archives that agree this well have one source, and count once
@@ -29,9 +29,9 @@ def ratios(planet, P, tables):
         mass, radius = (float(row.get(k, math.nan)) for k in ('st_mass', 'st_rad'))
         if not (mass > 0 and radius > 0 and P > 0):
             continue
-        share = lambda key, value: abs(float(row.get(key, math.nan))) / value
+        share = lambda key, value, floor: max(floor, float(np.nan_to_num(row.get(key, 0.) / value)))         # not capped as a prior's width is: a star that is hardly known must not question a fit
         value = a_from_kepler(P, mass) * AU / (radius * R_SUN)
-        error = value * star_width(share('st_masserr1', mass), share('st_raderr1', radius))
+        error = value * math.hypot(share('st_masserr1', mass, MASS_FLOOR) / 3, share('st_raderr1', radius, RADIUS_FLOOR))
         for k, (names, other, other_error) in enumerate(out):
             if abs(value / other - 1) < SAME:
                 out[k] = (f'{names}, {name}', other, max(error, other_error))
