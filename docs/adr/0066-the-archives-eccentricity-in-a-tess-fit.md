@@ -42,6 +42,22 @@ e and w are held at the archive's values when all hold; otherwise the orbit is a
 
 **It is wrong if** any planet of the first list in 1 changes, or if a/R\* moves away from the published value in 3.
 
+## First runs (2026-12-23, `~/DEV/firefly-runs/stack_1222`): criterion 3 is not met by HAT-P-2 b, so this version is not released
+Both fits lost the transit at first and were repaired with `level_bound` (ADR 0057). Published: a/R\* 8.99 +0.39 -0.41.
+
+| HAT-P-2 b | a/R\* | b | Rp/R\* |
+|---|---|---|---|
+| e and w held | 9.519 +0.045 -0.042 | 0.326 | 0.06863 +- 0.00009 |
+| circle | 9.977 +0.126 -0.121 | 0.405 | 0.06900 +- 0.00016 |
+
+- a/R\* with the rule is 1.4 combined errors from the published value and nearer to it than the circle's (2.4): met.
+- **Rp/R\* differs by 4 of its errors where under 1 was asked: not met.** The circle's a/R\* is 1.048 times the rule's, where g is 1.084.
+
+**The reason** (`diagnose_t0.py` in that folder: least squares on the detrended curves of both runs). TransitFit's last stage holds P and t0 fixed at the values combined from the first one. In an eccentric orbit the middle of the transit is not at conjunction, by an amount that depends on b, so a/R\*, b and Rp/R\* are tied to t0; in a circular one they are not.
+With the mid-time free both orbits give the same Rp/R\* (0.0689 and 0.0689; 0.0690 and 0.0690), the same b (0.39, 0.39; 0.41, 0.41) and an a/R\* 1.080 times larger for the circle, on the curves of either run. In the run with the rule the fixed t0 was 34 +- 15 s off the best one, which moved a/R\* from 9.28 +- 0.11 to 9.52 and made its error 2.5 times too small.
+
+**So the rule is right and holding e in TransitFit is the wrong way to use it.** Decision 2 of ADR 0064 (hold e and w in the transit fit) had not seen this.
+
 ## Expected behaviour
 `Orbit held at the archive's e = 0.517 +- 0.0019 and w = 188 degrees: a circle would make a/R* 8% too large (ADR 0066). Its errors would add 0.2% to that of a/R*. fit_eccentricity=False gives a circle.`
 
