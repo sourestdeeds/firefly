@@ -61,6 +61,10 @@ touched and `runner.py` gained the lines that tell the queue how the run ended. 
 
 **Step 2 so far (2026-12-23): built, off by default.** Criterion 7 is met by the tests: with stand-ins for the planets and with TransitFit itself (spawn and fork) there are never more batches than cores, and a killed run gives its cores back. 26 mutations of the sharing and of the display; three were not caught at first and have a test now. Criteria 8, 9 and 10 need the six planets and have not been run.
 
+**0.56.1 (2026-12-23).** A test of the queue failed now and then: the test that Ctrl-C ends every open planet. Counting the free cores took the locks of all of them for a moment, so two that counted at the
+same time counted each other, and the test sent Ctrl-C before the second planet was open. A planet's last stage that asked for its cores during such a count could also get fewer than were free. The count now
+uses a shared lock, one core at a time. The run that times sharing (criteria 8 to 10) uses 0.56.0, before this.
+
 ## Expected behaviour
 ```
 Queue: 2 planets, one after another. Logs in firefly/queue/queue.
