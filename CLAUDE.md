@@ -83,6 +83,7 @@ matches their description; the rules below do not depend on them.
 | Path | Role |
 |---|---|
 | `firefly/auto_retrieval.py` | `firefly()`, the public entry point. Builds a `FitConfig` and a `FireflyRun`. |
+| `firefly/planet_queue.py` | `Queue` (ADR 0069): several planets, each in a process of its own that runs `firefly()`; `queue.json` says what was done, and a run tells the queue how it ended through the file named by `FIREFLY_OUTCOME` (`FireflyRun.tell`). One after another; sharing the cores is step 2. |
 | `firefly/config.py` | `FitConfig`: every `firefly()` argument except the target, and the mission-dependent defaults. A unit test keeps it in step with the signature. |
 | `firefly/runner.py` | `FireflyRun`: picks the pipeline and zips the output however the run ends. |
 | `firefly/retrieval.py` | `Retrieval` base (with the one `post_process` shell and its hooks, ADR 0029 step 3) and `MultiRetrieval`, the one pipeline for every mission choice, TESS alone included (it keeps the earlier TESS-only settings and output where `self.as_before` says so; ADR 0029 step 5). `run_retrieval` is called here. |

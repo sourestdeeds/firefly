@@ -72,6 +72,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0065](0065-report-the-middle-of-the-posterior.md) | Report the middle of the posterior, not its highest-likelihood sample | Accepted (all criteria met) | 2026-12-22 | analysis, console, results, plotting, validation/posterior |
 | [0067](0067-velocities.md) | `velocities()`: a planet's public radial velocities, fitted by themselves | Accepted (criterion S3 not met: `e` of one planet of five) | 2026-12-22 | radial, validation/velocities |
 | [0068](0068-defaults-that-are-tested.md) | The defaults are the settings that are tested: `nlive` 800 and as many processes as there is room for | Accepted (the owner's decision; criteria 1 and 3, the runs, were not made) | 2026-12-23 | config, utils/processes |
+| [0069](0069-a-queue-of-planets.md) | `Queue`: several planets, each with its own settings, sharing the cores | Step 1 accepted; step 2 (sharing the cores) proposed | 2026-12-23 | planet_queue, runner |
 
 ## References used across ADRs
 

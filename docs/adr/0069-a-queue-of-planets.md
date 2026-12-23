@@ -1,0 +1,66 @@
+# 0069: `Queue`: several planets, each with its own settings, sharing the cores
+
+- Status: **Step 1 accepted** (all six criteria met, 2026-12-23); step 2 proposed. The acceptance tests of both steps were written before their code
+- Date: 2026-12-23
+
+## Feature
+`firefly()` fits one planet. `Queue` fits a list of them:
+
+```python
+from firefly import Queue
+
+q = Queue()
+q.add('WASP-43 b')
+q.add('HD 3167 b', nlive=2000)
+q.run()
+```
+
+**Step 1:** one after another, each in a process of its own with its own settings and log, a planet that fails not stopping the others, a stopped queue going on where it was, and a table at the end. **Step 2:** planets overlap and share the cores. The idea is the owner's (2026-12-23), who asked first for a list of planets in `firefly()` and then for a class beside it.
+
+## What was measured (2026-12-23)
+- **How much of the machine a fit uses** (36 finished fits at 8 processes, from the times in their logs; one core counted for everything outside the first stage, which is too few for the last stage): about 68% of 8 cores. 39% for planets of up to 5 batches, 69% for 6 to 8, 77% for more. The last stage is 6 to 15% of the time, and downloads, limb darkening and plots another 13 to 17%.
+- **What is quicker: more batches or more cores for one** (`~/DEV/firefly-runs/cores_1223`; one batch of 5 transits and 22 parameters, 12,000 iterations): 104 s on one core, 73 on two, 44 on four. Four batches side by side took 107 s, 27 s each, so 1.6 times more is done in the same time than with four cores for each in turn.
+
+So the time is in cores that wait for the slowest batch, and planets that fill them with batches of their own are the way to use it. No paper is needed for this and none was read.
+
+## Decisions
+| Decision | Why | Rejected |
+|---|---|---|
+| A class beside `firefly()`, which is not changed | One planet in, one result out stays true, and nothing that works today can break | A list as the first argument of `firefly()` |
+| Each planet runs in a process of its own | A crash, or the system ending a run that takes too much memory, costs one planet | Threads or one process |
+| The settings are those of `firefly()`, checked when they are added | A misspelt name should not be found after a night | Checking when the planet's turn comes |
+| `edit_priors=True` and a detrending model defined in the user's script are refused | Nobody answers a question in a queue, and another process cannot import the model from the script | |
+| What was done is kept in `firefly/queue/<name>/queue.json`; `run()` again leaves out what has a result and repeats what failed or was cut off | Fits take hours, and a laptop sleeps | |
+| Step 2: a run **asks for a core** before each batch and gives it back after it; the cores are locks on files (`flock`), which the system frees when a process dies | The number in use can never be more than allowed, and a killed run cannot keep a core | Watching from outside what stage each run is at: guessed from logs, and always late |
+| Step 2: the next planet starts when a core is free that no open planet is waiting for, with at most 3 open at once | Each open planet holds memory | |
+| Step 2: a single batch (the last stage) takes the cores that are free at that moment, at least one | More cores for one batch do help, only less than more batches | Always 8, as TransitFit does; always 1 |
+
+## Acceptance test
+**Step 1 (written before its code):**
+1. Settings: an unknown name, a wrong value, `edit_priors=True` and a model from `__main__` are refused by `add()` with a sentence, and the queue is unchanged.
+2. A queue of three stand-in runs of which the second raises, and one that is killed by a signal: the others have their results, the table says what happened to each, and `run()` afterwards runs only those without a result.
+3. The same job added twice is two jobs. A queue that is changed (a planet added, another's settings changed) keeps the results that still apply.
+4. A script of four lines without a `__main__` guard runs it, with two real planets of few curves: each zip and `posterior.csv` is there, and the settings in each `variables.txt` are its own.
+5. Ctrl-C ends the running planet and the queue, leaves no process behind, and the next `run()` goes on.
+6. `firefly()` is not changed: its files differ only in what a run says of itself to the queue.
+
+**Results of step 1 (2026-12-23):** 1, 2, 3 and 5 **met** by `tests/test_planet_queue.py`, with stand-in runs and real signals. 4 **met**: HAT-P-26 b (`nlive` 100) and WASP-43 b (4 of its curves, `nlive` 60) from a script of four lines, in 7 minutes; both zips have their `posterior.csv` and each `variables.txt` its own settings. 6 **met**: `auto_retrieval.py` is not
+touched and `runner.py` gained the lines that tell the queue how the run ended. 16 mutations, all caught, two of them after a test was sharpened; a seventeenth showed a piece of code that did nothing, which was removed.
+**Found by trying it:** the output of a queue whose output is a file stayed in a buffer until the end, and a queue that was ended by `kill` left its planet running alone; both are mended, and closing the terminal is treated like Ctrl-C too.
+
+**Step 2 (written before its code):**
+7. No more batches at any time than cores, measured from the locks and from the process table, with three planets open; and a run that is killed while it holds cores frees them.
+8. **Faster:** six fits of our own planets (HD 3167 b, HAT-P-26 b, GJ 436 b, GJ 3470 b, WASP-43 b and WASP-4 b, the last two on 32 curves; `nlive` 800, 8 cores) take at least 20% less time together than one after another. **If not, overlapping is not the default.**
+9. **The same results:** for each of the six, a/R\*, i, b and Rp/R\* of the two ways differ by less than one error, and HD 3167 b's a/R\* by less than 0.3.
+10. The most memory in use is reported.
+
+## Expected behaviour
+```
+Queue: 2 planets, one after another. Logs in firefly/queue/queue.
+1 of 2: WASP-43 b
+1 of 2: WASP-43 b done in 24 min: no inconsistency found.
+...
+```
+
+## What would make this wrong
+Two runs of the same planet at the same time share the folder `firefly/<planet>/`; the queue never opens a planet twice. Downloads of several planets at once could be too many requests for MAST: step 2 lets one planet at a time prepare its curves.

@@ -5,6 +5,7 @@ Everything most users call is imported from `firefly`. The fitting function, `fi
 | Call | What it does |
 |---|---|
 | `firefly(target, ...)` | Fit one planet |
+| `Queue()` | Fit [several planets](../guide/queue.md), each with its own settings |
 | `priors(target, archive=...)` | Print or save the priors Firefly would use |
 | `mast(target)` | List the TESS products on MAST |
 | `tess(...)`, `tess_candidate(...)`, `gen_tess(...)` | Build and read the lists of TESS targets |
@@ -12,6 +13,13 @@ Everything most users call is imported from `firefly`. The fitting function, `fi
 | `period_change(epochs, times, errors)` | Whether mid-transit times show a changing period, with the rate ([timing](../guide/timing-variations.md#is-the-period-changing)) |
 | `velocities(target)` | Fit a planet's public [radial velocities](../guide/radial-velocities.md): K, the eccentricity, the gravity and the mass |
 | `reduce_hst(target)` | Download, reduce and cache a planet's HST WFC3 visits (`mission='hst'` does this itself) |
+
+## Queue
+
+```{eval-rst}
+.. autoclass:: firefly.Queue
+   :members: add, run
+```
 
 ## priors
 
