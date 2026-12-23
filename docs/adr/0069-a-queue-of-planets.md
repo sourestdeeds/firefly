@@ -59,6 +59,8 @@ touched and `runner.py` gained the lines that tell the queue how the run ended. 
 9. **The same results:** for each of the six, a/R\*, i, b and Rp/R\* of the two ways differ by less than one error, and HD 3167 b's a/R\* by less than 0.3.
 10. The most memory in use is reported.
 
+**Step 2 so far (2026-12-23): built, off by default.** Criterion 7 is met by the tests: with stand-ins for the planets and with TransitFit itself (spawn and fork) there are never more batches than cores, and a killed run gives its cores back. 24 mutations of the sharing and of the display; three were not caught at first and have a test now. Criteria 8, 9 and 10 need the six planets and have not been run.
+
 ## Expected behaviour
 ```
 Queue: 2 planets, one after another. Logs in firefly/queue/queue.

@@ -147,6 +147,10 @@ def test_each_line_has_a_firefly_of_its_own_and_one_text_is_one_line():
     out = io.StringIO()
     Console(file=out, width=60).print(look._PinnedLine(pinned))
     assert [line.split()[-1] for line in out.getvalue().splitlines()] == ['one', 'two', 'three'] and len({id(pinned.fly(n)) for n in range(3)}) == 3 and pinned.fly(0) is pinned.flicker
+    asked = []
+    drawn = types.SimpleNamespace(hidden=False, began=0., text=pinned.text, fly=lambda n: asked.append(n) or pinned.fly(n))
+    Console(file=io.StringIO(), width=60).print(look._PinnedLine(drawn))
+    assert asked == [0, 1, 2]
     pinned.stack.append(['[only] this'])
     out = io.StringIO()
     Console(file=out, width=60).print(look._PinnedLine(pinned))

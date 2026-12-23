@@ -320,3 +320,16 @@ def test_each_condition_for_another_planet_counts():
     assert q.room(slots(), running) and q.room(slots(False, True, 0), []) and q.room(None, [])
     assert not q.room(slots(begun=False), running) and not q.room(slots(asking=True), running) and not q.room(slots(free=0), running)
     assert not q.room(slots(), running * 2) and not q.room(None, running)
+
+
+def test_the_last_stage_asks_too_because_the_planets_own_process_is_told(sampler, monkeypatch, tmp_path):
+    """It is sampled in the planet's process and not in a worker: what TransitFit's pools are wrapped in has to say it there."""
+    from firefly.console.workers import quiet_pools
+    Retriever, _ = sampler
+    watch = types.SimpleNamespace(end=lambda: None)
+    monkeypatch.delenv(SHARED, raising=False)
+    with quiet_pools(str(tmp_path), watch):
+        assert not getattr(Retriever._run_dynesty, 'asks', False)
+    monkeypatch.setenv(SHARED, Slots(tmp_path / 'c', 2, 1).environment()[SHARED])
+    with quiet_pools(str(tmp_path), watch):
+        assert Retriever._run_dynesty.asks
