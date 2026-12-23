@@ -65,6 +65,18 @@ touched and `runner.py` gained the lines that tell the queue how the run ended. 
 same time counted each other, and the test sent Ctrl-C before the second planet was open. A planet's last stage that asked for its cores during such a count could also get fewer than were free. The count now
 uses a shared lock, one core at a time. The run that times sharing (criteria 8 to 10) uses 0.56.0, before this.
 
+## Amendment, 2026-12-23: names, folders and a second Ctrl-C (the owner, on the first use of 0.56)
+Three things the owner met: planets are shown as typed (`wasp43b`); every queue without a name is called `queue`, so the next one writes over the last one's record; and WASP-100 b failed with `Priors.csv` missing, because a second Ctrl-C had cut the queue off while it was ending its
+planets: the old WASP-100 b lived on and removed the folder of the new one when it ended. The last was reproduced with a stand-in; that it is what happened on the owner's machine is inferred from the traceback.
+
+- **A planet is shown under its name in the archive**, found as `firefly()` finds it.
+- **A queue without a name gets a folder of its own**, called after its planets and the time: `firefly/queue/WASP-100 b and 2 more 23-Dec-2026 15:31:50/`. It goes on in the folder of an earlier queue without a name only if every planet of that one, with the same settings, is in this one too, so that a script can still be started again or be given
+  more planets and nothing that was done is dropped. It says so. A queue with a name keeps its folder, as before.
+- **The queue says that it is ending its planets, and a second Ctrl-C kills them at once** instead of leaving them.
+
+Acceptance: (11) all lines, the pinned lines and the table use the archive's name; (12) two queues of different planets leave two folders, both whole; the same script started again, or with a planet added, goes on in the same one, and with a planet left out or a setting changed gets a new one; (13) after two Ctrl-C no process of a planet is alive when the
+queue has ended, and the record says `stopped`.
+
 ## Expected behaviour
 ```
 Queue: 2 planets, one after another. Logs in firefly/queue/queue.
