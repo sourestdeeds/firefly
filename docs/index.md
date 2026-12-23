@@ -43,6 +43,8 @@ where it does not.
 [Kepler, K2 and CHEOPS](guide/kepler-k2-cheops.md), [your own curves](guide/own-curves.md) or
 [several missions at once](guide/joint-fits.md).
 
+**For the planet's mass, gravity and eccentricity** from the star's public radial velocities, see [`velocities()`](guide/radial-velocities.md).
+
 **If a result looks wrong**, [check the fit](checking-a-fit.md), consult the [troubleshooting list](troubleshooting.md) and
 look the message up in [the warnings](reference/warnings.md).
 

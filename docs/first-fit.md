@@ -138,7 +138,7 @@ run folder.
 
 ### 6. What a current run adds
 
-Since 0.43 a run says before the fit whether the transit is in the data, and since 0.38 it ends with a verdict. For WASP-4 b, from later runs:
+Since 0.43 a run says before the fit whether the transit is in the data, since 0.38 it ends with a verdict, and since 0.52 the results block shows the median of the posterior with an error on each side. For WASP-4 b, from later runs:
 
 ```
 Transit in the data: TESS, depth 1.00 +- 0.0017 of the expected, S/N 586 from 122 curves.
@@ -149,7 +149,21 @@ Verdict: no inconsistency found.
 Not tested: whether another solution fits equally well (a single run cannot show it).
 ```
 
-What the two mean, and what they cannot tell, is in [reading the results](reading-results.md).
+The results block of a run of 0.52.0 on 32 of the 126 transits, so with wider errors than above:
+
+```
+                fit                       archive (NASA)      difference
+Rp/R*           0.15173 +0.00076 −0.00062 0.15200             −0.4 σ
+a/R*            5.401 +0.060 −0.080       5.331               +0.9 σ
+inclination     88.19 +1.08 −0.84 °       88.05 ± 0.85 °      +0.1 σ
+b               0.171 +0.076 −0.100       
+P               1.3382309 d               
+Rp/R*, a/R*, inclination and b: the median of the posterior, with its 16th and 84th percentiles.
+σ: both errors added where the archive gives one (green within 3, amber beyond);
+otherwise the fit's alone, dim. The archive's value is one published solution, not the truth.
+```
+
+What these mean, and what they cannot tell, is in [reading the results](reading-results.md).
 
 The density plot of the same run (`firefly/plots/density/WASP-4 b.png`), in which the 126 transits are stacked on one phase axis:
 
