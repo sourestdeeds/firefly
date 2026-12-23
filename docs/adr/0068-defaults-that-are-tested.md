@@ -1,6 +1,6 @@
 # 0068: The defaults are the settings that are tested: `nlive` 800 and as many processes as the machine has room for
 
-- Status: Proposed (the acceptance test below was written before the code and its run)
+- Status: **Accepted by the owner's decision, 2026-12-23** ("skip the test and just use those defaults for now. They seem a good trade off in accuracy and speed"); criteria 1 and 3 were not run
 - Date: 2026-12-23
 
 ## Feature
@@ -26,6 +26,13 @@ No paper was read for this. The dynesty documentation's advice of about 10 live 
 3. A script without a `__main__` guard that calls `firefly()` with nothing set runs through a real small retrieval (the terminal tests of ADR 0038 and 0044 do that with a number given).
 4. What TransitFit is given does not change but for these two numbers (dry runs).
 5. Mutations of the bounds, the two exceptions and the record fail a test.
+
+## Results (2026-12-23)
+1. **Not run.** The owner decided to use the defaults without the comparison. So it is not known whether 800 and 2000 give the same values and errors; the two scripts that would tell are in `~/DEV/firefly-runs/defaults_1223`.
+2. **Met** (`tests/test_default_processes.py`).
+3. **Not run** as written. What it would show is covered in parts: the terminal tests run a real retrieval with a number of processes given and no guard, and `None` becomes such a number before anything is started.
+4. By reading: `resolve()` sets the number and nothing else uses it. No dry run was made.
+5. **Met:** 8 mutations, all caught.
 
 ## Expected behaviour
 On a machine with 10 cores: `Passing 126 curves in 1 filter to TransitFit: nlive 800, 8 processes.`

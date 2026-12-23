@@ -71,7 +71,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0064](0064-radial-velocities.md) | Radial velocities beside the transit fit | Proposed (research and a prototype; its rule failed test A1) | 2026-12-22 | none yet |
 | [0065](0065-report-the-middle-of-the-posterior.md) | Report the middle of the posterior, not its highest-likelihood sample | Accepted (all criteria met) | 2026-12-22 | analysis, console, results, plotting, validation/posterior |
 | [0067](0067-velocities.md) | `velocities()`: a planet's public radial velocities, fitted by themselves | Accepted (criterion S3 not met: `e` of one planet of five) | 2026-12-22 | radial, validation/velocities |
-| [0068](0068-defaults-that-are-tested.md) | The defaults are the settings that are tested: `nlive` 800 and as many processes as there is room for | @@STATUS68@@ | 2026-12-23 | config, utils/processes |
+| [0068](0068-defaults-that-are-tested.md) | The defaults are the settings that are tested: `nlive` 800 and as many processes as there is room for | Accepted (the owner's decision; criteria 1 and 3, the runs, were not made) | 2026-12-23 | config, utils/processes |
 
 ## References used across ADRs
 
