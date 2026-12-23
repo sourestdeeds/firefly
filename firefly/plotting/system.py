@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from pandas import read_csv
 
-from ..analysis.posterior import read_posterior
+from ..analysis.posterior import read_orbit, read_posterior
 from ..utils.geometry import impact_parameter
 
 R_SUN_IN_RJUP = 9.731      # R_sun / R_Jup (IAU nominal values 6.957e8 m / 7.1492e7 m)
@@ -120,7 +120,8 @@ def read_fit(exoplanet, filter_idx, folder='firefly'):
         middle = read_posterior(f'{folder}/{exoplanet}/output_parameters')
         if ('a/r*', '-') in middle and ('inc', '-') in middle and ('rp/r*', str(filter_idx)) in middle:       # what the run reports (ADR 0065)
             a, inc, k, b = middle['a/r*', '-'], middle['inc', '-'], middle['rp/r*', str(filter_idx)], middle['b', '-']
-            return SystemInfo(k=k[0], a=a[0], inc=inc[0], ecc=value('ecc'), w=value('w'), u1=value('u0'), u2=value('u1'), P=value('P'),
+            orbit = read_orbit(f'{folder}/{exoplanet}/output_parameters') or dict(ecc=value('ecc'), w=value('w'))
+            return SystemInfo(k=k[0], a=a[0], inc=inc[0], ecc=orbit['ecc'], w=orbit['w'], u1=value('u0'), u2=value('u1'), P=value('P'),
                               k_err=(k[1] + k[2]) / 2, a_err=(a[1] + a[2]) / 2, inc_err=(inc[1] + inc[2]) / 2,
                               b_fit=b[0], b_fit_err=(b[1] + b[2]) / 2)
         return SystemInfo(k=value('rp/r*'), a=value('a/r*'), inc=value('inc'), ecc=value('ecc'), w=value('w'),

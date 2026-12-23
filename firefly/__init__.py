@@ -26,7 +26,7 @@ oc_fold, period_change and velocities. docs/adr/ records why the code is organis
 """
 
 name = 'firefly'
-__version__ = '0.54.0'
+__version__ = '0.55.0'
 
 from .auto_retrieval import firefly
 from .archive import tess, tess_candidate, gen_tess

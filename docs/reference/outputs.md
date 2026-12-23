@@ -29,6 +29,7 @@ Names and columns are listed in [reading the results](../reading-results.md#insi
 | File | Appears when |
 |---|---|
 | `output_parameters/posterior.csv` | Every fit whose samples could be read |
+| `output_parameters/orbit.json` | A TESS fit whose a/R\* and inclination were converted to the archive's eccentric orbit: e, ω, their errors, g and the values of the circle that was fitted; TransitFit's own files hold the circle |
 | `fold_alignment.csv` | A folded fit with two or more filters |
 | `batch_consistency.csv` | A folded fit whose batches could be compared (several batches, plotting on) |
 | `fast_fit.json` | `prior_start='fit'`: the fast fit of the folded curve, whether it was used and why not |

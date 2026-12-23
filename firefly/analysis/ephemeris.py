@@ -6,7 +6,6 @@ linear fit of the times against the epoch, as the SPEARNET papers do for their E
 mid-time of a symmetric transit is insensitive to the depth, a/R* and limb darkening of the
 shape, so the archive's values are enough to find it.
 """
-import math
 from dataclasses import dataclass, field
 
 import batman
@@ -14,7 +13,7 @@ import numpy as np
 
 from ..utils.binning import red_noise_beta
 from ..utils.constants import AU, R_SUN
-from ..utils.geometry import impact_parameter
+from ..utils.geometry import circular_twin
 
 MIN_POINTS = 30         # a curve with fewer points is not timed
 MIN_SIDE = 5            # points needed before ingress and after egress
@@ -92,10 +91,7 @@ def shape_from_priors(priors, host_r):
     names = set(priors['Parameter'])
     e, w = (float(row(p)['Input_A']) if p in names else 0. for p in ('ecc', 'w'))
     if 0 < e < 1:
-        g = (1 + e * math.sin(math.radians(w))) / math.sqrt(1 - e ** 2)
-        b = impact_parameter(a, inc, e, w)
-        a *= g
-        inc = math.degrees(math.acos(min(max(b / a, -1.), 1.)))
+        a, inc = (float(x) for x in circular_twin(a, inc, e, w))
     return float((float(rp['Input_A']) + float(rp['Input_B'])) / 2), a, inc
 
 

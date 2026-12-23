@@ -61,7 +61,7 @@ With the mid-time free both orbits give the same Rp/R\* (0.0689 and 0.0689; 0.06
 ## Second version: fit the circular orbit with the same transit, and convert (decided 2026-12-23, before its code and its runs)
 **The rule (who is eccentric) does not change.** What changes is how it is used:
 1. TransitFit fits a **circle**, whose priors are centred on the circular orbit that has the same transit: a/R\* times g with the same relative width, and the inclination that gives the archive's b (`shape_from_priors` has the formula). Nothing in TransitFit, the fold or the checks before the fit meets an eccentric orbit.
-2. The posterior is converted sample by sample when it is summarised (ADR 0065): b and Rp/R\* stay, a/R\* is divided by g, and the inclination follows from b and the new a/R\*. e and w are drawn with the archive's errors for each sample, so **their uncertainty is in the reported errors**, which the first version could only mention.
+2. The posterior is converted sample by sample when it is summarised (ADR 0065): b and Rp/R\* stay, a/R\* is divided by g, and the inclination follows from b and the new a/R\*. **The archive's errors of e and w are added to the errors of a/R\* and the inclination, once and in quadrature**, which the first version could only mention. (Changed while coding, before any run: drawing e and w for each sample, as first written here, would count them once for each batch when several are averaged, the trap of ADR 0064.)
 3. `posterior.csv`, the Results block, `spear.csv` and the inset hold the converted values and the run says so; TransitFit's own files hold the circle, and `orbit.json` in the zip has e, w, g and both. If the samples cannot be read nothing is converted, and the run says that its a/R\* is that of a circle.
 
 This is route b of ADR 0064, rejected there because the circle would fight a prior centred on the archive's a/R\*; with the prior moved by g it does not.
@@ -75,13 +75,18 @@ This is route b of ADR 0064, rejected there because the circle would fight a pri
 - V1. The priors of the thirteen planets of criterion 1 are unchanged; those of HAT-P-2 b, HD 17156 b, HD 118203 b and K2-25 b have e = 0, w = 90, a times g and the inclination of the same b.
 - V2. Noiseless transits of HAT-P-2 b's, HD 17156 b's, HD 118203 b's and K2-25 b's orbits (b of 0.3), fitted with a circle and converted, give a/R\* within 1.5%, Rp/R\* within 0.3% and b within 0.05 of what was put in. (ADR 0064 measured 0.4 and 1.1% for a/R\* at e = 0.5; e = 0.68 has not been looked at.)
 - V3. The conversion agrees with the diagnosis on real curves: on the samples of a circular fit of HAT-P-2 b's saved curves, a/R\* within one error of 9.21 to 9.28, what a held orbit with a free mid-time gives.
-- V4. One new real fit each of HAT-P-2 b and HD 17156 b, and of HD 118203 b, at most 32 curves, `seed` 1: a/R\* within 3 combined errors of the published value (HAT-P-2 b and HD 118203 b above; HD 17156 b: to be read in its paper and written here before its run), and nearer to it than the circle's a/R\* of the same fit. Rp/R\* needs no pair of runs now: it is the same number.
+- V4. One new real fit each of HAT-P-2 b and HD 17156 b, and of HD 118203 b, at most 32 curves, `seed` 1: a/R\* within 3 combined errors of the published value (HAT-P-2 b and HD 118203 b above; HD 17156 b 23.19 +0.32 -0.27 and Rp/R\* 0.07454 +- 0.00035, Nutzman et al. 2011, arXiv:1011.0440, HST transits and velocities fitted together, read in its abstract and Table 1 before the run), and nearer to it than the circle's a/R\* of the same fit. Rp/R\* needs no pair of runs now: it is the same number.
 - V5. The conversion never turns a finished fit into a failed run, and mutations of g, b, the draws and the moved priors fail a test.
 
 It is wrong if V1 shows any other planet changed or V4 fails for any planet.
 
+**Results so far (2026-12-23):**
+- V1, by the unit tests on the real archive rows: met; the dry runs are to be repeated.
+- V2: **met** (`validation/eccentricity/round_trip.py`). At b of 0.05, 0.3 and 0.6 a/R\* comes back 0.13 to 0.49% low for the four orbits, Rp/R\* within 0.03% and b within 0.04. The circle's mid-time is off by what it should be: 59 s for HAT-P-2 b at b 0.3, where the fit to the real curves had 56.5 +- 5.5 s.
+- V3: **met**: 9.977 of the circular run over g is 9.20 +- 0.11.
+
 ## Expected behaviour
-`Orbit held at the archive's e = 0.517 +- 0.0019 and w = 188 degrees: a circle would make a/R* 8% too large (ADR 0066). Its errors would add 0.2% to that of a/R*. fit_eccentricity=False gives a circle.`
+`Eccentric orbit: the archive's e = 0.517 +- 0.0019 and w = 188 degrees would make the a/R* of a circle 8% too large. The circular orbit with the same transit is fitted, and its a/R* and inclination are converted at the end (ADR 0066). fit_eccentricity=False leaves it a circle.`
 
 ## What would make this wrong
 - **An archive value that is wrong, or w in the other convention.** Codes differ by 180 degrees (Householder and Weiss 2022, arXiv:2212.06966), which turns g into about 1/g. For 23 of the 104 planets with two or more published solutions one of them gives a g more than 10% from the table's (HAT-P-11 b: 0.95 to 1.16). The rule cannot see this; the line it prints lets the user.

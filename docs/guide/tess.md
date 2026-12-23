@@ -62,7 +62,7 @@ A shallow planet leaves a/R\*, the inclination and b open along a line: read the
 
 ## Eccentricity
 
-A transit cannot measure the eccentricity. A TESS-only fit therefore never fits it. Where NASA's archive has an eccentricity that is significant, does not look like a tide on the star and would change a/R\* by 3% or more, the orbit is **held at the archive's values**, since a circle would then give a wrong a/R\* and inclination with nothing in the light curve to show it ([ADR 0066](../adr/0066-the-archives-eccentricity-in-a-tess-fit.md)). Otherwise it fixes a circular orbit, and
+A transit cannot measure the eccentricity. A TESS-only fit therefore never fits it. Where NASA's archive has an eccentricity that is significant, does not look like a tide on the star and would change a/R\* by 3% or more, Firefly fits the circular orbit that has the same transit and **converts its a/R\* and inclination to the archive's orbit** at the end, since those of a circle would be wrong with nothing in the light curve to show it ([ADR 0066](../adr/0066-the-archives-eccentricity-in-a-tess-fit.md)). Rp/R\* and the impact parameter are the same for both, and the errors of e and ω are added to those of a/R\* and the inclination. Otherwise it fixes a circular orbit, and
 prints a line saying so; the uncertainties assume that orbit. `fit_eccentricity=True` fits it with the archive's
 priors. The evidence (WASP-12 b and WASP-4 b) is in [ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md).
 
