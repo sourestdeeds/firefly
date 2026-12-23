@@ -45,6 +45,7 @@ paper's own arrangement. **Joint fits of different telescopes in one run are Fir
 | `nlive` of 400 to 800 for TESS and joint fits | 50 gave wrong-phase fits | [Sampler](guide/sampler.md) |
 | Fold P and t0 together | TransitFit averaged the filters' P and t0 separately, which can put a precisely timed single visit minutes off | [ADR 0022](adr/0022-joint-folding-ephemeris.md) |
 | A window cap of 0.15 of the period | A whole-orbit window holds the secondary eclipse and phase curve (WASP-18 b's Rp/R\* 0.0992 became 0.0975, published 0.0972); **the benefit is shown for one planet** | [ADR 0037](adr/0037-window-cap-for-short-periods.md) |
+| Report the median of the posterior, not TransitFit's highest-likelihood sample | That sample leaves the prior out and falls anywhere along a flat posterior: HD 3167 b was reported at a/R\* 2.5 to 4.8 by runs with the same posterior | [ADR 0065](adr/0065-report-the-middle-of-the-posterior.md) |
 | Never pool missions in a plot | Scatter and cadence differ by about 10 times | |
 
 Where a choice has no published support (the 20% width of the a/R\* prior; the five-orbit limit for HST visits) the page that

@@ -48,7 +48,7 @@ Duration and depth fix two numbers and the geometry has three; only the length o
 | 0.7 | 3.38 | 78.0 | 3.3 | × 1.06 | × 0.43 |
 | 0.83 | 2.76 | 72.5 | 5.3 | × 1.12 | × 0.23 |
 
-The last row is the "bad mode" of the real runs (a/R\* 2.75, i 72.4, k 0.0203; ADR 0040): **a/R\* low, i low, b high, k high, all together, and the same chi-squared.** Only a 3-minute difference in ingress of a 270 ppm transit separates them. **They are the ends of one flat valley, not two modes** (ADR 0063): the posterior of those runs is a/R\* 4.2 to 4.4 +- 0.5, and the reported value is TransitFit's highest-likelihood sample, which can be anywhere along it.
+The last row is the "bad mode" of the real runs (a/R\* 2.75, i 72.4, k 0.0203; ADR 0040): **a/R\* low, i low, b high, k high, all together, and the same chi-squared.** Only a 3-minute difference in ingress of a 270 ppm transit separates them. **They are the ends of one flat valley, not two modes** (ADR 0063): the posterior of those runs is a/R\* 4.2 to 4.4 +- 0.5, and the value reported before 0.52.0 was TransitFit's highest-likelihood sample, which can be anywhere along it; now it is the median.
 
 How it looks in a run:
 
@@ -79,7 +79,7 @@ ExoClock's stated errors are 2.05 times too small and NASA's 5.17, measured on 3
 - **e and ω**: degenerate with the density [P 1203.5537]. Hence circular unless something else measured e; significant from e ≥ 2.45 σ [P 1704.00373]. The errors are then conditional on the circle.
 - **Mass of either body, absolute radii, distance.** k is a ratio: Rp inherits the star's 4%.
 - **Radial velocities** give K, so Mp sin i once M\* is given, and e and ω. With a transit they give the planet's gravity without any stellar mass: g = (2π/P) K √(1-e²) / ((k/a)² sin i) [D: checked for a circle]. They can mislead at small e: WASP-12 b's is probably a
-  systematic effect [P 1911.09131]. TransitFit fits none; Carter et al. fitted both together [P 2407.13893].
+  systematic effect [P 1911.09131]. TransitFit fits none; Carter et al. fitted both together [P 2407.13893]. `firefly.velocities('<planet>')` fits the public ones by themselves (ADR 0067); its errors on e can be too small.
 - **An eclipse time** gives e cos ω directly: it excluded a fitted e of 0.49 for HAT-P-26 b by over 400 σ (ADR 0020).
 
 ## Is the published value independent?
