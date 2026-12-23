@@ -240,15 +240,16 @@ def test_only_the_filters_that_are_given_an_exposure_are_smeared_and_all_is_rest
         smeared_model = lk.batman.TransitModel(p, t_long)
         other_model = lk.batman.TransitModel(p, t_other)
         unknown = lk.batman.TransitModel(p, np.copy(t_long))       # not one of the curves: left alone
-        assert smeared_model.supersample_factor == 14 and smeared_model.exp_time == pytest.approx(EXPOSURE)
+        assert smeared_model.supersample_factor == 14 and smeared_model.exp_time == pytest.approx(EXPOSURE * 13 / 14)
         assert other_model.supersample_factor == 1 and unknown.supersample_factor == 1
         assert retriever._run_batch is supersample.run_batch
     assert lk.batman is batman and retriever._run_batch is original_run
     assert lk.LikelihoodCalculator.__init__ is original_init and 'FIREFLY_EXPOSURES' not in os.environ
     smeared = smeared_model.light_curve(p)
     assert np.abs(plain - smeared).max() > 5e-4                    # larger than Kepler's noise on a bright star
-    direct = batman.TransitModel(p, t_long, supersample_factor=14, exp_time=EXPOSURE).light_curve(p)
-    assert np.allclose(smeared, direct)                            # the patch adds nothing of its own
+    middles = (np.arange(14) + 0.5) / 14 * EXPOSURE - EXPOSURE / 2                       # 14 equal slices of the exposure, without batman's sub-exposures
+    direct = batman.TransitModel(p, (t_long[:, None] + middles).ravel()).light_curve(p).reshape(len(t_long), -1).mean(axis=1)
+    assert np.allclose(smeared, direct, atol=2e-6, rtol=0)
 
 
 def test_the_patch_is_undone_when_the_block_raises():
@@ -336,8 +337,11 @@ def test_a_real_transitfit_folded_fit_smears_every_model_including_the_folded_cu
     lengths = sorted({n for n, _, _ in curves})
     assert lengths == [30, 8 * 30]                                    # each epoch alone, and the folded curve
     assert {f for _, f, _ in curves} == {14}                          # every one of them smeared
-    assert all(e == pytest.approx(EXPOSURE) for _, _, e in curves)
+    assert all(e == pytest.approx(EXPOSURE * 13 / 14) for _, _, e in curves)        # the middles of 14 slices of the exposure
     assert {f for n, f, _ in seen if n == 1000} == {1}
+    monkeypatch.undo()
+    import transitfit._likelihood as lk
+    assert lk.batman is batman                                       # the real module is put back, though the name in supersample was another one at the end
 
 
 def test_kepler_cadence_reaches_the_mission_and_a_bad_value_stops_the_run_early(tmp_path):
@@ -382,26 +386,27 @@ TRES2B_TRANSIT = dict(period=2.4706, k=0.125, a_over_rstar=7.94, inc=83.97)     
 
 
 def model_error(n, transit, exposure, cadence, shift):
-    """The independent check: the worst difference from a 400 sub-exposure model, at one phasing."""
+    """The independent check: the worst difference of the model a run makes from an integral over 1,000 slices made without batman's sub-exposures, at one phasing."""
     import numpy as np
     p = batman.TransitParams()
     p.t0, p.per, p.rp, p.a, p.inc, p.ecc, p.w, p.limb_dark, p.u = 0., transit['period'], transit['k'], transit['a_over_rstar'], \
         transit['inc'], 0., 90., 'quadratic', [0.45, 0.2]
     t = np.arange(-0.3, 0.3, cadence) + shift
-    ref = batman.TransitModel(p, t, supersample_factor=400, exp_time=exposure).light_curve(p)
-    model = batman.TransitModel(p, t, supersample_factor=n, exp_time=exposure).light_curve(p) if n > 1 \
+    slices = (np.arange(1000) + 0.5) / 1000 * exposure - exposure / 2
+    ref = batman.TransitModel(p, (t[:, None] + slices).ravel(), max_err=0.1).light_curve(p).reshape(len(t), -1).mean(axis=1)
+    model = batman.TransitModel(p, t, supersample_factor=n, exp_time=supersample.spread(exposure, n), max_err=0.1).light_curve(p) if n > 1 \
         else batman.TransitModel(p, t).light_curve(p)
     return np.abs(model - ref).max()
 
 
 def test_the_factor_meets_the_criterion_and_the_rung_below_does_not_always():
-    n = supersample.required_factor(EXPOSURE, 0.0204336, sigma=87e-6, **KEPLER7B_TRANSIT)
-    assert 9 <= n <= 21                                              # 39 ppm at 14 sub-exposures against half of 87 ppm
+    n = supersample.required_factor(EXPOSURE, 0.0204336, sigma=40e-6, **KEPLER7B_TRANSIT)
+    assert n == 5                                                    # 12 ppm at 5 sub-exposures and 35 at 3, against half of 40 ppm
     worst = max(model_error(n, KEPLER7B_TRANSIT, EXPOSURE, 0.0204336, s) for s in (0, 0.004, 0.009, 0.014))
-    assert worst <= 0.5 * 87e-6 * 1.5        # the function tried 13 phasings, this checks four of them, with some slack
+    assert worst <= 0.5 * 40e-6 * 1.5        # the function tried 13 phasings, this checks four of them, with some slack
     below = supersample.LADDER[supersample.LADDER.index(n) - 1]
     assert max(model_error(below, KEPLER7B_TRANSIT, EXPOSURE, 0.0204336, s)
-               for s in [i * 0.0204336 / 13 for i in range(13)]) > 0.5 * 87e-6
+               for s in [i * 0.0204336 / 13 for i in range(13)]) > 0.5 * 40e-6
 
 
 def test_a_deeper_sharper_transit_needs_more_sub_exposures_and_a_noisier_curve_fewer():
@@ -409,7 +414,18 @@ def test_a_deeper_sharper_transit_needs_more_sub_exposures_and_a_noisier_curve_f
     tres2 = supersample.required_factor(EXPOSURE, 0.0204336, sigma=80e-6, **TRES2B_TRANSIT)
     noisy = supersample.required_factor(EXPOSURE, 0.0204336, sigma=300e-6, **TRES2B_TRANSIT)
     assert tres2 > kepler7 and noisy < tres2
-    assert tres2 == 41 and kepler7 == 15                              # 109 ppm at 14 for TrES-2 b is more than its 80 ppm error; one phasing alone gives 31
+    assert tres2 == 5 and kepler7 == 3                                # 41 and 15 before the sub-exposures were the middles of their slices (ADR 0028, amended)
+
+
+@pytest.mark.parametrize('transit', [KEPLER7B_TRANSIT, TRES2B_TRANSIT])
+def test_the_sub_exposures_are_the_middles_of_equal_slices(transit, monkeypatch):
+    """Criteria 1 and 2 of the amendment: nearer to the integral at every rung than batman's own spacing, and never more of them asked for."""
+    now = {n: model_error(n, transit, EXPOSURE, 0.0011, 0.) for n in supersample.LADDER[1:]}
+    asked = [supersample.required_factor(EXPOSURE, 0.0204336, sigma=s, **transit) for s in (40e-6, 80e-6, 300e-6)]
+    monkeypatch.setattr(supersample, 'spread', lambda exposure, n: exposure)
+    before = {n: model_error(n, transit, EXPOSURE, 0.0011, 0.) for n in supersample.LADDER[1:]}
+    assert all(now[n] < before[n] for n in now) and now[11] < before[11] / 5
+    assert all(a <= supersample.required_factor(EXPOSURE, 0.0204336, sigma=s, **transit) for a, s in zip(asked, (40e-6, 80e-6, 300e-6)))
 
 
 def test_a_short_exposure_needs_no_smearing():
@@ -443,15 +459,15 @@ def test_the_run_chooses_the_factor_from_its_priors_and_its_curves(tmp_path):
     mission = KeplerMission('Kepler-7 b', str(tmp_path))
     mission.exposure = EXPOSURE
     (exposure, n), = retrieval.smearing_factors([mission], curves).values()
-    assert exposure == EXPOSURE and 7 <= n <= 41
-    # the same planet with a three times larger noise needs fewer sub-exposures, and a mission with no exposure none
-    noisy = tmp_path / 'noisy'
-    noisy.mkdir()
-    retrieval2, curves2 = retrieval_with_priors(noisy)
-    frame = pd.read_csv(noisy / 'curve.csv')
-    frame['Flux err'] *= 6
-    frame.to_csv(noisy / 'curve.csv', index=False)
-    assert retrieval2.smearing_factors([mission], curves2)[0][1] < n
+    assert exposure == EXPOSURE and 3 <= n <= 7
+    # the same planet with a sixth of the noise needs more sub-exposures, and a mission with no exposure none
+    quiet = tmp_path / 'quiet'
+    quiet.mkdir()
+    retrieval2, curves2 = retrieval_with_priors(quiet)
+    frame = pd.read_csv(quiet / 'curve.csv')
+    frame['Flux err'] /= 6
+    frame.to_csv(quiet / 'curve.csv', index=False)
+    assert retrieval2.smearing_factors([mission], curves2)[0][1] > n
     assert retrieval.smearing_factors([KeplerMission('x', str(tmp_path))], curves) == {}
 
 
