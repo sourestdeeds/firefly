@@ -41,7 +41,7 @@ second. Read the second as the result, and use `repair=False` in an experiment t
    jitter term, so 2 to 3 per point means that the errors are too small by its square root (1.4 to 1.7 times) and any significance is over-stated by as much.
 3. **Per-sector flux levels.** TESS sectors of one star can differ by 1 to 3% in median flux; `normalise_limits` is one pair for
    the whole retrieval, so a bound round the median of all curves excludes the true level of an outlying sector. `level_bound` divides each curve by its own median first, so it does not have this problem.
-4. **Repeat before concluding, for a shallow planet.** Along the a/R*-inclination-b degeneracy the value reported, the highest-likelihood sample, moves by chance; the posterior does not (ADR 0063). Read `results_with_asymmetric_errors.csv`: a `Best` with nearly all of its error on one side is in the tail
+4. **Repeat before concluding, for a shallow planet.** Read `output_parameters/posterior.csv` (the median and its two errors, 0.52.0, ADR 0065), not `Best` of TransitFit's tables, which moves by chance along the a/R*-inclination-b degeneracy (ADR 0063). In an older zip read `results_with_asymmetric_errors.csv`: a `Best` with nearly all of its error on one side is in the tail
    (HD 3167 b: two runs of three at b 0.83, same code and settings, and four of four at b 0.74 to 0.87 once the start time was right, `~/DEV/firefly-runs/hd3167_1222/report.txt`); 55 Cnc e's geometry (a/R* 2.61 and i 73 against 3.52 and
    84.65) is still unexplained after the normalisation is fixed.
 5. **The published yardstick.** `~/DEV/firefly-runs/scoreboard/ps_all.csv` holds every published row of the NASA table (median and
@@ -61,8 +61,8 @@ wavelengths, and a single ephemeris is assumed across missions. Fit uncertaintie
 too small to quote. Checked on WASP-39 b (NIRISS) and WASP-43 b (MIRI), all three modes each, at
 nlive=800. WASP-39 b results are in `README.md` and `docs/jwst-fitting-research.md`;
 WASP-43 b results and the comparison with the SPEARNET paper are in
-`docs/wasp43b-report.md`. MIRI worked for limb darkening. NIRSpec G395H is fitted from its red detector alone (NRS2, 3829 to
-5172 nm), since the ready-made NRS1 flux is unusable; G395M has only NRS1 and is skipped. Next steps are in `docs/roadmap.md` (item 0c: curves of our own from the spectra).
+`docs/wasp43b-report.md`. MIRI worked for limb darkening. NIRSpec G395H is fitted as two filters, NRS1 (2725 to 3716 nm, summed from the spectra since 0.54.0, ADR 0061) and NRS2 (3829 to
+5172 nm, MAST's curve), and G395M from NRS1. If the spectra cannot be read NRS2 is used alone and the run says so. Next steps are in `docs/roadmap.md`.
 
 ## Where the research is, and how to get more
 

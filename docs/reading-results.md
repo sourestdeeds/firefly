@@ -1,9 +1,16 @@
 # Reading the results
 
-A run leaves three things behind: a zip of the whole run, copies of the main plots in `firefly/plots/`, and, for a
-TESS-only run, a row in `firefly/data/spear.csv`. Nothing is returned to Python.
+Once a fit has finished, Firefly saves everything needed to understand and reproduce it. This page describes where the
+output can be found, which values should be quoted, and how to interpret the checks which are made on each fit. Nothing is
+returned to Python, so all results are read from files.
 
 ## Where things are
+
+Three things are left behind by each run:
+
+- A zip file containing the whole run.
+- A copy of the main plots, in `firefly/plots/`.
+- A row in `firefly/data/spear.csv`, for fits which use only TESS.
 
 ```
 firefly/
@@ -16,48 +23,55 @@ firefly/
 └── WASP-4 b/                                            the run folder (zipped, then removed with clean=True)
 ```
 
-- A TESS-only fit zips into `firefly/<fitting_mode>/` (`firefly/folded/`, or `firefly/all/`), and into
-  `firefly/ttv/<fitting_mode>/` with `fit_ttv`. Any other run zips straight into `firefly/`, named for the planet, the
-  missions and the time (for example `WASP-39 b TESS+JWST 19-Dec-2026 10:33:56.zip`).
-- A run that failed is archived into `firefly/Exception/` and its traceback printed.
-- The zip is the record of the run. `clean=True` (the default) removes the TransitFit quicksaves (TESS) or the run folder (other
-  missions) once the zip is written.
+The location of the zip file depends on the type of fit:
+
+- Fits which use only TESS are saved to a folder named after the fitting mode, for example `firefly/folded/`. If `fit_ttv`
+  is used, this becomes `firefly/ttv/folded/`.
+- All other fits are saved directly to `firefly/`, with the missions included in the name, for example
+  `WASP-39 b TESS+JWST 19-Dec-2026 10:33:56.zip`.
+- If a fit fails, the output up to that point is saved to `firefly/Exception/`, and the traceback is printed.
+
+By default, the working files are deleted once the zip has been created. To keep them, set `clean=False`.
 
 ## Inside the zip
 
-Real file tree from a WASP-4 b run (126 curves, one filter). Numbers in names (`e0`, `e1`, ...) are epochs.
+The files below are from a fit of WASP-4 b, using 126 lightcurves and one filter. The numbers in the file names, such as
+`e0` and `e1`, refer to the epochs.
 
-| Path | What it holds |
+| Path | Contents |
 |---|---|
-| `WASP-4 b Priors.csv` | The priors Firefly gave TransitFit: `Parameter, Distribution, Input_A, Input_B, Filter` |
-| `variables.txt` | Every argument of the call, so that the run can be repeated; with `level_bound` in a fit that is not of TESS alone, also the detrending limits of each filter |
-| `transitfit_priors.txt` | The priors as TransitFit read them (a/R\* converted from AU, and so on) |
-| `transitfit.log` | TransitFit's own messages, kept out of the console |
-| `data_paths.csv` | Each curve's file, telescope, filter, epoch and detrending index |
-| `verdict.json` | The grade of the fit, the reasons and the numbers they come from; see [the verdict](#the-verdict) |
-| `curve_levels.csv` | The median flux of every curve the fit returned (`filter, epoch, median, points`); see [the wrong-level check](reference/warnings.md) |
-| `fold_alignment.csv` | Folded fits with several filters only: each filter against the ephemeris it was folded with |
-| `filters.csv` | The bandpass of each filter (for TESS, its transmission file), as TransitFit read it |
-| `filter_labels.csv` | Fits that include JWST, HST or your own curves: the label of each filter |
-| `output_parameters/posterior.csv` | **The result for Rp/R\*, a/R\*, the inclination and b** (since 0.52.0): `Parameter, Filter, Median, Lower_error, Upper_error, Best, Below`; see [the result files](#the-result-files) |
-| `output_parameters/summary_output.csv` | TransitFit's own table, and the result for P, t0 and the limb-darkening `q0` and `q1`: `Parameter, Telescope, Filter, Epoch, Best, Error` |
-| `output_parameters/results_with_asymmetric_errors.csv` | The same with lower and upper errors (`Lower_error, Upper_error`) round `Best` |
-| `output_parameters/Complete_results.csv` | Every parameter including the fixed ones (eccentricity, ω) |
-| `output_parameters/full_output.csv` | One row per parameter per batch (`Batch` column) |
-| `output_parameters/filter_N_parameters/` | The same tables for filter N alone, and the batch quicksaves until cleaned |
-| `fitted_lightcurves/t0_f0_e0_detrended.csv` | One file per curve (`t<telescope>_f<filter>_e<epoch>`): `Time, Phase, Normalised flux, Flux uncertainty, Best fit curve`, after detrending |
-| `fitted_lightcurves/quicklook/quick_plot-folded_curve_filter_N.csv` | The folded curve of a filter: `Time, Flux, Flux_err` |
-| `WASP-4 b density.png` and its `noerr`, `noresid` and `noresiderr` variants | The density plot with and without error bars and residuals; one set per filter in a multi-mission run (`density filter_0.png`) |
-| `plots/folded_curves/` | The folded fit of each filter, with and without error bars, and a quick-look phase plot |
-| `plots/individual_curves/` | One plot per curve, with and without error bars |
-| `plots/posteriors/` | The posterior corner plots of every batch, with their asymmetric-error csv |
-| `quick_plots/` | One plot per split curve, to check the transit window (made before the fit) |
-| `mastDownload/`, `jwst/` | The downloaded light curves and the split curves cut from them (removed from the run folder with `clean`) |
-| `worker_logs/` | What each worker process printed (only with `nprocs` above 1) |
+| `WASP-4 b Priors.csv` | The priors generated by Firefly: `Parameter, Distribution, Input_A, Input_B, Filter` |
+| `variables.txt` | Every argument used, so that the fit can be repeated. If `level_bound` is used with missions other than TESS, the detrending limits of each filter are also included |
+| `transitfit_priors.txt` | The priors as read by TransitFit, for example with a/R\* converted from AU |
+| `transitfit.log` | The messages printed by TransitFit, which are not shown in the console |
+| `data_paths.csv` | The file, telescope, filter, epoch and detrending index of each lightcurve |
+| `verdict.json` | The verdict on the fit, along with the reasons and values behind it, as described in [the verdict](#the-verdict) |
+| `curve_levels.csv` | The median flux of each fitted lightcurve (`filter, epoch, median, points`), used to [check their levels](reference/warnings.md) |
+| `fold_alignment.csv` | For folded fits with several filters, how well each filter agrees with the ephemeris used to fold it |
+| `filters.csv` | The bandpass of each filter, as read by TransitFit |
+| `filter_labels.csv` | The name of each filter, for fits which include JWST, HST or the user's own lightcurves |
+| `output_parameters/posterior.csv` | The final values of Rp/R\*, a/R\*, the inclination and b (since 0.52.0): `Parameter, Filter, Median, Lower_error, Upper_error, Best, Below`. See [the result files](#the-result-files) |
+| `output_parameters/summary_output.csv` | The results table from TransitFit, which contains the final values of P, t0 and the limb darkening parameters `q0` and `q1`: `Parameter, Telescope, Filter, Epoch, Best, Error` |
+| `output_parameters/results_with_asymmetric_errors.csv` | The same values with separate lower and upper errors (`Lower_error, Upper_error`) around `Best` |
+| `output_parameters/Complete_results.csv` | Every parameter, including those which were fixed, such as the eccentricity and ω |
+| `output_parameters/full_output.csv` | The value of each parameter in each batch (`Batch` column) |
+| `output_parameters/filter_N_parameters/` | The same tables for filter N alone |
+| `fitted_lightcurves/t0_f0_e0_detrended.csv` | One file for each lightcurve after detrending, named `t<telescope>_f<filter>_e<epoch>`: `Time, Phase, Normalised flux, Flux uncertainty, Best fit curve` |
+| `fitted_lightcurves/quicklook/quick_plot-folded_curve_filter_N.csv` | The folded lightcurve of each filter: `Time, Flux, Flux_err` |
+| `WASP-4 b density.png` and its `noerr`, `noresid` and `noresiderr` variants | The density plot, with and without error bars and residuals. For fits with several filters there is one set for each (`density filter_0.png`) |
+| `plots/folded_curves/` | The folded fit of each filter, with and without error bars, and a simple phase plot |
+| `plots/individual_curves/` | A plot of each lightcurve, with and without error bars |
+| `plots/posteriors/` | Corner plots of the posterior for each batch, along with the asymmetric errors |
+| `quick_plots/` | A plot of each lightcurve before fitting, used to check the transit window |
+| `mastDownload/`, `jwst/` | The downloaded data, and the lightcurves split from them |
+| `worker_logs/` | The output of each process, if `nprocs` is greater than 1 |
 
 ### The result files
 
-`posterior.csv` is the table to quote Rp/R\*, a/R\*, the inclination and b from. It has the **median of the posterior** and the distances to its 16th and 84th percentiles; the Results block at the end of a run, `spear.csv` and the inset of the density plot show the same numbers. For WASP-4 b (32 of its 126 TESS curves):
+The values to quote for Rp/R\*, a/R\*, the inclination and b are found in `posterior.csv`. This contains the median of the
+posterior for each parameter, with errors given by the 16th and 84th percentiles. The same values are shown at the end of
+the console output, in `spear.csv` and on the density plot. The example below is for WASP-4 b, using 32 of its 126
+lightcurves.
 
 ```
 Parameter,Filter,Median,Lower_error,Upper_error,Best,Below
@@ -67,11 +81,19 @@ rp/r*,0,0.1517329258878186,0.0006178057196306042,0.0007579545668319199,0.1520386
 b,-,0.17060486061568553,0.1004335821500688,0.07584266475513624,0.1916828027928364,0.5969617533600869
 ```
 
-- `Best` is TransitFit's value, the sample of highest likelihood, and `Below` the share of the posterior under it. That sample leaves the prior out, and where the light curves hardly tell the solutions apart chance decides which one it is: near 0 or 1 it is in the tail.
-- The median of each parameter is a summary and not a model: a/R\* and i of this table need not together give the transit that fits best. The fitted curves in `fitted_lightcurves/` are those of `Best`.
-- The file is missing if TransitFit's samples could not be read or the sampler was stopped early; the run then says so and reports `Best`, as every run did before 0.52.0 ([ADR 0065](adr/0065-report-the-middle-of-the-posterior.md)).
+The column `Best` is the value reported by TransitFit, which is the single sample with the highest likelihood. When the
+data cannot distinguish between a range of solutions, this sample can fall almost anywhere within the range by chance, and
+so the median is the more reliable value. `Below` gives the fraction of the posterior which lies below `Best`, thus a value
+close to 0 or 1 suggests that `Best` lies in the tail of the distribution.
 
-`summary_output.csv` is TransitFit's own table and holds the rest. For WASP-4 b:
+As each median is calculated separately, the values taken together do not describe one particular model. The curves saved in
+`fitted_lightcurves/` are therefore those of `Best`.
+
+If the samples cannot be read, or the sampler was stopped early, `posterior.csv` is not created and `Best` is reported
+instead, as it was in all versions before 0.52.0. The reasons for this change are given in
+[ADR 0065](adr/0065-report-the-middle-of-the-posterior.md).
+
+The remaining parameters are found in `summary_output.csv`, the table created by TransitFit.
 
 ```
 Parameter,Telescope,Filter,Epoch,Best,Error
@@ -84,32 +106,43 @@ q1,-,0,-,0.2965573663789473,0.008687699498262518
 P,-,-,-,1.3382310048348227,-
 ```
 
-- A `-` in the Telescope, Filter or Epoch column means the parameter is shared (a/R\*, inclination and P are the same for
-  every filter in a folded fit); `rp/r*` and the limb-darkening coefficients belong to a filter.
-- `q0` and `q1` are the limb-darkening parameters TransitFit fits for the quadratic law (`spear.csv` also carries the
-  `u0` and `u1` coefficients).
-- The error is a symmetric one, round `Best`; `results_with_asymmetric_errors.csv` has a lower and an upper one.
-- The uncertainties of a fit with a fixed circular orbit assume that orbit. The run says so when it fixes the
-  eccentricity.
+- A `-` in the Telescope, Filter or Epoch column means that the parameter is shared. In a folded fit, a/R\*, the inclination
+  and P are shared between all filters, whereas Rp/R\* and the limb darkening are fitted for each.
+- `q0` and `q1` are the parameters used by TransitFit to fit the quadratic limb darkening law. The more familiar
+  coefficients `u0` and `u1` are included in `spear.csv`.
+- The error in this table is symmetric. Separate lower and upper errors are given in `results_with_asymmetric_errors.csv`.
+- If the eccentricity is fixed at 0, the errors assume that the orbit is circular. This is stated in the output.
 
 ## Is the transit in the data?
 
-Before the fit the run measures the depth of the transit at the predicted times, in the curves it cut and with the archive's transit shape, and says how clearly it stands out:
+Before fitting, it is useful to know whether there is a transit to be found. To check this, Firefly measures the depth of
+the transit at the predicted times, using the shape given by the archive, and reports how clearly it stands out from the
+noise.
 
 ```
 Transit in the data: TESS, depth 0.81 +- 0.0056 of the expected, S/N 143 from 20 curves.
 ```
 
-This is KELT-11 b, a planet whose fits can lose the transit although it is plainly there. A warning comes in its place when the S/N is under 7.1 (the threshold of the TESS search simulations, Sullivan et al. 2015,
-[arXiv:1506.03845](https://arxiv.org/abs/1506.03845)), or when the depth is one that the prior on Rp/R\* cannot reach. **It changes nothing and does not stop the run.** If the fit then finds no transit, the verdict says whether it was in the data.
+The example is KELT-11 b, where we can see that the transit is clearly present, with a signal to noise ratio (S/N) of 143. A
+warning is given instead in two cases:
 
-The depth is a check and not a measurement: for a transit near the star's limb the archive's shape is a poor match, and in tests with transits of known depth 17% of the values, all of them with an
-impact parameter above 0.6, were off by more than 15% and three errors ([ADR 0054](adr/0054-is-the-transit-in-the-data.md)).
+- The S/N is below 7.1, the threshold used in simulations of the TESS planet search
+  ([Sullivan et al., 2015](https://arxiv.org/abs/1506.03845)).
+- The depth lies outside of the range allowed by the prior on Rp/R\*.
+
+In either case the fit continues as normal. If the fit then fails to find a transit, this check allows the verdict to state
+whether the fault lies with the data or with the fit.
+
+The depth should not be used as a measurement. For transits close to the edge of the star, the shape given by the archive
+is a poor match, and the depth can be underestimated. In tests using transits of a known depth, 17% of the values were
+wrong by more than 15% and three times their error, all of which had an impact parameter above 0.6
+([ADR 0054](adr/0054-is-the-transit-in-the-data.md)).
 
 ## The verdict
 
-After the fitted values the run says in one of three grades what its own files say about the fit, and why. This is HD 3167 b, a small planet whose
-inclination a transit hardly measures:
+A fit can finish without error and still be wrong. For this reason, Firefly looks for signs of a problem in its own output,
+and ends each run with a verdict and the reasons for it. The example below is for HD 3167 b, a small planet whose
+inclination is difficult to measure from its transits.
 
 ```
 Verdict: questionable solution.
@@ -118,22 +151,26 @@ Verdict: questionable solution.
 Not tested: whether another solution fits equally well (a single run cannot show it).
 ```
 
-| Grade | Meaning |
+| Verdict | Meaning |
 |---|---|
-| **no valid solution** | The fitted orbit does not transit, the depth is not significant, light curves did not converge in level, or the batches of the first stage converged to different solutions |
-| **questionable solution** | There is a transit, and a test says that its values or uncertainties may be off: scatter above the uncertainties, correlated noise, batches that disagree, a geometry that comes mostly from the prior, detrending coefficients at their bounds, a filter offset in phase |
-| **no inconsistency found** | None of these. **It does not mean that the values are right** |
+| `no valid solution` | The fitted orbit does not transit, the depth is not significant, the levels of the lightcurves did not converge, or the batches found different solutions |
+| `questionable solution` | A transit was found, but its values or errors may be unreliable. Reasons include scatter larger than the errors, correlated noise, batches which disagree, a geometry determined mostly by the prior, detrending coefficients at their limits, or a filter which is offset in phase |
+| `no inconsistency found` | None of the above were found. This does not guarantee that the values are correct |
 
-(Runs of 0.38 to 0.49 say `do not use`, `caution` and `no problem found`.)
+It is much easier to tell that a fit has failed than that it is biased. Of 29 fits which were far from the published values,
+11 showed no sign of a problem, and in the case of HD 3167 b the correct and incorrect solutions fit the data equally
+well. As such, the results should always be compared with the archive values printed above the verdict, and a fit should be
+repeated before it is relied upon.
 
-**A run can tell that it failed, and often cannot tell that it is biased.** Of 29 saved fits that were far from the published values, 11 had no inconsistency
-that the run could find; HD 3167 b's right and wrong solutions fit the data equally well. Compare with the archive's values printed above the verdict, and run a
-planet twice before relying on it. The grade, the reasons and the numbers behind them are in `verdict.json`; the thresholds come from Firefly's own runs
-and not from a paper ([ADR 0049](adr/0049-a-verdict-on-every-fit.md)).
+The verdict is also saved to `verdict.json`. The thresholds were chosen using previous fits made with Firefly, and are not
+taken from a paper ([ADR 0049](adr/0049-a-verdict-on-every-fit.md)). In versions 0.38 to 0.49, the three verdicts were named
+`do not use`, `caution` and `no problem found`.
 
 ## A failed fit is repaired once
 
-When the verdict is "no valid solution" for a reason whose remedy has been shown to work, the run fits the planet once more by itself. There is one such case so far: a fit of TESS alone that lost a transit which is plainly in the data. This is KELT-11 b with nothing set but the sampler:
+In some instances the cause of a failed fit is known, and can be corrected. When this is the case, Firefly repeats the fit
+once with the correction applied. Currently this only applies to fits which use TESS alone, where the transit is clearly
+present in the data but was missed by the fit. The example below is again KELT-11 b.
 
 ```
 Verdict: no valid solution.
@@ -146,28 +183,42 @@ Not tested: whether another solution fits equally well (a single run cannot show
 The fit lost a transit that is present in the data (S/N 143). Fitting once more with level_bound=0.05, which holds each curve's level (ADR 0057).
 ```
 
-Both fits are kept: the zip of the first has `failed` at the end of its name, and the second holds `repair.json`, which says what was changed. There is never a third fit. `repair=False` turns it off, and there is none after `edit_priors=True`, for
-`fit_ttv`, or when you gave `detrending_limits` or `level_bound` yourself ([ADR 0057](adr/0057-a-failed-fit-is-repaired-once.md)).
+Both fits are kept. The zip file of the first has `failed` added to its name, and the second contains a file named
+`repair.json`, which describes what was changed.
+
+A fit is not repeated if `repair=False`, `edit_priors=True` or `fit_ttv` is used, or if the user has provided a value for
+`detrending_limits` or `level_bound` ([ADR 0057](adr/0057-a-failed-fit-is-repaired-once.md)).
 
 ## The density plot
 
 ![The density plot of WASP-4 b (126 transits from 8 TESS sectors), with the star and the planet inset](images/density_wasp4b.webp)
 
-Every transit of the planet is stacked on one phase axis, so that a transit can be seen where each single curve is
-noise. The scatter is plotted as a density, the binned data and the model are drawn over it, and below it are the
-residuals. The lines at the transit's first and fourth contacts (t1 and t4) are muted dots. The inset shows the star
-and the planet to scale (ADR 0036); [the output reference](reference/outputs.md#the-star-and-planet-figure) says
-where each of its numbers comes from. In a fit of several telescopes each filter has its own plot, never pooled,
-because the scatter and the cadence differ by about 10 times.
+A single transit is often hidden by noise. To bring out the signal, we can fold every transit on to the same phase, such
+that the noise averages out and the shape of the transit becomes clear. The colour of each point shows how densely the data
+are packed, with the binned data and the fitted model drawn on top.
+
+- The middle of the transit is always at the centre of the plot, even if there is more data on one side.
+- The dotted lines, t1 and t4, mark where the transit begins and ends.
+- The lower panel shows the residuals, which is the difference between the data and the model. For a good fit these are
+  evenly scattered around zero, with no visible pattern.
+- The inset shows the star and planet to scale. The source of each value is given in
+  [the output files](reference/outputs.md#the-star-and-planet-figure).
+
+When several telescopes are fitted together, each filter is given its own plot, as the scatter and cadence can differ by a
+factor of 10.
 
 ## The spear.csv table
 
-TESS-only fits append one row per run to `firefly/data/spear.csv`: the planet's archive columns (`pl_name`, `pl_orbper`,
-`pl_tranmid`, `pl_orbsmax`, `pl_radj`, `pl_orbincl`, `pl_orbeccen`, `pl_orblper`, each with its `err1`), then the fitted
-limb-darkening (`q0`, `q1`, `u0`, `u1` with errors), the number of transits, the date, the archive and the sensitivity
-columns of the density plot, and the lower and upper errors of the period, mid-time, a/R\*, Rp/R\* and inclination
-(`_lower` and `_upper`, empty where TransitFit wrote none).
+Each fit which uses only TESS adds a row to `firefly/data/spear.csv`, which allows a large number of planets to be compared.
+The columns are as follows:
+
+- The archive values: `pl_name`, `pl_orbper`, `pl_tranmid`, `pl_orbsmax`, `pl_radj`, `pl_orbincl`, `pl_orbeccen` and
+  `pl_orblper`, each with its error in `err1`.
+- The fitted limb darkening, `q0`, `q1`, `u0` and `u1`, with errors.
+- The number of transits, the date, the archive used, and the values shown on the density plot.
+- The lower and upper errors of the period, t0, a/R\*, Rp/R\* and the inclination (`_lower` and `_upper`). These are empty if
+  they were not calculated by TransitFit.
 
 ## Next step
 
-The numbers should be checked before they are used; see [checking a fit](checking-a-fit.md).
+Before the values are used, the fit itself should be checked, as described in [checking a fit](checking-a-fit.md).

@@ -56,7 +56,7 @@ def firefly(
         cutoff=0.25,
         window=12,
         window_phase=0.15,
-        nlive=2000,
+        nlive=800,
         fit_ttv=False,
         detrending_list=[['nth order', 2]],
         dynesty_sample='rslice',
@@ -78,7 +78,7 @@ def firefly(
         line_color='black',
         bin_data=True,
         binned_color='red',
-        nprocs=1,
+        nprocs=None,
         # Mission selection
         mission='tess',
         jwst_instruments=None,
@@ -177,8 +177,9 @@ def firefly(
         Passed to TransitFit.
     plot, marker_color, line_color, bin_data, binned_color
         Passed to TransitFit.
-    nprocs : int
-        Processes for TransitFit. Above 1, the script that calls `firefly()` needs no `if __name__ == '__main__':` guard
+    nprocs : int, optional
+        Processes for TransitFit. None (default) takes the cores this process may use less 2, at most 8, and 1 if `detrending_list` holds a model defined in your own
+        script or if `firefly()` is called from a worker process of yours (ADR 0068). Above 1, the script that calls `firefly()` needs no `if __name__ == '__main__':` guard
         and no BLAS variables: Firefly's worker processes do not import the script, and have the BLAS thread variables
         set to 1 unless they are already set (ADR 0044). A script that defines its own detrending model still needs the guard.
     mission : str or list

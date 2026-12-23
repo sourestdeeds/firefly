@@ -76,3 +76,7 @@ These are not warnings, but each says that Firefly changed something for you:
 | `No filter has 3 curves, so fitting_mode='folded' could not measure the period` | Firefly changed to `fitting_mode='all'` ([ADR 0010](../adr/0010-fold-only-when-the-period-can-be-measured.md)) |
 | `Curve sampling ...`, `curve_sample ...` | Which curves `curve_sample` kept |
 | `Light curves: N generated, all used.` (green) | Every curve cut was passed to the fit |
+
+In a JWST run, each observation whose ready-made white-light flux is unusable has a plain line, `<observation>: NRS1 white-light flux summed from the spectra, MAST's own being unusable: ...`: that curve was made by Firefly
+([curves summed from the spectra](../guide/jwst.md#curves-summed-from-the-spectra)). `<observation>: only NRS2 has usable white-light flux; its curve is used ... The other could not be made from the spectra: ...` means that half of a G395H observation is missing, with the reason,
+and `Could not retrieve <observation>: ... Its spectra do not help: ...` that neither gave a curve; the run goes on with the others.

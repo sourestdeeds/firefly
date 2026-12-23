@@ -1,6 +1,6 @@
 # 0066: A TESS-only fit takes the archive's eccentricity when it is measured and matters
 
-- Status: Proposed (the first version, which held e in TransitFit, failed criterion 3 and is replaced by the second; each acceptance test was written before its code and runs)
+- Status: Accepted (0.59.0; the second version meets its test. The first, which held e in TransitFit, failed criterion 3; each acceptance test was written before its code and runs)
 - Date: 2026-12-22
 
 ## Feature
@@ -94,6 +94,20 @@ It is wrong if V1 shows any other planet changed or V4 fails for any planet.
 - V1, by the unit tests on the real archive rows: met; the dry runs are to be repeated.
 - V2: **met** (`validation/eccentricity/round_trip.py`). At b of 0.05, 0.3 and 0.6 a/R\* comes back 0.13 to 0.49% low for the four orbits, Rp/R\* within 0.03% and b within 0.04. The circle's mid-time is off by what it should be: 59 s for HAT-P-2 b at b 0.3, where the fit to the real curves had 56.5 +- 5.5 s.
 - V3: **met**: 9.977 of the circular run over g is 9.20 +- 0.11.
+
+- V4: **met** (2026-12-23, 0.55.0 of this branch, `~/DEV/firefly-runs/orbit_1223`, all curves, 75, 46 and 57 min; a fit with no `curve_sample` has no use for a seed, so none was given):
+
+| Planet | Curves | a/R\* | Published | Combined errors | Circle's a/R\* | Rp/R\* (published) |
+|---|---|---|---|---|---|---|
+| HAT-P-2 b | 24 | 9.20 +0.12 -0.11 | 8.99 +0.39 -0.41 | 0.5 | 9.97 | 0.06902 +- 0.00016 (0.07227 +- 0.00061) |
+| HD 17156 b | 9 | 23.40 +0.39 -0.36 | 23.19 +0.32 -0.27 | 0.4 | 50.1 | 0.07404 +- 0.00023 (0.07454 +- 0.00035) |
+| HD 118203 b | 18 | 7.36 +0.07 -0.09 | 7.24 +- 0.15 | 0.7 | 8.76 | 0.05493 +- 0.00007 (0.05538 +- 0.00023) |
+
+HAT-P-2 b's Rp/R\* is 5 combined errors under Pal et al.'s, with the circle as with the rule: it is not a matter of the orbit, and is not explained here.
+
+**All three first fits lost the transit** (S/N 91 to 372 in the data) and were made once more with `level_bound=0.05` (ADR 0057). The rule is not the cause: the runs of HAT-P-2 b and HD 118203 b with `fit_eccentricity=False` did the same. All are bright stars; it counts for ADR 0055.
+
+**V1, dry runs:** @@DRY@@
 
 ## Expected behaviour
 `Eccentric orbit: the archive's e = 0.517 +- 0.0019 and w = 188 degrees would make the a/R* of a circle 8% too large. The circular orbit with the same transit is fitted, and its a/R* and inclination are converted at the end (ADR 0066). fit_eccentricity=False leaves it a circle.`

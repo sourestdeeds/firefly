@@ -63,38 +63,39 @@ simultaneously fit transit parameters using nested sampling retrieval.
 </p>
 
 #### Installation
-Firefly uses [TransitFit](https://github.com/SPEARNET/TransitFit) from a fork of SPEARNET's
-repository, pinned to a commit (their code plus one fix to how folded fits combine the period and
-t0, ADR 0022), because the TransitFit release on PyPI is no longer maintained. Install Firefly from a clone; this needs `git` and Python 3.10 or newer.
+As the TransitFit release on PyPI is no longer maintained, Firefly makes use of a fork of the
+[SPEARNET repository](https://github.com/SPEARNET/TransitFit), which includes a correction to how the period and t0
+are combined in folded fits. Firefly must therefore be installed from a clone, which requires `git` and Python 3.10 or
+newer.
 ```bash
 git clone https://github.com/sourestdeeds/firefly.git
 cd firefly
 pip install .
 ```
-The `firefly-tess` package on PyPI is not built from this configuration and still
-depends on the PyPI TransitFit.
+The `firefly-tess` package on PyPI is an older version, and still depends on the PyPI release of TransitFit.
 
 #### Dependencies
-Declared in `pyproject.toml`.
+All dependencies are listed in `pyproject.toml`, and are installed automatically.
+
+#### Usage
 
 - Targets passed are corrected for basic user input. 'wasp43b' is
-interpreted as 'WASP-43 b'. List must be of the form given in the example below.
+interpreted as 'WASP-43 b'.
 - Initial checks for targets from the exoplanet archive are then taken to ascertain 
 whether the prior data extracted has entries in all columns. If there are missing
-entries for a given target in the list, the user will be asked whether to proceed.
-- All available split curves are fitted with TransitFit, then the results
-are then zipped up and time stamped. Optionally sends an email upon an error or 
-full completion of a target.
+entries for a given target, the user will be asked whether to proceed.
+- All available split curves are fitted with TransitFit, and the results
+are then zipped up and time stamped.
+- A list of targets can be fitted with a [`Queue`](https://sourestdeeds.github.io/firefly/guide/queue.html).
 
 Background tasks for feeding data to TransitFit include:
 - Set the filter path to the TESS Filter.
 - Download the EU/NASA/ORG/OEC/ExoClock exoplanet archive data when the cached copy is over 7 days old (checks the file age).
 - Download MAST lightcurve data for target TESS Sectors.
-- Split the lightcurves into seperate transits or epochs.
-- Create the data paths to each seperate epoch.
+- Split the lightcurves into separate transits or epochs.
+- Create the data paths to each separate epoch.
 - Run TransitFit.
-- Delete all downloaded data and inputs.
-- Zip up and timestamp the output.
+- Zip up and timestamp the output, then delete the working folder.
 
 
 ```python
@@ -150,17 +151,20 @@ Gaussian priors on P and t0 set at the data ephemeris: sigma 1.0e-07 d and 1.0e-
 
 # Documentation
 
-The documentation is at **<https://sourestdeeds.github.io/firefly/>**. It has a user guide for each telescope and for the decisions a user can
-influence, a reference for every argument, output file, warning and environment variable, and the design records behind each feature.
+The documentation is at **<https://sourestdeeds.github.io/firefly/>**. It includes a guide for each telescope and
+for the settings available to the user, a reference for every argument, output file, warning and environment variable, and
+a record of the decisions behind each feature.
 
 | | |
 |---|---|
 | Getting started | [Install](https://sourestdeeds.github.io/firefly/install.html), [a first fit](https://sourestdeeds.github.io/firefly/first-fit.html), [reading the results](https://sourestdeeds.github.io/firefly/reading-results.html), [the examples](https://sourestdeeds.github.io/firefly/examples.html) |
 | Each telescope | [TESS](https://sourestdeeds.github.io/firefly/guide/tess.html), [JWST](https://sourestdeeds.github.io/firefly/guide/jwst.html), [Hubble WFC3](https://sourestdeeds.github.io/firefly/guide/hst.html), [Kepler, K2 and CHEOPS](https://sourestdeeds.github.io/firefly/guide/kepler-k2-cheops.html), [your own light curves](https://sourestdeeds.github.io/firefly/guide/own-curves.html), [several missions at once](https://sourestdeeds.github.io/firefly/guide/joint-fits.html) |
-| Decisions you can influence | [Priors](https://sourestdeeds.github.io/firefly/guide/priors.html), [the sampler](https://sourestdeeds.github.io/firefly/guide/sampler.html), [timing variations](https://sourestdeeds.github.io/firefly/guide/timing-variations.html), [the console](https://sourestdeeds.github.io/firefly/guide/console.html) |
+| Settings | [Priors](https://sourestdeeds.github.io/firefly/guide/priors.html), [the sampler](https://sourestdeeds.github.io/firefly/guide/sampler.html), [timing variations](https://sourestdeeds.github.io/firefly/guide/timing-variations.html), [the console](https://sourestdeeds.github.io/firefly/guide/console.html) |
+| Several planets | [`Queue`](https://sourestdeeds.github.io/firefly/guide/queue.html): fit a list of planets, each with its own settings |
+| Radial velocities | [`velocities()`](https://sourestdeeds.github.io/firefly/guide/radial-velocities.html): a planet's mass, gravity and eccentricity from public velocities |
 | Checking a fit | [Checking a fit](https://sourestdeeds.github.io/firefly/checking-a-fit.html), [troubleshooting](https://sourestdeeds.github.io/firefly/troubleshooting.html), [limitations](https://sourestdeeds.github.io/firefly/limitations.html) |
 | Reference | [`firefly()`](https://sourestdeeds.github.io/firefly/reference/firefly.html), [the functions](https://sourestdeeds.github.io/firefly/reference/functions.html), [output files](https://sourestdeeds.github.io/firefly/reference/outputs.html), [warnings](https://sourestdeeds.github.io/firefly/reference/warnings.html), [environment variables](https://sourestdeeds.github.io/firefly/reference/environment.html) |
 | Design | [How it works](https://sourestdeeds.github.io/firefly/how-it-works.html), [the design decisions](https://sourestdeeds.github.io/firefly/design-decisions.html), [the roadmap](https://sourestdeeds.github.io/firefly/roadmap.html), [development](https://sourestdeeds.github.io/firefly/development.html) |
 | Citing | [Citing Firefly](https://sourestdeeds.github.io/firefly/citing.html) |
 
-The source of the documentation is `docs/`; `CLAUDE.md` holds the working rules of the project.
+The source of the documentation can be found in `docs/`, and the working rules of the project in `CLAUDE.md`.

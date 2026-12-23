@@ -1,29 +1,32 @@
 # Environment variables
 
-Every environment variable Firefly reads, found by searching the package for `os.environ`.
+Some aspects of Firefly are controlled by environment variables, rather than by arguments. None of these need to be set for normal use.
 
-## You set these
+## Set by the user
 
 | Variable | Effect |
 |---|---|
-| `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS` | Optional. Any of them that is set is left as it is; Firefly sets the others to 1 for its worker processes (see below) |
-| `NO_COLOR` | Any non-empty value: no colour, rules or firefly in a terminal |
-| `FIREFLY_PLAIN` | Any non-empty value: the same |
-| `FIREFLY_THEME` | `light` or `dark`: which firefly colour to use; otherwise `COLORFGBG` is read, else dark |
-| `COLORFGBG` | Read, never set: the `foreground;background` hint some terminals provide; a background of 7 or 15 is light |
-| `FIREFLY_EXAMPLES` | The scripts in `examples/` only: the root of their work folders (default `~/firefly-examples`) |
+| `NO_COLOR` | Turns off the colours, lines and firefly in the console, if set to any value |
+| `FIREFLY_PLAIN` | The same as `NO_COLOR` |
+| `FIREFLY_THEME` | Set to `light` or `dark` to suit the background of the terminal. If this is not given, `COLORFGBG` is used, and otherwise `dark` |
+| `COLORFGBG` | Provided by some terminals to describe their colours. A background of 7 or 15 is treated as light. This is only read by Firefly, and never changed |
+| `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS` | The number of threads used by the numerical libraries. Any which are set by the user are left unchanged |
+| `FIREFLY_EXAMPLES` | Where the scripts in `examples` save their output. The default is `~/firefly-examples` |
 
-## Firefly sets these (and puts them back)
+## Set by Firefly
 
-| Variable | Why |
+The following are set while a fit is running, and restored or removed afterwards. They should not be set by hand.
+
+| Variable | Purpose |
 |---|---|
-| `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS` | Those the user did not set, to `1`, from the first worker pool of a run until the last is closed, so that a spawned worker limits its BLAS threads when it imports numpy ([ADR 0044](../adr/0044-worker-guards.md)) |
-| `PYTHONWARNINGS` | The three hidden third-party warnings are also hidden in the worker processes; the previous value is restored |
-| `TQDM_DISABLE` | Set to `1` while Firefly draws its own progress; restored |
-| `FIREFLY_EXPOSURES` | A JSON map of filter index to exposure and sub-exposure count, how long exposures (Kepler and K2 long cadence, and the `exposure` of your own curves) reach the TransitFit workers; removed afterwards. Not for users |
+| `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS` | Set to 1 for each process, unless the user has already chosen a value, so that the processes do not compete with each other ([ADR 0044](../adr/0044-worker-guards.md)) |
+| `PYTHONWARNINGS` | Hides three harmless warnings from other packages in each process |
+| `TQDM_DISABLE` | Set to `1` while Firefly displays its own progress |
+| `FIREFLY_EXPOSURES` | Passes the length of each exposure to the processes of TransitFit |
+| `FIREFLY_STATUS`, `FIREFLY_SLOTS` | Used by a [`Queue`](../guide/queue.md) to follow the progress of each planet, and to share the cores between them |
+| `FIREFLY_OUTCOME` | Used by a [`Queue`](../guide/queue.md) to find out how each fit ended |
 
-## Not environment variables, but similar
+## Related settings
 
-- `firefly.archive.ARCHIVE_FIRST_TIMEOUT` (1800 s) is how long the first archive refresh waits when there is no cached copy; test
-  drivers lower it.
-- The pinned TransitFit is chosen by `pyproject.toml`, not by an environment variable.
+- The first time an archive is downloaded, Firefly will wait up to 1800 seconds for it. This can be changed with `firefly.archive.ARCHIVE_FIRST_TIMEOUT`.
+- The version of TransitFit is set in `pyproject.toml`, and not by an environment variable.

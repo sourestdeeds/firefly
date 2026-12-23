@@ -79,3 +79,6 @@ A run writes one file fewer per filter: still a `feat:`, minor bump (0.31.0).
 The owner judged that moving the inset outside the axes when no spot is clear "would look wrong", and that it was probably not necessary. It was never rendered on a real figure, only on a synthetic panel full of points.
 Removed: `INSET_ABOVE` and the branch that returned it (the saved figure no longer grows). With every spot crowded the inset is placed where the fewest points are under it, inside the axes, and covers some of them; a test with a full panel checks that.
 **Not measured:** how often that happens on real fits. On the 14 baseline planets the earlier check found no point under the inset on the final layout for the six looked at; 55 Cnc e (a stripe fold) is known to overlap.
+
+## Round 6 (2026-12-23): the transit in the middle (0.57.1)
+The owner, on the G395H plot of WASP-107 b, a visit with 4.0 h before the middle of the transit and 2.4 h after it: the panels now reach as far on both sides of phase 0 as the data do on the longer side, with nothing drawn where there are none. The histogram of the residuals and the numbers are as before.

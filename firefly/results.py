@@ -11,6 +11,7 @@ from natsort import natsorted
 from pandas import DataFrame, read_csv, Categorical, concat
 
 from .analysis.posterior import read_orbit, read_posterior
+from .utils.slots import locked
 
 
 def append_summary(path, row):
@@ -21,15 +22,16 @@ def append_summary(path, row):
     history of the fits (within a name the rows stay in run order; `Date` says when).
     '''
     df = DataFrame(row, index=[0])
-    if not os.path.exists(path):
-        df.to_csv(path, index=False)
-        return
-    add = concat([read_csv(path), df], ignore_index=True)
-    add['pl_name'] = \
-        Categorical(add['pl_name'],
-                    ordered=True,
-                    categories=natsorted(add['pl_name'].unique()))
-    add.sort_values('pl_name', kind='stable').to_csv(path, index=False)
+    with locked(f'{path}.lock'):            # planets of a queue can end at the same time (ADR 0069)
+        if not os.path.exists(path):
+            df.to_csv(path, index=False)
+            return
+        add = concat([read_csv(path), df], ignore_index=True)
+        add['pl_name'] = \
+            Categorical(add['pl_name'],
+                        ordered=True,
+                        categories=natsorted(add['pl_name'].unique()))
+        add.sort_values('pl_name', kind='stable').to_csv(path, index=False)
 
 
 # Columns of TransitFit's results_with_asymmetric_errors.csv that Firefly keeps,

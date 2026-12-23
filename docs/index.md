@@ -14,11 +14,11 @@ by more than one method provide more complete and accurate constraints on their 
 :align: center
 ```
 
-Firefly is a pipeline that fits transit light curves with [TransitFit](https://github.com/SPEARNET/TransitFit) (Hayes et
+Firefly is a pipeline that fits transit lightcurves with [TransitFit](https://github.com/SPEARNET/TransitFit) (Hayes et
 al., 2021), a program that uses information about the host and planet parameters, alongside the observation filters, to
 couple stellar limb-darkening coefficients across wavelengths and fits the transit parameters simultaneously by nested
-sampling. Given the name of a planet, Firefly finds the priors in the exoplanet archives, downloads the light curves, cuts
-them into single transits and runs the fit. The results, the plots and a zip of the run are left in the working directory.
+sampling. Given the name of a planet, Firefly finds the priors in the exoplanet archives, downloads the lightcurves, splits
+them into separate transits and runs the fit. The results and plots are then zipped up and saved to the working directory.
 
 ```python
 from firefly import firefly
@@ -27,42 +27,45 @@ firefly('wasp43b')
 ```
 
 Firefly began as a pipeline for the Transiting Exoplanet Survey Satellite (TESS) alone. It now also fits the public JWST
-white-light curves, the HST WFC3 G141 white-light curves (which it reduces itself), and Kepler, K2 and CHEOPS data, as
-well as light curves supplied by the user, either singly or together in one fit.
+white-light curves, HST WFC3 G141 observations (which are reduced by Firefly), Kepler, K2 and CHEOPS data, and
+lightcurves supplied by the user, either separately or together in a single fit.
 
 <p align="center"><img src="_static/console_wasp43b.gif" width="824" height="504" loading="lazy" alt="A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result"></p>
 
-The aim is that `firefly('<planet>')`, with nothing edited by hand, agrees with the published values for that planet.
-[Checking a fit](checking-a-fit.md) and [the limitations](limitations.md) describe how closely it does so at present, and
-where it does not.
+The aim of Firefly is for a fit of any planet, using only its name and the default settings, to agree with the published
+values. How closely this is currently achieved, and where it is not, is described in [checking a fit](checking-a-fit.md)
+and [the limitations](limitations.md).
 
-**For a first fit**, [install Firefly](install.md), [run a first fit](first-fit.md) and read
-[what the results mean](reading-results.md).
+## Where to begin
 
-**For another telescope**, see [TESS](guide/tess.md), [JWST](guide/jwst.md), [Hubble WFC3](guide/hst.md),
-[Kepler, K2 and CHEOPS](guide/kepler-k2-cheops.md), [your own curves](guide/own-curves.md) or
-[several missions at once](guide/joint-fits.md).
+- For a first fit, [install Firefly](install.md), follow [the first example](first-fit.md) and read
+  [how the results are presented](reading-results.md).
+- For a specific telescope, see [TESS](guide/tess.md), [JWST](guide/jwst.md), [Hubble WFC3](guide/hst.md) or
+  [Kepler, K2 and CHEOPS](guide/kepler-k2-cheops.md). It is also possible to fit
+  [your own lightcurves](guide/own-curves.md), or [several missions together](guide/joint-fits.md).
+- To fit a list of planets, each with its own settings, use a [`Queue`](guide/queue.md).
+- To obtain the mass, gravity and eccentricity of a planet from public radial velocities, use
+  [`velocities()`](guide/radial-velocities.md).
+- If a result appears to be wrong, see [checking a fit](checking-a-fit.md) and
+  [troubleshooting](troubleshooting.md). The meaning of each message is given in [the warnings](reference/warnings.md).
 
-**If a result looks wrong**, [check the fit](checking-a-fit.md), consult the [troubleshooting list](troubleshooting.md) and
-look the message up in [the warnings](reference/warnings.md).
+## Contents
 
-## What the documentation holds
-
-| Section | What it is for |
+| Section | Description |
 |---|---|
-| Getting started | Install, a first fit, and a tour of what a run leaves behind |
-| User guide | One page per telescope and per decision a user can influence (priors, the sampler, timing variations, the console) |
-| Checking a fit | How to tell a good fit from one that only looks fine, with the traps found so far |
-| Reference | Every `firefly()` argument, the public functions, the missions, the output files, the warnings and the environment variables |
-| How it works | The pipeline from archive to result, and what is known to be limited |
-| Design decisions | The architecture decision records (ADRs): one per feature, with the evidence and the acceptance test written before the runs |
+| Getting started | Installation, a first fit, and an overview of the output |
+| User guide | A page for each telescope, and for each of the settings available to the user |
+| Checking a fit | How to distinguish a good fit from one which only appears to be good |
+| Reference | The arguments of `firefly()`, the public functions, the missions, the output files, the warnings and the environment variables |
+| How it works | The steps taken from the archive to the final result, and the known limitations |
+| Design decisions | A record of each decision (ADR), with the evidence it was based on |
 | Project records | The roadmap, the literature index and the research notes |
-| Development | How to work on Firefly, run its tests and add a telescope |
+| Development | How to contribute to Firefly, run the tests and add a telescope |
 
 ```{note}
-Firefly's own extensions to TransitFit (fitting several telescopes in one run, the folded-fit ephemeris fix, the
-priors and the checks) are Firefly's choices and are labelled as such wherever they appear. Where a choice has no
-published support the page says so.
+Some features go beyond what TransitFit was designed for, such as fitting several telescopes in a single run, the choice
+of priors and the checks made on each fit. These are choices made by Firefly, and are described as such wherever they
+appear. Where a choice has no published support, this is also stated.
 ```
 
 This documentation describes Firefly {{ release }}.
@@ -92,6 +95,7 @@ guide/radial-velocities
 guide/priors
 guide/sampler
 guide/console
+guide/queue
 guide/target-lists
 checking-a-fit
 troubleshooting

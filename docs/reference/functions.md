@@ -1,17 +1,25 @@
-# Public functions
+# Functions
 
-Everything most users call is imported from `firefly`. The fitting function, `firefly()`, has [its own page](firefly.md).
+All of the functions intended for the user can be imported directly from `firefly`. The main function, `firefly()`, is described on [its own page](firefly.md).
 
-| Call | What it does |
+| Function | Description |
 |---|---|
-| `firefly(target, ...)` | Fit one planet |
-| `priors(target, archive=...)` | Print or save the priors Firefly would use |
-| `mast(target)` | List the TESS products on MAST |
-| `tess(...)`, `tess_candidate(...)`, `gen_tess(...)` | Build and read the lists of TESS targets |
-| `oc(...)`, `oc_fold(...)` | O-C plots and periodograms for [timing-variation fits](../guide/timing-variations.md) |
-| `period_change(epochs, times, errors)` | Whether mid-transit times show a changing period, with the rate ([timing](../guide/timing-variations.md#is-the-period-changing)) |
-| `velocities(target)` | Fit a planet's public [radial velocities](../guide/radial-velocities.md): K, the eccentricity, the gravity and the mass |
-| `reduce_hst(target)` | Download, reduce and cache a planet's HST WFC3 visits (`mission='hst'` does this itself) |
+| `firefly(target, ...)` | Fit a planet |
+| `Queue()` | Fit [a list of planets](../guide/queue.md), each with its own settings |
+| `priors(target, archive=...)` | Generate [the priors](../guide/priors.md) for a planet without fitting it |
+| `mast(target)` | List the TESS data available on MAST |
+| `tess(...)`, `tess_candidate(...)`, `gen_tess(...)` | Read or create [the lists of TESS planets](../guide/target-lists.md) |
+| `oc(...)`, `oc_fold(...)` | Create the O-C plots for [timing variations](../guide/timing-variations.md) |
+| `period_change(epochs, times, errors)` | Test whether [the period is changing](../guide/timing-variations.md#is-the-period-changing) |
+| `velocities(target)` | Find the mass, gravity and eccentricity of a planet from [radial velocities](../guide/radial-velocities.md) |
+| `reduce_hst(target)` | Download and reduce [HST data](../guide/hst.md) without fitting it |
+
+## Queue
+
+```{eval-rst}
+.. autoclass:: firefly.Queue
+   :members: add, run
+```
 
 ## priors
 
@@ -25,7 +33,7 @@ Everything most users call is imported from `firefly`. The fitting function, `fi
 .. autofunction:: firefly.mast
 ```
 
-Real output:
+The output for WASP-43 b, with most of the table removed, is as follows:
 
 ```
 Target: WASP-43 b, the closest match to 'wasp43b' (88%); also close: WASP-3 b (80%), WASP-4 b (80%), WASP-13 b (75%).

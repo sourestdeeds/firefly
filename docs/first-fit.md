@@ -1,4 +1,6 @@
-# Your first fit
+# A first fit
+
+The simplest way to use Firefly is to provide the name of a planet, and leave all other settings at their defaults.
 
 ```python
 from firefly import firefly
@@ -6,21 +8,20 @@ from firefly import firefly
 firefly('wasp4b')
 ```
 
-Nothing further is required. The target is corrected for basic user input and matched to the closest NASA Exoplanet
-Archive name, so that `wasp4b` is interpreted as `WASP-4 b` (if the match is not exact, the run says which names were
-close). For a TESS-only fit the defaults perform every other step.
+Targets passed are corrected for basic user input and matched to the closest name in the NASA Exoplanet Archive, such that
+'wasp4b' is interpreted as 'WASP-4 b'. If an exact match is not found, the closest alternatives are also printed.
 
-A planet with many TESS sectors is a long fit. The run below used 126 transit curves, which were sampled in 31 batches
-in the first stage and then fitted together in a final folded stage, with 8 processes, and took 2 hours. A planet with
-few sectors is considerably quicker, and `curve_sample=0.1` fits a random tenth of the curves, which is suitable for a
-first attempt.
+The time taken depends on the number of transits available. The fit shown on this page used 126 transits and took 2 hours
+with 8 processes, whereas a planet observed in only a few sectors is considerably quicker. For a first attempt, it may be
+useful to fit a random tenth of the lightcurves by setting `curve_sample=0.1`.
 
-## What a run does
+## Stages of a fit
 
-The console draws a rule between the stages. Everything below is real output from a fit of
-WASP-4 b (a run on 2026-12-19, before 0.38; a current run also prints the lines of section 6; the home folder is replaced by `~`, and lines that repeat are left out and marked `...`).
+The following sections describe each stage of the fit, along with the output printed to the console. The output was
+produced by a fit of WASP-4 b on 19 December 2026, with repeated lines removed and marked `...`. Lines which have been added
+in later versions are shown [at the end](#output-added-in-later-versions).
 
-### 1. The priors
+### Priors
 
 ```
 Target: WASP-4 b.
@@ -48,11 +49,12 @@ Ephemeris from ExoClock (Kokori et al. 2025, arXiv:2511.14407): P = 1.33823133 +
 Eccentricity fixed at 0 because a fit of transits alone cannot measure it and the archive has no significant value (ADR 0039, 0066). The uncertainties assume a circular orbit. fit_eccentricity=True fits it.
 ```
 
-The table is what TransitFit is given: each row is a prior (`gaussian` with its mean and width, `uniform` with its
-limits, or `fixed`), and the `host_` rows are the star's values, from which limb darkening is computed. How each is
-chosen is on [the priors page](guide/priors.md).
+Firefly first generates the priors from the exoplanet archives. The table shows the values passed to TransitFit, where each
+prior is either gaussian (with a mean and a standard deviation), uniform (with a lower and an upper limit) or fixed. The
+rows beginning with `host_` describe the star, and are used to calculate the limb darkening. How each prior is chosen is
+described in [priors](guide/priors.md).
 
-### 2. The light curves
+### Lightcurves
 
 ```
 MAST: 8 TESS light curves for WASP-4 b (TIC 402026209), 120 s cadence, SPOC, sectors 2, 28-29, 69, 96, 103, 105-106.
@@ -65,10 +67,11 @@ Cut 144 epochs from 8 files: kept 126, discarded 18 with no data within 0.25 x T
 Light curves: 126 generated, all used.
 ```
 
-Each TESS sector is cut into one curve per transit (an "epoch"). The window is capped at 0.15 of the orbital period either
-side (ADR 0037), and epochs with no data near the predicted transit are discarded, with the list.
+The lightcurves for each TESS sector are then downloaded from MAST, and split into separate transits, or epochs. Only the
+data close to each transit are kept, up to a maximum of 0.15 of the orbital period on either side. Any epochs with no data
+near the predicted transit are discarded, and are listed in the output.
 
-### 3. The ephemeris check
+### Ephemeris
 
 ```
 NASA predicts the transit 1.6 min from ExoClock at the data (0.8 sigma, errors inflated): ExoClock kept.
@@ -77,10 +80,12 @@ Ephemeris from the data (122 of 126 curves): P = 1.33823102 +- 4.5e-08 d (archiv
 Gaussian priors on P and t0 set at the data ephemeris: sigma 2.3e-07 d and 1.9e-04 d (5 x its errors, with a floor).
 ```
 
-The period and mid-time priors start from ExoClock's ephemeris, are moved to the transit nearest the data, and
-are then centred on an ephemeris measured from the curves themselves when that measures the period better than the archive.
+An error in the published period builds up over time, and can place the predicted transit far from where it is seen in the
+data. For this reason, the period and t0 are taken from ExoClock where available, and moved to the transit closest to the
+data. The time of each transit is then measured from the lightcurves themselves, and used in place of the archive values if
+this provides a more precise period.
 
-### 4. The fit
+### Fitting
 
 ```
 Passing 126 curves in 1 filter to TransitFit: nlive 800, 8 processes.
@@ -103,12 +108,15 @@ Sampling done: 17,826 iterations in 8:01, logz -16082.874.
 TransitFit's own messages (125 lines) are in firefly/WASP-4 b/transitfit.log.
 ```
 
-TransitFit's default `folded` mode runs in two stages. First each curve is fitted on its own in batches (so many parameters
-are never sampled at once), which gives a period and mid-time for the planet. Then every curve is folded on that
-ephemeris and fitted together with the geometry shared. The line "combined jointly" confirms that the period and t0 were combined with their correlation;
-"averaged separately" means the older method ran ([ADR 0022](adr/0022-joint-folding-ephemeris.md)).
+By default, TransitFit fits the lightcurves in two stages. The lightcurves are first divided into batches, which limits the
+number of parameters fitted at once, and each batch is fitted separately to obtain the period and t0. All lightcurves are
+then folded using these values, and fitted together to obtain the final parameters.
 
-### 5. The result
+The line `P and t0 combined jointly` confirms that the results of each batch were combined correctly. If the output reads
+`averaged separately` instead, an older method was used, which can be less accurate
+([ADR 0022](adr/0022-joint-folding-ephemeris.md)).
+
+### Results
 
 ```
                 fit                       archive (NASA)      difference
@@ -126,19 +134,21 @@ NASA SPOC 19-Dec-2026 09:05:47.zip
 A new target has been fully retrieved across all available TESS Sectors.
 ```
 
-The final block puts the fit next to the archive's values. **The archive's value is one published solution, not the
-truth**. A difference of a few sigma is therefore a reason to examine the fit ([checking a fit](checking-a-fit.md)), and
-is not proof that either the fit or the archive is wrong. `firefly()` returns nothing: the results are in the zip and the
-run folder.
+Finally, the results are compared with the archive. The archive value is one published solution among several, so a
+difference of a few sigma does not mean that the fit is wrong. It is, however, a good reason to look at the fit more
+closely, as described in [checking a fit](checking-a-fit.md).
+
+The function itself returns nothing. All results are saved to the zip file shown at the end of the output.
 
 ```{important}
-`firefly()` catches exceptions during the fit and archives them, so an exit code of 0 proves nothing. Look for
-`Traceback` in the output and look at the folded plot before calling a fit good.
+If an error occurs during a fit, it is saved and printed rather than raised, so a script will appear to finish normally.
+Before relying on a result, check the output for `Traceback` and look at the folded plot.
 ```
 
-### 6. What a current run adds
+## Output added in later versions
 
-Since 0.43 a run says before the fit whether the transit is in the data, and since 0.38 it ends with a verdict. For WASP-4 b, from later runs:
+Firefly now checks whether the transit can be seen in the data before the fit begins, and gives a verdict at the end. For
+WASP-4 b, these read as follows:
 
 ```
 Transit in the data: TESS, depth 1.00 +- 0.0017 of the expected, S/N 586 from 122 curves.
@@ -149,10 +159,26 @@ Verdict: no inconsistency found.
 Not tested: whether another solution fits equally well (a single run cannot show it).
 ```
 
-What the two mean, and what they cannot tell, is in [reading the results](reading-results.md).
+The results are also now given as the median of the posterior, with separate upper and lower errors. The example below used
+only 32 of the 126 transits, so the errors are larger than those above.
 
-The density plot of the same run (`firefly/plots/density/WASP-4 b.png`), in which the 126 transits are stacked on one phase axis:
+```
+                fit                       archive (NASA)      difference
+Rp/R*           0.15173 +0.00076 −0.00062 0.15200             −0.4 σ
+a/R*            5.401 +0.060 −0.080       5.331               +0.9 σ
+inclination     88.19 +1.08 −0.84 °       88.05 ± 0.85 °      +0.1 σ
+b               0.171 +0.076 −0.100       
+P               1.3382309 d               
+Rp/R*, a/R*, inclination and b: the median of the posterior, with its 16th and 84th percentiles.
+σ: both errors added where the archive gives one (green within 3, amber beyond);
+otherwise the fit's alone, dim. The archive's value is one published solution, not the truth.
+```
+
+## The density plot
+
+A number of plots are saved with the results. The density plot shows all of the transits folded together, along with the
+fitted model. The example below is from the fit of all 126 transits, and was saved as `firefly/plots/density/WASP-4 b.png`.
 
 ![The density plot of WASP-4 b from the run above, with the star and the planet inset](images/density_wasp4b.webp)
 
-The files that a run leaves behind are described in [reading the results](reading-results.md).
+The plots, and all other files created by a fit, are described in [reading the results](reading-results.md).

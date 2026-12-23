@@ -1,10 +1,12 @@
 # How it works
 
-Firefly is the part of a transit fit that comes before and after TransitFit: it chooses the priors, fetches and cuts the light
-curves, decides how TransitFit should run and checks what came out. The fitting itself is
-[TransitFit](https://github.com/SPEARNET/TransitFit) (Hayes et al., arXiv:2103.12139).
+Firefly handles everything which comes before and after a transit is fitted. It generates the priors, downloads and splits the lightcurves, chooses the
+settings, and checks the result. The fit itself is performed by [TransitFit](https://github.com/SPEARNET/TransitFit) (Hayes et al., 2021,
+arXiv:2103.12139).
 
 ## The pipeline
+
+The pipeline consists of the following steps:
 
 ```text
 planet name ──► archives (NASA, ExoClock, EU, ...) ──► priors ─────────┐
@@ -14,49 +16,55 @@ planet name ──► archives (NASA, ExoClock, EU, ...) ──► priors ──
                        zip + summary ◄── checks and plots ◄── TransitFit (batches, then folded fit)
 ```
 
-1. **Match the name** to the closest NASA Exoplanet Archive name and load the archives (cached for 7 days).
-2. **Build the priors** ([priors](guide/priors.md)) and print them.
-3. **Fetch the light curves**: each mission downloads its data and writes it as csv files. Quality masks drop flagged cadences.
-4. **Split** each curve into one file per transit (after looking for the transit, if the ephemeris is too uncertain to say when it is; TESS alone, ADR 0060), with the window capped at 0.15 of the period each side (ADR 0037).
-5. **Centre the ephemeris**: a mid-time is fitted for every curve with a fixed shape, and a robust weighted line through them gives a
-   period and t0 that replace the archive's when they are better (ADR 0004, 0015).
-6. **Look for the transit** at the predicted times and say how clearly it stands out (ADR 0054), then **fit** with TransitFit. In `'folded'` mode, first each filter's curves are fitted in batches (parallel across `nprocs`), then every
-   curve is folded on the ephemeris that those fits give and fitted together. The period and t0 are combined with their correlation
-   (ADR 0022).
-7. **Check**: wrong-level curves, fold alignment, batch consistency, period drift, the fitted inclination against its prior, and a verdict on the
-   whole: no valid solution, questionable solution or no inconsistency found (ADR 0049). A TESS fit that lost a transit which is in the data is made once more (ADR 0057).
-8. **Write** the results, the plots and the zip, and print the fit beside the archive's values.
+1. Match the name given by the user to the closest name in the NASA Exoplanet Archive, and load the archives.
+2. Generate [the priors](guide/priors.md) and print them.
+3. Download the lightcurves for each mission, and remove any flagged data.
+4. Split the lightcurves into separate transits, keeping up to 0.15 of the period on either side. For fits which use only TESS, if the ephemeris is too
+   uncertain to predict the transit, it is searched for first.
+5. Measure the time of each transit, and use these to improve the period and t0 where they are more precise than the archive.
+6. Check that the transit can be seen in the data.
+7. Run TransitFit. By default, the lightcurves are fitted in batches, folded using the resulting period and t0, and then fitted together.
+8. Check the result, and give [a verdict](reading-results.md#the-verdict). If a fit which uses only TESS has missed a transit which is present in the
+   data, it is repeated once.
+9. Save the results and plots, and compare the values with the archive.
 
-## Each telescope mode is one filter
+## Filters
 
-An instrument mode is one TransitFit filter (a boxcar bandpass in nm for JWST, the transmission file for TESS). In a folded fit P, t0,
-a and the inclination are shared by all filters, while Rp/R\* and the limb-darkening coefficients are per filter. This is the TransitFit
-paper's own arrangement. **Joint fits of different telescopes in one run are Firefly's own extension**, described on the
-[joint-fit page](guide/joint-fits.md).
+Each instrument is treated as a separate filter in TransitFit. For TESS this is the measured transmission, whereas for JWST it is approximated by a simple
+box. When folding, the period, t0, a and the inclination are shared by all filters, while Rp/R\* and the limb darkening are fitted for each. This is the
+same approach as in the TransitFit paper.
 
-## Choices that matter, and why
+Fitting different telescopes in a single run goes further than published work with TransitFit, as explained in
+[fitting several missions](guide/joint-fits.md).
+
+## Choices made by Firefly
+
+Many of the settings were chosen as a result of problems found in earlier fits. The most important are listed below.
 
 | Choice | Reason | Record |
 |---|---|---|
-| Period prior narrowed to the archive uncertainty, t0 moved to the epoch nearest the data | The TESS-style prior (σ = P × 10⁻³, t0 at the archive epoch) let WASP-43 b land at the wrong phase on TransitFit 4.3.0 (P 0.81426 against 0.81347) | [ADR 0004](adr/0004-centre-tess-ephemeris-priors.md) |
-| ExoClock's ephemeris first, NASA's where the planet's own timings favour it | Closer to TESS transits from 2024 on than NASA's for 85% of 318 planets. NASA's outright where ExoClock's is out of date and NASA's is not | [ADR 0025](adr/0025-exoclock-ephemeris.md), [0058](adr/0058-when-exoclock-no-longer-knows-the-time.md) |
-| Median-normalise curves in Firefly | TransitFit's `median_normalisation` crashed on `None.flux` in 3.4.1 with more than one filter; 4.3.0 skips the empty slots but Firefly's own step is kept | |
-| Circular orbit unless detected; TESS alone converts its circular result to the archive's orbit where that is measured and matters | A transit cannot measure the eccentricity | [ADR 0020](adr/0020-eccentricity-in-joint-fits.md), [0039](adr/0039-eccentricity-in-tess-only-fits.md), [0066](adr/0066-the-archives-eccentricity-in-a-tess-fit.md) |
-| `nlive` of 400 to 800 for TESS and joint fits | 50 gave wrong-phase fits | [Sampler](guide/sampler.md) |
-| Fold P and t0 together | TransitFit averaged the filters' P and t0 separately, which can put a precisely timed single visit minutes off | [ADR 0022](adr/0022-joint-folding-ephemeris.md) |
-| A window cap of 0.15 of the period | A whole-orbit window holds the secondary eclipse and phase curve (WASP-18 b's Rp/R\* 0.0992 became 0.0975, published 0.0972); **the benefit is shown for one planet** | [ADR 0037](adr/0037-window-cap-for-short-periods.md) |
-| Never pool missions in a plot | Scatter and cadence differ by about 10 times | |
+| The prior on the period is as narrow as its error, and t0 is moved to the transit closest to the data | With a wider prior (σ = P × 10⁻³), WASP-43 b was fitted at the wrong phase, with a period of 0.81426 against 0.81347 | [ADR 0004](adr/0004-centre-tess-ephemeris-priors.md) |
+| The ephemeris is taken from ExoClock first, and NASA otherwise | ExoClock was closer to TESS transits from 2024 onwards for 85% of 318 planets. NASA is used where ExoClock is out of date | [ADR 0025](adr/0025-exoclock-ephemeris.md), [0058](adr/0058-when-exoclock-no-longer-knows-the-time.md) |
+| Each lightcurve is divided by its median, except for TESS alone | An earlier version of TransitFit, 3.4.1, could not do this with more than one filter | |
+| The orbit is circular, unless an eccentricity is clearly detected. For TESS alone, the result is then converted to the eccentric orbit | The eccentricity cannot be measured from transits | [ADR 0020](adr/0020-eccentricity-in-joint-fits.md), [0039](adr/0039-eccentricity-in-tess-only-fits.md), [0066](adr/0066-the-archives-eccentricity-in-a-tess-fit.md) |
+| 800 live points are used | With 50, the transit was placed at the wrong phase. Fits with 400 to 800 converged | [The sampler](guide/sampler.md) |
+| The period and t0 are combined together when folding | TransitFit averages them separately, which can move a precisely timed transit by several minutes | [ADR 0022](adr/0022-joint-folding-ephemeris.md) |
+| No more than 0.15 of the period is kept on either side of a transit | More than this can include the secondary eclipse and phase curve. For WASP-18 b, the limit changed Rp/R\* from 0.0992 to 0.0975, against a published 0.0972. This has only been shown for one planet | [ADR 0037](adr/0037-window-cap-for-short-periods.md) |
+| The median of the posterior is reported | The best single sample can fall anywhere within a range of equally good solutions. HD 3167 b was reported with an a/R\* of 2.5 to 4.8 from the same posterior | [ADR 0065](adr/0065-report-the-middle-of-the-posterior.md) |
+| Each mission is plotted separately | The scatter and cadence can differ by a factor of 10 | |
 
-Where a choice has no published support (the 20% width of the a/R\* prior; the five-orbit limit for HST visits) the page that
-introduces it says so.
+Where a choice is not supported by published work, such as the 20% width of the prior on a, or the limit of five orbits for HST, this is stated on the page
+which describes it.
 
-## What is in the code and what is not
+## Experimental features
 
-The design records say which of these are built. At the time of writing **ADR 0041** (UltraNest) and **0042** (marginalising the nuisance
-parameters) are experiments, not code. Options that are built and **off by default** until they have been tested on more planets are `level_bound`
-(ADR 0055, which came out of ADR 0040, and 0062 for missions other than TESS), `a_prior_width='star'` (ADR 0051) and `prior_start='fit'` (ADR 0045). The [roadmap](roadmap.md) says what is next.
+Some options are included in Firefly but disabled by default, until they have been tested on more planets:
 
-## The code
+- `level_bound`, which restricts the level of each lightcurve ([ADR 0055](adr/0055-bound-each-curves-level.md) and
+  [0062](adr/0062-level-bound-for-every-mission.md)).
+- `a_prior_width='star'`, which calculates the prior on a from the star ([ADR 0051](adr/0051-a-prior-on-a-from-the-star.md)).
+- `prior_start='fit'`, which begins from a fast fit ([ADR 0045](adr/0045-a-fast-fit-sets-the-prior.md)).
 
-`firefly()` builds a `FitConfig` (every argument except the target) and a `FireflyRun`, which picks the pipeline and zips the output however
-the run ends. The map of the modules is in the [development notes](development.md).
+Two further experiments, on using UltraNest ([ADR 0041](adr/0041-ultranest-as-the-sampler-an-experiment.md)) and on reducing the number of sampled
+parameters ([ADR 0042](adr/0042-marginalise-the-nuisance-parameters.md)), are not included in the code. Future plans are described in
+[the roadmap](roadmap.md), and the structure of the code in [development](development.md).

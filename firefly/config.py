@@ -5,6 +5,8 @@ from dataclasses import dataclass, field, fields
 
 from rich import print
 
+from .utils.processes import default_processes
+
 # The limit of TESS's detrending coefficients in raw flux, e-/s per day: large because the flux is (ADR 0030)
 TESS_LIMIT = 1000
 # With `level_bound`, how much one detrending term may change the flux at the end of a curve that is not TESS's (ADR 0062)
@@ -37,7 +39,7 @@ class FitConfig:
     cutoff: float = 0.25
     window: float = 12
     window_phase: float = 0.15
-    nlive: int = 2000
+    nlive: int = 800
     fit_ttv: bool = False
     detrending_list: list = field(default_factory=lambda: [['nth order', 2]])
     dynesty_sample: str = 'rslice'
@@ -59,7 +61,7 @@ class FitConfig:
     line_color: str = 'black'
     bin_data: bool = True
     binned_color: str = 'red'
-    nprocs: int = 1
+    nprocs: int = None
     # Mission selection
     mission: object = 'tess'
     jwst_instruments: list = None
@@ -126,6 +128,9 @@ class FitConfig:
             raise ValueError(f"prior_start must be 'archive' or 'fit', not {self.prior_start!r}.")
         if self.level_bound is not None and (isinstance(self.level_bound, bool) or not isinstance(self.level_bound, (int, float)) or not 0 < self.level_bound < 1):
             raise ValueError(f'level_bound must be None or a fraction in (0, 1), not {self.level_bound!r}.')
+        if self.nprocs is None:         # a detrending model of the user's own script needs that script guarded if there are workers (ADR 0044): not by a default (ADR 0068)
+            from .console.workers import defined_in_main
+            self.nprocs = 1 if defined_in_main(self.detrending_list) else default_processes()
         for name in ('hst_visits', 'jwst_instruments'):        # one name is one visit, not a string of letters
             if isinstance(getattr(self, name), str):
                 setattr(self, name, [getattr(self, name)])

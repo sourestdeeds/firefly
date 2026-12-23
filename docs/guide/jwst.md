@@ -1,8 +1,9 @@
 # JWST
 
-The James Webb Space Telescope observes transits as time series with NIRISS, NIRCam, NIRSpec and MIRI, and its stage 3
-products are hosted on MAST alongside TESS. Firefly fits the **white-light curve** of every public JWST time-series
-observation of a target, alone or with TESS.
+The James Webb Space Telescope (JWST) observes transits using four instruments, NIRISS, NIRCam, NIRSpec and MIRI. Each
+observation is a series of spectra, and summing each spectrum over wavelength gives a white-light curve, which can be fitted in
+the same way as a TESS lightcurve. Firefly downloads these from MAST for every public observation of a planet, and fits them either on
+their own or together with other missions.
 
 ```python
 from firefly import firefly
@@ -12,19 +13,22 @@ firefly('wasp39b', mission=['tess', 'jwst'])                             # TESS 
 firefly('wasp39b', mission=['tess', 'jwst'], jwst_instruments=['NIRISS'])
 ```
 
-The host star is found on MAST by its position, moved to the date of each observation, and by its name, so data that the observers filed under another name (BD+01-316 for WASP-76) are found too
-([ADR 0056](../adr/0056-find-a-star-by-position.md)). Without `jwst_instruments` every public observation with a known bandpass is used. Each instrument mode is passed to
-TransitFit as its own filter, with a boxcar bandpass in nm for the limb-darkening coefficients, so that P, t0, a and
-the inclination are shared across all of the data while Rp/R\* and the limb-darkening coefficients are fitted per filter.
-
 ```{warning}
-**JWST support is experimental.** It is suitable for checking geometry, ephemerides and broadband depths, not for
-precision transit depths or transmission spectra. Only WASP-39 b has been checked in detail, with NIRISS.
+JWST support is experimental. It is suitable for checking the geometry, ephemeris and broadband depth of a transit, but not for
+precise depths or transmission spectra. Only WASP-39 b has been checked in detail, using NIRISS.
 ```
 
-## What the run prints
+By default, every public observation is used, provided that Firefly has a bandpass for the mode. The choice can be narrowed
+with `jwst_instruments`. Each mode is treated as a separate filter, such that P, t0, a and the inclination are shared between
+all of the data, whereas Rp/R\* and the limb darkening are fitted for each.
 
-Real output from the TESS + NIRISS call above (the last line of the three):
+Observations are found using the position of the star as well as its name, since the same star can be listed under several
+names. The data for WASP-76, for example, is listed as BD+01-316 ([ADR 0056](../adr/0056-find-a-star-by-position.md)).
+
+## Example output
+
+The output below is from the last of the three examples above, which fits TESS and NIRISS together. It was produced by an
+earlier version of Firefly, and a current fit also prints the ephemeris lines shown in [a first fit](../first-fit.md).
 
 ```
 Target search chose WASP-39 b.
@@ -57,100 +61,163 @@ Constrained the P prior to sigma = 3.40e-06 d (archive uncertainty).
 Moved the t0 prior from 2455342.9691 to 2460314.7597 (1226 epochs) to sit on the data.
 ```
 
-(This output was recorded with an earlier version, before the ephemeris source lines of 0.24 were added; a current run
-prints those as in the [first fit](../first-fit.md).)
+## Differences from a TESS fit
 
-## What is different from a TESS-only fit
+The JWST data differ from TESS in both precision and units, so several of the defaults change when JWST is included.
 
-| | JWST-containing fits |
+| Setting | With JWST |
 |---|---|
-| Curves | The stage 3 `_whtlt` white-light product, divided by its median first |
-| Detrending limits | `[[-1, 1]]` (TESS alone: `[[-1000, 1000]]`), because the curves are normalised to 1 |
-| `error_scaling` | On: a fitted jitter per curve, added in quadrature as a fraction of the flux, with limits `[1e-7, 1e-2]` |
-| `ldtk_uncertainty_multiplier` | 10: the limb-darkening uncertainty is inflated. The TransitFit paper uses 10 for all five of its systems, TESS and ground-based ones included; to apply it only to fits with JWST or HST is Firefly's choice |
-| Eccentricity | A circular orbit is fixed when the NASA eccentricity is under 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)); `fit_eccentricity` overrides |
-| Period prior | Narrowed to the archive uncertainty (fixed if there is none); t0 moved to the epoch nearest the data |
-| Folded fit | If no filter has three curves (for example one visit per instrument mode) the period cannot be measured from a fold, so every curve is fitted together (`fitting_mode='all'`) and the run says so |
+| Lightcurves | The white-light curve from MAST, divided by its median. Where this is unusable, one is [created from the spectra](#curves-summed-from-the-spectra) |
+| Detrending limits | `[[-1, 1]]`, as the lightcurves are normalised to 1. For TESS alone these are `[[-1000, 1000]]` |
+| `error_scaling` | Enabled. An additional scatter term is fitted for each lightcurve, within the limits `[1e-7, 1e-2]` |
+| `ldtk_uncertainty_multiplier` | 10, which increases the uncertainty on the limb darkening. The TransitFit paper uses this value for all five of its systems, whereas Firefly only applies it to fits with JWST or HST |
+| Eccentricity | Fixed at 0 if the archive value is less than 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)). This can be changed with `fit_eccentricity` |
+| Period and t0 | The prior on the period is narrowed to the error in the archive, or fixed if there is none, and t0 is moved to the transit closest to the data |
+| Fitting mode | If no filter has at least three lightcurves, `fitting_mode='all'` is used, as the period cannot be measured by folding |
 
-## What a WASP-39 b fit gives
+## Curves summed from the spectra
 
-Fitting the same target in each mode with the same `nlive` (800) gave consistent parameters. These are the runs of 2026-12-20 with Firefly 0.35.0
-(one run each, `nprocs=8`, `jwst_instruments=['NIRISS']`; JWST 45 minutes, TESS 61, joint 82, with other jobs on the machine):
+The white-light curve provided by MAST is a simple sum over all wavelengths. For the NIRSpec detector NRS1, a small number of
+channels at the red end receive almost no light, yet their values are larger than those of all the others combined. The result
+is dominated by noise, which was the case for every G395M observation, and nearly every G395H observation, checked in December
+2026.
 
-| Mission | a/R\* | inclination (deg) | Rp/R\* |
+To recover these observations, Firefly sums the spectra itself, and leaves out the channels which carry no signal. A channel is
+left out if:
+
+- It has no value in more than a tenth of the integrations.
+- Its median is not positive.
+- Its scatter is more than 5 times that of a typical channel.
+
+Single values which are more than 10 times the scatter of their channel from the rest are also removed. None of these rules
+depend on where the transit is. The output states what was done for each observation:
+
+```
+jw01366-o003_t001_nirspec_f290lp-g395h-s1600a1-sub2048: NRS1 white-light flux summed from the spectra, MAST's own being unusable: 1236 channels, 28 left out, 2725 to 3716 nm, errors as the pipeline states them.
+jw01281-o002_t001_nirspec_f290lp-g395m-s1600a1-sub2048: NRS1 white-light flux summed from the spectra, MAST's own being unusable: 1264 channels, 6 left out, 2900 to 5200 nm, errors as the pipeline states them.
+```
+
+A few points should be noted:
+
+- G395H is fitted as two filters, NRS1 (2725 to 3716 nm, from the spectra) and NRS2 (3829 to 5172 nm, from MAST). This follows
+  Alderson et al. (2022, arXiv:2211.10488), who fitted the two separately "to account for differing systematics across the
+  two detectors". G395M remains a single filter.
+- The errors are those given by the JWST pipeline, provided that the scatter of the lightcurve is between 0.9 and 2 times as
+  large. Otherwise, they are estimated from the scatter.
+- The spectra are large, at 0.1 to 1 GB or more. Only around a sixth of each file is read, which took between half a minute and
+  three minutes for each of the 24 observations tested. Only the lightcurve is saved.
+- The spectra are only used where the lightcurve from MAST is unusable, and never for PRISM or MIRI. For PRISM the depth differed
+  by 1.7% from that of MAST, and for MIRI no comparison was possible.
+
+The rules, and the tests made of them, are described in [ADR 0061](../adr/0061-white-light-from-the-spectra.md).
+
+## Comparison with published results
+
+### WASP-39 b
+
+To test whether the different modes agree, WASP-39 b was fitted with TESS, with NIRISS, and with both together. Each was fitted
+once with 800 live points, using version 0.35.0. The fits took 61, 45 and 82 minutes respectively, with 8 processes.
+
+| Mission | a/R\* | Inclination (deg) | Rp/R\* |
 |---|---|---|---|
 | TESS | 11.53 ± 0.30 | 87.90 ± 0.34 | 0.1417 ± 0.0010 |
 | JWST (NIRISS) | 11.441 ± 0.033 | 87.781 ± 0.039 | 0.14496 ± 0.00020 |
 | TESS + JWST | 11.418 ± 0.033 | 87.752 ± 0.038 | 0.14327 ± 0.00045 (TESS), 0.14506 ± 0.00020 (JWST) |
 
-(The earlier runs, with Firefly 0.1x, gave a/R\* 11.38, 11.45 and 11.42 for the three modes.)
+The published values are as follows:
 
-For comparison, published values for WASP-39 b include a/R\* 11.37, inclination 87.75° and Rp/R\* 0.1457 (Maciejewski et
-al. 2016, arXiv:1603.03268); a/R\* 11.5, 87.83° and 0.1446 (Kirk et al. 2019, arXiv:1908.02358); and, for the NIRISS
-white-light curve fitted with six pipelines, a/R\* 11.37 to 11.42 and Rp/R\* 0.1451 to 0.1460 (Feinstein et al. 2023,
-arXiv:2211.10493). Rp/R\* depends on wavelength, so it is only comparable between similar bands. **The table shows that
-the modes agree with each other and sit within the spread of published values. It does not validate the fit**, and the
-uncertainties are probably still too small to quote.
+- Maciejewski et al. (2016, arXiv:1603.03268) found an a/R\* of 11.37, an inclination of 87.75° and an Rp/R\* of 0.1457.
+- Kirk et al. (2019, arXiv:1908.02358) found 11.5, 87.83° and 0.1446.
+- Feinstein et al. (2023, arXiv:2211.10493) fitted the NIRISS white-light curve with six pipelines, and found an a/R\* of 11.37 to
+  11.42 and an Rp/R\* of 0.1451 to 0.1460.
 
-The same three modes for WASP-43 b (a 10% sample of 138 TESS transits and the MIRI LRS white-light curve of programme
-1366, `nlive=800`):
+We can see that the three fits agree with each other, and lie within the spread of the published values. Note that Rp/R\*
+changes with wavelength, and so can only be compared between similar filters. This is encouraging, but does not prove that the
+fits are correct, and the errors are probably still too small to quote.
 
-| Mission | a/R\* | inclination (deg) | Rp/R\* |
+### WASP-43 b
+
+The same comparison was made for WASP-43 b, using a tenth of its 138 TESS transits and the MIRI observation from programme 1366.
+
+| Mission | a/R\* | Inclination (deg) | Rp/R\* |
 |---|---|---|---|
 | TESS | 4.772 ± 0.045 | 81.84 ± 0.18 | 0.1581 |
 | JWST (MIRI) | 4.894 ± 0.035 | 82.29 ± 0.14 | 0.1572 |
 | TESS + JWST | 4.857 ± 0.027 | 82.14 ± 0.11 | 0.1578 (TESS), 0.1574 (MIRI) |
 
-The SPEARNET analysis of WASP-43 b (A-thano et al., arXiv:2604.05907) finds a/R\* 4.83 and inclination 82.03° from TESS,
-4.839 and 82.04° from JWST, and a weighted mean over its four datasets of 4.845 and 82.12°; Gillon et al. (2012,
-arXiv:1201.2789) find 4.918 and 82.33°. The joint fit agrees with the paper's weighted mean. The full comparison is in
+The SPEARNET analysis (A-thano et al., arXiv:2604.05907) found an a/R\* of 4.83 and an inclination of 82.03° from TESS, 4.839 and
+82.04° from JWST, and a weighted mean of 4.845 and 82.12° over its four datasets. Gillon et al. (2012, arXiv:1201.2789) found
+4.918 and 82.33°. The joint fit agrees with the weighted mean of the SPEARNET analysis. The full comparison is given in
 [the WASP-43 b report](../wasp43b-report.md).
 
 ## Plots
 
-Folded and density plots are written for every filter (`firefly/plots/density/WASP-39 b filter_1.png`), with filter 0 the
-first mission in the list. Each filter is plotted and measured on its own and they are never pooled. These are from the runs above (Firefly 0.35.0).
+Each filter is given its own folded and density plots, for example `firefly/plots/density/WASP-39 b filter_1.png`, where filter
+0 belongs to the first mission in the list. The plots below are from the WASP-39 b fits above.
 
-TESS only, `firefly('wasp39b')` (8 transits, 2 sectors):
+The first is from TESS alone, using 8 transits from 2 sectors:
 
 ![The density plot of WASP-39 b from TESS](../images/density_tess.webp)
 
-JWST NIRISS only, `firefly('wasp39b', mission='jwst', jwst_instruments=['NIRISS'])`. The residuals show structure near the ingress and the egress: the model has
-a polynomial baseline and approximate limb darkening only (see the limits below):
+The second is from NIRISS alone. The precision is far greater, and as such a pattern can be seen in the residuals at the start
+and end of the transit. This is likely due to the limb darkening and the polynomial baseline, both of which are approximate:
 
 ![The density plot of WASP-39 b from JWST NIRISS](../images/density_jwst.webp)
 
-TESS and JWST together, `firefly('wasp39b', mission=['tess', 'jwst'], jwst_instruments=['NIRISS'])`, which gives one plot per filter. Filter 0 is TESS:
+The last two are from the joint fit, with TESS as filter 0:
 
 ![The density plot of WASP-39 b, TESS filter of the joint fit](../images/density_tess_jwst_filter_0_tess.webp)
 
-and filter 1 is JWST:
+and JWST as filter 1:
 
 ![The density plot of WASP-39 b, JWST filter of the joint fit](../images/density_tess_jwst_filter_1_jwst.webp)
 
 ## Known limits
 
-The [limitations page](../limitations.md) has the full list. The ones that matter most for a JWST fit:
+The full list is given in [the limitations](../limitations.md). Those which matter most for JWST are as follows.
 
-- **Fitting TESS and JWST together in one TransitFit run is Firefly's own extension.** The SPEARNET WASP-43 b paper
-  fitted each mission separately and combined the results. A joint fit with shared orbital parameters has a published
-  precedent with another code: Carter et al. (arXiv:2407.13893) fitted seven JWST white-light curves, six NGTS curves,
-  one TESS light curve and radial velocities in one dynesty run. Compare a joint fit with `mission='tess'` and
-  `mission='jwst'` runs of the same planet.
-- A single ephemeris is assumed across all missions, which can be years apart. The TransitFit paper warns that this is
-  inaccurate if transit timing variations are present. `fit_ttv` is not supported with JWST.
-- The uncertainties are probably still too small: the flux error starts as one constant estimated from the point-to-point
-  scatter, because MAST does not provide one. Red noise is not modelled.
-- Only a polynomial baseline is fitted. Published JWST analyses usually also trim the initial ramp and model tilt events
-  or decorrelate against the detector position.
-- Only the stage 3 white-light curve is used, not the spectroscopic channels; its units and fitness for science use are
-  not documented by MAST.
-- **NIRSpec G395H is fitted from its red detector alone** (NRS2, 3829 to 5172 nm) when MAST's white-light flux of the other is unusable, which it was in every G395H product read on 2026-12-22; the run says so. Until 0.48.0 those observations were skipped. **NIRSpec G395M cannot be fitted yet**: its one detector is the unusable one, so it is skipped with a message.
-- The bandpasses for limb darkening are approximate boxcars (`_JWST_BANDPASS` in `firefly/missions/jwst.py`); published
-  analyses warn that fixed theoretical coefficients can bias depths. Observations of a mode with no known bandpass are
-  skipped, as are those still within their proprietary period. MIRI has been fitted for WASP-43 b only (the table above).
-- Fits with many curves have many parameters. The dynesty documentation suggests about 10 live points per dimension for slice
-  sampling; with `nlive=50` the TESS and joint fits landed at the wrong phase, while the 5-parameter JWST-only fit gave
-  the same answer at 50 and 400.
+### Joint fits
 
-The literature check behind these notes is in [the JWST research note](../jwst-fitting-research.md).
+Fitting TESS and JWST together in a single TransitFit run goes beyond how TransitFit has been used in published work. The
+SPEARNET analysis of WASP-43 b fitted each mission separately and combined the results. There is, however, a published example
+using a different program, where Carter et al. (arXiv:2407.13893) fitted seven JWST white-light curves, six NGTS lightcurves,
+one TESS lightcurve and radial velocities together. It is therefore best to compare a joint fit with separate fits of each
+mission.
+
+A single ephemeris is also assumed for all of the data, which may have been taken years apart. The TransitFit paper warns that
+this is not accurate if transit timing variations are present. `fit_ttv` cannot be used with JWST.
+
+### Systematics
+
+Only a polynomial baseline is fitted. Published analyses usually also remove the ramp at the start of an observation, and correct
+for movement of the spectrum on the detector.
+
+In particular, a small movement of one of the mirrors during an observation causes a sudden step in the flux, which a polynomial
+is unable to follow. The G395H observation of WASP-39 b (programme 1366) has such a step in the middle of the transit, of 0.4 to
+0.5%. This is corrected in the published analysis (Alderson et al., 2022), but not by Firefly, so the G395H depths from that
+observation should not be used. The verdict only reports this as correlated noise, thus it is important to look at the plot of
+each filter.
+
+### Uncertainties
+
+The errors are probably too small. MAST does not provide errors with its white-light curves, so these are estimated from the
+scatter between neighbouring points, and correlated noise is not included in the model.
+
+The bandpass of each mode is approximated by a simple box, and published analyses warn that relying on theoretical limb darkening
+can bias the depth.
+
+### Data
+
+- Only the white-light curves are fitted, and not the individual wavelengths. Whether the products from MAST are suitable for
+  scientific use is not documented.
+- If the spectra of a G395H observation cannot be read, only the detector NRS2 is used, and this is stated in the output.
+- Observations which are not yet public, or were taken in a mode without a known bandpass, are skipped.
+- MIRI has only been tested on WASP-43 b.
+
+### Live points
+
+Fits with many lightcurves have a large number of parameters, and require more live points. The documentation of dynesty suggests
+around 10 for each parameter. With only 50, the TESS and joint fits placed the transit at the wrong phase, whereas the JWST fit,
+with 5 parameters, gave the same result with 50 as with 400. The default is 800.
+
+The literature behind these choices is reviewed in [the JWST research note](../jwst-fitting-research.md).

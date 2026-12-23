@@ -1,7 +1,8 @@
 # TESS
 
-TESS is the default mission (`mission='tess'`). Firefly finds the planet's SPOC light curves on MAST, cuts each
-sector into single transits and fits them with TransitFit. The [first fit](../first-fit.md) shows a whole run.
+TESS is the default mission, and requires no settings beyond the name of the planet. Firefly downloads the lightcurves from
+MAST, splits each sector into separate transits, and fits them with TransitFit. The full output of a fit is described in
+[a first fit](../first-fit.md).
 
 ```python
 from firefly import firefly
@@ -12,88 +13,123 @@ firefly('wasp43b', curve_sample=0.1, seed=43, nprocs=8)   # a random tenth, repe
 
 ## The data
 
-The time series photometry of TESS (Tenenbaum and Jenkins, 2018) was taken mainly at 120 second cadence in the primary mission, with baselines
-from about 27 days to a year, depending on how the sectors overlap. The whole of the CCDs is known as the Full-Frame Images (FFI). Groups of
-pixels are downloaded at a shorter cadence for a subset of targets, known as Target Pixel (TP) files, which store the pixels around the star as an
-array with one image per stamp. Aperture photometry on each image gives an array of fluxes, the Light Curve (LC) file.
+The time series photometry (Tenenbaum and Jenkins, 2018) captured by TESS was mainly at 120 second cadence for its primary
+mission, with baselines ranging from approximately 27 days to a year depending on sector overlapping. The entirety of the
+CCDs are known as Full-Frame Images (FFI). Groups of pixels are downloaded at a shorter cadence for a subset of targets, known
+as Target Pixel (TP) files. Pixels around the star are stored as arrays in the TP, one image per stamp. Aperture photometry is
+then performed on each image, which creates an array of fluxes known as a Light Curve (LC) file.
 
-A light curve file holds the flux time series derived from the calibrated two minute and twenty second target pixels. Two photometry types are
-available, Simple Aperture Photometry (SAP) and Pre-Search Data Conditioning SAP (PDCSAP). PDCSAP is a flux time series from which common
-instrumental systematics have been removed using the Cotrending Basis Vectors (CBV), which represent a set of systematic trends present in the
-data for each CCD. Firefly uses PDCSAP. The Mikulski Archive for Space Telescopes (MAST) is a NASA-funded project to support, and provide to the
-public, a variety of astronomical archives, with a primary focus on space-based telescopes operating in the optical, ultraviolet and near-infrared
+Lightcurves contain flux time series derived from calibrated two minute and twenty second target pixels. Two photometry types
+are available, Simple Aperture Photometry (SAP) and Pre-Search Data Conditioning SAP (PDCSAP). PDCSAP is a flux time series
+which has common instrumental systematics removed using the Cotrending Basis Vectors (CBV). The CBVs represent a set of
+systematic trends present in the lightcurve data for each CCD. Firefly makes use of PDCSAP.
+
+The Mikulski Archive for Space Telescopes (MAST) is a NASA-funded project to support, and provide to the public, a variety of
+astronomical archives, with a primary focus on space-based telescopes operating in the optical, ultraviolet and near-infrared
 parts of the spectrum.
 
-## What is downloaded
+## Choosing the data
 
-- **The target**: the name is matched to the closest NASA Exoplanet Archive name (`wasp43b` becomes `WASP-43 b`) and a
-  line says how close the match was and which others were close. `from firefly import mast; mast('wasp43b')` lists the
-  TESS time-series products MAST holds for a planet without fitting anything.
-- **The products**: by default the SPOC 120 s light curves (`hlsp=['SPOC']`, `cadence=120`). Other providers and cadences
-  can be asked for with `hlsp` and `cadence`. The PDCSAP flux is used.
-- **The quality mask**: `bitmask='default'` drops the cadences flagged for attitude tweaks, safe mode, coarse pointing,
-  Earth pointing, desaturation, manual exclusion, impulsive outliers, argabrightening and bad calibration; `'hard'`
-  also drops the second stray-light flag; anything else keeps every cadence. The run prints how many cadences were
-  removed in each sector.
+By default, all 120 second lightcurves produced by SPOC are used. To see what is available for a planet without fitting it,
+use `mast('wasp43b')`. The following options can be changed:
 
-## How the curves are cut
+- `hlsp` sets the provider of the lightcurves. The default is `['SPOC']`.
+- `cadence` sets the exposure time in seconds. The default is 120.
+- `bitmask` sets which poor quality data are removed. The default is `'default'`, which removes data affected by attitude
+  tweaks, safe mode, coarse pointing, Earth pointing, desaturation, manual exclusion, impulsive outliers, argabrightening and
+  bad calibration. Setting this to `'hard'` also removes data flagged by the second stray light flag, and any other value keeps
+  all data.
 
-Each sector file is split into one curve per transit. Three arguments control the cut, and the run prints what it did:
+The amount of data removed from each sector is shown in the output.
 
-| Argument | Default | What it does |
+## Splitting the lightcurves
+
+Each sector is split into one lightcurve for every transit. The amount of data kept around each transit matters, as there must
+be enough to establish the baseline, but not so much that other signals are included. Three arguments control this:
+
+| Argument | Default | Meaning |
 |---|---|---|
-| `window` | `12` | The window around each transit, in transit durations (a window of 12 is six durations each side) |
-| `window_phase` | `0.15` | Caps the window at this fraction of the period each side (never below 1.5 transit durations). A whole-orbit window would hold the secondary eclipse and the phase curve, which a per-epoch quadratic baseline cannot follow ([ADR 0037](../adr/0037-window-cap-for-short-periods.md)). `None` keeps `window` as given |
-| `cutoff` | `0.25` | An epoch is discarded when it has no data within `cutoff` × T14 of the predicted transit |
+| `window` | `12` | The length of data to keep, in transit durations. A value of 12 keeps six durations on either side of the transit |
+| `window_phase` | `0.15` | The maximum length to keep on either side, as a fraction of the period. It is never less than 1.5 transit durations. `None` removes the limit |
+| `cutoff` | `0.25` | A transit is discarded if there is no data within `cutoff` × T14 of its predicted time |
 
-```{note}
-The window cap is the default because it changed WASP-18 b's Rp/R\* from 0.0992 to 0.0975 (published: 0.0972). The
-benefit is shown for that one planet; four others fitted out of sample showed neither harm nor benefit. It does not
-improve fits in general.
-```
+The limit set by `window_phase` is needed for planets with short periods. Without it, the window can include the secondary
+eclipse and the phase curve, which the quadratic baseline is unable to follow. For WASP-18 b, applying the limit changed
+Rp/R\* from 0.0992 to 0.0975, against a published value of 0.0972. This improvement has only been shown for one planet. Four
+others were also tested, and showed neither an improvement nor any harm
+([ADR 0037](../adr/0037-window-cap-for-short-periods.md)).
 
-## How many curves
+## Fitting fewer transits
 
-Fitting every transit of a short-period planet takes hours. `curve_sample` (0 to 1) fits a random fraction, at least
-one curve; `seed` makes the choice repeatable. The seed fixes **which curves** are chosen; TransitFit's nested sampling
-has no seed argument, so two runs with one seed still give slightly different fits.
+Fitting every transit of a planet with a short period can take several hours. To reduce this, `curve_sample` fits a random
+fraction of the lightcurves, and `seed` ensures that the same lightcurves are chosen each time. As the sampler itself is also
+random, two fits with the same seed will still differ slightly.
 
-A shallow planet leaves a/R\*, the inclination and b open along a line: read their errors before their values, and compare them with the priors'. See [checking a fit](../checking-a-fit.md).
+For small planets it is best to use every transit. Their a/R\*, inclination and impact parameter are difficult to separate, so
+the errors should be considered before the values themselves, as described in [checking a fit](../checking-a-fit.md).
 
 ## Eccentricity
 
-A transit cannot measure the eccentricity. A TESS-only fit therefore never fits it. Where NASA's archive has an eccentricity that is significant, does not look like a tide on the star and would change a/R\* by 3% or more, Firefly fits the circular orbit that has the same transit and **converts its a/R\* and inclination to the archive's orbit** at the end, since those of a circle would be wrong with nothing in the light curve to show it ([ADR 0066](../adr/0066-the-archives-eccentricity-in-a-tess-fit.md)). Rp/R\* and the impact parameter are the same for both, and the errors of e and ω are added to those of a/R\* and the inclination. Otherwise it fixes a circular orbit, and
-prints a line saying so; the uncertainties assume that orbit. `fit_eccentricity=True` fits it with the archive's
-priors. The evidence (WASP-12 b and WASP-4 b) is in [ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md).
+The eccentricity of an orbit cannot be measured from transits alone. For this reason, fits which use only TESS assume a
+circular orbit, and the errors reflect this assumption ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)).
+
+For a planet which is known to be eccentric, this would give the wrong a/R\*, with no sign of a problem in the lightcurve. To
+correct for this, we can make use of the eccentricity measured from radial velocities. A circular orbit with the same transit
+is fitted, and its a/R\* and inclination are then converted to those of the eccentric orbit. Rp/R\* and the impact parameter are
+the same for both. The errors in the eccentricity and ω are included in the result.
+
+This is applied when the eccentricity in the NASA archive:
+
+- Is at least 2.45 times its error.
+- Would change a/R\* by 3% or more.
+- Cannot be explained by the tide which the planet raises on the star.
+
+As an example, three eccentric planets were fitted, and their a/R\* compared with published values
+([ADR 0066](../adr/0066-the-archives-eccentricity-in-a-tess-fit.md)):
+
+| Planet | Eccentricity | a/R\* | Published | If assumed circular |
+|---|---|---|---|---|
+| HAT-P-2 b | 0.517 | 9.20 +0.12 −0.11 | 8.99 +0.39 −0.41 (Pál et al., 2010) | 9.97 |
+| HD 17156 b | 0.677 | 23.40 +0.39 −0.36 | 23.19 +0.32 −0.27 (Nutzman et al., 2011) | 50.1 |
+| HD 118203 b | 0.314 | 7.36 +0.07 −0.09 | 7.24 ± 0.15 (Pepper et al., 2020) | 8.76 |
+
+To keep the circular orbit, set `fit_eccentricity=False`. To fit the eccentricity using the archive value as a prior, set
+`fit_eccentricity=True`.
 
 ## Detrending and normalisation
 
-By default each curve has a quadratic baseline (`detrending_list=[['nth order', 2]]`) and raw flux is passed to
-TransitFit, with the coefficient limits at [-1000, 1000] because the flux is in electrons per second. A TESS-only fit
-ignores `error_scaling` and `ldtk_uncertainty_multiplier` (a note says so).
+To remove slow trends from the star and the instrument, a quadratic baseline is fitted to each lightcurve along with the
+transit. This is set by `detrending_list=[['nth order', 2]]`. The flux is given to TransitFit in electrons per second, and so
+the coefficients are allowed to vary between −1000 and 1000. The options `error_scaling` and `ldtk_uncertainty_multiplier` are
+not used for fits with only TESS.
 
-For a bright star or a very precise light curve a fit can end with **no transit at all**: a flat model wins because TransitFit's prior on each curve's level is wide. The verdict then says "no valid solution". Fit
-the planet again with `level_bound=0.05`:
+For bright stars, or very precise data, a fit can finish without having found the transit, in which case the verdict is
+`no valid solution`. To prevent this, we can restrict the level of each lightcurve:
 
 ```python
 firefly('KELT-11 b', level_bound=0.05)
 ```
 
-Each curve is divided by its own median, its level is held within 5% of 1, and the detrending limits follow the star's flux. In experiments with these settings KELT-11 b and WASP-127 b, which fit no transit without them, were fitted in four runs of
-four ([ADR 0047](../adr/0047-which-half-of-b5-failed.md)). It is off by default until it has been compared on the planets that already fit well ([ADR 0055](../adr/0055-bound-each-curves-level.md)).
+This divides each lightcurve by its median, and keeps its level within 5% of 1. KELT-11 b and WASP-127 b were not fitted
+correctly without these settings, whereas with them all four fits were successful
+([ADR 0047](../adr/0047-which-half-of-b5-failed.md)). The option is disabled by default until it has been compared on more
+planets which already fit well ([ADR 0055](../adr/0055-bound-each-curves-level.md)).
 
-## The folded fit
+## Fitting mode
 
-`fitting_mode='folded'` (the default) fits the curves in batches, then folds all of them on the combined period and
-t0 and fits them again together. See [how it works](../how-it-works.md). With two or more filters and none of them
-holding three curves the fold cannot measure the period, and Firefly falls back to `fitting_mode='all'` and says so.
+By default, `fitting_mode='folded'` is used, where the lightcurves are fitted in batches, folded using the resulting period and
+t0, and then fitted together. This is explained further in [how it works](../how-it-works.md).
 
-## Many processes
+If there is more than one filter, and none of them has at least three lightcurves, the period cannot be measured in this way.
+Firefly then uses `fitting_mode='all'` instead, and states this in the output.
 
-`nprocs` runs TransitFit in several processes. Nothing needs to be set or guarded for them ([install](../install.md)). Each worker writes to `firefly/<planet>/worker_logs/`
-and the status line counts the batches.
+## Using multiple cores
+
+The batches are fitted at the same time, using two fewer cores than the machine has, up to a maximum of 8. This can be changed
+with `nprocs`. The output of each process is saved to `firefly/<planet>/worker_logs/`. Further details are given in
+[installation](../install.md#using-multiple-cores).
 
 ## Output
 
-TESS-only zips go to `firefly/folded/` (or `firefly/all/`), and a row is appended to `firefly/data/spear.csv`. See
-[reading the results](../reading-results.md).
+The zip file is saved to `firefly/folded/`, or `firefly/all/`, and a row is added to `firefly/data/spear.csv`. All of the files
+are described in [reading the results](../reading-results.md).

@@ -1,65 +1,76 @@
 # The console
 
-In a terminal a run draws a rule between its stages (priors, light curves, fitting, results), colours its text by what a line
-is and keeps one status line at the bottom, with a firefly that flashes at random while Firefly works. The status line says what
-it is doing and how far it is. The run ends with the fit beside the archive's values.
+A fit can take several hours, so it is useful to see what is happening and how long is left. When run in a terminal, Firefly separates
+each stage with a line, colours the text according to its meaning, and shows the current progress at the bottom, next to a flashing
+firefly.
 
 <p align="center"><img src="../_static/console_wasp43b.gif" width="824" height="504" loading="lazy" alt="A terminal running firefly('wasp43b'): priors, MAST, the split curves, the fit and the result"></p>
 
-## What the colours mean
+## Colours
 
-Seven roles, each with one meaning and each also said in words, so that nothing is lost in a log, a pipe or with the colour off:
+Each colour has a single meaning. The same information is always given in words, so nothing is lost if the colours are turned off.
 
-| Role | Colour | Meaning |
-|---|---|---|
-| dim | grey | Labels, borders and the supporting lines |
-| plain | none | A value |
-| bold | bold | A title or a result |
-| note | cyan | Something Firefly changed or measured for you (the window cap, the ephemeris, the sampling) |
-| good | green | A check that passed |
-| warn | yellow | **Look at this**: a `Warning:` paragraph, or a step that could not be done |
-| error | red | A traceback |
+| Colour | Meaning |
+|---|---|
+| Grey | Labels, borders and supporting information |
+| None | A value |
+| Bold | A title or a result |
+| Cyan | Something which Firefly has changed or measured, such as the ephemeris |
+| Green | A check which has passed |
+| Yellow | A warning, or a step which could not be completed. These should always be read |
+| Red | An error |
 
-## Turning it off, or changing it
+The appearance can be changed using environment variables:
 
-- `NO_COLOR=1` or `FIREFLY_PLAIN=1` turns the colour, the rules and the firefly off in a terminal too.
-- `FIREFLY_THEME=light` gives the firefly an amber colour that shows on a light background; `dark` gives the green one. With
-  neither, the `COLORFGBG` hint that some terminals set is used, else dark (macOS Terminal does not set it).
-- **In a log file or a pipe** none of the colour or the firefly is written, so the output is plain text.
+- `NO_COLOR=1` or `FIREFLY_PLAIN=1` turns off the colours, lines and firefly.
+- `FIREFLY_THEME=light` changes the colour of the firefly to suit a light background, and `FIREFLY_THEME=dark` a dark one. By default this
+  is taken from `COLORFGBG` if the terminal provides it, and is otherwise dark. The macOS Terminal does not provide it.
+
+If the output is saved to a file, only plain text is written.
 
 ## Progress
 
-**With `nprocs` above 1** the batches of the first stage are sampled side by side. The status line says how many are done, how far
-the running ones are (the least and the most advanced), the time so far and about how long is left:
+### Fitting in batches
+
+When several processes are used, the batches are fitted at the same time. The status line shows how many are complete, the progress of the
+slowest and fastest of those running, the time taken, and an estimate of the time left:
 
 ```
 Sampling batches: 2 of 5 done, 3 at 41-83% · 43:51 · about 5:10 left
 ```
 
-Early in a batch, before a percentage can be given, it shows the iterations instead (`5 running (12,300 it)`).
+It is too early to give a percentage at the start of a batch, so the number of iterations is shown instead, for example
+`5 running (12,300 it)`. The output of each process is saved to `firefly/<planet>/worker_logs/`.
 
-Each worker process writes what it prints to its own file in `firefly/<planet>/worker_logs/`.
+### Fitting a single batch
 
-**With one process**, and for the folded fit, the line follows the sampler: the filter and batch it is on, the iterations, the time, about
-how long this batch has left, and `dlogz`, which falls to the value on the right of the arrow when the batch is finished:
+With only one process, and for the final folded fit, the progress of the sampler itself is shown:
 
 ```
 Batch 2/5 43% · 12,300 it · 5:19 · 7:02 left · dlogz 12 → 0.81
 ```
 
-When a batch ends, one line says how many are left and about how long they will take.
+From left to right, these are the current batch, the number of iterations, the time taken, the time left, and `dlogz`. The latter falls as the
+sampler converges, and the batch is complete once it reaches the value on the right of the arrow.
 
-**In a log file or a pipe** a line is written at each tenth of the batches, and at least every 10 minutes while the fit samples.
+### How the percentage is estimated
 
-The percentage is an estimate: the sampler does not know how many iterations it needs, so Firefly follows the fall of `dlogz` to its goal. It
-is shown only when there is enough to go on, about 40% of the way into a batch, and it can jump for a posterior with two modes. How good it is on a
-real fit is in [ADR 0048](../adr/0048-progress-during-the-fit.md).
+The sampler does not know in advance how many iterations will be needed. Firefly therefore estimates the progress from how quickly `dlogz` is
+falling. This is only possible from around 40% of the way through a batch, and the estimate can jump if there is more than one solution. How
+accurate it is for real fits is shown in [ADR 0048](../adr/0048-progress-during-the-fit.md).
 
-TransitFit's own progress messages ("Extracting results dict",
-"Quicksaving ...") are kept in `firefly/<planet>/transitfit.log` and not shown.
+### Saving to a file
 
-## Warnings that are hidden
+If the output is saved to a file, a line is written after each tenth of the batches, and at least every 10 minutes.
 
-Three warnings that say nothing about the run are left out: a pandas mixed-type notice on the archives, a pandas parser notice
-from TransitFit and a dynesty notice about `walks` with a slice sampler. **Every other warning is shown.** The design is in
-[ADR 0038](../adr/0038-console-colour-flicker-quiet-workers.md) and [ADR 0017](../adr/0017-console-stage-rules-and-warnings.md).
+A [queue of planets](queue.md#what-you-see) has its own display, with a line for each planet.
+
+## Hidden messages
+
+Messages from TransitFit, such as `Extracting results dict` and `Quicksaving ...`, are saved to `firefly/<planet>/transitfit.log`.
+
+Three warnings from other packages are also hidden, as they have no effect on the fit. Two are from pandas, on the types of the columns in
+the archives and on how TransitFit reads its files, and one is from dynesty, on `walks` having no effect. All other warnings are shown.
+
+The design of the console is described in [ADR 0017](../adr/0017-console-stage-rules-and-warnings.md) and
+[ADR 0038](../adr/0038-console-colour-flicker-quiet-workers.md).

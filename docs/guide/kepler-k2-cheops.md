@@ -1,7 +1,7 @@
 # Kepler, K2 and CHEOPS
 
-`mission='kepler'`, `'k2'` and `'cheops'` fit the public light curves of those telescopes, alone or with any other
-mission ([ADR 0028](../adr/0028-kepler-k2-cheops.md)).
+Firefly can also fit the public lightcurves from Kepler, K2 and CHEOPS, using `mission='kepler'`, `'k2'` or `'cheops'`. These can
+be fitted on their own, or together with any other mission.
 
 ```python
 from firefly import firefly
@@ -10,19 +10,35 @@ firefly('kelt11b', mission='cheops')
 firefly('tres2b', mission='kepler', curve_sample=0.1)
 ```
 
-| Mission | Source | What is used |
+## The data
+
+| Mission | Source | Data used |
 |---|---|---|
-| `kepler` | MAST | PDCSAP flux, quality flag 0, BKJD times. `kepler_cadence='long'` (about 29.4 minutes, every quarter) or `'short'` (about 1 minute, only the quarters that have it): one cadence per fit, so that a filter has one exposure |
-| `k2` | MAST | The same product. **Experimental**: it prints a warning, because the K2 literature says the Kepler team's PDCSAP product is not enough for K2's pointing systematics. No K2 fit has been run |
-| `cheops` | The DACE archive (`dace-query`) | The pipeline's default aperture, the newest version of each visit, BJD in TT, the pipeline's event flags |
+| `kepler` | MAST | The PDCSAP flux, with all flagged data removed |
+| `k2` | MAST | As for Kepler |
+| `cheops` | DACE, through `dace-query` | The default aperture from the most recent version of each visit, with flagged data removed |
 
-Long-cadence points are modelled as integrated over their exposure, with the number of sub-exposures chosen so that the
-model's own integration error stays under half a sigma (Kipping's criterion, arXiv:1004.3741). Each telescope is one
-TransitFit filter with its own band, taken from the response table shipped with pycheops (GPL-3.0, with no stated origin):
-above 5% of its maximum the Kepler band runs from 415 to 890 nm (Koch et al., arXiv:1001.0268, give 423 to 897) and the
-CHEOPS band from 365 to 1015 nm (**not compared with a published number**).
+- For Kepler, the cadence is set with `kepler_cadence`. The default is `'long'`, which has an exposure time of around 29.4 minutes
+  and is available for every quarter. Setting this to `'short'` uses an exposure of around 1 minute, for the quarters where it is
+  available. Only one can be used in each fit.
+- K2 is experimental, and prints a warning. The literature suggests that its PDCSAP flux does not fully correct for the movement
+  of the telescope. No fit has been made with it yet.
 
-## Real output
+## Long exposures
+
+Over a 30 minute exposure, the start and end of a transit are smoothed out. If this is ignored, the shape of the transit will be
+wrong. To account for it, the model is averaged over the length of each exposure, using enough steps to keep the error below half
+a sigma (Kipping, 2010, arXiv:1004.3741).
+
+## Filters
+
+Each telescope has its own filter, taken from the pycheops package. The Kepler filter covers 415 to 890 nm, measured at 5% of its
+maximum, against 423 to 897 nm given by Koch et al. (2010, arXiv:1001.0268). The CHEOPS filter covers 365 to 1015 nm, and has not
+been compared with a published value.
+
+## Example output
+
+The first example is KELT-11 b, observed by CHEOPS. Of the 14 visits, only one contains a transit:
 
 ```
 CHEOPS: 14 visits of KELT-11 b, newest version of each, 1.7 arcsec from the archive position.
@@ -30,6 +46,8 @@ Cut 14 epochs from 14 files: kept 1, discarded 13 with no data within 0.25 x T14
 Light curves: 1 in 1 filter.
   CHEOPS    1 curve    1512 points
 ```
+
+The second is TrES-2 b, observed by Kepler:
 
 ```
 Kepler: 15 quarters of kplr011446443 (0 short cadence).
@@ -40,20 +58,27 @@ Light curves: 340 in 1 filter.
 Long cadence curves are integrated over their exposure: filter 0: 27.1 min in 7 sub-exposures (5 TransitFit modules).
 ```
 
-## What the first fits gave
+## Comparison with published results
 
-One run each at `nlive=800` ([ADR 0028](../adr/0028-kepler-k2-cheops.md) has the table and the scoring):
+One fit was made for each telescope, with 800 live points. The results were compared with a consensus of the values in the NASA
+archive.
 
-- **TrES-2 b on Kepler** (34 of 340 curves, 172 minutes): a/R\* 7.758 ± 0.022, i 83.74 ± 0.03, Rp/R\* 0.12754 ± 0.00028. Each is a
-  little further from the NASA consensus than the TESS-only baseline (0.8, 0.35 and 1.2 sigma against 0.1, 0.2 and 0.3), none
-  beyond 1.2 sigma.
-- **KELT-11 b on CHEOPS** (one transit visit, 9.6 minutes): Rp/R\* 0.0452 ± 0.0011, 3.4 sigma below the consensus 0.0512,
-  whose error is narrower than the spread of the published values (0.0464 to 0.0519). One visit does not measure the
-  geometry (Firefly's fit has b 0.05, the consensus 0.40, which changes the depth by about 0.002). The visit also holds a
-  scattered-light bump in roll angle (20 exposures about 1,600 ppm high) that Firefly does not remove.
+For TrES-2 b, 34 of the 340 Kepler lightcurves were fitted in 172 minutes. This gave an a/R\* of 7.758 ± 0.022, an inclination of
+83.74 ± 0.03 and an Rp/R\* of 0.12754 ± 0.00028. All three are within 1.2 sigma of the consensus, although slightly further from it
+than the fit using TESS.
 
-## Limits
+For KELT-11 b, the single CHEOPS visit was fitted in 9.6 minutes, and gave an Rp/R\* of 0.0452 ± 0.0011. This is 3.4 sigma below the
+consensus of 0.0512, for which there are several likely reasons:
 
-- No roll-angle or other decorrelation terms are fitted for CHEOPS ([ADR 0028](../adr/0028-kepler-k2-cheops.md) explains
-  why none was built). The pipeline's CHEOPS errors are underestimated (2.7 times in that visit's out-of-transit data).
-- K2 is experimental.
+- The published values range from 0.0464 to 0.0519, a wider spread than the error on the consensus suggests.
+- A single visit is not enough to measure the geometry. The fit found an impact parameter of 0.05 against the consensus of 0.40,
+  which changes Rp/R\* by around 0.002.
+- The visit contains a bump of around 1,600 ppm over 20 exposures, caused by scattered light, which Firefly does not remove.
+
+The full comparison is given in [ADR 0028](../adr/0028-kepler-k2-cheops.md).
+
+## Limitations
+
+- CHEOPS rotates as it orbits, which causes changes in the flux related to its roll angle. These are not corrected.
+- The errors given by CHEOPS are too small. In the visit above, the true scatter outside of the transit was 2.7 times larger.
+- K2 is experimental, as described above.

@@ -9,9 +9,12 @@ Notes from probing MAST (WASP-39 b, programs 1366 / 2783 / 5634 / 8017):
   * whtlt columns: MJD_UTC, BJD_TDB (both MJD-style, i.e. JD - 2400000.5) and
     whitelight_flux (NIRISS/SOSS has one column per spectral order).
   * There are NO flux uncertainties in the file, so they are estimated here.
+  * The flux of NIRSpec's detector NRS1 is unusable in every G395M and G395H file:
+    it is then summed here from the x1dints spectra (jwst_spectra.py, ADR 0061).
   * Target names are inconsistent ('WASP-39' vs 'WASP-39b').
 """
 import os
+from collections import namedtuple
 
 import numpy as np
 from astropy.table import Table
@@ -21,6 +24,7 @@ from pandas import DataFrame
 from tabulate import tabulate
 
 from ..console import jwst_found_line, quiet_astroquery, quiet_progress_bars, say, waiting
+from . import jwst_spectra
 from .base import Mission, scatter
 from .targets import host_star, observations_of
 
@@ -52,6 +56,14 @@ def _detector_band(filters, detectors):
     if len(detectors) != 1:
         return None
     return next((band for (grating, detector), band in _DETECTOR_BAND.items() if grating in str(filters).upper() and detector == detectors[0]), None)
+
+
+# The modes in which a curve summed from the spectra was shown to agree with a good ready-made one, or with the depth expected (ADR 0061), by a text in the filters.
+# Not PRISM, whose depth was 1.7% from MAST's (as the ADR says, for the outliers in MAST's curve), nor MIRI, where nothing could be compared.
+_SUMMED = ('GR700XD', 'GRISMR', 'G395H', 'G395M', 'G235H', 'G140H')
+
+# One white-light curve of an observation: its csv, the one NIRSpec detector it is from ([] for the whole mode), its band (nm) and what to tell the user about it ('' for nothing)
+JwstCurve = namedtuple('JwstCurve', 'csv detectors band note')
 
 
 def _bandpass(instrument, filters):
@@ -202,12 +214,89 @@ def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     # sigma ~ MAD of successive differences / sqrt(2) (robust to the transit)
     sigma = 1.4826 * np.median(np.abs(np.diff(flux) -
                                       np.median(np.diff(flux)))) / np.sqrt(2)
-    df = DataFrame({'Time': time, 'Flux': flux,
-                    'Flux err': np.full_like(flux, sigma)})
-    csv = f'{out_dir}/{obs_id}/{obs_id}.csv'
+    return _write_curve(f'{out_dir}/{obs_id}/{obs_id}.csv', time, flux, np.full_like(flux, sigma)), detectors
+
+
+def _write_curve(csv, time, flux, error):
+    '''Write a curve (JD, flux of about 1 and its error) to the path `csv`, whose folder is made. Returns the path.'''
     os.makedirs(os.path.dirname(csv), exist_ok=True)
-    df.to_csv(csv, index=False, na_rep='nan')
-    return csv, detectors
+    DataFrame({'Time': time, 'Flux': flux, 'Flux err': error}).to_csv(csv, index=False, na_rep='nan')
+    return csv
+
+
+def curves_from_spectra(obs_id, instrument, filters, out_dir='firefly/jwst', order=1, without=()):
+    '''
+    The white-light curves of an observation summed from its stage 3 spectra (ADR 0061), a list of JwstCurve: one for each detector, or one in the
+    band of the mode if there is one detector.
+
+    Only the light curve reaches the disk ({out_dir}/{obs_id}_{detector}/, a folder each because the curves are cut beside their file). `instrument` and `filters`
+    name the mode, `order` is the NIRISS/SOSS spectral order, and `without` the detectors that are not wanted, because their ready-made curve is good.
+
+    Raises FileNotFoundError if the observation has no spectra, ValueError if they give no usable curve or the mode is not in _SUMMED, and requests' errors if they cannot be read.
+    '''
+    if not any(mode in str(filters).upper() for mode in _SUMMED):
+        raise ValueError(f'summing them was not shown to be right for {instrument} {filters}')
+    products = obs.get_product_list(obs.query_criteria(obs_collection='JWST', obs_id=obs_id))
+    uris = [str(uri) for name, uri in zip(products['productFilename'], products['dataURI']) if name == f'{obs_id}_x1dints.fits']
+    if not uris:
+        raise FileNotFoundError(f'No spectra for {obs_id}')
+    wanted = [d for d in ('NRS1', 'NRS2') if d not in without] if without else None
+    with waiting(f'Reading the spectra of {obs_id}'):
+        spectra = jwst_spectra.read_spectra(jwst_spectra.RemoteFile(jwst_spectra.MAST_FILE, {'uri': uris[0]}), order, wanted)
+    curves, reasons = [], []
+    whole = len(spectra) == 1 and not without
+    for detector in sorted(spectra):
+        detectors = [] if whole else [detector]
+        band = _bandpass(instrument, filters) if whole else _detector_band(filters, detectors)
+        try:
+            if band is None:
+                raise ValueError(f'its bandpass in {filters} is not known')
+            made = jwst_spectra.white_light(spectra[detector], band)
+            good = np.isfinite(made.time) & np.isfinite(made.flux)
+            if _unusable_flux(made.flux[good]):
+                raise ValueError('the sum of its good channels is no light curve (non-positive median or scatter above 5%)')
+        except ValueError as e:
+            reasons.append(f'{detector}: {e}' if detector else str(e))
+            continue
+        middle = np.median(made.flux[good])
+        flux = made.flux[good] / middle
+        error, stated = jwst_spectra.flux_error(flux, made.error[good] / middle)
+        name = '_'.join((obs_id, *([detector] if detector else ['spectra'])))
+        csv = _write_curve(f'{out_dir}/{name}/{name}.csv', made.time[good] + 2400000.5, flux, error)
+        curves.append(JwstCurve(csv, detectors, band, f"{detector + ' ' if detector else ''}white-light flux summed from the spectra, MAST's own being unusable: {made.channels} channels, {made.left_out} left out, {band[0]} to "
+                                                      f"{band[1]} nm, errors {'as the pipeline states them' if stated else 'from the scatter'}."))
+    if not curves:
+        raise ValueError('; '.join(reasons))
+    return curves
+
+
+def jwst_curves(obs_id, instrument, filters, out_dir='firefly/jwst', order=1):
+    '''
+    Every white-light curve that one observation gives, a list of JwstCurve: MAST's ready-made one, and one summed here from the spectra for what of it is
+    unusable (the whole of it, or one detector). The arguments are those of `curves_from_spectra`.
+
+    Raises ValueError, with both reasons, if there is none.
+    '''
+    try:
+        csv, detectors = jwst_whitelight(obs_id, out_dir, order)
+    except (FileNotFoundError, KeyError, ValueError) as unusable:
+        try:
+            return curves_from_spectra(obs_id, instrument, filters, out_dir, order)
+        except Exception as e:
+            raise ValueError(f'{unusable} Its spectra do not help: {e}') from e
+    if not detectors:
+        return [JwstCurve(csv, [], _bandpass(instrument, filters), '')]
+    curves, reason = [], ''
+    try:
+        curves = curves_from_spectra(obs_id, instrument, filters, out_dir, order, without=detectors)
+    except Exception as e:
+        reason = f' The other could not be made from the spectra: {e}'
+    band = _detector_band(filters, detectors)
+    if band is not None:
+        curves.append(JwstCurve(csv, detectors, band, f'only {detectors[0]} has usable white-light flux; its curve is used, {band[0]} to {band[1]} nm.{reason}' if reason else ''))
+    if not curves:
+        raise ValueError(f'only {", ".join(detectors)} has usable white-light flux, and its bandpass in {filters} is not known')
+    return curves
 
 
 class JwstMission(Mission):
@@ -254,8 +343,8 @@ class JwstMission(Mission):
 
     def fetch(self, filters):
         '''
-        Yield (filter index, csv path) for each usable observation, registering
-        its filter in `filters` (a FilterSet). One that cannot be retrieved, or
+        Yield (filter index, csv path) for each curve of each usable observation (`jwst_curves`),
+        registering its filter in `filters` (a FilterSet). One that cannot be retrieved, or
         has no known bandpass, is reported and skipped.
         '''
         found = self.observations()
@@ -269,20 +358,17 @@ class JwstMission(Mission):
                       f"{row['filters']}; skipping {row['obs_id']}.")
                 continue
             try:
-                csv, detectors = jwst_whitelight(row['obs_id'],
-                                                 out_dir=f'{self.exo_folder}/jwst')
-                if detectors:
-                    band = _detector_band(row['filters'], detectors)
-                    if band is None:
-                        raise ValueError(f'only {", ".join(detectors)} has usable white-light flux, and its bandpass in {row["filters"]} is not known')
-                    print(f"{row['obs_id']}: only {detectors[0]} has usable white-light flux; its curve is used, {band[0]} to {band[1]} nm.")
+                curves = jwst_curves(row['obs_id'], row['instrument_name'], row['filters'], out_dir=f'{self.exo_folder}/jwst')
             except Exception as e:
                 print(f"Could not retrieve {row['obs_id']}: {e}")
                 continue
-            name = ' '.join((row['instrument_name'], row['filters'], *detectors))
-            idx = filters.add((row['instrument_name'], row['filters'], *detectors), *band, f'JWST {name}', self)
-            used.append((row['obs_id'], scatter(csv)))
-            yield idx, csv
+            for csv, detectors, band, note in curves:
+                if note:
+                    print(f"{row['obs_id']}: {note}")
+                name = ' '.join((row['instrument_name'], row['filters'], *detectors))
+                idx = filters.add((row['instrument_name'], row['filters'], *detectors), *band, f'JWST {name}', self)
+                used.append((' '.join((row['obs_id'], *detectors)), scatter(csv)))
+                yield idx, csv
         self.report_modes(used)
 
     def report_modes(self, used):
