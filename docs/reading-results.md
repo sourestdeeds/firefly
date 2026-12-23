@@ -154,7 +154,7 @@ Both fits are kept: the zip of the first has `failed` at the end of its name, an
 ![The density plot of WASP-4 b (126 transits from 8 TESS sectors), with the star and the planet inset](images/density_wasp4b.webp)
 
 Every transit of the planet is stacked on one phase axis, so that a transit can be seen where each single curve is
-noise. The scatter is plotted as a density, the binned data and the model are drawn over it, and below it are the
+noise. The middle of the transit is in the middle of the plot, also when a visit has more data on one side of it. The scatter is plotted as a density, the binned data and the model are drawn over it, and below it are the
 residuals. The lines at the transit's first and fourth contacts (t1 and t4) are muted dots. The inset shows the star
 and the planet to scale (ADR 0036); [the output reference](reference/outputs.md#the-star-and-planet-figure) says
 where each of its numbers comes from. In a fit of several telescopes each filter has its own plot, never pooled,

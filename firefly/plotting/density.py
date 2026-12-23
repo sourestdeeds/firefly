@@ -297,6 +297,13 @@ def _annotate(ax, d, theme_ink='k'):
         print(f'The star and planet inset was left out: {e}')
 
 
+def _centre(d, *axes):
+    """Put phase 0, the middle of the transit, in the middle of the panels: as wide on both sides as the data reach on the longer one. Before _annotate, which looks for room for the inset."""
+    half = 1.05 * max(np.abs(d.x).max(), np.abs(d.model_x).max())
+    for ax in axes:
+        ax.set_xlim(-half, half)
+
+
 def _with_errorbars(d, path):
     '''
     Light curve and residuals with error bars, from DensityData `d`, saved
@@ -322,6 +329,7 @@ def _with_errorbars(d, path):
     ax.scatter(d.binned_phase, d.binned_flux, zorder=4, s=5,
                color=d.binned_colour, edgecolor='none', alpha=0.9)
     ax.plot(d.model_x, d.model_y, marker='', color='k', zorder=5, lw=1)
+    _centre(d, ax, res_ax)
     _annotate(ax, d)
     _histograms(d, hist_ax)
     _finish(fig, ax, cb_ax, res_ax, hist_ax, path, d)
@@ -348,6 +356,7 @@ def _without_errorbars(d, path):
     ax.scatter(d.binned_phase, d.binned_flux, zorder=3, s=5, color=d.binned_colour,
                edgecolor='none')
     ax.add_artist(txt)
+    _centre(d, ax, res_ax)
     _annotate(ax, d)
     _histograms(d, hist_ax)
     _finish(fig, ax, cb_ax, res_ax, hist_ax, path, d)
@@ -384,6 +393,7 @@ def _without_residuals_or_errorbars(d, path):
                edgecolor='none')
     ax.plot(d.model_x, d.model_y, marker='', color='k', zorder=3, lw=1)
     ax.add_artist(txt)
+    _centre(d, ax)
     _annotate(ax, d)
     _label_and_save(fig, ax, path, d)
 
@@ -403,6 +413,7 @@ def _without_residuals(d, path):
                edgecolor='none')
     ax.plot(d.model_x, d.model_y, marker='', color='k', zorder=3, lw=1)
     ax.add_artist(txt)
+    _centre(d, ax)
     _annotate(ax, d)
     _label_and_save(fig, ax, path, d)
 
