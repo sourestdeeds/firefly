@@ -90,7 +90,7 @@ def test_a_log_gets_the_lines_now_and_then(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(planet_queue, 'HEARTBEAT', 0.2)
     monkeypatch.setattr(planet_queue, 'LOOK', 0.05)
     monkeypatch.setattr(planet_queue, 'START', "import os, time; open(os.environ['FIREFLY_STATUS'], 'w').write('Sampling 40% \\u00b7 1:00'); time.sleep(1.5)")
-    Queue('queue').add('A').run()
+    Queue('queue', share=False).add('A').run()
     out = capsys.readouterr().out
     assert 'Queue: 0 of 1 done, 0 waiting, 0:0' in out and 'A: Sampling 40%, 1:00.' in out and not [f for f in os.listdir('firefly/queue/queue') if f.endswith('.status')]
 

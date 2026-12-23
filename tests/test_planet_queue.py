@@ -78,7 +78,7 @@ def test_a_name_that_is_no_folder_is_refused(name):
 
 
 def test_a_planet_that_fails_does_not_stop_the_others_and_only_those_without_a_result_run_again(capsys):
-    q = Queue('queue').add('good1').add('raises').add('killed', nlive=50).add('exits').add('good2')
+    q = Queue('queue', share=False).add('good1').add('raises').add('killed', nlive=50).add('exits').add('good2')
     table = q.run().set_index('planet')
     assert list(table.state) == ['done', 'failed', 'failed', 'failed', 'done'] and ran() == ['good1', 'raises', 'killed', 'exits', 'good2']
     assert table.loc['raises b', 'error'] == 'ValueError: no data' and 'ended by SIGKILL' in table.loc['killed', 'error'] and 'ended with code 3 and no result ("Unknown mission")' in table.loc['exits', 'error']
@@ -90,18 +90,18 @@ def test_a_planet_that_fails_does_not_stop_the_others_and_only_those_without_a_r
     assert 'working on good1' in open('firefly/queue/queue/1 good1.log').read() and len(pd.read_csv('firefly/queue/queue/summary.csv')) == 5
 
     open('mended', 'w').close()                                             # a new queue of the same name, as when the script is started again
-    again = Queue('queue').add('good1').add('raises').add('killed', nlive=50).add('exits').add('good2').run()
+    again = Queue('queue', share=False).add('good1').add('raises').add('killed', nlive=50).add('exits').add('good2').run()
     assert again.error.isna().all() and list(again.state) == ['done'] * 5 and ran()[5:] == ['raises', 'killed', 'exits'] and list(again['a/R*']) == [4.5] * 5
     assert '3 planets to fit, one after another. 2 planets done before' in ' '.join(capsys.readouterr().out.split())
 
 
 def test_the_results_that_still_apply_are_kept_when_the_queue_changes():
-    Queue('queue').add('good1').add('good2', nlive=400).run()
-    Queue('queue').add('good3').add('good2', nlive=400).add('good1', nlive=900).add('good1').run()
+    Queue('queue', share=False).add('good1').add('good2', nlive=400).run()
+    Queue('queue', share=False).add('good3').add('good2', nlive=400).add('good1', nlive=900).add('good1').run()
     assert ran() == ['good1', 'good2', 'good3', 'good1']                       # good3 is new, and good1 with another nlive
     assert open('ran.txt').readlines()[-1].split()[1] == '900'
     os.remove([f for f in os.listdir('.') if f.startswith('good2')][0])          # its zip is gone: so is its result
-    Queue('queue').add('good2', nlive=400).run()
+    Queue('queue', share=False).add('good2', nlive=400).run()
     assert ran()[-1] == 'good2' and len(ran()) == 5
     Queue('another').add('good1').run()
     assert len(ran()) == 6
@@ -123,7 +123,7 @@ def test_a_record_that_cannot_be_read_starts_the_queue_again(capsys):
 
 
 def test_an_empty_queue_says_so(capsys):
-    assert len(Queue('queue').run()) == 0 and 'empty' in capsys.readouterr().out and not os.path.exists('firefly')
+    assert len(Queue('queue', share=False).run()) == 0 and 'empty' in capsys.readouterr().out and not os.path.exists('firefly')
 
 
 def alive(pid):
@@ -142,7 +142,7 @@ import signal, sys; sys.path.insert(0, {planet_queue.PACKAGE!r})
 signal.signal(signal.SIGINT, signal.default_int_handler)            # a shell that starts the tests in the background makes them ignore Ctrl-C
 from firefly import Queue, planet_queue
 planet_queue.START, planet_queue.PATIENCE, planet_queue.resolved = {STAND_IN!r}, 3, str
-Queue('queue').add('good').add('long').add('good2').run()
+Queue('queue', share=False).add('good').add('long').add('good2').run()
 '''
     (tmp_path / 'user.py').write_text(script)
     p = subprocess.Popen([sys.executable, 'user.py'], stdout=open('user.out', 'w'), stderr=subprocess.STDOUT)
@@ -161,7 +161,7 @@ Queue('queue').add('good').add('long').add('good2').run()
     states = [e['state'] for e in json.load(open('firefly/queue/queue/queue.json'))]
     assert states == ['done', 'stopped', 'waiting'] and 'stopped' in out
     open('mended', 'w').close()
-    assert list(Queue('queue').add('good').add('long').add('good2').run().state) == ['done'] * 3 and ran() == ['good', 'long', 'long', 'good2']
+    assert list(Queue('queue', share=False).add('good').add('long').add('good2').run().state) == ['done'] * 3 and ran() == ['good', 'long', 'long', 'good2']
 
 
 # --- what a run tells the queue ---------------------------------------------------------------------------------------------------------

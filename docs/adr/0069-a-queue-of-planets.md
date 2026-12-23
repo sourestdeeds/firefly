@@ -66,9 +66,12 @@ same time counted each other, and the test sent Ctrl-C before the second planet 
 uses a shared lock, one core at a time. The run that times sharing (criteria 8 to 10) uses 0.56.0, before this.
 
 **Results of criteria 8 to 10 (2026-12-23, 0.56.0, one run each way, `~/DEV/firefly-runs/share_1223`):**
-- **8 not met.** 112.4 minutes shared, 138.9 one after another: 19.1% less, where 20% was asked. **Sharing stays off by default.** Two things blur the number and pull in opposite directions: GJ 436 b's first fit failed in the shared run only and was made again (81 minutes in all, against 26), which cost sharing time; and test suites on one core at low priority ran beside both runs, in amounts that were not recorded.
+- **8 not met.** 112.4 minutes shared, 138.9 one after another: 19.1% less, where 20% was asked. **By this criterion sharing stays off by default; the owner has since chosen otherwise, see below.** Two things blur the number and pull in opposite directions: GJ 436 b's first fit failed in the shared run only and was made again (81 minutes in all, against 26), which cost sharing time; and test suites on one core at low priority ran beside both runs, in amounts that were not recorded.
 - **9 met.** For all six planets a/R\*, i, b and Rp/R\* differ by less than one error; HD 3167 b's a/R\* is 4.36 shared and 4.54 alone (0.18, limit 0.3).
 - **10:** at most 16.0 GB shared and 18.0 GB one after another, so three open planets did not need more memory than one here. On average 6.4 cores were used against 4.9. Shared, up to 16 processes were busy at a moment on 8 cores: only the batches are limited, not the other work of a planet.
+
+**The default since 0.62.0 (the owner, 2026-12-23): the cores are shared**, with 19.1% judged a good result although criterion 8 asked for 20% and is recorded as not met. The results of the two ways agree and the memory was no higher, so what it can cost a user is a machine that answers more slowly.
+`share=None` is the new default: shared where the system has `flock` (macOS, Linux), one after another elsewhere, where `share=True` is still refused. 0.62.0 also holds the change of 0.56.1 to the count of free cores, which was not in the timed version.
 
 ## Amendment, 2026-12-23: names, folders and a second Ctrl-C (the owner, on the first use of 0.56)
 Three things the owner met: planets are shown as typed (`wasp43b`); every queue without a name is called `queue`, so the next one writes over the last one's record; and WASP-100 b failed with `Priors.csv` missing, because a second Ctrl-C had cut the queue off while it was ending its

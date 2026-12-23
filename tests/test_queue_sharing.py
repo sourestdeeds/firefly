@@ -238,17 +238,17 @@ def test_two_ways_to_write_a_planet_are_one(monkeypatch):
     assert planet_queue.resolved('WASP-43 b') == 'WASP-43 b' and planet_queue.resolved('wasp43b') == 'wasp43b'
 
 
-def test_wrong_cores_are_refused_and_the_default_is_one_after_another(monkeypatch):
+def test_wrong_cores_are_refused_and_sharing_is_the_default_where_it_can_be(monkeypatch):
     for cores in (0, -1, 2.5, True):
         with pytest.raises(ValueError, match='cores must be a whole number'):
             Queue('queue', cores=cores)
         with pytest.raises(ValueError, match='planets must be a whole number'):
             Queue('queue', planets=cores)
-    assert Queue('queue').share is False and Queue('queue', cores=3).cores == 3
+    assert Queue('queue').share is True and Queue('queue', share=False).share is False and Queue('queue', cores=3).cores == 3
     monkeypatch.setattr(planet_queue, 'fcntl', None)
     with pytest.raises(ValueError, match='flock'):
         Queue('queue', share=True)
-    assert len(Queue('queue').add('WASP-43 b')) == 1
+    assert Queue('queue').share is False and len(Queue('queue').add('WASP-43 b')) == 1
 
 
 def test_the_end_of_the_queue_ends_every_open_planet(here, tmp_path):

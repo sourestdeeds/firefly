@@ -102,18 +102,18 @@ The zip file for each planet is identical to that produced by `firefly()`.
 ## Sharing cores between planets
 
 TransitFit divides the lightcurves of a planet into batches, and each batch is fitted using a single core. A planet with
-only two batches will therefore leave most of the machine idle. Setting `share=True` allows the next planet to begin on
-the cores which are not in use.
+only two batches will therefore leave most of the machine idle. For this reason, the next planet begins on the cores which are
+not in use, so that several planets are fitted alongside each other. To fit them one at a time instead, set `share=False`.
 
 ```python
-q = Queue(share=True)
-q = Queue(share=True, cores=16, planets=5)     # a workstation
-q = Queue(share=True, cores=4, planets=2)      # a small laptop
+q = Queue(cores=16, planets=5)     # a workstation
+q = Queue(cores=4, planets=2)      # a small laptop
+q = Queue(share=False)             # one planet at a time
 ```
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `share` | `False` | If True, planets are fitted alongside each other. If False, they are fitted one at a time using all cores |
+| `share` | `True` on macOS and Linux | If True, planets are fitted alongside each other. If False, they are fitted one at a time |
 | `cores` | Two less than the machine has, up to 8 | The maximum number of batches fitted at once, across all planets. This can be set higher than 8 on larger machines |
 | `planets` | `3` | The maximum number of planets fitted at once. Each holds its lightcurves and samples in memory, so lower this first if memory runs out |
 
@@ -124,11 +124,11 @@ which can run at once, and is usually best left out.
 
 To test this, six planets were fitted both ways using 8 cores. Sharing the cores took 112 minutes, compared with 139 minutes
 when fitted one at a time, and the results agreed to within their errors. Up to 16 GB of memory was in use. This is a saving of
-19%, which is slightly less than the 20% we required to make it the default
-([ADR 0069](../adr/0069-a-queue-of-planets.md)). It is likely to be of most use for a long queue of planets with few batches.
+19% ([ADR 0069](../adr/0069-a-queue-of-planets.md)). It is likely to be of most use for a long queue of planets with few batches.
 
 Only the number of batches is limited. The other stages of a fit, such as the plots, can briefly use further cores, so the
-machine may be slower to respond. Sharing makes no improvement for a single planet, and requires macOS or Linux.
+machine may be slower to respond. If this is a problem, reduce `cores`. Sharing makes no difference for a single planet, and is
+not available on Windows, where planets are always fitted one at a time.
 
 ## What you see
 

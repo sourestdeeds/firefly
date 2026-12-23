@@ -74,7 +74,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0066](0066-the-archives-eccentricity-in-a-tess-fit.md) | A TESS-only fit takes the archive's eccentricity when it is measured and matters | Accepted (V1 to V5 met; the first version failed) | 2026-12-22 | prior_builder, analysis/ephemeris |
 | [0067](0067-velocities.md) | `velocities()`: a planet's public radial velocities, fitted by themselves | Accepted (criterion S3 not met: `e` of one planet of five) | 2026-12-22 | radial, validation/velocities |
 | [0068](0068-defaults-that-are-tested.md) | The defaults are the settings that are tested: `nlive` 800 and as many processes as there is room for | Accepted (the owner's decision; criteria 1 and 3, the runs, were not made) | 2026-12-23 | config, utils/processes |
-| [0069](0069-a-queue-of-planets.md) | `Queue`: several planets, each with its own settings, sharing the cores | Step 1 accepted; step 2 (sharing the cores) built, saved 19% of the time where 20% was asked, so off by default | 2026-12-23 | planet_queue, runner |
+| [0069](0069-a-queue-of-planets.md) | `Queue`: several planets, each with its own settings, sharing the cores | Step 1 accepted; step 2 (sharing the cores) built, saved 19% of the time where 20% was asked; the default since 0.62.0 by the owner's choice | 2026-12-23 | planet_queue, runner |
 | [0070](0070-the-wording-of-the-console.md) | The wording of the console | Accepted (all criteria met) | 2026-12-23 | console, retrieval, prior_builder, analysis/verdict, missions |
 | [0071](0071-independent-checks.md) | Check the priors and the result by independent ways | Proposed (three steps; the test of the first is written) | 2026-12-23 | analysis/preflight, analysis/verdict, radial, validation/crosscheck |
 
