@@ -81,9 +81,11 @@ try again later.
 
 ### A JWST observation was skipped
 
-This occurs when the observation is not yet public, or was taken in a mode which Firefly does not support. For NIRSpec, one of
-the two detectors may be unusable, in which case the other is fitted alone. The table in the output shows which observations
-were used.
+This occurs when the observation is not yet public, or was taken in a mode which Firefly does not support. For the NIRSpec
+detector NRS1, the lightcurve provided by MAST is rarely usable, so Firefly creates one
+[from the spectra](guide/jwst.md#curves-summed-from-the-spectra) instead. If the spectra cannot be read, that lightcurve is
+left out and the reason is printed. If the cause was the network, running the fit again may help. The table in the output
+shows which observations were used.
 
 ### A Hubble visit was left out
 

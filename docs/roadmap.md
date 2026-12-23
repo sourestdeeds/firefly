@@ -102,10 +102,7 @@ What `PriorBuilder` and `FitConfig` do today.
 0e. **Eccentric planets (ADR 0064).** A TESS-only fit takes every orbit as a circle, which puts a/R\* off by over 3% for 189 planets of the archive and by over 20% for 83, with nothing in the light curve to show it. Using the archive's `e` and w where they are significant is built and its runs are being made (ADR 0066).
    **The public velocities fitted by themselves: done** (`velocities()`, 0.53.0, ADR 0067): K, `e`, w, gravity, mass; no circular planet of 14 was called eccentric, K agreed for 19 of 19, `e` was 4 errors off for one of four (WASP-14 b, not explained). Their use in a transit fit is open: it needs test B of ADR 0064, and errors on `e` that can be trusted.
 
-0c. **White-light curves of our own from the JWST spectra (the owner, 2026-12-22; next to be coded).** MAST's ready-made white-light flux of NIRSpec detector NRS1 is unusable in every G395H and G395M product read: a few wavelength channels at the red end swamp the sum. In the one observation tried (G395M, programme 1281, 816 integrations) leaving out 24 of 1,299 channels of
-   the stage 3 `x1dints` spectra gave a flat curve with a clean transit and a scatter of 172 ppm, where MAST's sum scatters by over 100%; the pipeline states 138 ppm. It would recover G395M (0 of 10 readable with 0.50.0, whose bandpass alone does not help) and the blue half of G395H, replace the errors Firefly estimates from the scatter by stated ones, and is the first step of a transmission spectrum (2.3 below).
-   - **The files are large** (about 150 MB for that one), so: only when MAST's own curve is unusable; **the spectra are held in memory, the light curve and its errors are extracted, and the rest is discarded** (the owner), so that only a small csv reaches the disk and the cache. To be tried: reading only the wanted columns of the remote file instead of downloading it whole.
-   - **To be shown first, in its ADR:** on modes whose ready-made curve is good (NIRISS, NIRCam, G395H NRS2) the curve built here agrees with MAST's in depth and scatter; the rule that leaves channels out is fixed before it is scored, and does not depend on the transit.
+0c. **White-light curves of our own from the JWST spectra: done** (0.58.0, ADR 0061; the owner, 2026-12-22). NRS1 is summed from the spectra without its bad channels, so G395M is fitted for the first time (24 of 24 observations read) and G395H from both detectors. Still open: whether NRS1 needs more than a polynomial baseline, PRISM (its test failed, for outliers in MAST's curve) and MIRI. It is the first step of a transmission spectrum (2.3 below).
 
    **For the other missions** the option is built and off since 0.51.0 (ADR 0062). Its runs are listed there, the eight simulated PLATO planets first; they also decide whether a failed fit of another mission is repaired with it (ADR 0057).
    **Found on the way and fixed (0.52.1, ADR 0028 amended):** batman's sub-exposures were spread over a little more than the exposure, for Kepler and K2 too.
@@ -187,7 +184,8 @@ From `docs/jwst-fitting-research.md` ("Suggested next steps", removed from it on
 checked: fit TESS and JWST separately and compare the mid-times with the linear ephemeris, as the SPEARNET WASP-43 b
 paper does; JWST systematics (trim the first integrations, a tilt or step term, order chosen by BIC, or build the
 curve from `_x1dints`); each mode's throughput curve in place of the boxcars; JWST targets other than WASP-39 b
-(WASP-96 b, NIRCam, NIRSpec, MIRI); and a warning when `nlive` is below about 10 per free parameter.
+(WASP-96 b, NIRCam, NIRSpec, MIRI); and a warning when `nlive` is below about 10 per free parameter. **The step term has a case now (2026-12-23):** WASP-39 b's G395H
+visit of programme 1366 has the mirror tilt that Alderson et al. (arXiv:2211.10488) correct, and Firefly's model runs through the middle of it (ADR 0061). First a warning that names a step in the residuals, then a term for it.
 
 Lower priority, from the removed `docs/future-work.md`: test what `weighted_uncertainties` does to a batched TESS fit
 before choosing a default; UltraNest as an optional cross-check sampler (not a dependency today); Python 3.12 and later

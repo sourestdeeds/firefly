@@ -66,6 +66,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0058](0058-when-exoclock-no-longer-knows-the-time.md) | NASA's ephemeris when ExoClock's can no longer say when the transit is | Accepted | 2026-12-22 | ephemeris_source |
 | [0059](0059-firefly-on-plato-like-curves.md) | Firefly on simulated PLATO light curves | Accepted as an experiment (criterion 2 met, 1 and 3 not met; nothing extended) | 2026-12-22 | validation/plato |
 | [0060](0060-find-the-transit-when-the-time-is-not-known.md) | Look for the transit when the ephemeris does not know the time | Accepted (all criteria met) | 2026-12-22 | analysis, retrieval |
+| [0061](0061-white-light-from-the-spectra.md) | A JWST white-light curve built from the spectra where MAST's own is unusable | Accepted (one criterion of the fits not met: slow noise in the data) | 2026-12-22 | missions/jwst, missions/jwst_spectra, validation/jwst |
 | [0062](0062-level-bound-for-every-mission.md) | `level_bound` for every choice of missions, and the exposure of a user's own curves | Proposed (option built, off by default; criteria 2, 3 and 4 not met as written; no fit made) | 2026-12-22 | config, curves, missions, retrieval, verdict |
 | [0063](0063-does-another-solution-fit.md) | Does another solution fit as well? | Rejected by its own acceptance test (criteria 1 and 2 not met); tool kept | 2026-12-22 | validation/verdict |
 | [0064](0064-radial-velocities.md) | Radial velocities beside the transit fit | Proposed (research and a prototype; its rule failed test A1) | 2026-12-22 | none yet |

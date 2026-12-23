@@ -64,13 +64,30 @@ prints those as in the [first fit](../first-fit.md).)
 
 | | JWST-containing fits |
 |---|---|
-| Curves | The stage 3 `_whtlt` white-light product, divided by its median first |
+| Curves | The stage 3 `_whtlt` white-light product, divided by its median first; where it is unusable, one [summed from the spectra](#curves-summed-from-the-spectra) |
 | Detrending limits | `[[-1, 1]]` (TESS alone: `[[-1000, 1000]]`), because the curves are normalised to 1 |
 | `error_scaling` | On: a fitted jitter per curve, added in quadrature as a fraction of the flux, with limits `[1e-7, 1e-2]` |
 | `ldtk_uncertainty_multiplier` | 10: the limb-darkening uncertainty is inflated. The TransitFit paper uses 10 for all five of its systems, TESS and ground-based ones included; to apply it only to fits with JWST or HST is Firefly's choice |
 | Eccentricity | A circular orbit is fixed when the NASA eccentricity is under 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)); `fit_eccentricity` overrides |
 | Period prior | Narrowed to the archive uncertainty (fixed if there is none); t0 moved to the epoch nearest the data |
 | Folded fit | If no filter has three curves (for example one visit per instrument mode) the period cannot be measured from a fold, so every curve is fitted together (`fitting_mode='all'`) and the run says so |
+
+## Curves summed from the spectra
+
+MAST's white-light flux is the plain sum of the spectra over all wavelengths. For NIRSpec detector NRS1 a few channels at the red end, where there is almost no light, are larger than the rest of the sum, and
+the curve is noise: this was so in every G395M and in nearly every G395H observation read on 2026-12-22. Firefly then sums the stage 3 spectra (`_x1dints`) itself and leaves those channels out
+([ADR 0061](../adr/0061-white-light-from-the-spectra.md)). A channel is left out if it has no value in more than a tenth of the integrations, no positive median, or more than 5 times the scatter that is typical of the channels; single
+samples more than 10 times their channel's scatter from the rest are left out too. Neither depends on where the transit is. A run says what it did:
+
+```
+jw01366-o003_t001_nirspec_f290lp-g395h-s1600a1-sub2048: NRS1 white-light flux summed from the spectra, MAST's own being unusable: 1236 channels, 28 left out, 2725 to 3716 nm, errors as the pipeline states them.
+jw01281-o002_t001_nirspec_f290lp-g395m-s1600a1-sub2048: NRS1 white-light flux summed from the spectra, MAST's own being unusable: 1264 channels, 6 left out, 2900 to 5200 nm, errors as the pipeline states them.
+```
+
+- **G395H becomes two filters**, NRS1 (2725 to 3716 nm, from the spectra) and NRS2 (3829 to 5172 nm, MAST's curve), as Alderson et al. (arXiv:2211.10488) fit it, "to account for differing systematics across the two detectors". G395M stays one filter.
+- The flux errors of such a curve are those the JWST pipeline states, if the curve scatters by 0.9 to 2 times as much; otherwise they are estimated from the scatter, as for MAST's curves.
+- The files are 0.1 to 1 GB or more. About a sixth is read, straight into memory, which took half a minute to three minutes for each of 24 observations; only the light curve is written to disk.
+- It is done only where MAST's curve is unusable, and not for PRISM and MIRI: the depth of the one PRISM curve compared was 1.7% from that of MAST's (which has outliers that ours has not), and MIRI could not be compared.
 
 ## What a WASP-39 b fit gives
 
@@ -140,12 +157,14 @@ The [limitations page](../limitations.md) has the full list. The ones that matte
 - A single ephemeris is assumed across all missions, which can be years apart. The TransitFit paper warns that this is
   inaccurate if transit timing variations are present. `fit_ttv` is not supported with JWST.
 - The uncertainties are probably still too small: the flux error starts as one constant estimated from the point-to-point
-  scatter, because MAST does not provide one. Red noise is not modelled.
+  scatter, because MAST does not provide one with its white-light curves. Red noise is not modelled.
 - Only a polynomial baseline is fitted. Published JWST analyses usually also trim the initial ramp and model tilt events
-  or decorrelate against the detector position.
-- Only the stage 3 white-light curve is used, not the spectroscopic channels; its units and fitness for science use are
-  not documented by MAST.
-- **NIRSpec G395H is fitted from its red detector alone** (NRS2, 3829 to 5172 nm) when MAST's white-light flux of the other is unusable, which it was in every G395H product read on 2026-12-22; the run says so. Until 0.48.0 those observations were skipped. **NIRSpec G395M cannot be fitted yet**: its one detector is the unusable one, so it is skipped with a message.
+  or decorrelate against the detector position. **A mirror tilt during a visit leaves a step that no polynomial follows:** the G395H visit of
+  WASP-39 b (programme 1366) has one of 0.4 to 0.5% in mid-transit, which its published analysis corrects (Alderson et al., arXiv:2211.10488)
+  and Firefly does not. The orbit of the joint fit came out as published, but the depths of G395H cannot be trusted there. Look at the
+  plot of each filter; the [verdict](../reference/outputs.md) names it only as correlated noise.
+- Only white-light curves are fitted, not the spectroscopic channels. The fitness of MAST's stage 3 product for science use is not documented.
+- If the spectra of a NIRSpec G395H observation cannot be read, it is fitted from its red detector alone (NRS2, 3829 to 5172 nm), and the run says so.
 - The bandpasses for limb darkening are approximate boxcars (`_JWST_BANDPASS` in `firefly/missions/jwst.py`); published
   analyses warn that fixed theoretical coefficients can bias depths. Observations of a mode with no known bandpass are
   skipped, as are those still within their proprietary period. MIRI has been fitted for WASP-43 b only (the table above).
