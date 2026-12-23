@@ -36,7 +36,7 @@ from .curves import CurveSet
 from . import ephemeris_source
 from .analysis.posterior import read_orbit, read_posterior, write_posterior
 from .console import results_block
-from .analysis import fast_fit, find, preflight, verdict
+from .analysis import duration, fast_fit, find, preflight, verdict
 from .analysis.period_change import CONSTANT, period_change
 from .analysis.ephemeris import GENERIC_LD, data_ephemeris, fit_midtime, shape_from_priors, transit_shape
 from .missions import MISSIONS, FilterSet
@@ -1076,12 +1076,17 @@ class MultiRetrieval(Retrieval):
                 if found is None:
                     continue
                 warning = preflight.judge(found, low, high)
-                out.append({'filter': f, 'label': label, **found, 'warning': warning})
+                lasts = self.measure_duration(preflight.read_curves(paths), value('P', 'Input_A'), value('t0', 'Input_A'), preflight.contacts(transit_shape(value('P', 'Input_A'), *shape))) if found['snr'] >= preflight.MIN_SNR else None
+                out.append({'filter': f, 'label': label, **found, 'warning': warning, **({'duration': lasts['duration'], 'duration_error': lasts['error']} if lasts else {})})
                 if warning:
                     print(f'Warning: {label}: {warning}')
                 else:
                     say(f"Transit in the data: {label}, depth {found['depth']:.2f} +- {found['error']:.2g} of the expected, S/N {found['snr']:.0f} "
-                        f"from {plural(found['curves'], 'curve')}.")
+                        f"from {plural(found['curves'], 'curve')}" + (f", lasting {lasts['duration'] / 60:.2f} h." if lasts else '.'))
+                stated = value('t14', 'Input_A') if 't14' in set(pr['Parameter']) else math.nan
+                if lasts and math.isfinite(stated) and duration.differs(stated, lasts, duration.STATED):
+                    say(f"The archive gives a duration of {stated / 60:.2f} h, which is not that of the transits in the data ({label}, {lasts['duration'] / 60:.2f} +- {lasts['error'] / 60:.2f} h). "
+                        'Its other values for this planet may be wrong as well.')
             os.makedirs(self.exo_folder, exist_ok=True)
             with open(f'{self.exo_folder}/preflight.json', 'w') as f:
                 json.dump(finite(out), f, indent=1)
@@ -1089,6 +1094,17 @@ class MultiRetrieval(Retrieval):
         except Exception as e:                  # a check must never stop a fit that could run
             say(f'Unable to check whether the transit is in the data ({type(e).__name__}: {e}).')
             return []
+
+    def measure_duration(self, curves, P, t0, guess):
+        '''
+        How long the transits in `curves` last, from the curves alone (ADR 0071): what `duration.measure` returns, or None if it cannot be told. `guess` is a first idea in minutes.
+        It never stops a run.
+        '''
+        try:
+            return duration.measure(curves, P, t0, guess)
+        except Exception as e:
+            say(f'Unable to measure the duration of the transit ({type(e).__name__}: {e}).')
+            return None
 
     def start_from_fit(self, curves):
         '''

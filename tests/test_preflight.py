@@ -114,7 +114,7 @@ def run(tmp_path, monkeypatch, sets, meta=None, **settings):
 def test_a_run_says_it_once_for_each_filter_and_changes_nothing(tmp_path, monkeypatch, capsys):
     r, out = run(tmp_path, monkeypatch, [made(), made(0., seed=9)], mission=['tess', 'jwst'])
     lines = [l for l in capsys.readouterr().out.splitlines() if l]
-    assert lines[0].startswith('Transit in the data: TESS, depth 1.0') and lines[0].endswith('from 8 curves.')
+    assert lines[0].startswith('Transit in the data: TESS, depth 1.0') and lines[0].endswith('from 8 curves, lasting 3.03 h.')
     assert ' '.join(lines[1:]).startswith('Warning: JWST NIRISS: no transit can be seen')
     saved = json.load(open(tmp_path / r.exo_folder / 'preflight.json'))
     assert [row['label'] for row in saved] == ['TESS', 'JWST NIRISS'] and saved == out and saved[0]['warning'] == '' and saved[1]['warning']

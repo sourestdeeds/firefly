@@ -20,6 +20,7 @@ from pandas import read_csv
 from ..utils.binning import red_noise_beta
 from ..utils.geometry import impact_parameter
 from .alignment import LEVEL_TOLERANCE
+from .duration import differs, of_geometry
 from .preflight import MIN_SNR
 
 FAILED, CAUTION, CLEAR = 'no valid solution', 'questionable solution', 'no inconsistency found'
@@ -76,6 +77,25 @@ def _batch_scatter(folder):
             if worst is None or scatter > worst[0]:
                 worst = (scatter, name)
     return worst
+
+
+def _duration(before, table, first):
+    '''
+    The fitted duration beside the one measured in the data before the fit (ADR 0071), for the filter where they differ most: {'duration': (fitted, measured, error of the measured) in minutes},
+    or {} if nothing was measured. The fitted orbit is the one TransitFit has, whatever is made of it afterwards.
+    '''
+    value = lambda name, default: first[name][0] if name in first and math.isfinite(first[name][0]) else default
+    P, a, inc, ecc, w = value('P', math.nan), value('a/r*', math.nan), value('inc', math.nan), value('ecc', 0.), value('w', 90.)
+    radii = {int(_number(r.Filter)): _number(r.Best) for r in table[table.Parameter == 'rp/r*'].itertuples() if math.isfinite(_number(r.Filter))}
+    worst = None
+    for row in before:
+        rp = radii.get(row['filter'], math.nan)
+        if not row.get('duration') or not all(math.isfinite(v) for v in (P, a, inc, rp)):
+            continue
+        fitted = of_geometry(P, rp, a, inc, ecc, w)
+        if math.isfinite(fitted) and (worst is None or abs(fitted / row['duration'] - 1) > abs(worst[0] / worst[1] - 1)):
+            worst = (fitted, row['duration'], row['duration_error'])
+    return {'duration': worst} if worst else {}
 
 
 def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_prior=False):
@@ -135,7 +155,9 @@ def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_
         facts['batches'], facts['batches_parameter'] = batches
     try:
         with open(os.path.join(folder, 'preflight.json')) as f:
-            facts['snr_before'] = max(row['snr'] for row in json.load(f))
+            before = json.load(f)
+        facts['snr_before'] = max(row['snr'] for row in before)
+        facts.update(_duration(before, table, first))
     except (OSError, KeyError, ValueError, TypeError):          # not checked, or nothing measured
         pass
     return facts
@@ -174,6 +196,10 @@ def judge(facts):
         caution.append(f"The residuals contain correlated noise. In {BIN_MINUTES} minute bins the scatter is {facts['beta']:.1f} times that expected of random noise (beta), so the model does not describe everything in the lightcurves.")
     if facts.get('batches', 0) > BATCHES:
         caution.append(f"The batches disagree by more than their errors. The reduced chi-squared between them is {facts['batches']:.0f} for {NAMES[facts['batches_parameter']]}, where 1 is expected.")
+    if 'duration' in facts:
+        fitted, measured, error = facts['duration']
+        if differs(fitted, dict(duration=measured, error=error)):
+            caution.append(f'The fitted transit lasts {fitted / 60:.2f} h, whereas those in the data last {measured / 60:.2f} +- {error / 60:.2f} h, so the fitted geometry is unlikely to be correct.')
     for key, most in NARROW.items():
         if key == 'a' and facts.get('star_prior'):
             continue                    # meant to come from the star: said below, and not a fault
