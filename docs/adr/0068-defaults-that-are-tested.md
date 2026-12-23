@@ -20,6 +20,7 @@ No paper was read for this. The dynesty documentation's advice of about 10 live 
 
 ## Acceptance test (written before the code and the run)
 1. **WASP-43 b at `nlive` 2000**, on the same 32 curves (`seed` 1), code (0.52.0) and processes as the run at 800 of ADR 0065 (a/R\* 4.858 +- 0.045, i 82.20 +- 0.19, Rp/R\* 0.15749 +- 0.00053): the medians of a/R\*, i, b and Rp/R\* differ by less than 0.5 of the errors of the run at 800, and each error by less than 25%. **If not, the default of `nlive` does not change.** The times of both are given.
+   (Added before the run: criterion 3 is made on the same planet and curves with the new defaults, so there is a second run at 800, which says how far two runs with the same settings are apart.)
    One pair of runs shows no more than that the two are close for a planet that is well measured.
 2. `nprocs=None` gives cores less 2 within 1 to 8, for 1, 2, 4, 10 and 64 cores; it respects a limit on the cores a process may use where the system tells it; and 1 in the two cases above. A given number is not touched.
 3. A script without a `__main__` guard that calls `firefly()` with nothing set runs through a real small retrieval (the terminal tests of ADR 0038 and 0044 do that with a number given).
