@@ -237,3 +237,18 @@ The line above, "one file per quarter", was wrong for short cadence. MAST's Kepl
 (1) a MAST or DACE product whose time system is not BJD(TDB) in the units assumed (check BKJD offset
 2454833 and the CHEOPS BJD column against a published mid-time); (2) K2 systematics leaving a trend that the
 low-order polynomial cannot remove; (3) the CHEOPS band differing from whatever file is used. None tested yet.
+
+## Amendment (2026-12-23): the sub-exposures were spread too wide
+**What is wrong** (found by ADR 0062's criterion 4). batman puts its `n` sub-exposures at `linspace(-exp_time/2, exp_time/2, n)`, both ends included (read in its source). Their mean is then the mean over a box that is too wide: its variance is (n+1)/(n-1) times that of the exposure. The factor chosen by `required_factor` was compared with a reference of 400 sub-exposures made in the same way, so the check could not see it for small `n`: it asked for more of them instead.
+On a noiseless 30-minute curve a fit came back 0.4% off in Rp/R\* and 2.0% in a/R\*, at n = 101.
+
+**Change:** batman is given `exp_time x (n-1)/n`. The sub-exposures are then the middles of `n` equal slices of the exposure, which is the midpoint rule. No paper is needed for this and none is cited.
+
+**Acceptance test (written before the code):**
+1. Against an integral made without batman's sub-exposures (the mean of an instantaneous model at 2,000 midpoints), the largest error of the smeared model of Kepler-7 b's and TrES-2 b's transits at 29.4 minutes is smaller with the change than without for every `n` of the ladder from 3, and at n = 11 at least 5 times smaller.
+2. `required_factor` never asks for more sub-exposures than before.
+3. The noiseless 30-minute curve of ADR 0062 gives Rp/R\* within 0.2% and a/R\* within 1%, which it failed before.
+4. Fits without long exposures are the same (their code path is not touched: a factor of 1 passes nothing to batman).
+5. Mutations of the width, in the model and in the choice of the factor, fail a test.
+
+No fit is repeated: TrES-2 b's Kepler fit (ADR 0028) had a factor chosen so that the model's error was under half a point's noise, so a change is expected to be under its errors; that is not checked here.
