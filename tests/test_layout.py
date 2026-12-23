@@ -34,8 +34,8 @@ def test_every_name_the_console_offered_is_still_there():
     assert not missing, missing
 
 
-@pytest.mark.parametrize('module, allowed', [('messages', ['..utils.text']), ('styling', []), ('flicker', []), ('results_block', ['..utils.geometry']), ('sampling', []),
-                                             ('workers', ['..utils.slots', '.messages', '.sampling'])])        # two of the others, never the stateful part (ADR 0048)
+@pytest.mark.parametrize('module, allowed', [('messages', ['..utils.text']), ('styling', []), ('flicker', []), ('results_block', ['..utils.geometry']), ('sampling', []), ('telling', []),
+                                             ('workers', ['..utils.slots', '.messages', '.sampling', '.telling'])])        # two of the others, never the stateful part (ADR 0048)
 def test_the_parts_of_the_console_with_no_state_import_only_utils_and_each_other_at_the_top(module, allowed):
     imports = module_level_firefly_imports(os.path.join(PACKAGE, 'console', f'{module}.py'))
     assert imports == allowed, f'{module} imports {imports}: the pure parts of the console must not depend on the rest of the package'

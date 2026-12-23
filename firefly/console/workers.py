@@ -26,6 +26,7 @@ import time
 from ..utils.slots import share_the_sampler
 from .messages import batches_text, clock
 from .sampling import HEARTBEAT, WorkerBar, forget, fraction, read_states, state_files, time_left
+from .telling import tell
 
 BATCH = re.compile(r'Running batch (\d+) of (\d+)')
 SAMPLED = re.compile(r'^Sampler time:\s*([\d.eE+-]*)')
@@ -117,6 +118,7 @@ class WorkerWatch:
     def _run(self):
         while not self.stopping.wait(self.interval):
             self.poll()
+            tell(self.text)
             if not self.pinned.running:
                 self._print_progress()
 

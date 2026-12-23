@@ -27,6 +27,8 @@ from .config import FitConfig
 from .console import pinned, pinned_status, stage
 from .console import say as say_line
 from .console.messages import clock
+from .console.sampling import HEARTBEAT
+from .console.telling import STATUS, last_told
 from .console.workers import defined_in_main
 from .runner import OUTCOME
 from .utils.processes import default_processes
@@ -72,6 +74,7 @@ class Queue:
             if isinstance(number, bool) or not isinstance(number, int) or number < 1:
                 raise ValueError(f'{word} must be a whole number from 1, not {number!r}.')
         self.name, self.share, self.cores, self.planets = str(name), bool(share), default_processes() if cores is None else cores, planets
+        self.in_use = 0                         # cores that sample now, for the status line
         self.jobs = []
         self.folder = os.path.join('firefly', 'queue', self.name)
 
@@ -119,9 +122,9 @@ class Queue:
             before = f' {plural(len(entries) - len(waiting), "planet")} done before.' if len(waiting) < len(entries) else ''
             how = f'up to {self.planets} at a time, sharing {plural(self.cores, "core")}' if self.share else 'one after another'
             say(f'{plural(len(waiting), "planet")} to fit, {how}.{before} Logs in {self.folder}.')
-            running = []
+            running, began = [], time.monotonic()
             try:
-                with pinned.task(lambda: '; '.join(r.text() for r in list(running)) or 'Starting'):
+                with pinned.task(lambda: self.lines(entries, running, began)):
                     self.fit_all(waiting, entries, running)
             finally:
                 for r in running:
@@ -132,6 +135,17 @@ class Queue:
                 self.show(table)
         return table
 
+    def lines(self, entries, running, began):
+        '''What is pinned to the bottom of the terminal: a line for the queue and one for each planet that is open.'''
+        states = [e['state'] for e in entries]
+        failed = states.count('failed')
+        first = [f"Queue: {states.count('done')} of {len(entries)} done" + (f', {failed} failed' if failed else ''), f"{states.count('waiting')} waiting", clock(time.monotonic() - began)]
+        if self.share:
+            first.insert(2, f'{self.in_use} of {self.cores} cores')
+        planets = list(running)
+        width = max((len(r.entry['asked']) for r in planets), default=0) + 1
+        return [' · '.join(first)] + [r.text(width) for r in planets]
+
     def fit_all(self, waiting, entries, running):
         '''Fit the planets of `waiting`, keeping those that are open in the list `running`. One at a time, or as many as `room` allows if the cores are shared.'''
         slots = Slots(os.path.join(self.folder, 'cores'), self.cores) if self.share else None
@@ -139,7 +153,14 @@ class Queue:
             slots.clear()
             names = {e['number']: resolved(e['asked']) for e in waiting}
         waiting, since = list(waiting), None
+        spoke = began = time.monotonic()
         while waiting or running:
+            if slots:
+                self.in_use = self.cores - slots.free()
+            if not pinned.running and time.monotonic() - spoke >= HEARTBEAT:          # a log: say now and then how far everything is
+                spoke = time.monotonic()
+                for line in self.lines(entries, running, began):
+                    say(line.replace(' · ', ', ') + '.')
             for r in [r for r in running if r.process.poll() is not None]:
                 running.remove(r)
                 self.finish(r, entries)
@@ -206,25 +227,26 @@ class Queue:
     def start(self, entry, entries, slots=None):
         '''Start the process of one planet and return it as a Running.'''
         n, place = entry['number'], f"{entry['number']} of {len(entries)}: {entry['asked']}"
-        job, told, log = (os.path.join(self.folder, f"{n} {entry['asked'].replace(os.sep, '_')}{end}") for end in ('.pkl', '.json', '.log'))
+        job, told, status, log = (os.path.join(self.folder, f"{n} {entry['asked'].replace(os.sep, '_')}{end}") for end in ('.pkl', '.json', '.status', '.log'))
         planet, settings = self.jobs[n - 1]
         with open(job, 'wb') as f:
             pickle.dump((planet, {'nprocs': self.cores, **settings}), f)
-        if os.path.exists(told):
-            os.remove(told)
+        for path in (told, status):
+            if os.path.exists(path):
+                os.remove(path)
         entry.update(state='running', log=os.path.abspath(log))
         self.save(entries)
         say(place + (f" ({', '.join(f'{k}={v}' for k, v in entry['settings'].items())})" if entry['settings'] else ''))
-        environment = {**os.environ, OUTCOME: os.path.abspath(told), 'PYTHONUNBUFFERED': '1', **(Slots(slots.folder, slots.cores, n).environment() if slots else {})}
+        environment = {**os.environ, OUTCOME: os.path.abspath(told), STATUS: os.path.abspath(status), 'PYTHONUNBUFFERED': '1', **(Slots(slots.folder, slots.cores, n).environment() if slots else {})}
         with open(log, 'w', encoding='utf-8') as out:
             process = subprocess.Popen([sys.executable, '-c', START, PACKAGE, job], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=environment, start_new_session=True)
-        return Running(entry, place, process, job, told, log)
+        return Running(entry, place, process, job, told, status, log)
 
     def finish(self, r, entries):
         '''Write what came of a planet whose process has ended, `r`, into its entry, and say it.'''
         entry, minutes = r.entry, (time.monotonic() - r.began) / 60
         entry.update(outcome(r.told, r.process.returncode, r.log), minutes=round(minutes, 1))
-        for path in (r.job, r.told):
+        for path in (r.job, r.told, r.status):
             if os.path.exists(path):
                 os.remove(path)
         self.save(entries)
@@ -288,12 +310,13 @@ class Running:
     process: subprocess.Popen
     job: str
     told: str
+    status: str
     log: str
     began: float = field(default_factory=time.monotonic)
 
-    def text(self):
-        '''What the status line says of it.'''
-        return f'{self.place}, {clock(time.monotonic() - self.began)}: {last_line(self.log)}'
+    def text(self, width=0):
+        '''Its pinned line: its name, filled up to `width`, and what its own line would say if it had the terminal.'''
+        return f"{self.entry['asked'] + ':':<{width}} {last_told(self.status) or 'Starting'}"
 
 
 def resolved(planet):
@@ -350,6 +373,8 @@ def outcome(told, code, log):
 def read_values(path):
     '''{name: (median, lower, upper)} of SHOWN from the posterior.csv in the zip `path`; Rp/R* is that of the first filter.'''
     with zipfile.ZipFile(path) as z:
-        member = next(n for n in z.namelist() if n.endswith('output_parameters/posterior.csv'))
+        member = next((n for n in z.namelist() if n.endswith('output_parameters/posterior.csv')), None)
+        if member is None:
+            raise FileNotFoundError('it has no posterior.csv')
         table = pd.read_csv(io.BytesIO(z.read(member))).drop_duplicates('Parameter').set_index('Parameter')
     return {name: tuple(float(table.loc[key, c]) for c in ('Median', 'Lower_error', 'Upper_error')) for name, key in SHOWN if key in table.index}

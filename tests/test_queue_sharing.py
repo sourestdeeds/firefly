@@ -296,7 +296,7 @@ def test_a_core_that_is_free_for_a_moment_does_not_open_a_planet(here, monkeypat
     monkeypatch.setattr(planet_queue, 'SETTLED', 5.)
     slots, opened = types.SimpleNamespace(clear=lambda: None, folder='c', cores=2), []
     monkeypatch.setattr(planet_queue, 'Slots', lambda *a: slots)
-    clock, room = [0.], {2.: True, 6.: False, 8.: True}
+    clock, room = [0.], {0.: False, 2.: True, 6.: False, 8.: True}
     monkeypatch.setattr(planet_queue.time, 'monotonic', lambda: clock[0])
     monkeypatch.setattr(planet_queue.time, 'sleep', lambda s: clock.__setitem__(0, clock[0] + 0.5))
     q = Queue(share=True, cores=2).add('A').add('B')
@@ -306,6 +306,6 @@ def test_a_core_that_is_free_for_a_moment_does_not_open_a_planet(here, monkeypat
         return types.SimpleNamespace(entry=entry, process=types.SimpleNamespace(poll=lambda: 0 if clock[0] > 20 else None))
     monkeypatch.setattr(q, 'start', start)
     monkeypatch.setattr(q, 'finish', lambda r, entries: None)
-    monkeypatch.setattr(q, 'room', lambda s, running: not running or room[max(t for t in room if t <= max(clock[0], 2.))])
+    monkeypatch.setattr(q, 'room', lambda s, running: not running or room[max(t for t in room if t <= clock[0])])
     q.fit_all(q.match([]), [], [])
     assert opened == [('A', 0.), ('B', 13.)]                              # free from 2 to 6, which is not long enough, and from 8 on
