@@ -97,3 +97,8 @@ def test_the_filter_that_is_furthest_off_decides_and_an_eccentric_fit_is_judged_
     assert finished(tmp_path / 'two', measured=[truth, truth * 1.2], k=(0.1, 0.1))[1]['duration'][1] == pytest.approx(truth * 1.2)
     bent = duration.of_geometry(P, 0.1, 8., 87.85, 0.4, 60.)
     assert finished(tmp_path / 'ecc', ecc=(0.4, 60.), measured=[bent])[0]['grade'] == verdict.CLEAR and finished(tmp_path / 'circle', measured=[bent])[0]['grade'] == verdict.CAUTION
+
+
+def test_a_nearly_grazing_transit_is_still_measured():
+    data, truth = curves(0.12, 7., 0.95, sigma=2e-4)
+    assert abs(duration.measure(data, P, T0, truth)['duration'] / truth - 1) < 0.08

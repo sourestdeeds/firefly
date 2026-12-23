@@ -8,6 +8,7 @@ run() returns the name of the zip written to firefly/.
 import glob
 import json
 from contextlib import nullcontext
+import math
 import os
 import re
 import sys

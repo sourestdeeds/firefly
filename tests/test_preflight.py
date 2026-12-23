@@ -165,3 +165,25 @@ def test_the_line_is_green_and_the_warning_yellow_on_a_terminal():
     style = LineStyler().style
     assert style('Transit in the data: TESS, depth 1.02 +- 0.01 of the expected, S/N 146 from 21 curves.') == 'green'
     assert style('Warning: TESS: no transit can be seen at the predicted times (S/N 2.1, under 7.1)') == 'bold yellow'
+
+
+@pytest.mark.parametrize('factor, said', [(1.2, True), (0.8, True), (1.04, False)])
+def test_a_run_says_how_long_the_transits_last_and_when_the_archive_does_not_agree(factor, said, tmp_path, monkeypatch, capsys):
+    """ADR 0071: the archive's stated duration is compared with the one in the data; the priors are not touched."""
+    r, out = run(tmp_path, monkeypatch, [made()])
+    truth = contacts(transit_shape(P, RP, A, INC))
+    assert out[0]['duration'] == pytest.approx(truth, rel=0.03) and out[0]['duration_error'] > 0 and 'The archive gives' not in capsys.readouterr().out
+    table = pd.concat([pd.read_csv(r.priors_csv), pd.DataFrame([dict(Parameter='t14', Input_A=truth * factor)])])
+    table.to_csv(r.priors_csv, index=False)
+    before = open(r.priors_csv).read()
+    r.check_transit(Curves([(p, 0) for p in sorted(glob.glob(str(tmp_path / 'f0_*.csv')))], {}), ['TESS'])
+    words = ' '.join(capsys.readouterr().out.split())
+    assert (f'The archive gives a duration of {truth * factor / 60:.2f} h' in words) is said and open(r.priors_csv).read() == before
+
+
+def test_a_duration_that_cannot_be_measured_never_stops_a_run(tmp_path, monkeypatch, capsys):
+    from firefly.analysis import duration
+    monkeypatch.setattr(duration, 'measure', lambda *a: 1 / 0)
+    r, out = run(tmp_path, monkeypatch, [made()])
+    words = ' '.join(capsys.readouterr().out.split())
+    assert out[0]['snr'] > 100 and 'duration' not in out[0] and 'Unable to measure the duration of the transit (ZeroDivisionError' in words and 'Transit in the data: TESS' in words
