@@ -294,7 +294,7 @@ def test_a_small_machine_can_have_fewer_planets_open_and_a_large_one_more(here):
 def test_a_core_that_is_free_for_a_moment_does_not_open_a_planet(here, monkeypatch):
     """The workers of a planet do not all ask at once: the first samples while the others are being started."""
     monkeypatch.setattr(planet_queue, 'SETTLED', 5.)
-    slots, opened = types.SimpleNamespace(clear=lambda: None, folder='c', cores=2), []
+    slots, opened = types.SimpleNamespace(clear=lambda: None, free=lambda: 1, folder='c', cores=2), []
     monkeypatch.setattr(planet_queue, 'Slots', lambda *a: slots)
     clock, room = [0.], {0.: False, 2.: True, 6.: False, 8.: True}
     monkeypatch.setattr(planet_queue.time, 'monotonic', lambda: clock[0])
