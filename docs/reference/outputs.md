@@ -18,6 +18,8 @@ writes and where, with the working-directory layout.
 | `firefly/data/*.csv.gz` | every run | The cached archives (`nasa`, `eu`, `org`, `oec`, `exoclock`), re-downloaded after 7 days |
 | `firefly/data/TESS_filter_path.csv`, `firefly/data/cache/`, `firefly/data/ldtk/` | TESS, and the limb-darkening cache | The filter file given to TransitFit, astropy's download cache and the LDTk cache |
 | `firefly/data/hst/<planet>/iraclis-<version>/` | `mission='hst'` | The downloaded visits and their reductions, kept between runs |
+| `firefly/velocities/<planet>/` | `velocities()` | `velocities.csv` (the velocities used, with their instrument and reference), `result.json` (what the function returns) and `<planet> velocities.png` |
+| `firefly/data/velocities/` | `velocities()` | The downloaded velocities (45 MB for HARPS) and, for 7 days, the published transit geometry |
 | `firefly/data/ML_nasa_tess_viable.csv.xz` | `gen_tess()` | The viable-target table |
 
 ## In the run folder (and the zip)

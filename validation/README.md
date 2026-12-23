@@ -14,6 +14,7 @@ show (`docs/roadmap.md`, Phase 0).
 | `scoreboard/dry_run.py` | The inputs a fit would be given (priors, ephemeris lines, cut curves, fitting mode, with hashes), for the 14 scoreboard planets, **without fitting**; `--compare` says which planets two versions of the code give different inputs, so only those are refitted | `dry.json` per planet in the folder given |
 | `scoreboard/test_c_2026-12-15.txt`, `.json`, `_PLAN.md` | Test C of ADR 0031: four planets, four runs each on main 0.28.3; the plan was written before the runs, the table is the sd over the reported error per parameter, and the offset from the consensus | the files themselves |
 | `scoreboard/compare.py` | Two scoreboard folders side by side: value, error, distance from the target, how far it moved, how the error changed, and a WORSE flag for a move of more than 1 sigma away (the baseline of one run has no scatter, so the flag is a prompt to look) | a markdown table on stdout |
+| `velocities/score.py`, `bonomo_2017_table8.csv`, `velocities/nasa_index.py` | ADR 0067: `velocities()` against the classification, `e`, w and K of Bonomo et al. 2017 for planets it was not made on; and how the index of NASA's velocity files is made | `velocities/score_2026-12-22.txt` |
 
 ## Results so far
 
