@@ -1,6 +1,6 @@
 # 0065: Report the middle of the posterior, not its highest-likelihood sample
 
-- Status: Proposed (the acceptance test below was written before the code and the runs)
+- Status: **Accepted** (all criteria met, 2026-12-23; the acceptance test below was written before the code and the runs)
 - Date: 2026-12-22
 
 ## Feature
@@ -36,6 +36,24 @@ The values a run reports for Rp/R\*, a/R\*, the inclination and b become the **m
 **It is wrong if** 2 fails, or a planet that is right today moves by more than its error.
 
 **Not expected:** any help for 55 Cnc e or the simulated PLATO planet 0, whose likelihood itself is highest at the wrong place (ADR 0063).
+
+## Results (2026-12-23; runs in `~/DEV/firefly-runs/median_1222`, frozen 0.52.0, `nlive` 800)
+1. **Met** (`validation/posterior/check.py`, 10 seeds). The largest distance from the exact quantiles is 0.08 of the posterior error for the Gaussian and 0.095 for the valley; without the weights 2.0 and 0.7. In the valley, whose exact median is 4.26, the median of the ten runs lies between 4.24 and 4.28 and `Best` between 3.73 and 4.55.
+2. **Met, the second run by little.** Published 4.48:
+
+| HD 3167 b | a/R\* | b | Rp/R\* | `Best` of a/R\* and the share of the posterior below it |
+|---|---|---|---|---|
+| run 1 | 4.32 +0.25 -0.55 | 0.31 | 0.01771 | 2.78, 1% |
+| run 2 | 4.52 +0.26 -0.63 | 0.36 | 0.01748 | 4.80, 87% |
+
+   The two are 0.20 apart (0.25 was the limit) where `Best` is 2.0 apart. 4.52 is near the end of the range asked for (4.55) and nearer to the published value than run 1.
+3. **Met.** The medians of Rp/R\*, a/R\* and i are within 0.44 errors of `Best` in all nine cases. Against the register's values (WASP-39 b 11.37, 87.75, 0.1457; WASP-43 b 4.83, 82.03, 0.15764; WASP-4 b 5.451, 88.935, 0.1524) four are farther than `Best`, by 0.23 to 0.44 errors (WASP-39 b in all three, WASP-4 b in Rp/R\*; 0.5 was the limit), and five are nearer.
+   One run each: this shows no harm and no gain for these planets.
+4. **Met.** All 96 pickles are read. 16 are smoke fits that were stopped early and are refused; for the other 80 the ends of TransitFit's asymmetric errors are reproduced to 0.02 errors. `Best` is a median of 0.5 errors from the median and over 1 error from it in 14 to 20% of them, at most 1.9. Only one pickle was of a last stage, the others of a filter's first.
+5. **Met.** The dry runs of WASP-43 b, WASP-4 b and TrES-2 b give TransitFit the same as 0.51.0. The end of a run without samples is identical to 0.51.0's; with them only the four values, the line that says what they are and the row of `spear.csv` differ.
+6. **Met:** 14 mutations, all caught, after a test was added for two that were not at first.
+
+**Seen on the way:** the columns of the Results block ran together for HAT-P-2 b (`0.068628 +0.000089 -0.000092`); fixed, with a test.
 
 ## Expected behaviour
 The Results block says `median of the posterior, with its 16th and 84th percentiles` and shows unequal errors where they differ. For HD 3167 b a/R\* is about 4.3 +0.4 -0.5 in every run.

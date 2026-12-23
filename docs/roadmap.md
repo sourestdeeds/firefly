@@ -95,7 +95,7 @@ What `PriorBuilder` and `FitConfig` do today.
 
 0b. **A prior on a/R\* from the star: done, an option** (ADR 0051, 2026-12-22). It harms none of four planets that were right, does not make HD 3167 b reliable (two of three) and is rejected by the light curve of 55 Cnc e (3.1 widths), so it is not the default.
 
-0d. **Report the middle of the posterior: @@ROADMAP@@ (0.52.0, ADR 0065).** Left open: the verdict still reads `Best`, whose thresholds were chosen on it, and the second stage is detrended with the first's.
+0d. **Report the middle of the posterior: done (0.52.0, ADR 0065).** Left open: the verdict still reads `Best`, whose thresholds were chosen on it, and the second stage is detrended with the first's.
 
 0e. **Eccentric planets (ADR 0064).** @@ROADMAP66@@ (0.53.0, ADR 0066). **In work:** a stand-alone fit of the public velocities, `velocities()` (the owner, 2026-12-22), which gives K, `e`, w, the planet's gravity and mass. After that, and only with a rule for a real eccentricity that passes its test (the first one failed on WASP-19 b), an option in the transit fit.
 

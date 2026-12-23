@@ -107,6 +107,14 @@ def test_the_results_block_shows_the_median_its_two_errors_and_says_so(tmp_path)
     assert not any('median' in r for r in without) and any(r.startswith('a/R*') and '2.8' in r for r in without)
 
 
+def test_long_numbers_do_not_run_into_the_next_column(tmp_path):
+    """HAT-P-2 b: 0.068628 +0.000089 -0.000092 is as wide as its column."""
+    folder = leave(tmp_path / 'o', valley(n=2000))
+    middle = {('rp/r*', '0'): (0.06862773831484636, 9.215923763607192e-05, 8.881151248456287e-05)}
+    row = [''.join(t for t, _ in parts) for parts in block(f'{folder}/summary_output.csv', {'Rp/R*': (0.070307, None)}, posterior=middle)][1]
+    assert '+0.000089 −0.000092  0.070307' in row
+
+
 def test_the_side_towards_the_archive_counts():
     assert difference(5., (0.5, 1.), 4., None)[0] == pytest.approx(2.) and difference(5., (0.5, 1.), 6., None)[0] == pytest.approx(-1.)
     assert value(1.5, (0.1, 0.1)) == '1.50 ± 0.10' and value(1.5, (0.1, 0.2)) == '1.50 +0.20 −0.10'

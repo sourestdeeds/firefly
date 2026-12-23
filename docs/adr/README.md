@@ -69,7 +69,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0062](0062-level-bound-for-every-mission.md) | `level_bound` for every choice of missions, and the exposure of a user's own curves | Proposed (option built, off by default; criteria 2, 3 and 4 not met as written; no fit made) | 2026-12-22 | config, curves, missions, retrieval, verdict |
 | [0063](0063-does-another-solution-fit.md) | Does another solution fit as well? | Rejected by its own acceptance test (criteria 1 and 2 not met); tool kept | 2026-12-22 | validation/verdict |
 | [0064](0064-radial-velocities.md) | Radial velocities beside the transit fit | Proposed (research and a prototype; its rule failed test A1) | 2026-12-22 | none yet |
-| [0065](0065-report-the-middle-of-the-posterior.md) | Report the middle of the posterior, not its highest-likelihood sample | @@STATUS@@ | 2026-12-22 | analysis, console, results, plotting, validation/posterior |
+| [0065](0065-report-the-middle-of-the-posterior.md) | Report the middle of the posterior, not its highest-likelihood sample | Accepted (all criteria met) | 2026-12-22 | analysis, console, results, plotting, validation/posterior |
 | [0066](0066-the-archives-eccentricity-in-a-tess-fit.md) | A TESS-only fit takes the archive's eccentricity when it is measured and matters | @@STATUS66@@ | 2026-12-22 | prior_builder, analysis/ephemeris |
 
 ## References used across ADRs
