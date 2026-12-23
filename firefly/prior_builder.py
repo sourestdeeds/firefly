@@ -644,7 +644,7 @@ class PriorBuilder:
 def priors(exoplanet, archive='eu', save=False, user=True, fit_ttv=False,
            fit_eccentricity=True, inclination_prior='wide', a_prior_width=A_WIDTH, ephemeris='auto', transit_only=False):
     '''
-    Print the priors Firefly would use for a planet, from the exoplanet archives.
+    Generate the priors for a planet from the exoplanet archives, without fitting it.
 
         >>> from firefly import priors
         >>> priors('wasp43b', archive='nasa')
@@ -652,39 +652,43 @@ def priors(exoplanet, archive='eu', save=False, user=True, fit_ttv=False,
     Parameters
     ----------
     exoplanet : str
-        Planet name; with user=True it is matched to the closest archive name.
+        The name of the planet. If user is True, this is matched to the closest name in the
+        archive.
     archive : {'eu', 'nasa', 'org', 'all', 'spearnet'}
-        'all' is the mean of all archives with outliers removed.
+        The archive to generate the priors from. 'all' uses the mean of all archives after
+        outliers are removed. The default is 'eu'.
     save : bool
-        Write firefly/<planet>/<planet> Priors.csv, unless it already exists. The
-        folder must exist.
+        If True, save the priors to firefly/<planet>/<planet> Priors.csv, unless this
+        already exists. The folder must exist.
     user : bool
-        True for interactive use: refresh and load the archives, print, and return
-        None. False is used by the pipeline.
+        If True, load the archives and print the priors. False is used by the pipeline.
     fit_ttv : bool
-        Use the 'spearnet' archive whatever `archive` says.
+        If True, use the SPEARNET archive regardless of the value of archive.
     fit_eccentricity : bool or None
-        True (default) keeps the archive's e and omega priors, False fixes a
-        circular orbit, None fixes it when the archive's e is not significant
-        (ADR 0020).
+        If True, use the eccentricity in the archive. If False, assume a circular orbit. If
+        None, assume a circular orbit unless the eccentricity is clearly detected. The
+        default is True. See ADR 0020.
     a_prior_width : float or 'star'
-        The Gaussian width of the prior on the semi-major axis as a fraction of the archive value (default 0.2); 'star' takes centre and width from the host (ADR 0051). The density of the host goes as
-        the cube of a/R*, so 0.05 is about 15% on the density (ADR 0026, second reading).
+        The width of the prior on the semi-major axis, as a fraction of its value. If 'star',
+        the prior is calculated from the star. The default is 0.2. See ADR 0026 and 0051.
     inclination_prior : {'wide', 'scatter'}
-        'wide' (default) is a Gaussian 20% of the value wide. 'scatter' is the
-        larger of three times the archive's error and 3 degrees (ADR 0026).
+        The width of the prior on the inclination. 'wide' is 20% of its value, and 'scatter'
+        is three times the error in the archive, or 3 degrees if this is larger. The default
+        is 'wide'. See ADR 0026.
     ephemeris : {'auto', 'exoclock', 'nasa'}
-        Whose period and mid-time the 'nasa' archive's priors start from: 'auto' (default) is ExoClock's where it has
-        the planet and NASA's otherwise (ADR 0025), 'nasa' is NASA's only. The other archives are not affected.
+        The source of the period and t0, when the NASA archive is used. The default is 'auto',
+        which uses ExoClock where available. See ADR 0025.
     transit_only : bool
-        True for a fit of transits alone (what a TESS-only run passes): with fit_eccentricity=None the orbit is then circular
-        whatever the archive gives (ADR 0039). False (default) leaves the rule of ADR 0020.
+        True for a fit which uses only TESS, where the eccentricity is not fitted if
+        fit_eccentricity is None. The default is False. See ADR 0039 and 0066.
 
     Returns
     -------
-    None if user is True. Otherwise (host_T, host_z, host_r, host_logg, t0, P,
-    t14, summary table), the host values as (value, uncertainty) pairs and t14 in
-    minutes; for the 'nasa' archive also (ra, dec, distance, TESS magnitude).
+    None or tuple
+        None if user is True. Otherwise host_T, host_z, host_r, host_logg, t0, P, t14 and a
+        table of the priors. Each value for the star is given with its uncertainty, and t14 is
+        in minutes. For the NASA archive, this is followed by the right ascension, declination,
+        distance and TESS magnitude.
     '''
     builder = PriorBuilder(exoplanet, archive=archive, fit_ttv=fit_ttv,
                            fit_eccentricity=fit_eccentricity, inclination_prior=inclination_prior,

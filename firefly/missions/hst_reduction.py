@@ -430,27 +430,32 @@ def reduce_visits(exoplanet, archive='nasa', visits=None, folder=None):
 
 def reduce_hst(exoplanet, folder=None, archive='nasa', visits=None):
     '''
-    Find, download and reduce a planet's WFC3/IR G141 transit visits without fitting them.
+    Download and reduce the HST WFC3 G141 observations of a planet, without fitting them.
 
+        >>> from firefly import reduce_hst
         >>> reduce_hst('wasp43b')
 
-    `firefly('wasp43b', mission='hst')` does this itself, with the same cache, so this is only for reducing ahead of
-    time. Iraclis is a dependency and runs in this process. The first time, it fetches its calibration files into your
-    home folder (about 530 MB, by its own downloader); each visit is about 200 MB and three take about 20 minutes.
+    This is done automatically by firefly('wasp43b', mission='hst'), which uses the same
+    files, so is only needed to reduce the data in advance. Each visit is around 200 MB, and
+    three take around 20 minutes. The first time it is used, Iraclis also downloads around
+    530 MB of calibration files to the home folder.
 
     Parameters
     ----------
     exoplanet : str
-        Planet name, matched to the archive as in firefly().
-    folder : str
-        Where the visits and curves go; default firefly/data/hst/<planet>/iraclis-<version>.
+        The name of the planet, which is matched to the closest name in the archive.
+    folder : str, optional
+        Where to save the data. The default is firefly/data/hst/<planet>/iraclis-<version>.
     archive : str
-        The archive for the ephemeris that selects the visits.
-    visits : list of str
-        Use these visits (for example ['iccz30', 'iccz31']) instead of choosing.
+        The archive used to predict the transits.
+    visits : list of str, optional
+        The visits to use, for example ['iccz30', 'iccz31']. The default is None, which uses
+        all visits dedicated to a transit.
 
     Returns
     -------
-    The folder holding <visit>.csv (Time, Flux, Flux_err, ScanDirection) and <visit>.json (the band) for each visit.
+    str
+        The location of the results. For each visit this contains <visit>.csv, with the columns
+        Time, Flux, Flux_err and ScanDirection, and <visit>.json, which describes the filter.
     '''
     return reduce_visits(exoplanet, archive=archive, visits=visits, folder=folder)[1]

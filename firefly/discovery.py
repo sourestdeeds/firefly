@@ -16,10 +16,15 @@ from .console import match_line, quiet, say
 @quiet
 def mast(exoplanet):
     '''
-    Print every TESS time-series product MAST has for a planet.
+    Print a table of all TESS data available on MAST for a planet.
 
-    `exoplanet` is a planet name, matched to the closest NASA archive name with
-    a warning if it is not exact. Prints a table of products and returns None.
+        >>> from firefly import mast
+        >>> mast('wasp43b')
+
+    Parameters
+    ----------
+    exoplanet : str
+        The name of the planet, which is matched to the closest name in the NASA archive.
     '''
     archives.catalog.load()
     highest, ratios = archives.catalog.search(exoplanet)

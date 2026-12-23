@@ -54,21 +54,34 @@ SHOWN = ('Rp/R*', 'rp/r*'), ('a/R*', 'a/r*'), ('inclination', 'inc'), ('b', 'b')
 
 class Queue:
     '''
-    A list of planets to fit, each with its own settings.
+    Fit a list of planets, each with its own settings.
 
-        q = Queue()
-        q.add('WASP-43 b')
-        q.add('HD 3167 b', nlive=2000)
-        q.run()
+        >>> from firefly import Queue
+        >>> q = Queue()
+        >>> q.add('WASP-43 b')
+        >>> q.add('HD 3167 b', nlive=2000)
+        >>> q.run()
 
-    The logs and what was done are in a folder below firefly/queue/, called after the planets and the time. The same queue made again in the same working directory, by starting a script again, goes on where it was. Any
-    other queue gets a new folder; one that has all the planets of an earlier queue and more takes over the results. With a `name` the folder has that name, and every queue of that name goes on in it.
+    The progress is saved as the queue runs, so if it is interrupted, running the same
+    script again will continue from where it stopped.
 
-    `share=True` lets planets overlap and share the cores: each batch asks for one of `cores` (default: as many as a fit takes by itself, see `nprocs` of `firefly()`) before it is sampled and gives it back after it,
-    and the next planet begins when a core is left over. `share=False` fits them one after another, each with all cores.
-
-    For a machine with more or less in it than usual: `cores` is the most batches that are sampled at once, over all planets, and can be more than the 8 that a fit takes by itself; `planets` (default 3) is how many may be open
-    at once when they share. Each open planet holds its light curves and samples in memory, so give fewer planets, or fewer cores, if the memory runs out.
+    Parameters
+    ----------
+    name : str, optional
+        The name of the folder in firefly/queue/ used to save the progress. The default
+        is None, which creates a new folder for each different list of planets. If a name
+        is given, the same folder is always used.
+    share : bool
+        If True, planets are fitted alongside each other, and share the available cores.
+        If False, they are fitted one at a time, using all cores. The default is False.
+    cores : int, optional
+        The maximum number of batches to fit at once, across all planets. The default is
+        None, which uses two fewer cores than are available, up to 8. A larger number can
+        be given.
+    planets : int
+        The maximum number of planets to fit at once, if share is True. Each holds its
+        lightcurves and samples in memory, so reduce this if memory runs out. The default
+        is 3.
     '''
 
     def __init__(self, name=None, share=False, cores=None, planets=MOST_OPEN):
@@ -89,11 +102,31 @@ class Queue:
 
     def add(self, planet, **settings):
         '''
-        Add `planet` with the arguments of `firefly()` as its `settings`. The settings are checked now. The same planet can be added more than once, with the same settings or others. Returns
-        the queue.
+        Add a planet to the queue.
 
-        Raises TypeError for a name that is not an argument of `firefly()`, and ValueError for a value it does not take, for `edit_priors=True` (nobody is there to edit them) and for a detrending model
-        that is defined in the script itself, which the planet's own process could not import: put it in a module.
+        The settings are checked immediately, rather than when the planet is fitted. The same
+        planet can be added more than once, for example with different settings.
+
+        Parameters
+        ----------
+        planet : str
+            The name of the planet.
+        **settings
+            Any of the arguments of firefly().
+
+        Returns
+        -------
+        Queue
+            The queue itself.
+
+        Raises
+        ------
+        TypeError
+            If a setting is not an argument of firefly().
+        ValueError
+            If the value of a setting is not valid, if edit_priors is True, or if the script
+            defines its own detrending function. The latter should be placed in a separate
+            module and imported.
         '''
         if not isinstance(planet, str) or not planet.strip():
             raise ValueError(f'A planet is added by its name, not {planet!r}.')
@@ -113,9 +146,17 @@ class Queue:
 
     def run(self):
         '''
-        Fit the planets that have no result yet and print a table at the end. A planet that fails, or whose process is ended, does not stop the others; it is tried again the next time
-        `run()` is called. Ctrl-C ends the planets that are running and then the queue. Returns the table, a DataFrame with a row for each planet: planet, state ('done', 'failed'), verdict, the medians and errors of
-        Rp/R*, a/R*, the inclination and b, minutes, zip, log and error.
+        Fit each planet which does not yet have a result, and print a table once complete.
+
+        If a fit fails, the queue continues with the next planet, and the fit is repeated the
+        next time the queue is run. To stop the queue, press Ctrl-C.
+
+        Returns
+        -------
+        pandas.DataFrame
+            A row for each planet, containing its state ('done' or 'failed'), the verdict, the
+            median and errors of Rp/R*, a/R*, the inclination and b, the time taken in minutes,
+            the location of the zip and log files, and any error.
         '''
         if not self.jobs:
             say('The queue is empty. Add planets with add().')

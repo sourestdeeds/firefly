@@ -296,29 +296,47 @@ def figure(path, planet, fit, model, labels, P):
 @quiet
 def velocities(planet, nlive=400, seed=1):
     '''
-    Fit the public radial velocities of a planet's host by themselves, and print and return what they say. No transit fit is made or changed (ADR 0067).
+    Fit the public radial velocities of a planet, to find its mass, gravity and eccentricity.
 
-    The velocities come from the HARPS RVBank, HIRES (Butler et al. 2017) and the files of the NASA Exoplanet Archive. One set is used for each instrument, those within the transit are left out, and each instrument
-    has a zero point and a noise of its own. The period and the transit time are the archive's, as for a transit fit. The other planets of the star are removed with their archive periods where the velocities could show them.
+        >>> from firefly import velocities
+        >>> result = velocities('XO-3 b')
+
+    The velocities are taken from the HARPS RVBank, HIRES (Butler et al. 2017) and the NASA
+    Exoplanet Archive. Each instrument is given its own zero point and noise, and any velocities
+    measured during a transit are removed. The period and transit time are taken from the archive.
+    This is separate from firefly(), and has no effect on a transit fit. See ADR 0067.
 
     Parameters
     ----------
     planet : str
-        The planet's name, matched to the closest one in the NASA archive.
+        The name of the planet, which is matched to the closest name in the NASA archive.
     nlive : int, optional
-        Live points of the sampler. The default is 400.
+        The number of live points. The default is 400.
     seed : int, optional
-        Seed of the sampler. The default is 1: the same velocities give the same numbers.
+        The seed of the sampler, so that the same velocities give the same result. The default is 1.
 
     Returns
     -------
     dict or None
-        None if there are no velocities to fit, or the fit failed (a line says which). Otherwise, with (value, error) for each number: `K` (m/s; `K_limit` is its 95% limit), `e` and `w` of the eccentric fit (`w` in degrees, **of the star's orbit**, the
-        convention of batman and TransitFit) with `e_limit` (95%), `orbit` ('eccentric', 'circular', 'not determined' or 'not judged') with `why` and `conditions`, `a_circular_over_true` (what a circular transit fit
-        multiplies a/R* by), `gravity` (m/s2) and `log_g` with the `geometry` used, `mass` or `mass_sin_i` (Jupiter masses) and `density` (g/cm3) where they can be had, `jitter` for each instrument, and `references`, to be cited.
-        K, the gravity and the mass are those of the eccentric fit if the orbit is eccentric and of the circular one otherwise.
+        None if there are not enough velocities, or if the fit failed. Otherwise, a dictionary with
+        the following entries, where each value is given along with its error:
 
-    The velocities used, the result as JSON and a plot are left in firefly/velocities/<planet>/; downloads are kept in firefly/data/velocities/.
+        - K, in m/s, and its 95% upper limit, K_limit.
+        - e and w, the eccentricity and the argument of periastron in degrees, and e_limit. The
+          latter is the 95% upper limit on e, and w is that of the star.
+        - orbit, which is 'eccentric', 'circular', 'not determined' or 'not judged', along with the
+          reasons in why and conditions.
+        - a_circular_over_true, the factor by which a/R* is wrong if the orbit is assumed to be
+          circular.
+        - gravity, in m/s2, and log_g, along with the transit parameters used in geometry.
+        - mass or mass_sin_i, in Jupiter masses, and density, in g/cm3, where these can be found.
+        - jitter, the additional noise of each instrument.
+        - references, the papers which should be cited.
+
+        The values of K, gravity and mass are those of the eccentric orbit if the planet is found to
+        be eccentric, and of a circular orbit otherwise.
+
+    The velocities, results and a plot are saved to firefly/velocities/<planet>/.
     '''
     catalog = archive.catalog
     if catalog.nasa is None:
