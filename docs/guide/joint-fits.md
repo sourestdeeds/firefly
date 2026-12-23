@@ -1,67 +1,88 @@
-# Fitting several missions at once
+# Fitting several missions together
 
-`mission` takes a list: `mission=['tess', 'jwst']`, `['tess', 'external']`, `['tess', 'jwst', 'hst']`. Each instrument
-mode (or each filter of your own curves) is one TransitFit **filter**. In a folded fit the orbital parameters P, t0, a and
-the inclination are **shared** by all filters, while Rp/R\* and the limb-darkening coefficients are fitted per filter.
+Observations of the same planet from different telescopes share the same orbit. By fitting them together, we can combine the large
+number of transits from TESS, for example, with the precision of JWST. To do so, provide `mission` with a list, such as
+`['tess', 'jwst']`, `['tess', 'external']` or `['tess', 'jwst', 'hst']`.
+
+Each instrument is treated as a separate filter. The period, t0, a and the inclination are shared by all filters, whereas Rp/R\* and
+the limb darkening are fitted for each.
 
 ```{important}
-**A joint fit in one TransitFit run is Firefly's own extension.** The TransitFit paper shares the orbital parameters
-between JWST and HST data from a single epoch, and the SPEARNET WASP-43 b paper (A-thano et al., arXiv:2604.05907) fitted
-each mission in a separate run and combined the results. A joint fit with shared orbital parameters does have a
-published precedent with another code: Carter et al. (arXiv:2407.13893, Methods, "White Light Curve Analysis")
-fitted seven JWST white-light curves, six NGTS curves, one TESS light curve and radial velocities in one dynesty run.
-Compare a joint fit with the single-mission fits of the same planet.
+Fitting several missions in a single TransitFit run goes beyond how it has been used in published work. The TransitFit paper shares
+the orbital parameters between JWST and HST data from a single epoch, and the SPEARNET analysis of WASP-43 b (A-thano et al.,
+arXiv:2604.05907) fitted each mission separately and combined the results. There is a published example using a different program,
+where Carter et al. (arXiv:2407.13893, Methods, "White Light Curve Analysis") fitted seven JWST white-light curves, six NGTS
+lightcurves, one TESS lightcurve and radial velocities together.
+
+The result should always be compared with separate fits of each mission.
 ```
 
-## What changes in a multi-mission fit
+## Changes to the defaults
 
-| Setting | Value | Why |
+As the data from each mission differ in units and precision, several defaults change when more than one is used.
+
+| Setting | Value | Reason |
 |---|---|---|
-| Curves | Each divided by its own median | The missions' fluxes are in different units |
-| `detrending_limits` | `[[-1, 1]]`; with `level_bound`, one for each filter (below) | Wider limits let the polynomial run away on flux normalised to 1 |
-| `error_scaling` | On | A fitted jitter per curve, `[1e-7, 1e-2]` |
-| `ldtk_uncertainty_multiplier` | 10 when JWST or HST is present | The TransitFit paper uses 10 for all five of its systems, TESS and ground-based ones included; to apply it only to fits with JWST or HST is Firefly's choice |
-| Eccentricity | Circular unless the NASA eccentricity is detected (2.45 times its error) | A transit cannot measure it ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
-| Curve sampling | `curve_sample` samples **within** each filter, at least one curve per filter | A filter can never be dropped |
-| Plots | One density plot per filter | Scatter and cadence differ by about 10 times, so they are never pooled |
+| Lightcurves | Each is divided by its median | The flux from each mission is in different units |
+| `detrending_limits` | `[[-1, 1]]`, or a value for each filter if `level_bound` is used | With wider limits the baseline becomes unstable for flux normalised to 1 |
+| `error_scaling` | Enabled, within `[1e-7, 1e-2]` | Allows for additional scatter in each lightcurve |
+| `ldtk_uncertainty_multiplier` | 10 if JWST or HST is included | The TransitFit paper uses this for all five of its systems. Applying it only with JWST or HST is a choice made by Firefly |
+| Eccentricity | Fixed at 0, unless the archive value is at least 2.45 times its error | It cannot be measured from transits ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
+| `curve_sample` | Applied to each filter separately, keeping at least one lightcurve in each | Ensures that no filter is lost |
+| Plots | One density plot for each filter | The scatter and cadence can differ by a factor of 10 |
 
 ## Holding the levels
 
-`level_bound=0.05` holds the normalisation of every curve within 5% of its median, so that a flat model cannot win ([why](sampler.md#detrending-and-normalisation)). The detrending limits then follow the curves, and each filter has its own:
-for TESS 1000 e-/s as a fraction of the star's flux, for the others the coefficient that changes the flux by about 2% at the end of a curve, never over 1. The run says what they are (WASP-39 b, TESS and NIRISS):
+For very precise data, a flat line can fit better than the transit, as explained in
+[the sampler](sampler.md#detrending-and-normalisation). Setting `level_bound=0.05` prevents this by keeping the level of each lightcurve
+within 5% of its median.
+
+The detrending limits are then calculated for each filter. For TESS these are equivalent to 1000 electrons per second, and for all
+others they allow the flux to change by around 2% by the end of a lightcurve, up to a maximum of 1. The values are shown in the
+output, for example for WASP-39 b with TESS and NIRISS:
 
 ```text
 Levels: the normalisation of each curve is held within 5% of 1; detrending limits, of the flux per day: TESS +-0.222, JWST NIRISS/SOSS CLEAR;GR700XD +-0.552 (ADR 0062).
 ```
 
-It is an option, off by default. **No fit of several missions has been made with it yet** ([ADR 0062](../adr/0062-level-bound-for-every-mission.md)).
+The option is disabled by default, and has not yet been tested in a fit of several missions
+([ADR 0062](../adr/0062-level-bound-for-every-mission.md)).
 
-## Checks specific to a joint fit
+## Checks made on the fit
 
-- **Fold alignment.** A folded fit with several filters writes `fold_alignment.csv` and warns about any filter more than 3
-  sigma and 60 s off the ephemeris it was folded with ([ADR 0010](../adr/0010-fold-only-when-the-period-can-be-measured.md)).
-- **Period drift.** The run warns if the data ephemeris's period is more than 3 sigma from the archive's, and if the period prior lets the furthest curve land more than a quarter of the transit duration from the ephemeris.
-- **Folded batches that disagree** are reported, and the comparison is written to `batch_consistency.csv` ([ADR 0016](../adr/0016-folded-batch-consistency.md)).
-- **No fold possible.** If no filter has three curves, TransitFit's `folded` mode cannot measure the period and folds the
-  curves out of line (a/R\* 11.02 against 11.41 for NIRISS with G235H); Firefly fits every curve together
-  (`fitting_mode='all'`) and says so.
-- **Wrong level.** Curves that came out of the first stage with a median more than 5% from 1 are listed
-  ([ADR 0034](../adr/0034-wrong-level-curve-check.md)).
+When several missions are combined, there are more ways for a fit to go wrong. Firefly gives a warning in each of the following
+cases:
 
-## A single ephemeris across missions
+- A filter does not agree with the ephemeris used to fold it, by more than 3 sigma and 60 seconds. The comparison is saved to
+  `fold_alignment.csv` ([ADR 0010](../adr/0010-fold-only-when-the-period-can-be-measured.md)).
+- The period measured from the data differs from the archive by more than 3 sigma, or the prior is wide enough to move a transit by
+  more than a quarter of its duration.
+- The batches found different solutions. The comparison is saved to `batch_consistency.csv`
+  ([ADR 0016](../adr/0016-folded-batch-consistency.md)).
+- The level of a lightcurve is more than 5% from 1 ([ADR 0034](../adr/0034-wrong-level-curve-check.md)).
 
-One ephemeris is assumed for all the data, which can be years apart. TransitFit's paper warns this is inaccurate if
-transit timing variations are present, and `fit_ttv` is refused with other missions. The fit itself cannot detect
-them in this mode; the mid-times measured before it are kept in `mid_times.csv` and tested for a changing period ([timing variations](timing-variations.md#is-the-period-changing)).
+In addition, if no filter has at least three lightcurves, then `fitting_mode='all'` is used in place of `'folded'`. Folding is not
+reliable in this case, as shown by a fit of NIRISS and G235H, which gave an a/R\* of 11.02 when folded and 11.41 when fitted together.
 
-## The first fit of every kind of data
+## A single ephemeris
 
-The first fit that combined TESS, JWST, HST and ground curves (HAT-P-26 b, `examples/07_every_mission.py`) did not
-converge in its shared geometry, and neither the period-drift warning nor the fold-alignment report noticed. The same
-fit with the eccentricity fixed and the later ephemeris handling converged in 78.6 minutes (one run). **Compare the
-shared a/R\* and inclination with each filter's own fit before using a multi-mission result.**
+A single period and t0 are used for all of the data, which may have been taken years apart. The TransitFit paper warns that this is
+not accurate if transit timing variations are present, and `fit_ttv` cannot be used with more than one mission.
+
+The fit itself is unable to detect this. However, the time of each transit is measured beforehand and saved to `mid_times.csv`, and
+these are tested for a change in the period, as described in
+[timing variations](timing-variations.md#is-the-period-changing).
+
+## When a joint fit does not converge
+
+The first fit to combine TESS, JWST, HST and ground-based data was of HAT-P-26 b (`examples/07_every_mission.py`). It did not converge,
+and none of the checks above gave a warning. A second fit with the eccentricity fixed, and a later version of Firefly, converged in
+78.6 minutes.
+
+For this reason, the shared a/R\* and inclination should be compared with the fits of each individual filter before they are used.
 
 ## Number of live points
 
-A joint fit has 25 to 34 free parameters. The dynesty documentation suggests about 10 live points per dimension for slice
-sampling, and `nlive=50` gave wrong-phase TESS and joint fits, with two identical runs disagreeing; 400 to 800 converged.
+A joint fit has between 25 and 34 free parameters. The documentation of dynesty suggests around 10 live points for each. With only
+50, the TESS and joint fits placed the transit at the wrong phase, and two identical fits gave different results. Fits with 400 to
+800 converged. The default is 800.
