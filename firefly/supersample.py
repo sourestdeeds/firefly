@@ -35,6 +35,14 @@ FALLBACK = 15                     # used if the transit cannot be set up (an unu
 _curves = []            # the light curves of the model being built, for the proxy to look up by identity
 
 
+def spread(exposure, n):
+    '''
+    The exp_time that makes batman's `n` sub-exposures the middles of `n` equal slices of `exposure`. batman puts them at linspace(-exp_time/2, exp_time/2, n), so that with the
+    exposure itself both ends are included and the mean is over too wide a box: by (n+1)/(n-1) in its variance (ADR 0028, amended 2026-12-23).
+    '''
+    return exposure * (n - 1) / n
+
+
 def required_factor(exposure, cadence, period, k, a_over_rstar, inc, sigma, u=DEFAULT, fraction=FRACTION):
     '''
     The smallest batman supersample factor on LADDER whose model differs from a REFERENCE-sub-exposure model by at
@@ -51,9 +59,9 @@ def required_factor(exposure, cadence, period, k, a_over_rstar, inc, sigma, u=DE
     worst = {n: 0. for n in LADDER}
     for shift in np.linspace(0, cadence, PHASES, endpoint=False):
         t = base + shift
-        reference = batman.TransitModel(p, t, supersample_factor=REFERENCE, exp_time=exposure).light_curve(p)
+        reference = batman.TransitModel(p, t, supersample_factor=REFERENCE, exp_time=spread(exposure, REFERENCE)).light_curve(p)
         for n in LADDER:
-            model = batman.TransitModel(p, t, supersample_factor=n, exp_time=exposure if n > 1 else 0.).light_curve(p) \
+            model = batman.TransitModel(p, t, supersample_factor=n, exp_time=spread(exposure, n) if n > 1 else 0.).light_curve(p) \
                 if n > 1 else batman.TransitModel(p, t).light_curve(p)
             worst[n] = max(worst[n], float(np.abs(model - reference).max()))
     for n in LADDER:
@@ -107,7 +115,7 @@ class _Batman:
                 break
         n = n if exposure else 1
         if n > 1 and 'supersample_factor' not in kwargs and not args[3:]:
-            kwargs.update(supersample_factor=n, exp_time=exposure)
+            kwargs.update(supersample_factor=n, exp_time=spread(exposure, n))
         return batman.TransitModel(params, t, *args, **kwargs)
 
 
@@ -165,7 +173,7 @@ def supersampled(filter_exposures=None):
     previous = os.environ.get(ENV)
     if filter_exposures is not None:
         os.environ[ENV] = json.dumps({str(k): v for k, v in filter_exposures.items()})
-    proxy = _Batman()
+    proxy, real = _Batman(), batman          # `real`: what is put back, whatever this module's `batman` is by then
     changed = [m for name, m in list(sys.modules.items())
                if name.startswith('transitfit') and getattr(m, 'batman', None) is batman]
     for m in changed:
@@ -182,7 +190,7 @@ def supersampled(filter_exposures=None):
             setattr(owner, name, original)
         retriever._run_batch = run
         for m in changed:
-            m.batman = batman
+            m.batman = real
         _curves.clear()
         if filter_exposures is not None:
             if previous is None:

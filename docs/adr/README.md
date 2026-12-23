@@ -71,6 +71,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0064](0064-radial-velocities.md) | Radial velocities beside the transit fit | Proposed (research and a prototype; its rule failed test A1) | 2026-12-22 | none yet |
 | [0065](0065-report-the-middle-of-the-posterior.md) | Report the middle of the posterior, not its highest-likelihood sample | Accepted (all criteria met) | 2026-12-22 | analysis, console, results, plotting, validation/posterior |
 | [0066](0066-the-archives-eccentricity-in-a-tess-fit.md) | A TESS-only fit takes the archive's eccentricity when it is measured and matters | @@STATUS66@@ | 2026-12-22 | prior_builder, analysis/ephemeris |
+| [0067](0067-velocities.md) | `velocities()`: a planet's public radial velocities, fitted by themselves | Accepted (criterion S3 not met: `e` of one planet of five) | 2026-12-22 | radial, validation/velocities |
 
 ## References used across ADRs
 
@@ -96,7 +97,7 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [1010.1008](https://arxiv.org/abs/1010.1008) | Hartman et al., HAT-P-26b: A Low-Density Neptune-Mass Planet Transiting a K Star | no | 2026-12-10 | 0020 |
 | [1312.2954](https://arxiv.org/abs/1312.2954) | Knutson et al., Friends of Hot Jupiters I: A Radial Velocity Search for Massive, Long-Period Companions to Close-In Gas Giant Planets | no | 2026-12-10 | 0020 |
 | [1908.00014](https://arxiv.org/abs/1908.00014) | Wallack et al., Investigating Trends in Atmospheric Compositions of Cool Gas Giant Planets Using Spitzer Secondary Eclipses | no | 2026-12-10 | 0020 |
-| [1704.00373](https://arxiv.org/abs/1704.00373) | Bonomo et al., The GAPS Programme with HARPS-N@TNG XIV (eccentricities of 231 transiting giant planets) | no | 2026-12-10 | 0020, 0064, 0066 |
+| [1704.00373](https://arxiv.org/abs/1704.00373) | Bonomo et al., The GAPS Programme with HARPS-N@TNG XIV (eccentricities of 231 transiting giant planets) | no | 2026-12-10 | 0020, 0064, 0066, 0067 |
 | [1105.3179](https://arxiv.org/abs/1105.3179) | Anderson et al., WASP-44b, WASP-45b and WASP-46b: three short-period, transiting extrasolar planets | no | 2026-12-10 | 0020 |
 | [1203.5537](https://arxiv.org/abs/1203.5537) | Dawson & Johnson, The Photoeccentric Effect and Proto-Hot Jupiters I | no | 2026-12-10 | 0020, 0064, 0066 |
 | [1505.02814](https://arxiv.org/abs/1505.02814) | Van Eylen & Albrecht, Eccentricity from transit photometry | no | 2026-12-10 | 0020 |
@@ -115,7 +116,8 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [astro-ph/0608597](https://arxiv.org/abs/astro-ph/0608597) | Pont, Zucker & Queloz, The effect of red noise on planetary transit detection (Sections 2.1 to 2.6 read) | no | 2026-12-22 | 0054 |
 | [1506.03845](https://arxiv.org/abs/1506.03845) | Sullivan et al., The Transiting Exoplanet Survey Satellite: Simulations of planet detections and astrophysical false positives (the threshold paragraph read) | no | 2026-12-22 | 0054 |
 | [2609.15493](https://arxiv.org/abs/2609.15493) | Talens et al., Detecting transiting exoplanets in simulated PLATO data (Section 2.1, read by an agent) | no | 2026-12-22 | 0059 |
-| [0704.1570](https://arxiv.org/abs/0704.1570) | Southworth, Wheatley & Sams, a method for the surface gravity of transiting planets | no | 2026-12-22 | 0064 |
-| [1107.6005](https://arxiv.org/abs/1107.6005) | Arras et al., the radial velocity signature of tides raised by a close planet | no | 2026-12-22 | 0064, 0066 |
-| [1706.02532](https://arxiv.org/abs/1706.02532) | Gandolfi et al., the planets of HD 3167 | no | 2026-12-22 | 0064 |
-| [2212.06966](https://arxiv.org/abs/2212.06966) | Householder & Weiss, conventions of the argument of periastron | no | 2026-12-22 | 0064, 0066 |
+| [0704.1570](https://arxiv.org/abs/0704.1570) | Southworth, Wheatley & Sams, "A method for the direct determination of the surface gravities of transiting extrasolar planets" | no | 2026-12-22 | 0064, 0067 |
+| [1107.6005](https://arxiv.org/abs/1107.6005) | Arras et al., "The Radial Velocity Signature of Tides Raised in Stars Hosting Exoplanets" | no | 2026-12-22 | 0064, 0066, 0067 |
+| [1706.02532](https://arxiv.org/abs/1706.02532) | Gandolfi et al., "The transiting multi-planet system HD3167: a 5.7 MEarth Super-Earth and a 8.3 MEarth mini-Neptune" | no | 2026-12-22 | 0064, 0067 |
+| [2212.06966](https://arxiv.org/abs/2212.06966) | Householder & Weiss, "The Inconsistent use of ω in the RV Equation" | no | 2026-12-22 | 0064, 0066, 0067 |
+| [2001.05942](https://arxiv.org/abs/2001.05942) | Trifonov et al., "A public HARPS radial velocity database corrected for systematic errors" | no | 2026-12-22 | 0067 |

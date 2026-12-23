@@ -20,13 +20,13 @@ Firefly fits exoplanet transit light curves from TESS and JWST with TransitFit.
     >>> firefly('wasp39b', mission=['tess', 'jwst'])    # joint fit
 
 Public functions: firefly, priors, mast, tess, tess_candidate, gen_tess, oc,
-oc_fold and period_change. docs/adr/ records why the code is organised as it is.
+oc_fold, period_change and velocities. docs/adr/ records why the code is organised as it is.
 
 @author: Stephen Charles
 """
 
 name = 'firefly'
-__version__ = '0.53.0'
+__version__ = '0.54.0'
 
 from .auto_retrieval import firefly
 from .archive import tess, tess_candidate, gen_tess
@@ -35,3 +35,4 @@ from .analysis.period_change import period_change
 from .plotting import oc, oc_fold
 from .discovery import mast
 from .missions.hst_reduction import reduce_hst
+from .radial.velocities import velocities

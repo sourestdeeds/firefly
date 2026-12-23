@@ -97,7 +97,8 @@ What `PriorBuilder` and `FitConfig` do today.
 
 0d. **Report the middle of the posterior: done (0.52.0, ADR 0065).** Left open: the verdict still reads `Best`, whose thresholds were chosen on it, and the second stage is detrended with the first's.
 
-0e. **Eccentric planets (ADR 0064).** @@ROADMAP66@@ (0.53.0, ADR 0066). **In work:** a stand-alone fit of the public velocities, `velocities()` (the owner, 2026-12-22), which gives K, `e`, w, the planet's gravity and mass. After that, and only with a rule for a real eccentricity that passes its test (the first one failed on WASP-19 b), an option in the transit fit.
+0e. **Eccentric planets (ADR 0064).** A TESS-only fit takes every orbit as a circle, which puts a/R\* off by over 3% for 189 planets of the archive and by over 20% for 83, with nothing in the light curve to show it. @@ROADMAP66@@ (ADR 0066).
+   **The public velocities fitted by themselves: done** (`velocities()`, 0.53.0, ADR 0067): K, `e`, w, gravity, mass; no circular planet of 14 was called eccentric, K agreed for 19 of 19, `e` was 4 errors off for one of four (WASP-14 b, not explained). Their use in a transit fit is open: it needs test B of ADR 0064, and errors on `e` that can be trusted.
 
 0c. **White-light curves of our own from the JWST spectra (the owner, 2026-12-22; next to be coded).** MAST's ready-made white-light flux of NIRSpec detector NRS1 is unusable in every G395H and G395M product read: a few wavelength channels at the red end swamp the sum. In the one observation tried (G395M, programme 1281, 816 integrations) leaving out 24 of 1,299 channels of
    the stage 3 `x1dints` spectra gave a flat curve with a clean transit and a scatter of 172 ppm, where MAST's sum scatters by over 100%; the pipeline states 138 ppm. It would recover G395M (0 of 10 readable with 0.50.0, whose bandpass alone does not help) and the blue half of G395H, replace the errors Firefly estimates from the scatter by stated ones, and is the first step of a transmission spectrum (2.3 below).
@@ -105,7 +106,7 @@ What `PriorBuilder` and `FitConfig` do today.
    - **To be shown first, in its ADR:** on modes whose ready-made curve is good (NIRISS, NIRCam, G395H NRS2) the curve built here agrees with MAST's in depth and scatter; the rule that leaves channels out is fixed before it is scored, and does not depend on the transit.
 
    **For the other missions** the option is built and off since 0.51.0 (ADR 0062). Its runs are listed there, the eight simulated PLATO planets first; they also decide whether a failed fit of another mission is repaired with it (ADR 0057).
-   **Found on the way, to fix:** batman's sub-exposures include both ends of the exposure, so a smeared exposure is modelled slightly too long, for Kepler and K2 too (Rp/R\* 0.4% and a/R\* 2% on a noiseless 30-minute curve). Giving it `exp_time x (n-1)/n` should remove that; it needs its test and a correction to ADR 0028.
+   **Found on the way and fixed (0.52.1, ADR 0028 amended):** batman's sub-exposures were spread over a little more than the exposure, for Kepler and K2 too.
 
 1. **The test campaign (ADR 0031, proposed).** A: the TESS regression battery against the frozen baseline. B: the
    mission matrix, each mode on a planet that has the data (HAT-P-26 b with all missions, a Kepler, a CHEOPS and a

@@ -1,0 +1,1072 @@
+file,star,host,instrument,reference,frame,velocities
+UID_0000522_RVC_001.tbl,HD 142,HD 142,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,53
+UID_0000522_RVC_002.tbl,HD 142,HD 142,UCLES,"Tinney et al. 2002 (ApJ, 571, 528)",BJD,27
+UID_0000544_RVC_001.tbl,HD 166,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,17
+UID_0000544_RVC_002.tbl,HD 166,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,22
+UID_0000544_RVC_003.tbl,HD 166,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,22
+UID_0001292_RVC_001.tbl,GJ 3021,GJ 3021,CORALIE,"Naef et al. 2001 (A&A, 375, 205)",BJD,61
+UID_0001499_RVC_001.tbl,HD 1461,HD 1461,HIRES,"Rivera et al. 2010 (ApJ, 708, 1492)",BJD,136
+UID_0001499_RVC_002.tbl,HD 1461,HD 1461,Not given,"Rivera et al. 2010 (ApJ, 708, 1492)",BJD,28
+UID_0001640_RVC_001.tbl,2MASS J00203151+3058293,HD 1605,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,28
+UID_0001640_RVC_002.tbl,2MASS J00203151+3058293,HD 1605,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,28
+UID_0001931_RVC_001.tbl,HD 2039,HD 2039,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,41
+UID_0001931_RVC_002.tbl,HD 2039,HD 2039,UCLES,"Tinney et al. 2003 (ApJ, 587, 423)",BJD,36
+UID_0002247_RVC_001.tbl,BD -17 0063,BD-17 63,HARPS,"Moutou et al. 2009 (A&A, 496, 513)",JD,26
+UID_0002350_RVC_001.tbl,HD 2638,HD 2638,HARPS,"Moutou et al. 2005 (A&A, 439, 367)",JD,28
+UID_0002611_RVC_001.tbl,HD 2952,HD 2952,HIDES,"Sato et al. 2013 (2013, PASJ, 65, 85)",JD-UTC,63
+UID_0002664_RVC_001.tbl,HD 37606,,HRS,"Wittenmyer et al. 2007 (AJ, 134, 1276)",JD,43
+UID_0003093_RVC_001.tbl,54 Psc,HD 3651,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,42
+UID_0003093_RVC_002.tbl,54 Psc,HD 3651,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,121
+UID_0003093_RVC_003.tbl,HD 3651,HD 3651,HIRES,"Fischer et al. 2003 (ApJ, 590, 1081)",JD,26
+UID_0003093_RVC_004.tbl,HD 3651,HD 3651,Hamilton echelle spectrograph,"Fischer et al. 2003 (ApJ, 590, 1081)",JD,112
+UID_0003093_RVC_005.tbl,HD 3651,HD 3651,HRS,"Wittenmyer et al. 2007 (AJ, 134, 1276)",JD,83
+UID_0003093_RVC_006.tbl,HD 3651,HD 3651,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,35
+UID_0003093_RVC_007.tbl,HD 3651,HD 3651,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,4
+UID_0003093_RVC_008.tbl,HD 3651,HD 3651,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,54
+UID_0003093_RVC_009.tbl,HD 3651,HD 3651,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,29
+UID_0003093_RVC_010.tbl,HD 3651,HD 3651,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,139
+UID_0003093_RVC_011.tbl,HD 3651,HD 3651,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,16
+UID_0003479_RVC_001.tbl,HD 4208,HD 4208,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,41
+UID_0003479_RVC_002.tbl,HD 4208,HD 4208,HIRES,"Vogt et al. 2002 (ApJ, 568, 352)",JD,35
+UID_0003497_RVC_001.tbl,HD 4308,HD 4308,UCLES,"O'Toole et al. 2009 (ApJ, 701, 1732)",JD,72
+UID_0003497_RVC_002.tbl,HD 4308,HD 4308,HARPS,"Udry et al. 2006 (A&A, 447, 361)",JD,41
+UID_0003502_RVC_001.tbl,HD 4203,HD 4203,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,23
+UID_0003502_RVC_002.tbl,HD 4203,HD 4203,HIRES,"Vogt et al. 2002 (ApJ, 568, 352)",JD,14
+UID_0003574_RVC_001.tbl,HD 4313,HD 4313,HIRES,"Johnson et al. 2010 (PASP, 122, 701)",JD,28
+UID_0003765_RVC_001.tbl,HD 4628,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,89
+UID_0003765_RVC_002.tbl,HD 4628,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,37
+UID_0003765_RVC_003.tbl,HD 4628,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,15
+UID_0003821_RVC_001.tbl,HD 4614,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,48
+UID_0003821_RVC_002.tbl,HD 4614,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,21
+UID_0003834_RVC_001.tbl,HD 4732,HD 4732,HIDES,"Sato et al. 2013 (2013, ApJ, 762, 9)",JD-UTC,48
+UID_0004297_RVC_001.tbl,HD 5319,HD 5319,HIRES,"Robinson et al. 2007 (ApJ, 670, 1391)",JD,30
+UID_0004552_RVC_001.tbl,HD 5608,HD 5608,HIDES,"Sato et al. 2012 (2012, PASJ, 64, 135)",JD-UTC,43
+UID_0005054_RVC_001.tbl,HD 6434,HD 6434,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,130
+UID_0006379_RVC_001.tbl,HD 7924,HD 7924,HIRES,"Howard et al. 2009 (ApJ, 969, 75)",JD,93
+UID_0006643_RVC_001.tbl,HD 8574,HD 8574,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,10
+UID_0006643_RVC_002.tbl,HD 8574,HD 8574,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,16
+UID_0006643_RVC_003.tbl,HD 8574,HD 8574,ELODIE,"Perrier et al. 2003 (A&A, 410, 1039)",BJD,41
+UID_0006643_RVC_004.tbl,HD 8574,HD 8574,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,44
+UID_0006643_RVC_005.tbl,HD 8574,HD 8574,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,16
+UID_0007339_RVC_001.tbl,2MASS J01343317+6856535,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,14
+UID_0007339_RVC_002.tbl,2MASS J01343317+6856535,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,14
+UID_0007513_RVC_001.tbl,HR 458,ups And,AFOE,"Butler et al. 1999 (ApJ, 526, 916)",JD,52
+UID_0007513_RVC_002.tbl,HR 458,ups And,Hamilton echelle spectrograph,"Butler et al. 1999 (ApJ, 526, 916)",JD,89
+UID_0007513_RVC_003.tbl,Ups And,ups And,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,268
+UID_0007513_RVC_004.tbl,ups And,ups And,Hamilton spectrograph,"Fischer et al. 2003 (ApJ, 586, 1394)",JD,248
+UID_0007513_RVC_005.tbl,Ups And,ups And,ELODIE,"Naef et al. 2004 (A&A, 414, 351)",BJD,71
+UID_0007513_RVC_006.tbl,ups And,ups And,2d coude spectrograph (2dCS),"Wittenmyer et al. 2007 (ApJ, 654, 625)",JD,41
+UID_0007513_RVC_007.tbl,ups And,ups And,Hamilton echelle spectrograph,"Wright et al. 2009 (ApJ, 693, 1084)",JD,284
+UID_0007513_RVC_008.tbl,HD 9826,ups And,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,8
+UID_0007513_RVC_009.tbl,HD 9826,ups And,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,312
+UID_0007513_RVC_010.tbl,HD 9826,ups And,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,17
+UID_0007978_RVC_001.tbl,HD 10647,HD 10647,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,28
+UID_0007981_RVC_001.tbl,HD 10476,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,69
+UID_0007981_RVC_002.tbl,HD 10476,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,65
+UID_0007981_RVC_003.tbl,HD 10476,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,49
+UID_0007981_RVC_004.tbl,HD 10476,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,15
+UID_0008102_RVC_001.tbl,HD 10700,tau Cet,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,191
+UID_0008102_RVC_002.tbl,HD 10700,tau Cet,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,87
+UID_0008102_RVC_003.tbl,HD 10700,tau Cet,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,535
+UID_0008102_RVC_004.tbl,HD 10700,tau Cet,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,95
+UID_0008159_RVC_001.tbl,HD 10697,HD 10697,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,59
+UID_0008159_RVC_002.tbl,HD 10697,HD 10697,HIRES,"Vogt et al. 2000 (Apj, 536, 902)",JD,35
+UID_0008159_RVC_003.tbl,HD 10697,HD 10697,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,40
+UID_0008159_RVC_004.tbl,HD 10697,HD 10697,2d coude spectrogrpah (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,32
+UID_0008362_RVC_001.tbl,HD 10780,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,16
+UID_0008362_RVC_002.tbl,HD 10780,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,16
+UID_0008770_RVC_001.tbl,HD 11506,HD 11506,HIRES,"Fischer et al. 2007 (ApJ, 669, 1336)",JD,26
+UID_0009094_RVC_001.tbl,HD 11964,HD 11964,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,87
+UID_0009094_RVC_002.tbl,HD 11964,HD 11964,HIRES,"Wright et al. 2009 (ApJ, 693, 1084)",JD,119
+UID_0009683_RVC_001.tbl,HD 12661,HD 12661,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,57
+UID_0009683_RVC_002.tbl,HD 12661,HD 12661,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,51
+UID_0009683_RVC_003.tbl,HD 12661,HD 12661,HIRES,"Fischer et al. 2001 (ApJ, 551, 1107)",JD,15
+UID_0009683_RVC_004.tbl,HD 12661,HD 12661,Hamilton echelle spectrograph,"Fischer et al. 2001 (ApJ, 551, 1107)",JD,20
+UID_0009683_RVC_005.tbl,HD 12661,HD 12661,HIRES,"Fischer et al. 2003 (ApJ, 586, 1394)",JD,45
+UID_0009683_RVC_006.tbl,HD 12661,HD 12661,Hamilton echelle spectrograph,"Fischer et al. 2003 (ApJ, 586, 1394)",JD,41
+UID_0009683_RVC_007.tbl,HD 12661,HD 12661,HIRES,"Wright et al. 2009 (ApJ, 693, 1084)",JD,66
+UID_0009683_RVC_008.tbl,HD 12661,HD 12661,Hamilton echelle spectrograph,"Wright et al. 2009 (ApJ, 693, 1084)",JD,40
+UID_0009884_RVC_001.tbl,alpha Ari,alf Ari,BOES,"Lee et al. 2011 (A&A, 529, A134)",JD-UTC,678
+UID_0010138_RVC_001.tbl,GJ 86,GJ 86,UCLES,"Butler et al. 2001 (ApJ, 555, 410)",JD,23
+UID_0010138_RVC_002.tbl,GJ 86,GJ 86,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,42
+UID_0010138_RVC_003.tbl,Gl 86,GJ 86,CRIRES,"Figueira et al. 2009 (arXiv, 0912, 2643)",MJD,24
+UID_0011397_RVC_001.tbl,WASP-33,WASP-33,coude echelle spectrograph,"Collier Cameron et al. 2010 (arXiv, 1004, 4551)",BJD,29
+UID_0011791_RVC_001.tbl,75 Cet,75 Cet,HIDES,"Sato et al. 2012 (2012, PASJ, 64, 135)",JD-UTC,74
+UID_0012048_RVC_001.tbl,79 Ceti,HD 16141,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,71
+UID_0012048_RVC_002.tbl,HD 16141,HD 16141,HIRES,"Marcy et al. 2000 (ApJ, 536, L43)",JD,46
+UID_0012114_RVC_001.tbl,HD 16160,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,61
+UID_0012114_RVC_002.tbl,HD 16160,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,48
+UID_0012114_RVC_003.tbl,HD 16160,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,14
+UID_0012184_RVC_001.tbl,30 Ari B,,Echelle,"Guenther et al. 2009 (A&A, 507, 1659)",HJD-UTC,98
+UID_0012186_RVC_001.tbl,HD 16417,HD 16417,UCLES,"O'Toole et al. 2009 (ApJ, 697, 1263)",JD,78
+UID_0012186_RVC_002.tbl,HD 16417,HD 16417,HIRES,"O'Toole et al. 2009 (ApJ, 697, 1263)",JD,10
+UID_0012189_RVC_001.tbl,30 Ari B,,coude echelle spectrograph,"Guenther et al. 2009 (A&A, 507, 1659)",HJD,98
+UID_0012191_RVC_001.tbl,HD 16175,HD 16175,Hamilton echelle spectrograph,"Peek et al. 2009 (PASP, 121, 613)",JD,44
+UID_0012247_RVC_001.tbl,81 Cet,81 Cet,HIDES,"Sato et al. 2008 (PASJ, 60, 1317)",JD,33
+UID_0012638_RVC_001.tbl,HD 16760,HD 16760,SOPHIE,"Bouchy et al. 2009 (A&A, 505, 853)",BJD,20
+UID_0012638_RVC_002.tbl,HD 16760,HD 16760,HIRES,"Sato et al. 2009 (ApJ, 703, 671)",JD,17
+UID_0012638_RVC_003.tbl,HD 16760,HD 16760,HDS,"Sato et al. 2009 (ApJ, 703, 671)",JD,10
+UID_0012653_RVC_001.tbl,HD 17051,HR 810,UCLES,"Butler et al. 2001 (ApJ, 555, 410)",JD,13
+UID_0012653_RVC_002.tbl,Iota Horologii,HR 810,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,25
+UID_0012653_RVC_003.tbl,Iota Hor,HR 810,CES,"Kurster et al. 2000 (A&A, 353, L33)",BJD,95
+UID_0012653_RVC_004.tbl,Iota Hor,HR 810,CORALIE,"Naef et al. 2001 (A&A, 375, 205)",BJD,26
+UID_0012961_RVC_001.tbl,HIP 12961,HIP 12961,HARPS,"Forveille et al. 2011 (A&A, 526, A141)",JD-UTC,46
+UID_0013192_RVC_001.tbl,HD 17156,HD 17156,SARG,"Barbieri et al. 2009 (A&A, 503, 601)",BJD,29
+UID_0013192_RVC_002.tbl,HD 17156,HD 17156,HRS,"Cochran et al. 2008 (ApJ, 683, L59)",BJD,13
+UID_0013192_RVC_003.tbl,HD 17156,HD 17156,2d coude spectrograph (2dCS),"Cochran et al. 2008 (ApJ, 683, L59)",BJD,18
+UID_0013192_RVC_004.tbl,HD 17156,HD 17156,HIRES,"Fischer et al. 2007 (ApJ, 669, 1336)",JD,24
+UID_0013192_RVC_005.tbl,HD 17156,HD 17156,HDS,"Fischer et al. 2007 (ApJ, 669, 1336)",JD,9
+UID_0013192_RVC_006.tbl,HD 17156,HD 17156,HIDES,"Narita et al. 2008 (PASJ, 60L, 1)",BJD,25
+UID_0013192_RVC_007.tbl,HD 17156,HD 17156,HIRES,"Winn et al. 2009 (ApJ, 693, 794)",HJD,34
+UID_0013192_RVC_008.tbl,HD 17156,HD 17156,HDS,"Winn et al. 2009 (ApJ, 693, 794)",HJD,9
+UID_0013402_RVC_001.tbl,HD 17925,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,15
+UID_0014632_RVC_001.tbl,HD 19373,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,74
+UID_0014632_RVC_002.tbl,HD 19373,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,8
+UID_0014632_RVC_003.tbl,HD 19373,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,158
+UID_0014632_RVC_004.tbl,HD 19373,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,71
+UID_0014810_RVC_001.tbl,HIP 14810,HIP 14810,HIRES,"Wright et al. 2007 (ApJ, 657, 533)",JD,30
+UID_0014810_RVC_002.tbl,HIP 14810,HIP 14810,HIRES,"Wright et al. 2009 (ApJ, 699, L97)",HJD,53
+UID_0014954_RVC_001.tbl,HD 19994,HD 19994,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,48
+UID_0014954_RVC_002.tbl,HD 19994,HD 19994,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,56
+UID_0014954_RVC_003.tbl,HD 19994,HD 19994,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,12
+UID_0014954_RVC_004.tbl,HD 19994,HD 19994,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,82
+UID_0014954_RVC_005.tbl,HD 19994,HD 19994,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,16
+UID_0015323_RVC_001.tbl,HD 20367,,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,81
+UID_0015323_RVC_002.tbl,HD 20367,,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,19
+UID_0015457_RVC_001.tbl,HD 20630,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,19
+UID_0015457_RVC_002.tbl,HD 20630,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,25
+UID_0015527_RVC_001.tbl,HD 20782,HD 20782,UCLES,"Jones et al. 2006 (MNRAS, 369, 249)",HJD,30
+UID_0015578_RVC_001.tbl,HD 20868,HD 20868,HARPS,"Moutou et al. 2009 (A&A, 496, 513)",JD,48
+UID_0016537_RVC_001.tbl,Epsilon Eridani,eps Eri,2d coude spectrograph (2dCS),"Benedict et al. 2006 (AJ, 132, 2206)",MJD,33
+UID_0016537_RVC_002.tbl,Epsilon Eridani,eps Eri,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",HJD,120
+UID_0016537_RVC_003.tbl,Epsilon Eridani,eps Eri,f/8.2 coude spectrograph,"Campbell et al. 1988 (ApJ, 331, 902)",BJD,33
+UID_0016537_RVC_004.tbl,HD 22049,eps Eri,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,61
+UID_0016537_RVC_005.tbl,HD 22049,eps Eri,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,127
+UID_0016537_RVC_006.tbl,HD 22049,eps Eri,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,49
+UID_0016852_RVC_001.tbl,HD 22484,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,5
+UID_0016852_RVC_002.tbl,HD 22484,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,34
+UID_0017054_RVC_001.tbl,HD 23127,HD 23127,UCLES,"O'Toole et al. 2007 (ApJ, 660, 1636)",JD,34
+UID_0017096_RVC_001.tbl,HD 23079,HD 23079,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,19
+UID_0017096_RVC_002.tbl,HD 23079,HD 23079,UCLES,"Tinney et al. 2002 (ApJ, 571, 528)",JD,14
+UID_0017187_RVC_001.tbl,HD 22781,HD 22781,SOPHIE,"Diaz et al. 2012 (2012, A&A, 538A, 113)",BJD-UTC,32
+UID_0017378_RVC_001.tbl,HD 23249,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,20
+UID_0017378_RVC_002.tbl,HD 23249,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,20
+UID_0017747_RVC_001.tbl,HD 23596,HD 23596,ELODIE,"Perrier et al. 2003 (A&A, 410, 1039)",BJD,39
+UID_0017747_RVC_002.tbl,HD 23596,HD 23596,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,63
+UID_0017747_RVC_003.tbl,HD 23596,HD 23596,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,6
+UID_0018859_RVC_001.tbl,HD 25457,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,14
+UID_0018859_RVC_002.tbl,HD 25457,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,7
+UID_0019849_RVC_001.tbl,HD 26965,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,92
+UID_0019849_RVC_002.tbl,HD 26965,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,7
+UID_0019849_RVC_003.tbl,HD 26965,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,77
+UID_0019921_RVC_001.tbl,HD 27442,HD 27442,UCLES,"Butler et al. 2001 (ApJ, 555, 410)",JD,14
+UID_0019921_RVC_002.tbl,Epsilon Reticuli,HD 27442,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,55
+UID_0020277_RVC_001.tbl,HD 27894,HD 27894,HARPS,"Moutou et al. 2005 (A&A, 439, 367)",JD,20
+UID_0020723_RVC_001.tbl,HD 28185,HD 28185,MIKE,"Minniti et al. 2009 (ApJ, 693, 1424)",JD,15
+UID_0020723_RVC_002.tbl,HD 28185,HD 28185,CORALIE,"Santos et al. 2001 (A&A, 379, 999)",BJD,40
+UID_0020723_RVC_003.tbl,HD 28185,HD 28185,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,34
+UID_0020889_RVC_001.tbl,Epsilon Tauri,eps Tau,HIDES,"Sato et al. 2007 (ApJ, 661, 527)",JD,20
+UID_0021850_RVC_001.tbl,HD 30177,HD 30177,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,22
+UID_0021850_RVC_002.tbl,HD 30177,HD 30177,UCLES,"Tinney et al. 2003 (ApJ, 587, 423)",BJD,15
+UID_0021932_RVC_001.tbl,GJ 176,HD 285968,HIRES,"Butler et al. 2009 (ApJ, 691, 1738)",JD,41
+UID_0021932_RVC_002.tbl,GJ 176,HD 285968,HRS,"Endl & Cochran, 2008 (ApJ, 673, 1165)",JD,28
+UID_0021932_RVC_003.tbl,GJ 176,HD 285968,HARPS,"Forveille et al. 2009 (A&A, 493, 645)",JD,57
+UID_0021932_RVC_004.tbl,2MASS J04425581+1857285,HD 285968,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,29
+UID_0021932_RVC_005.tbl,2MASS J04425581+1857285,HD 285968,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,29
+UID_0022263_RVC_001.tbl,HD 30495,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,42
+UID_0022336_RVC_001.tbl,HD 30562,HD 30562,Hamilton echelle spectrograph,"Fischer et al. 2009 (ApJ, 703, 1545)",JD,45
+UID_0022449_RVC_001.tbl,HD 30652,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,48
+UID_0022627_RVC_001.tbl,GJ 179,GJ 179,HRS,"Howard et al. 2010 (2010, ApJ, 721, 1467)",JD-UTC,14
+UID_0022627_RVC_002.tbl,GJ 179,GJ 179,HIRES,"Howard et al. 2010 (2010, ApJ, 721, 1467)",JD-UTC,30
+UID_0022826_RVC_001.tbl,HD 31253,HD 31253,HIRES,"Meschiari et al. 2011 (2011, ApJ, 727, 117)",BJD-UTC,39
+UID_0023311_RVC_001.tbl,HD 32147,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,96
+UID_0023311_RVC_002.tbl,HD 32147,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,23
+UID_0023311_RVC_003.tbl,HD 32147,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,7
+UID_0023835_RVC_001.tbl,HD 32923,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,55
+UID_0023835_RVC_002.tbl,HD 32923,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,24
+UID_0023889_RVC_001.tbl,HD 33283,HD 33283,HIRES,"Johnson et al. 2006 (ApJ, 647, 600J)",JD,25
+UID_0024003_RVC_001.tbl,HD 32518,HD 32518,coude echelle spectrograph,"Dollinger et al. 2009 (A&A, 505, 1311)",JD,58
+UID_0024205_RVC_001.tbl,HD 33636,,HRS,"Bean et al. 2007 (AJ, 134, 749)",HJD,67
+UID_0024205_RVC_002.tbl,HD 33636,,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,26
+UID_0024205_RVC_003.tbl,HD 33636,,Hamilton echelle spectograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,12
+UID_0024205_RVC_004.tbl,HD 33636,,CORALIE,"Perrier et al. 2003 (A&A, 410, 1039)",BJD,5
+UID_0024205_RVC_005.tbl,HD 33636,,ELODIE,"Perrier et al. 2003 (A&A, 410, 1039)",BJD,42
+UID_0024205_RVC_006.tbl,HD 33636,,HIRES,"Vogt et al. 2002 (ApJ, 568, 352)",JD,21
+UID_0024205_RVC_007.tbl,HD 33636,,Hamilton echelle spectrograph,"Vogt et al. 2002 (ApJ, 568, 352)",JD,11
+UID_0024813_RVC_001.tbl,HD 34411,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,60
+UID_0024813_RVC_002.tbl,HD 34411,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,8
+UID_0024813_RVC_003.tbl,HD 34411,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,259
+UID_0024813_RVC_004.tbl,HD 34411,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,17
+UID_0025662_RVC_001.tbl,HD 35956A,,HIRES,"Vogt et al. 2002 (ApJ, 568, 352)",JD,14
+UID_0026381_RVC_001.tbl,HD 37124,HD 37124,HIRES,"Butler et al. 2003 (ApJ, 582, 455)",JD,30
+UID_0026381_RVC_002.tbl,HD 37124,HD 37124,HIRES,"Vogt et al. 2000 (Apj, 536, 902)",JD,15
+UID_0026381_RVC_003.tbl,HD 37124,HD 37124,HIRES,"Vogt et al. 2005 (ApJ, 632, 638)",JD,52
+UID_0026394_RVC_001.tbl,pi Men,HD 39091,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,42
+UID_0026394_RVC_002.tbl,HD 39091,HD 39091,UCLES,"Jones et al. 2002 (MNRAS, 333, 871)",HJD,28
+UID_0026664_RVC_001.tbl,HD 37605,HD 37605,Sandiford cassegrain echelle spectrograph,"Cochran et al. 2004 (ApJ, 611, L133)",JD,7
+UID_0026664_RVC_002.tbl,HD 37605,HD 37605,HRS,"Cochran et al. 2004 (ApJ, 611, L133)",JD,20
+UID_0026664_RVC_003.tbl,HD 37605,HD 37605,HRS,"Wang et al. 2012 (2012, ApJ, 761, 46)",BJD-UTC,98
+UID_0026664_RVC_004.tbl,HD 37605,HD 37605,HIRES,"Wang et al. 2012 (2012, ApJ, 761, 46)",BJD-UTC,33
+UID_0026779_RVC_001.tbl,HD 37394,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,12
+UID_0026779_RVC_002.tbl,HD 37394,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,8
+UID_0027253_RVC_001.tbl,HD 38529,HD 38529,HRS,"Benedict et al. 2010 (arXiv, 1003, 421)",JD,102
+UID_0027253_RVC_002.tbl,HD 38529,HD 38529,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,51
+UID_0027253_RVC_003.tbl,HD 38529,HD 38529,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,111
+UID_0027253_RVC_004.tbl,HD 38529,HD 38529,HIRES,"Fischer et al. 2001 (ApJ, 551, 1107)",JD,23
+UID_0027253_RVC_005.tbl,HD 38529,HD 38529,Hamilton echelle spectrograph,"Fischer et al. 2001 (ApJ, 551, 1107)",JD,52
+UID_0027253_RVC_006.tbl,HD 38529,HD 38529,HIRES,"Fischer et al. 2003 (ApJ, 586, 1394)",JD,45
+UID_0027253_RVC_007.tbl,HD 38529,HD 38529,Hamilton echelle spectrograph,"Fischer et al. 2003 (ApJ, 586, 1394)",JD,80
+UID_0027253_RVC_008.tbl,HD 38529,HD 38529,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,73
+UID_0027253_RVC_009.tbl,HD 38529,HD 38529,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,7
+UID_0027253_RVC_010.tbl,HD 38529,HD 38529,HIRES,"Wright et al. 2009 (ApJ, 693, 1084)",JD,58
+UID_0027253_RVC_011.tbl,HD 38529,HD 38529,Hamilton echelle spectrograph,"Wright et al. 2009 (ApJ, 693, 1084)",JD,117
+UID_0027384_RVC_001.tbl,HD 38801,HD 38801,HIRES,"Harakawa et al. 2010 (ApJ, 715, 550)",JD,10
+UID_0027384_RVC_002.tbl,HD 38801,HD 38801,HDS,"Harakawa et al. 2010 (ApJ, 715, 550)",JD,11
+UID_0027887_RVC_001.tbl,HD 40307,HD 40307,HARPS,"Mayor et al. 2009 (A&A, 493, 639)",BJD,129
+UID_0028393_RVC_001.tbl,HD 41004A,HD 41004 A,CORALIE,"Santos et al. 2002 (A&A, 392, 215)",BJD,86
+UID_0028393_RVC_002.tbl,HD 41004A,HD 41004 A,CORALIE,"Zucker et al. 2003 (A&A, 404, 775)",JD,103
+UID_0028393_RVC_003.tbl,HD 41004A,HD 41004 A,CORALIE,"Zucker et al. 2004 (A&A, 426, 695)",JD,149
+UID_0028767_RVC_001.tbl,HD 40979,HD 40979,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,26
+UID_0028767_RVC_002.tbl,HD 40979,HD 40979,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,39
+UID_0028767_RVC_003.tbl,HD 40979,HD 40979,HIRES,"Fischer et al. 2003 (ApJ, 586, 1394)",JD,13
+UID_0028767_RVC_004.tbl,HD 40979,HD 40979,Hamilton echelle spectrograph,"Fischer et al. 2003 (ApJ, 586, 1394)",JD,32
+UID_0028767_RVC_005.tbl,HD 40979,HD 40979,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,91
+UID_0028767_RVC_006.tbl,HD 40979,HD 40979,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,4
+UID_0029650_RVC_001.tbl,HD 43042,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,29
+UID_0029804_RVC_001.tbl,HD 43848,,MIKE,"Minniti et al. 2009 (ApJ, 693, 1424)",JD,10
+UID_0029860_RVC_001.tbl,HD 43587,,HIRES,"Vogt et al. 2002 (ApJ, 568, 352)",JD,14
+UID_0030057_RVC_001.tbl,HD 43691,HD 43691,ELODIE,"da Silva et al. 2007 (A&A, 473, 323)",JD,22
+UID_0030057_RVC_002.tbl,HD 43691,HD 43691,SOPHIE,"da Silva et al. 2007 (A&A, 473, 323)",JD,14
+UID_0030579_RVC_001.tbl,HD 45364,HD 45364,HARPS,"Correia et al. 2009 (A&A, 496, 521)",JD,58
+UID_0030860_RVC_001.tbl,HD 45350,HD 45350,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,38
+UID_0030860_RVC_002.tbl,HD 45350,HD 45350,HRS,"Endl et al. 2006 (AJ, 131, 3131)",JD,28
+UID_0030860_RVC_003.tbl,HD 45350,HD 45350,2d coude spectrograph (2dCS),"Endl et al. 2006 (AJ, 131, 3131)",JD,45
+UID_0030860_RVC_004.tbl,HD 45350,HD 45350,HIRES,"Marcy et al. 2005 (ApJ, 619, 570)",JD,30
+UID_0030905_RVC_001.tbl,HD 45652,HD 45652,CORALIE,"Santos et al. 2008 (A&A, 487, 369)",JD,19
+UID_0030905_RVC_002.tbl,HD 45652,HD 45652,ELODIE,"Santos et al. 2008 (A&A, 487, 369)",JD,14
+UID_0030905_RVC_003.tbl,HD 45652,HD 45652,SOPHIE,"Santos et al. 2008 (A&A, 487, 369)",JD,12
+UID_0031039_RVC_001.tbl,6 Lyn,6 Lyn,HIDES,"Sato et al. 2008 (PASJ, 60, 1317)",JD,30
+UID_0031246_RVC_001.tbl,HD 46375,HD 46375,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,50
+UID_0031246_RVC_002.tbl,HD 46375,HD 46375,HIRES,"Marcy et al. 2000 (ApJ, 536, L43)",JD,24
+UID_0031540_RVC_001.tbl,HD 47186,HD 47186,HARPS,"Bouchy et al. 2009 (A&A, 496, 527)",JD,66
+UID_0031592_RVC_001.tbl,7 CMa,7 CMa,UCLES,"Wittenmyer et al. 2011 (arXiv, 1111, 1007)",JD-UTC,21
+UID_0031688_RVC_001.tbl,HD 47536,HD 47536,FEROS,"Setiawan et al. 2003 (A&A, 398, L19)",HJD,38
+UID_0031895_RVC_001.tbl,HD 48265,HD 48265,HARPS,"Jenkins et al. 2009 (MNRAS, 398, 911)",BJD,8
+UID_0031895_RVC_002.tbl,HD 48265,HD 48265,MIKE,"Minniti et al. 2009 (ApJ, 693, 1424)",JD,17
+UID_0032480_RVC_001.tbl,HD 48682,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,48
+UID_0032480_RVC_002.tbl,HD 48682,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,74
+UID_0032480_RVC_003.tbl,HD 48682,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,16
+UID_0032916_RVC_001.tbl,HD 49674,HD 49674,HIRES,"Butler et al. 2003 (ApJ, 582, 455)",JD,24
+UID_0032916_RVC_002.tbl,HD 49674,HD 49674,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,39
+UID_0032970_RVC_001.tbl,HD 50499,HD 50499,HIRES,"Vogt et al. 2005 (ApJ, 632, 638)",JD,35
+UID_0033212_RVC_001.tbl,HD 50554,HD 50554,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,22
+UID_0033212_RVC_002.tbl,HD 50554,HD 50554,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,29
+UID_0033212_RVC_003.tbl,HD 50554,HD 50554,HIRES,"Fischer et al. 2002 (PASP, 114, 529)",JD,11
+UID_0033212_RVC_004.tbl,HD 50554,HD 50554,Hamilton echelle spectrograph,"Fischer et al. 2002 (PASP, 114, 529)",JD,15
+UID_0033212_RVC_005.tbl,HD 50554,HD 50554,ELODIE,"Perrier et al. 2003 (A&A, 410, 1039)",BJD,41
+UID_0033719_RVC_001.tbl,HD 52265,HD 52265,HIRES,"Butler et al. 2000 (ApJ, 545, 504)",JD,17
+UID_0033719_RVC_002.tbl,HD 52265,HD 52265,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,28
+UID_0033719_RVC_003.tbl,HD 52265,HD 52265,CORALIE,"Naef et al. 2001 (A&A, 375, 205)",BJD,91
+UID_0036028_RVC_001.tbl,2MASS J07252689+0451029,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,27
+UID_0036028_RVC_002.tbl,2MASS J07252689+0451029,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,27
+UID_0036795_RVC_001.tbl,HD 60532,HD 60532,HARPS,"Desort et al. 2008 (A&A, 491, 883)",JD,147
+UID_0036853_RVC_001.tbl,2MASS J07343908+2220156,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,27
+UID_0036853_RVC_002.tbl,2MASS J07343908+2220156,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,27
+UID_0037284_RVC_001.tbl,HD 63454,HD 63454,HARPS,"Moutou et al. 2005 (A&A, 439, 367)",JD,26
+UID_0037826_RVC_001.tbl,Beta Gem,HD 62509,BOES,"Han et al. 2008 (JKAS, 41, 59)",JD,165
+UID_0037826_RVC_002.tbl,Beta Gem,HD 62509,coude spectrograph,"Hatzes & Cochran 1993 (ApJ, 413, 339)",JD,19
+UID_0037826_RVC_003.tbl,Beta Gem,HD 62509,coude focus,"Hatzes & Cochran 1993 (ApJ, 413, 339)",JD,32
+UID_0037826_RVC_004.tbl,Beta Gem,HD 62509,2d coude spectrograph (2dCS - low resolution),"Hatzes et al. 2006 (A&A, 457, 335)",JD,22
+UID_0037826_RVC_005.tbl,Beta Gem,HD 62509,2d coude spectrograph (2dCS - high resolution),"Hatzes et al. 2006 (A&A, 457, 335)",JD,11
+UID_0037826_RVC_006.tbl,Beta Gem,HD 62509,coude echelle spectrograph,"Hatzes et al. 2006 (A&A, 457, 335)",JD,22
+UID_0037826_RVC_007.tbl,Pollux,HD 62509,Hamilton echelle spectrograph,"Reffert et al. 2006 (ApJ, 652, 661)",JD,80
+UID_0038558_RVC_001.tbl,HD 65216,HD 65216,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,70
+UID_0038657_RVC_001.tbl,HD 64468,,HIRES,"Vogt et al. 2002 (ApJ, 568, 352)",JD,13
+UID_0039417_RVC_001.tbl,HD 66428,HD 66428,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,29
+UID_0039780_RVC_001.tbl,HD 67228,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,21
+UID_0039780_RVC_002.tbl,HD 67228,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,16
+UID_0039780_RVC_003.tbl,HD 67228,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,39
+UID_0040687_RVC_001.tbl,HD 68988,HD 68988,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,28
+UID_0040687_RVC_002.tbl,HD 68988,HD 68988,HIRES,"Vogt et al. 2002 (ApJ, 568, 352)",JD,13
+UID_0040687_RVC_003.tbl,HD 68988,HD 68988,Hamilton echelle spectrograph,"Vogt et al. 2002 (ApJ, 568, 352)",JD,6
+UID_0040693_RVC_001.tbl,HD 69830,HD 69830,HARPS,"Lovis et al. 2006 (Nature, 441, 305)",BJD,74
+UID_0040693_RVC_002.tbl,HD 69830,HD 69830,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,106
+UID_0040693_RVC_003.tbl,HD 69830,HD 69830,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,31
+UID_0040843_RVC_001.tbl,HD 69897,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,46
+UID_0040843_RVC_002.tbl,HD 69897,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,23
+UID_0040952_RVC_001.tbl,HD 70642,HD 70642,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,28
+UID_0040952_RVC_002.tbl,HD 70642,HD 70642,UCLES,"Carter et al. 2003 (ApJ, 593, L43)",JD,21
+UID_0041704_RVC_001.tbl,omicron UMa,omi UMa,HIDES,"Sato et al. 2012 (2012, PASJ, 64, 135)",JD-UTC,26
+UID_0042030_RVC_001.tbl,HD 72659,HD 72659,HIRES,"Butler et al. 2003 (ApJ, 582, 455)",JD,12
+UID_0042030_RVC_002.tbl,HD 72659,HD 72659,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,32
+UID_0042030_RVC_003.tbl,HD 72659,HD 72659,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,53
+UID_0042202_RVC_001.tbl,HD 73267,HD 73267,HARPS,"Moutou et al. 2009 (A&A, 496, 513)",JD,39
+UID_0042282_RVC_001.tbl,HD 73526,HD 73526,UCLES,"Tinney et al. 2003 (ApJ, 587, 423)",BJD,18
+UID_0042282_RVC_002.tbl,HD 73526,HD 73526,UCLES,"Tinney et al. 2006 (ApJ, 647, 594)",BJD,30
+UID_0042438_RVC_001.tbl,HD 72905,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,12
+UID_0042438_RVC_002.tbl,HD 72905,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,4
+UID_0042446_RVC_001.tbl,HD 73534,HD 73534,HIRES,"Valenti et al. 2009 (ApJ, 702, 989)",JD,20
+UID_0042723_RVC_001.tbl,HD 74156,HD 74156,HRS,"Bean et al. 2008 (ApJ, 672, 1202)",HJD,82
+UID_0042723_RVC_002.tbl,HD 74156,HD 74156,CORALIE,"Naef et al. 2004 (A&A, 414, 351)",BJD,44
+UID_0042723_RVC_003.tbl,HD 74156,HD 74156,ELODIE,"Naef et al. 2004 (A&A, 414, 351)",BJD,51
+UID_0042723_RVC_004.tbl,HD 74156,HD 74156,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,82
+UID_0043177_RVC_001.tbl,HD 75289,HD 75289,UCLES,"Butler et al. 2001 (ApJ, 555, 410)",JD,13
+UID_0043177_RVC_002.tbl,HD 75289,HD 75289,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,30
+UID_0043177_RVC_003.tbl,HD 75289,HD 75289,CORALIE,"Udry et al. 2000 (A&A, 356, 590)",BJD,88
+UID_0043587_RVC_001.tbl,55 Cnc,55 Cnc,HIRES,"Fischer et al. 2008 (ApJ, 675, 790)",JD,70
+UID_0043587_RVC_002.tbl,55 Cnc,55 Cnc,Hamilton echelle spectrograph,"Fischer et al. 2008 (ApJ, 675, 790)",JD,250
+UID_0043587_RVC_003.tbl,55 Cnc,55 Cnc,Hamilton echelle spectrograph,"Marcy et al. 2002 (ApJ, 581, 1375)",BJD,146
+UID_0043587_RVC_004.tbl,55 Cnc,55 Cnc,HRS,"McArthur et al. 2004 (ApJ, 614, L81)",BJD,119
+UID_0043587_RVC_005.tbl,55 Cnc,55 Cnc,ELODIE,"Naef et al. 2004 (A&A, 414, 351)",BJD,48
+UID_0043587_RVC_006.tbl,HD 75732,55 Cnc,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,193
+UID_0043587_RVC_007.tbl,HD 75732,55 Cnc,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,24
+UID_0043587_RVC_008.tbl,HD 75732,55 Cnc,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,274
+UID_0043587_RVC_009.tbl,HD 75732,55 Cnc,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,14
+UID_0043674_RVC_001.tbl,HD 75898,HD 75898,HIRES,"Robinson et al. 2007 (ApJ, 670, 1391)",JD,20
+UID_0043686_RVC_001.tbl,HD 76700,HD 76700,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,35
+UID_0043686_RVC_002.tbl,HD 76700,HD 76700,UCLES,"Tinney et al. 2003 (ApJ, 587, 423)",BJD,24
+UID_0043790_RVC_001.tbl,GJ 328,GJ 328,HRS,"Robertson et al. 2013 (2013, ApJ, 774, 147)",BJD-UTC,58
+UID_0045406_RVC_001.tbl,HD 79498,HD 79498,Tull,"Robertson et al. 2012 (2012, ApJ, 749, 39)",BJD-UTC,65
+UID_0045982_RVC_001.tbl,HD 80606,HD 80606,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,46
+UID_0045982_RVC_002.tbl,HD 80606,HD 80606,ELODIE,"Moutou et al. 2009 (A&A, 498, L5)",JD,19
+UID_0045982_RVC_003.tbl,HD 80606,HD 80606,SOPHIE,"Moutou et al. 2009 (A&A, 498, L5)",JD,48
+UID_0045982_RVC_004.tbl,HD 80606,HD 80606,ELODIE,"Naef et al. 2001 (A&A, 375, L27)",BJD,55
+UID_0045982_RVC_005.tbl,HD 80606,HD 80606,HIRES,"Naef et al. 2001 (A&A, 375, L27)",BJD,6
+UID_0045982_RVC_006.tbl,HD 80606,HD 80606,HIRES,"Winn et al. 2009 (ApJ, 703, 2091)",HJD,73
+UID_0045982_RVC_007.tbl,HD 80606,HD 80606,HRS,"Wittenmyer et al. 2007 (AJ, 134, 1276)",JD,23
+UID_0045982_RVC_008.tbl,HD 80606,HD 80606,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,23
+UID_0046076_RVC_001.tbl,HD 81040,HD 81040,ELODIE,"Sozzetti et al. 2006 (A&A, 449, 417)",BJD,23
+UID_0046076_RVC_002.tbl,HD 81040,HD 81040,HIRES,"Sozzetti et al. 2006 (A&A, 449, 417)",BJD,3
+UID_0046471_RVC_001.tbl,HD 81688,HD 81688,HIDES,"Sato et al. 2008 (PASJ, 60, 539)",JD,81
+UID_0047007_RVC_001.tbl,HD 82943,HD 82943,HIRES,"Lee et al. 2006 (ApJ, 641, 1178)",JD-UTC,23
+UID_0047202_RVC_001.tbl,HD 83443,HD 83443,UCLES,"Butler et al. 2002 (ApJ, 578, 565)",JD,16
+UID_0047202_RVC_002.tbl,HD 83443,HD 83443,HIRES,"Butler et al. 2002 (ApJ, 578, 565)",JD,20
+UID_0047202_RVC_003.tbl,HD 83443,HD 83443,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,23
+UID_0047202_RVC_004.tbl,HD 83443,HD 83443,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,28
+UID_0047202_RVC_005.tbl,HD 83443,HD 83443,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,257
+UID_0047592_RVC_001.tbl,HD 84117,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,44
+UID_0048113_RVC_001.tbl,HD 84737,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,44
+UID_0048113_RVC_002.tbl,HD 84737,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,66
+UID_0048113_RVC_003.tbl,HD 84737,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,22
+UID_0048711_RVC_001.tbl,HD 86081,HD 86081,HIRES,"Johnson et al. 2006 (ApJ, 647, 600J)",JD,26
+UID_0048739_RVC_001.tbl,HD 86226,HD 86226,MIKE,"Arriagada et al. 2010 (ApJ, 711, 1229)",JD,13
+UID_0048780_RVC_001.tbl,HD 86264,HD 86264,Hamilton echelle spectrograph,"Fischer et al. 2009 (ApJ, 703, 1545)",JD,37
+UID_0049067_RVC_001.tbl,BD -08 2823,BD-08 2823,HARPS,"Hebrard et al. 2010 (2010, A&A, 512A, 46)",BJD-UTC,83
+UID_0049081_RVC_001.tbl,HD 86728,HD 86728,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,44
+UID_0049081_RVC_002.tbl,HD 86728,HD 86728,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,59
+UID_0049081_RVC_003.tbl,HD 86728,HD 86728,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,15
+UID_0049699_RVC_001.tbl,HD 87883,HD 87883,HIRES,"Fischer et al. 2009 (ApJ, 703, 1545)",JD,25
+UID_0049699_RVC_002.tbl,HD 87883,HD 87883,Hamilton echelle spectrograph,"Fischer et al. 2009 (ApJ, 703, 1545)",JD,44
+UID_0049813_RVC_001.tbl,HD 88133,HD 88133,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,21
+UID_0049813_RVC_002.tbl,HD 88133,HD 88133,HIRES,"Fischer et al. 2005 (ApJ, 620, 481F)",JD,17
+UID_0050473_RVC_001.tbl,HD 89307,HD 89307,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,12
+UID_0050473_RVC_002.tbl,HD 89307,HD 89307,Hamilton echelle spectrograph,"Fischer et al. 2009 (ApJ, 703, 1545)",JD,59
+UID_0050583_RVC_001.tbl,Gamma 1 Leo,,BOES,"Han et al. 2010 (A&A, 509, 24)",HJD,205
+UID_0050786_RVC_001.tbl,HD 89744,HD 89744,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,50
+UID_0050786_RVC_002.tbl,HD 89744,HD 89744,HRS,"Wittenmyer et al. 2007 (AJ, 134, 1276)",JD,94
+UID_0050786_RVC_003.tbl,HD 89744,HD 89744,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,33
+UID_0050786_RVC_004.tbl,HD 89744,HD 89744,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,9
+UID_0050887_RVC_001.tbl,24 Sextanis,24 Sex,HIRES,"Johnson et al. 2010 (arXiv, 1007, 4552)",JD-UTC,24
+UID_0050887_RVC_002.tbl,24 Sextanis,24 Sex,Hamilton,"Johnson et al. 2010 (arXiv, 1007, 4552)",JD-UTC,50
+UID_0051459_RVC_001.tbl,HD 90839,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,12
+UID_0051459_RVC_002.tbl,HD 90839,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,16
+UID_0052409_RVC_001.tbl,HD 92788,HD 92788,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,27
+UID_0052409_RVC_002.tbl,HD 92788,HD 92788,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,31
+UID_0052409_RVC_003.tbl,HD 92788,HD 92788,HIRES,"Fischer et al. 2001 (ApJ, 551, 1107)",JD,12
+UID_0052409_RVC_004.tbl,HD 92788,HD 92788,Hamilton echelle spectrograph,"Fischer et al. 2001 (ApJ, 551, 1107)",JD,15
+UID_0052409_RVC_005.tbl,HD 92788,HD 92788,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,55
+UID_0052521_RVC_001.tbl,HD 93083,HD 93083,HARPS,"Lovis et al. 2005 (A&A, 437, 1121)",JD,16
+UID_0053666_RVC_001.tbl,HD 95089,HD 95089,HIRES,"Johnson et al. 2010 (PASP, 122, 701)",JD,22
+UID_0053721_RVC_001.tbl,47 UMa,47 UMa,Hamilton echelle spectrograph,"Fischer et al. 2002 (ApJ, 564, 1028)",JD,91
+UID_0053721_RVC_002.tbl,47 UMa,47 UMa,ELODIE,"Naef et al. 2004 (A&A, 414, 351)",BJD,44
+UID_0053721_RVC_003.tbl,47 UMa,47 UMa,HRS,"Wittenmyer et al. 2007 (ApJ, 654, 625)",BJD,200
+UID_0053721_RVC_004.tbl,47 UMa,47 UMa,CES,"Wittenmyer et al. 2007 (ApJ, 654, 625)",BJD,35
+UID_0053721_RVC_005.tbl,47 UMa,47 UMa,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,77
+UID_0053721_RVC_006.tbl,47 UMa,47 UMa,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,43
+UID_0053721_RVC_007.tbl,HD 95128,47 UMa,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,48
+UID_0053721_RVC_008.tbl,HD 95128,47 UMa,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,215
+UID_0053721_RVC_009.tbl,HD 95128,47 UMa,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,19
+UID_0053911_RVC_001.tbl,TW Hya,,FEROS,"Setiawan et al. 2008 (Nature, 451, 38)",JD,66
+UID_0054105_RVC_001.tbl,2MASS J11041590+4000165,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,28
+UID_0054105_RVC_002.tbl,2MASS J11041590+4000165,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,28
+UID_0054195_RVC_001.tbl,HD 96167,HD 96167,HIRES,"Peek et al. 2009 (PASP, 121, 613)",JD,47
+UID_0054232_RVC_001.tbl,HD 96127,HD 96127,HRS,"Gettel et al. 2012 (ApJ, 745, 28)",JD-UTC,50
+UID_0055664_RVC_001.tbl,HD 99109,HD 99109,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,41
+UID_0055848_RVC_001.tbl,83 Leo B,HD 99492,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,51
+UID_0055848_RVC_002.tbl,HD 99492,HD 99492,HIRES,"Marcy et al. 2005 (ApJ, 619, 570)",JD,35
+UID_0056452_RVC_001.tbl,HD 100623,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,3
+UID_0056452_RVC_002.tbl,HD 100623,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,16
+UID_0056508_RVC_001.tbl,HD 100655,HD 100655,BOES,"Omiya et al. 2012 (2012, PASJ, 64, 34)",JD-UTC,13
+UID_0056508_RVC_002.tbl,HD 100655,HD 100655,HIDES,"Omiya et al. 2012 (2012, PASJ, 64, 34)",JD-UTC,32
+UID_0056528_RVC_001.tbl,GJ 433,GJ 433,UVES,"Zechmeister et al. 2009 (A&A, 505, 859)",BJD,166
+UID_0056572_RVC_001.tbl,HD 100777,HD 100777,HARPS,"Naef et al. 2007 (A&A, 470, 721)",BJD,29
+UID_0056997_RVC_001.tbl,HD 101501,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,4
+UID_0056997_RVC_002.tbl,HD 101501,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,69
+UID_0056997_RVC_003.tbl,HD 101501,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,20
+UID_0057050_RVC_001.tbl,HIP 57050,GJ 1148,HIRES,"Haghighipour et al. 2010 (ApJ, 715, 271)",JD,37
+UID_0057087_RVC_001.tbl,GJ 436,GJ 436,HIRES,"Butler et al. 2004 (ApJ, 617, 580)",JD,42
+UID_0057087_RVC_002.tbl,GJ 436,GJ 436,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,55
+UID_0057087_RVC_003.tbl,GJ 436,GJ 436,HIRES,"Maness et al. 2007 (PASP, 119, 90)",JD,59
+UID_0057087_RVC_004.tbl,2MASS J11421096+2642251,GJ 436,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,28
+UID_0057087_RVC_005.tbl,2MASS J11421096+2642251,GJ 436,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,28
+UID_0057172_RVC_001.tbl,HD 101930,HD 101930,HARPS,"Lovis et al. 2005 (A&A, 437, 1121)",BJD,16
+UID_0057291_RVC_001.tbl,HD 102117,HD 102117,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,44
+UID_0057291_RVC_002.tbl,HD 102117,HD 102117,HARPS,"Lovis et al. 2005 (A&A, 437, 1121)",BJD,13
+UID_0057291_RVC_003.tbl,HD 102117,HD 102117,UCLES,"Tinney et al. 2005 (ApJ, 623, 1171)",BJD,37
+UID_0057370_RVC_001.tbl,HD 102195,HD 102195,HRS,"Ge et al. 2006 (ApJ, 648, 683)",JD,10
+UID_0057370_RVC_002.tbl,HD 102195,HD 102195,coude spectrograph (BK2/BK4),"Ge et al. 2006 (ApJ, 648, 683)",JD,14
+UID_0057370_RVC_003.tbl,HD 102195,HD 102195,ET (BK5),"Ge et al. 2006 (ApJ, 648, 683)",JD,35
+UID_0057370_RVC_004.tbl,HD 102195,HD 102195,HARPS,"Melo et al. 2007 (A&A, 467, 721)",JD,19
+UID_0057443_RVC_001.tbl,HD 102365,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,16
+UID_0057757_RVC_001.tbl,HD 102870,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,70
+UID_0057757_RVC_002.tbl,HD 102870,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,28
+UID_0058576_RVC_001.tbl,HD 104304,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,36
+UID_0058576_RVC_002.tbl,HD 104304,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,23
+UID_0058952_RVC_001.tbl,HD 104985,HD 104985,HIDES,"Sato et al. 2003 (ApJ, 597, L157)",JD,26
+UID_0058952_RVC_002.tbl,HD 104985,HD 104985,HIDES,"Sato et al. 2008 (PASJ, 60, 539)",JD,52
+UID_0059610_RVC_001.tbl,HD 106252,HD 106252,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,15
+UID_0059610_RVC_002.tbl,HD 106252,HD 106252,Hamilton echelle spectrograph,"Fischer et al. 2002 (PASP, 114, 529)",JD,15
+UID_0059610_RVC_003.tbl,HD 106252,HD 106252,ELODIE,"Perrier et al. 2003 (A&A, 410, 1039)",BJD,40
+UID_0059610_RVC_004.tbl,HD 106252,HD 106252,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,43
+UID_0059610_RVC_005.tbl,HD 106252,HD 106252,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,12
+UID_0060081_RVC_001.tbl,HD 107148,HD 107148,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,35
+UID_0060202_RVC_001.tbl,11 Com,11 Com,HIDES,"Liu et al. 2008 (ApJ, 672, 553)",JD,28
+UID_0060202_RVC_002.tbl,11 Com,11 Com,CES,"Liu et al. 2008 (ApJ, 672, 553)",JD,18
+UID_0060644_RVC_001.tbl,HD 108147,HD 108147,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,54
+UID_0060644_RVC_002.tbl,HD 108147,HD 108147,CORALIE,"Pepe et al. 2002 (A&A, 388, 632)",JD,118
+UID_0061028_RVC_001.tbl,HD 108874,HD 108874,HIRES,"Butler et al. 2003 (ApJ, 582, 455)",JD,20
+UID_0061028_RVC_002.tbl,HD 108874,HD 108874,HIRES,"Vogt et al. 2005 (ApJ, 632, 638)",JD,49
+UID_0061028_RVC_003.tbl,HD 108874,HD 108874,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,40
+UID_0061028_RVC_004.tbl,HD 108874,HD 108874,HIRES,"Wright et al. 2009 (ApJ, 693, 1084)",JD,55
+UID_0061317_RVC_001.tbl,HD 109358,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,69
+UID_0061317_RVC_002.tbl,HD 109358,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,10
+UID_0061595_RVC_001.tbl,HD 109749,HD 109749,HIRES,"Fischer et al. 2006 (ApJ, 637, 1094)",JD,21
+UID_0062157_RVC_001.tbl,HW Vir,,UCLES,"Hilditch et al. 1996 (MNRAS, 279, 1380)",HJD,27
+UID_0062157_RVC_002.tbl,HW Vir,,Goldcam,"Wood & Saffer 1999 (MNRAS, 305, 820)",JD,28
+UID_0062534_RVC_001.tbl,HD 111232,HD 111232,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,38
+UID_0062534_RVC_002.tbl,HD 111232,HD 111232,MIKE echelle spectrograph,"Minniti et al. 2009 (ApJ, 693, 1424)",JD,15
+UID_0064295_RVC_001.tbl,HD 114386,HD 114386,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,58
+UID_0064394_RVC_001.tbl,HD 114710,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,66
+UID_0064394_RVC_002.tbl,HD 114710,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,35
+UID_0064408_RVC_001.tbl,HD 114613,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,24
+UID_0064426_RVC_001.tbl,HD 114762,,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,45
+UID_0064426_RVC_002.tbl,HD 114762,,coude spectrograph,"Cochran et al. 1991 (ApJ, 380, L35)",JD,28
+UID_0064457_RVC_001.tbl,HD 114783,HD 114783,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,54
+UID_0064457_RVC_002.tbl,HD 114783,HD 114783,HIRES,"Vogt et al. 2002 (ApJ, 568, 352)",JD,37
+UID_0064457_RVC_003.tbl,HD 114783,HD 114783,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,34
+UID_0064459_RVC_001.tbl,HD 114729,HD 114729,HIRES,"Butler et al. 2003 (ApJ, 582, 455)",JD,38
+UID_0064459_RVC_002.tbl,HD 114729,HD 114729,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,42
+UID_0064792_RVC_001.tbl,HD 115383,GJ 504,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,16
+UID_0064792_RVC_002.tbl,HD 115383,GJ 504,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,21
+UID_0064924_RVC_001.tbl,61 Vir,61 Vir,f/8.2 coude spectrograph,"Campbell et al. 1988 (ApJ, 331, 902)",BJD,26
+UID_0064924_RVC_002.tbl,61 Vir,61 Vir,UCLES,"Vogt et al. 2010 (ApJ, 708, 1366)",JD,126
+UID_0064924_RVC_003.tbl,61 Vir,61 Vir,HIRES,"Vogt et al. 2010 (ApJ, 708, 1366)",JD,80
+UID_0064924_RVC_004.tbl,HD 115617,61 Vir,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,103
+UID_0064924_RVC_005.tbl,HD 115617,61 Vir,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,95
+UID_0064924_RVC_006.tbl,HD 115617,61 Vir,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,14
+UID_0065721_RVC_001.tbl,70 Vir,70 Vir,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,74
+UID_0065721_RVC_002.tbl,70 Vir,70 Vir,ELODIE,"Naef et al. 2004 (A&A, 414, 351)",BJD,35
+UID_0065721_RVC_003.tbl,HD 117176,70 Vir,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,54
+UID_0065721_RVC_004.tbl,HD 117176,70 Vir,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,98
+UID_0065721_RVC_005.tbl,HD 117176,70 Vir,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,21
+UID_0065808_RVC_001.tbl,HD 117207,HD 117207,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,43
+UID_0065808_RVC_002.tbl,HD 117207,HD 117207,HIRES,"Marcy et al. 2005 (ApJ, 619, 570)",JD,35
+UID_0066047_RVC_001.tbl,HD 117618,HD 117618,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,57
+UID_0066047_RVC_002.tbl,HD 117618,HD 117618,UCLES,"Tinney et al. 2005 (ApJ, 623, 1171)",BJD,47
+UID_0066192_RVC_001.tbl,HD 118203,HD 118203,ELODIE,"da Silva et al. 2006 (A&A, 446, 717)",BJD,43
+UID_0066492_RVC_001.tbl,2MASS J13375120+4808174,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,23
+UID_0066492_RVC_002.tbl,2MASS J13375120+4808174,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,23
+UID_0066903_RVC_001.tbl,HD 120084,HD 120084,HIDES,"Sato et al. 2013 (2013, PASJ, 65, 85)",JD-UTC,33
+UID_0067275_RVC_001.tbl,Tau Boo,tau Boo,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,98
+UID_0067275_RVC_002.tbl,HD 120136,tau Boo,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,99
+UID_0067275_RVC_003.tbl,HD 120136,tau Boo,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,24
+UID_0068162_RVC_001.tbl,HD 121504,HD 121504,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,100
+UID_0070123_RVC_001.tbl,HD 125612,HD 125612,HIRES,"Fischer et al. 2007 (ApJ, 669, 1336)",JD,19
+UID_0070890_RVC_001.tbl,Proxima Cen,Proxima Cen,HARPS,,JD,144
+UID_0070890_RVC_002.tbl,Proxima Cen,Proxima Cen,UVES,,JD,70
+UID_0071284_RVC_001.tbl,HD 128167,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,36
+UID_0071284_RVC_002.tbl,HD 128167,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,18
+UID_0071395_RVC_001.tbl,HD 128311,HD 128311,HIRES,"Butler et al. 2003 (ApJ, 582, 455)",JD,30
+UID_0071395_RVC_002.tbl,HD 128311,HD 128311,HIRES,"Vogt et al. 2005 (ApJ, 632, 638)",JD,76
+UID_0071395_RVC_003.tbl,HD 128311,HD 128311,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,78
+UID_0072203_RVC_001.tbl,HD 129445,HD 129445,MIKE,"Arriagada et al. 2010 (ApJ, 711, 1229)",JD,17
+UID_0072339_RVC_001.tbl,HD 130322,HD 130322,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,12
+UID_0072339_RVC_002.tbl,HD 130322,HD 130322,CORALIE,"Udry et al. 2000 (A&A, 356, 590)",BJD,118
+UID_0072339_RVC_003.tbl,HD 130322,HD 130322,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,30
+UID_0072339_RVC_004.tbl,HD 130322,HD 130322,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,5
+UID_0072659_RVC_001.tbl,HD 131156,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,5
+UID_0072659_RVC_002.tbl,HD 131156,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,15
+UID_0073146_RVC_001.tbl,HD 132406,HD 132406,ELODIE,"da Silva et al. 2007 (A&A, 473, 323)",BJD,17
+UID_0073146_RVC_002.tbl,HD 132406,HD 132406,SOPHIE,"da Silva et al. 2007 (A&A, 473, 323)",BJD,4
+UID_0073184_RVC_001.tbl,HD 131977,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,77
+UID_0073184_RVC_002.tbl,HD 131977,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,5
+UID_0073261_RVC_001.tbl,HD 132563 B,,SARG,"Desidera et al. 2011 (2011, A&A, 533A, 90)",JD-UTC,47
+UID_0073408_RVC_001.tbl,HD 131664,,HARPS,"Moutou et al. 2009 (A&A, 496, 513)",JD,41
+UID_0073996_RVC_001.tbl,HD 134083,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,23
+UID_0073996_RVC_002.tbl,HD 134083,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,22
+UID_0074500_RVC_001.tbl,HD 134987,HD 134987,UCLES,"Butler et al. 2001 (ApJ, 555, 410)",JD,11
+UID_0074500_RVC_002.tbl,HD 134987,HD 134987,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,34
+UID_0074500_RVC_003.tbl,HD 134987,HD 134987,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,56
+UID_0074500_RVC_004.tbl,HD 134987,HD 134987,UCLES,"Jones et al. 2009 (arXiv, 0912, 2716)",JD,63
+UID_0074500_RVC_005.tbl,HD 134987,HD 134987,HIRES,"Jones et al. 2009 (arXiv, 0912, 2716)",JD,75
+UID_0074500_RVC_006.tbl,HD 134987,HD 134987,HIRES,"Vogt et al. 2000 (Apj, 536, 902)",JD,43
+UID_0074793_RVC_001.tbl,11 UMi,11 UMi,coude echelle spectrograph,"Dollinger et al. 2009 (A&A, 505, 1311)",JD,58
+UID_0074948_RVC_001.tbl,HD 136118,HD 136118,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,37
+UID_0074948_RVC_002.tbl,HD 136118,HD 136118,Hamilton echelle spectrograph,"Fischer et al. 2002 (PASP, 114, 529)",JD,33
+UID_0074948_RVC_003.tbl,HD 136118,HD 136118,HRS,"Martioli et al. 2010 (ApJ, 708, 625)",HJD,63
+UID_0074948_RVC_004.tbl,HD 136118,HD 136118,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,64
+UID_0074948_RVC_005.tbl,HD 136118,HD 136118,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,4
+UID_0074961_RVC_001.tbl,HD 136418,HD 136418,HIRES,"Johnson et al. 2010 (PASP, 122, 701)",JD,24
+UID_0074995_RVC_001.tbl,Gl 581,GJ 581,HARPS,"Bonfils et al. 2005 (A&A, 443, L15)",BJD,20
+UID_0074995_RVC_002.tbl,GJ 581,GJ 581,HARPS,"Mayor et al. 2009 (A&A, 507, 487)",BJD,119
+UID_0074995_RVC_003.tbl,Gl 581,GJ 581,HARPS,"Udry et al. 2007 (A&A, 469, 43L)",HJD,50
+UID_0075049_RVC_001.tbl,omicron CrB,omi CrB,HIDES,"Sato et al. 2012 (2012, PASJ, 64, 135)",JD-UTC,85
+UID_0075181_RVC_001.tbl,HD 136352,HD 136352,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,23
+UID_0075458_RVC_001.tbl,Iota Draconis,iot Dra,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,119
+UID_0075458_RVC_002.tbl,Iota Draconis,iot Dra,Hamilton echelle spectrograph,"Frink et al. 2002 (ApJ, 576, 478)",JD,56
+UID_0075535_RVC_001.tbl,HD 137510,,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,10
+UID_0076311_RVC_001.tbl,HD 139357,HD 139357,coude echelle spectrograph,"Doellinger et al. 2009 (A&A, 499, 935)",JD,49
+UID_0077257_RVC_001.tbl,HD 141004,HD 141004,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,81
+UID_0077257_RVC_002.tbl,HD 141004,HD 141004,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,8
+UID_0077257_RVC_003.tbl,HD 141004,HD 141004,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,149
+UID_0077257_RVC_004.tbl,HD 141004,HD 141004,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,16
+UID_0077517_RVC_001.tbl,HD 330075,HD 330075,HARPS,"Pepe et al. 2004 (A&A, 423, 385)",JD,21
+UID_0077578_RVC_001.tbl,omega Ser,ome Ser,HIDES,"Sato et al. 2013 (2013, PASJ, 65, 85)",JD-UTC,123
+UID_0077655_RVC_001.tbl,Kappa CrB,kap CrB,Hamilton echelle spectrograph,"Johnson et al. 2008 (ApJ, 675, 784)",JD,48
+UID_0077740_RVC_001.tbl,HD 141937,HD 141937,CORALIE,"Udry et al. 2002 (A&A, 390, 267)",HJD,81
+UID_0077760_RVC_001.tbl,HD 142373,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,61
+UID_0077760_RVC_002.tbl,HD 142373,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,34
+UID_0078072_RVC_001.tbl,HD 142860,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,30
+UID_0078072_RVC_002.tbl,HD 142860,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,27
+UID_0078159_RVC_001.tbl,epsilon CrB,eps CrB,BOES,"Lee et al. 2012 (2012, A&A, 546A, 5)",JD-UTC,52
+UID_0078169_RVC_001.tbl,HD 142415,HD 142415,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,137
+UID_0078459_RVC_001.tbl,Rho CrB,rho CrB,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,26
+UID_0078521_RVC_001.tbl,HD 143361,HD 143361,HARPS,"Jenkins et al. 2009 (MNRAS, 398, 911)",BJD,6
+UID_0078521_RVC_002.tbl,HD 143361,HD 143361,MIKE,"Minniti et al. 2009 (ApJ, 693, 1424)",JD,12
+UID_0079219_RVC_001.tbl,HD 145457,HD 145457,HIDES,"Sato et al. 2010 (arXiv, 1005, 2860)",JD,23
+UID_0079219_RVC_002.tbl,HD 145457,HD 145457,HDS,"Sato et al. 2010 (arXiv, 1005, 2860)",JD,3
+UID_0079242_RVC_001.tbl,HD 142022A,HD 142022 A,CORALIE,"Eggenberger et al. 2006 (A&A, 447, 1159)",BJD,70
+UID_0079242_RVC_002.tbl,HD 142022A,HD 142022 A,HARPS,"Eggenberger et al. 2006 (A&A, 447, 1159)",BJD,6
+UID_0079248_RVC_001.tbl,14 Her,14 Her,HIRES,"Butler et al. 2003 (ApJ, 582, 455)",BJD,35
+UID_0079248_RVC_002.tbl,14 Her,14 Her,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",BJD,49
+UID_0079248_RVC_003.tbl,14 Her,14 Her,ELODIE,"Naef et al. 2004 (A&A, 414, 351)",BJD,119
+UID_0079248_RVC_004.tbl,14 Her,14 Her,CES,"Wittenmyer et al. 2007 (ApJ, 654, 625)",JD,35
+UID_0079346_RVC_001.tbl,HD 145377,HD 145377,HARPS,"Moutou et al. 2009 (A&A, 496, 513)",JD,64
+UID_0079431_RVC_001.tbl,HIP 79431,HIP 79431,HIRES,"Apps et al. 2010 (PASP, 122, 156)",JD,13
+UID_0079672_RVC_001.tbl,HD 146233,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,79
+UID_0079672_RVC_002.tbl,HD 146233,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,27
+UID_0080076_RVC_001.tbl,HD 147506,HAT-P-2,CfA Digital Speedometer (CfADS),"Bakos et al. 2007 (ApJ, 670, 826)",BJD,53
+UID_0080076_RVC_002.tbl,HD 147506,HAT-P-2,HIRES,"Bakos et al. 2007 (ApJ, 670, 826)",BJD,13
+UID_0080076_RVC_003.tbl,HD 147506,HAT-P-2,Hamilton echelle spectrograph,"Bakos et al. 2007 (ApJ, 670, 826)",BJD,10
+UID_0080076_RVC_004.tbl,HD 147506,HAT-P-2,SOPHIE,"Loeillet et al. 2008 (A&A, 481, 529)",BJD,63
+UID_0080076_RVC_005.tbl,HAT-P-2,HAT-P-2,HIRES,"Pal et al. 2010 (MNRAS, 401, 2665)",BJD,14
+UID_0080337_RVC_001.tbl,HD 147513,HD 147513,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,30
+UID_0080687_RVC_001.tbl,HD 148427,HD 148427,Hamilton echelle spectrograph,"Fischer et al. 2009 (ApJ, 703, 1545)",JD,31
+UID_0080838_RVC_001.tbl,HD 149026,HD 149026,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,16
+UID_0080838_RVC_002.tbl,HD 149026,HD 149026,HIRES,"Sato et al. 2005 (ApJ, 633, 465)",JD,7
+UID_0080838_RVC_003.tbl,HD 149026,HD 149026,HDS,"Sato et al. 2005 (ApJ, 633, 465)",JD,4
+UID_0081022_RVC_001.tbl,HD 149143,HD 149143,ELODIE,"da Silva et al. 2006 (A&A, 446, 717)",BJD,8
+UID_0081022_RVC_002.tbl,HD 149143,HD 149143,HIRES,"Fischer et al. 2006 (ApJ, 637, 1094)",JD,17
+UID_0081145_RVC_001.tbl,HD 149382,,2d coude spectrograph (2dCS),"Geier et al. 2009 (ApJ, 702, L96)",MJD,7
+UID_0081145_RVC_002.tbl,HD 149382,,FEROS,"Geier et al. 2009 (ApJ, 702, L96)",MJD,5
+UID_0081145_RVC_003.tbl,HD 149382,,FOCES,"Geier et al. 2009 (ApJ, 702, L96)",MJD,3
+UID_0081300_RVC_001.tbl,HD 149661,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,3
+UID_0081300_RVC_002.tbl,HD 149661,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,31
+UID_0081300_RVC_003.tbl,HD 149661,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,67
+UID_0081300_RVC_004.tbl,HD 149661,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,14
+UID_0081655_RVC_001.tbl,2MASS J16404891+3618596,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,35
+UID_0081655_RVC_002.tbl,2MASS J16404891+3618596,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,35
+UID_0082632_RVC_001.tbl,HD 152079,HD 152079,MIKE,"Arriagada et al. 2010 (ApJ, 711, 1229)",JD,15
+UID_0083043_RVC_001.tbl,GJ 649,GJ 649,HIRES,"Johnson et al. 2010 (PASP, 122, 149)",JD-UTC,43
+UID_0083389_RVC_001.tbl,HD 154345,HD 154345,HIRES,"Wright et al. 2007 (ApJ, 657, 533)",JD,32
+UID_0083389_RVC_002.tbl,HD 154345,HD 154345,HIRES,"Wright et al. 2008 (ApJL, 683, 63)",JD,55
+UID_0083547_RVC_001.tbl,HD 153950,HD 153950,HARPS,"Moutou et al. 2009 (A&A, 496, 513)",JD,49
+UID_0083949_RVC_001.tbl,HD 155358,HD 155358,HRS,"Cochran et al. 2007 (ApJ, 665, 1407)",BJD,71
+UID_0083949_RVC_002.tbl,HD 155358,HD 155358,HRS,"Robertson et al. 2012 (2012, ApJ, 749, 39)",BJD-UTC,122
+UID_0083983_RVC_001.tbl,HD 154672,HD 154672,HARPS,"Jenkins et al. 2009 (MNRAS, 398, 911)",BJD,6
+UID_0083983_RVC_002.tbl,HD 154672,HD 154672,MIKE,"Lopez-Morales et al. 2008 (AJ, 136, 1901)",JD,16
+UID_0084069_RVC_001.tbl,HD 154857,HD 154857,UCLES,"McCarthy et al. 2004 (ApJ, 617, 575)",JD,18
+UID_0084069_RVC_002.tbl,HD 154857,HD 154857,UCLES,"O'Toole et al. 2007 (ApJ, 660, 1636)",JD,28
+UID_0084171_RVC_001.tbl,HD 156279,HD 156279,SOPHIE,"Diaz et al. 2012 (2012, A&A, 538A, 113)",BJD-UTC,15
+UID_0084862_RVC_001.tbl,HD 157214,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,42
+UID_0084862_RVC_002.tbl,HD 157214,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,8
+UID_0084862_RVC_003.tbl,HD 157214,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,71
+UID_0084862_RVC_004.tbl,HD 157214,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,25
+UID_0085523_RVC_001.tbl,GJ 674,GJ 674,HARPS,"Bonfils et al. 2007 (A&A, 474, 293)",BJD,32
+UID_0085647_RVC_001.tbl,GJ 676 A,GJ 676 A,HARPS,"Forveille et al. 2011 (A&A, 526, A141)",JD-UTC,75
+UID_0086375_RVC_001.tbl,HD 159868,HD 159868,UCLES,"O'Toole et al. 2007 (ApJ, 660, 1636)",JD,28
+UID_0086796_RVC_001.tbl,HD 160691,HD 160691,UCLES,"Butler et al. 2001 (ApJ, 555, 410)",JD,21
+UID_0086796_RVC_002.tbl,mu Ara,HD 160691,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,108
+UID_0086796_RVC_003.tbl,HD 160691,HD 160691,UCLES,"Jones et al. 2002 (MNRAS, 337, 1170)",JD,38
+UID_0086796_RVC_004.tbl,HD 160691,HD 160691,UCLES,"McCarthy et al. 2004 (ApJ, 617, 575)",JD,45
+UID_0086796_RVC_005.tbl,mu Arae,HD 160691,CORALIE,"Pepe et al. 2007 (A&A, 462, 769)",JD,40
+UID_0086796_RVC_006.tbl,mu Arae,HD 160691,HARPS,"Pepe et al. 2007 (A&A, 462, 769)",JD,86
+UID_0086974_RVC_001.tbl,HD 161797,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,40
+UID_0086974_RVC_002.tbl,HD 161797,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,13
+UID_0086974_RVC_003.tbl,HD 161797,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,132
+UID_0086974_RVC_004.tbl,HD 161797,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,29
+UID_0087330_RVC_001.tbl,HD 162020,HD 162020,CORALIE,"Udry et al. 2002 (A&A, 390, 267)",HJD,46
+UID_0087601_RVC_001.tbl,HD 163607,HD 163607,HIRES,"Giguere et al. 2012 (arXiv, 1109, 2955)",JD-UTC,53
+UID_0088268_RVC_001.tbl,HD 164509,HD 164509,HIRES,"Giguere et al. 2012 (arXiv, 1109, 2955)",JD-UTC,49
+UID_0088348_RVC_001.tbl,HD 164922,HD 164922,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,64
+UID_0088414_RVC_001.tbl,HD 164604,HD 164604,MIKE,"Arriagada et al. 2010 (ApJ, 711, 1229)",JD,18
+UID_0088531_RVC_001.tbl,HD 164427,,UCLES,"Tinney et al. 2001 (ApJ, 551, 507)",JD,27
+UID_0089047_RVC_001.tbl,HD 167042,HD 167042,Hamilton echelle spectrograph,"Johnson et al. 2008 (ApJ, 675, 784)",JD,31
+UID_0089047_RVC_002.tbl,HD 167042,HD 167042,HIDES,"Sato et al. 2008 (PASJ, 60, 1317)",JD,29
+UID_0089844_RVC_001.tbl,HD 168443,HD 168443,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,106
+UID_0089844_RVC_002.tbl,HD 168443,HD 168443,HIRES,"Marcy et al. 1999 (ApJ, 520, 239)",JD,30
+UID_0089844_RVC_003.tbl,HD 168443,HD 168443,HIRES,"Marcy et al. 2001 (ApJ, 555, 418)",JD,66
+UID_0089844_RVC_004.tbl,HD 168443,HD 168443,CORALIE,"Udry et al. 2002 (A&A, 390, 267)",HJD,72
+UID_0089844_RVC_005.tbl,HD 168443,HD 168443,CES,"Wittenmyer et al. 2007 (ApJ, 654, 625)",JD,22
+UID_0089844_RVC_006.tbl,HD 168443,HD 168443,HIRES,"Wright et al. 2009 (ApJ, 693, 1084)",JD,112
+UID_0089962_RVC_001.tbl,HD 168723,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,27
+UID_0089962_RVC_002.tbl,HD 168723,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,47
+UID_0089962_RVC_003.tbl,HD 168723,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,81
+UID_0089962_RVC_004.tbl,HD 168723,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,17
+UID_0090004_RVC_001.tbl,HD 168746,HD 168746,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,16
+UID_0090004_RVC_002.tbl,HD 168746,HD 168746,CORALIE,"Pepe et al. 2002 (A&A, 388, 632)",BJD,154
+UID_0090344_RVC_001.tbl,42 Dra,,coude echelle spectrograph,"Doellinger et al. 2009 (A&A, 499, 935)",JD,45
+UID_0090355_RVC_001.tbl,HD 169822,,HIRES,"Vogt et al. 2002 (ApJ, 568, 352)",JD,21
+UID_0090485_RVC_001.tbl,HD 169830,HD 169830,CORALIE,"Naef et al. 2001 (A&A, 375, 205)",BJD,35
+UID_0090593_RVC_001.tbl,HD 170469,HD 170469,HIRES,"Fischer et al. 2007 (ApJ, 669, 1336)",JD,35
+UID_0091438_RVC_001.tbl,HD 172051,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,36
+UID_0091438_RVC_002.tbl,HD 172051,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,32
+UID_0091852_RVC_001.tbl,HD 173416,HD 173416,HIDES,"Liu et al. 2009 (ReA&A, 9, 1)",JD,30
+UID_0091852_RVC_002.tbl,HD 173416,HD 173416,CES,"Liu et al. 2009 (ReA&A, 9, 1)",JD,22
+UID_0092043_RVC_001.tbl,HD 173667,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,56
+UID_0092043_RVC_002.tbl,HD 173667,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,31
+UID_0092895_RVC_001.tbl,HD 175541,HD 175541,HIRES,"Johnson et al. 2007 (ApJ, 665, 785)",JD,29
+UID_0093281_RVC_001.tbl,HD 175167,HD 175167,MIKE,"Arriagada et al. 2010 (ApJ, 711, 1229)",JD,13
+UID_0093746_RVC_001.tbl,HD 177830,HD 177830,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,54
+UID_0093746_RVC_002.tbl,HD 177830,HD 177830,HIRES,"Vogt et al. 2000 (Apj, 536, 902)",JD,29
+UID_0094075_RVC_001.tbl,HD 178911B,HD 178911 B,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,14
+UID_0094075_RVC_002.tbl,HD 178911B,HD 178911 B,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,40
+UID_0094075_RVC_003.tbl,HD 178911B,HD 178911 B,ELODIE,"Zucker et al. 2002 (ApJ, 568, 363)",JD,44
+UID_0094075_RVC_004.tbl,HD 178911B,HD 178911 B,HIRES,"Zucker et al. 2002 (ApJ, 568, 363)",JD,7
+UID_0094256_RVC_001.tbl,HD 179079,HD 179079,HIRES,"Valenti et al. 2009 (ApJ, 702, 989)",JD,74
+UID_0094576_RVC_001.tbl,HD 180314,HD 180314,HIDES,"Sato et al. 2010 (arXiv, 1005, 2860)",JD,21
+UID_0094576_RVC_002.tbl,HD 180314,HD 180314,HDS,"Sato et al. 2010 (arXiv, 1005, 2860)",JD,3
+UID_0094645_RVC_001.tbl,HD 179949,HD 179949,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,65
+UID_0094645_RVC_002.tbl,HD 179949,HD 179949,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,23
+UID_0094645_RVC_003.tbl,HD 179949,HD 179949,UCLES,"Tinney et al. 2001 (ApJ, 551, 507)",JD,20
+UID_0094645_RVC_004.tbl,HD 179949,HD 179949,HIRES,"Tinney et al. 2001 (ApJ, 551, 507)",JD,3
+UID_0094645_RVC_005.tbl,HD 179949,HD 179949,2d coude spectrograph (2dCS),"Wittenmyer et al. 2007 (ApJ, 654, 625)",JD,17
+UID_0094951_RVC_001.tbl,HD 180902,HD 180902,HIRES,"Johnson et al. 2010 (PASP, 122, 701)",JD,12
+UID_0095124_RVC_001.tbl,HD 181342,HD 181342,HIRES,"Johnson et al. 2010 (PASP, 122, 701)",JD,17
+UID_0095447_RVC_001.tbl,HD 182572,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,33
+UID_0095447_RVC_002.tbl,HD 182572,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,49
+UID_0095467_RVC_001.tbl,HD 181433,HD 181433,HARPS,"Bouchy et al. 2009 (A&A, 496, 527)",JD,107
+UID_0095740_RVC_001.tbl,HD 183263,HD 183263,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,34
+UID_0095740_RVC_002.tbl,HD 183263,HD 183263,HIRES,"Marcy et al. 2005 (ApJ, 619, 570)",JD,29
+UID_0095740_RVC_003.tbl,HD 183263,HD 183263,HIRES,"Wright et al. 2009 (ApJ, 693, 1084)",JD,41
+UID_0096078_RVC_001.tbl,HD 231701,HD 231701,HIRES,"Fischer et al. 2007 (ApJ, 669, 1336)",JD,17
+UID_0096100_RVC_001.tbl,HD 185144,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,229
+UID_0096100_RVC_002.tbl,HD 185144,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,21
+UID_0096100_RVC_003.tbl,HD 185144,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,18
+UID_0096100_RVC_004.tbl,HD 185144,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,5
+UID_0096441_RVC_001.tbl,Theta Cyg,,ELODIE,"Desort et al. 2009 (A&A, 506, 1469)",JD,91
+UID_0096441_RVC_002.tbl,Theta Cyg,,SOPHIE,"Desort et al. 2009 (A&A, 506, 1469)",JD,162
+UID_0096441_RVC_003.tbl,HD 185395,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,223
+UID_0096471_RVC_001.tbl,HD 184860,,HIRES,"Vogt et al. 2002 (ApJ, 568, 352)",JD,21
+UID_0096507_RVC_001.tbl,HD 185269,HD 185269,Hamilton echelle spectrograph,"Johnson et al. 2006 (ApJ, 652, 1742)",JD,30
+UID_0096507_RVC_002.tbl,HD 185269,HD 185269,ELODIE,"Moutou et al. 2006 (A&A, 458, 327)",JD,38
+UID_0096901_RVC_001.tbl,16 Cyg B,16 Cyg B,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",BJD,95
+UID_0096901_RVC_002.tbl,16 Cyg B,16 Cyg B,6ftCS,"Cochran et al. 1997 (ApJ, 483, 457)",BJD,29
+UID_0096901_RVC_003.tbl,16 Cyg B,16 Cyg B,Hamilton echelle spectrograph,"Cochran et al. 1997 (ApJ, 483, 457)",BJD,41
+UID_0096901_RVC_004.tbl,16 Cyg B,16 Cyg B,CES,"Wittenmyer et al. 2007 (ApJ, 654, 625)",JD,450
+UID_0097336_RVC_001.tbl,HD 187123,HD 187123,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,65
+UID_0097336_RVC_002.tbl,HD 187123,HD 187123,ELODIE,"Naef et al. 2004 (A&A, 414, 351)",BJD,57
+UID_0097336_RVC_003.tbl,HD 187123,HD 187123,HIRES,"Vogt et al. 2000 (Apj, 536, 902)",JD,41
+UID_0097336_RVC_004.tbl,HD 189123,HD 187123,HIRES,"Wright et al. 2009 (ApJ, 693, 1084)",JD,76
+UID_0097546_RVC_001.tbl,HD 187085,HD 187085,UCLES,"Jones et al. 2006 (MNRAS, 369, 249)",HJD,40
+UID_0097657_RVC_001.tbl,HAT-P-11,HAT-P-11,HIRES,"Bakos et al. 2010 (ApJ, 710, 1724)",BJD,53
+UID_0097675_RVC_001.tbl,HD 187691,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,15
+UID_0097769_RVC_001.tbl,HD 188015,HD 188015,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,44
+UID_0097769_RVC_002.tbl,HD 188015,HD 188015,HIRES,"Marcy et al. 2005 (ApJ, 619, 570)",JD,35
+UID_0097938_RVC_001.tbl,Xi Aql,xi Aql,HIDES,"Sato et al. 2008 (PASJ, 60, 539)",JD,26
+UID_0098036_RVC_001.tbl,HD 188512,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,20
+UID_0098036_RVC_002.tbl,HD 188512,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,7
+UID_0098036_RVC_003.tbl,HD 188512,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,155
+UID_0098036_RVC_004.tbl,HD 188512,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,28
+UID_0098505_RVC_001.tbl,HD 189733,HD 189733,HARPS,"Triaud et al. 2009 (A&A, 506, 377)",JD,78
+UID_0098505_RVC_002.tbl,HD 189733,HD 189733,HIRES,"Winn et al. 2006 (ApJ, 653, L69)",JD,86
+UID_0098714_RVC_001.tbl,HD 190228,HD 190228,ELODIE,"Perrier et al. 2003 (A&A, 410, 1039)",BJD,51
+UID_0098714_RVC_002.tbl,HD 190228,HD 190228,HRS,"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,42
+UID_0098714_RVC_003.tbl,HD 190228,HD 190228,2d coude spectrograph (2dCS),"Wittenmyer et al. 2009 (ApJS, 182, 97)",JD,8
+UID_0098767_RVC_001.tbl,GJ 777 A,HD 190360,AFOE,"Naef et al. 2003 (A&A, 410, 1051)",BJD,13
+UID_0098767_RVC_002.tbl,GJ 777 A,HD 190360,ELODIE,"Naef et al. 2003 (A&A, 410, 1051)",BJD,56
+UID_0098767_RVC_003.tbl,HD 190360,HD 190360,HIRES,"Vogt et al. 2005 (ApJ, 632, 638)",JD,84
+UID_0098767_RVC_004.tbl,HD 190360,HD 190360,HIRES,"Wright et al. 2009 (ApJ, 693, 1084)",JD,107
+UID_0099115_RVC_001.tbl,HD 190647,HD 190647,HARPS,"Naef et al. 2007 (A&A, 470, 721)",BJD,21
+UID_0099461_RVC_001.tbl,HD 191408,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,45
+UID_0099661_RVC_001.tbl,HD 191760,,HARPS,"Jenkins et al. 2009 (MNRAS, 398, 911)",BJD,29
+UID_0099711_RVC_001.tbl,HD 192263,HD 192263,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,31
+UID_0099711_RVC_002.tbl,HD 192263,HD 192263,CORALIE,"Santos et al. 2003 (A&A, 406, 373)",BJD,181
+UID_0099711_RVC_003.tbl,HD 192263,HD 192263,HIRES,"Vogt et al. 2000 (Apj, 536, 902)",JD,15
+UID_0099825_RVC_001.tbl,HD 192310,HD 192310,HARPS,"Pepe et al. 2011 (2011, A&A, 534A, 58)",JD-UTC,142
+UID_0099894_RVC_001.tbl,HD 192699,HD 192699,Hamilton echelle spectrograph,"Johnson et al. 2007 (ApJ, 665, 785)",JD,34
+UID_0100970_RVC_001.tbl,HD 195019,HD 195019,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,37
+UID_0100970_RVC_002.tbl,HD 195019,HD 195019,Hamilton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,117
+UID_0100970_RVC_003.tbl,HD 195019,HD 195019,Hamilton echelle spectrograph,"Fischer et al. 1999 (PASP, 111, 50)",JD,7
+UID_0100970_RVC_004.tbl,HD 195019,HD 195019,HIRES,"Fischer et al. 1999 (PASP, 111, 50)",JD,7
+UID_0100970_RVC_005.tbl,HD 195019,HD 195019,Hamilton echelle spectrograph,"Fischer et al. 1999 (PASP, 111, 50)",JD,5
+UID_0100970_RVC_006.tbl,HD 195019,HD 195019,HIRES,"Vogt et al. 2000 (Apj, 536, 902)",JD,14
+UID_0100970_RVC_007.tbl,HD 195019,HD 195019,CES,"Wittenmyer et al. 2007 (ApJ, 654, 625)",JD,19
+UID_0101806_RVC_001.tbl,HD 196050,HD 196050,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,44
+UID_0101806_RVC_002.tbl,HD 196050,HD 196050,UCLES,"Jones et al. 2002 (MNRAS, 337, 1170)",JD,31
+UID_0101806_RVC_003.tbl,HD 196050,HD 196050,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,31
+UID_0101966_RVC_001.tbl,HD 196885,HD 196885 A,CORALIE,"Correia et al. 2008 (A&A, 479, 271)",JD,33
+UID_0101966_RVC_002.tbl,HD 196885,HD 196885 A,CORAVEL,"Correia et al. 2008 (A&A, 479, 271)",JD,9
+UID_0101966_RVC_003.tbl,HD 196885,HD 196885 A,ELODIE,"Correia et al. 2008 (A&A, 479, 271)",JD,69
+UID_0101966_RVC_004.tbl,HD 196885A,HD 196885 A,Hamilton echelle spectrograph,"Fischer et al. 2009 (ApJ, 703, 1545)",JD,76
+UID_0103527_RVC_001.tbl,18 Del,18 Del,HIDES,"Sato et al. 2008 (PASJ, 60, 539)",BJD,51
+UID_0104214_RVC_001.tbl,HD 201091,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,77
+UID_0104214_RVC_002.tbl,HD 201091,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,24
+UID_0104214_RVC_003.tbl,HD 201091,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,44
+UID_0104217_RVC_001.tbl,HD 201092,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,74
+UID_0104217_RVC_002.tbl,HD 201092,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,26
+UID_0104217_RVC_003.tbl,HD 201092,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,30
+UID_0104780_RVC_001.tbl,BD +14 4559,BD+14 4559,HRS,"Niedzielski et al. 2009 (ApJ, 707, 768)",MJD,43
+UID_0104903_RVC_001.tbl,HD 202206,HD 202206,CORALIE,"Udry et al. 2002 (A&A, 390, 267)",HJD,95
+UID_0106006_RVC_001.tbl,HD 204313,HD 204313,Tull,"Robertson et al. 2012 (ApJ, 754, 50)",BJD-UTC,36
+UID_0106440_RVC_001.tbl,GJ 832,GJ 832,UCLES,"Bailey et al. 2009 (ApJ, 690, 743)",JD,32
+UID_0106824_RVC_001.tbl,HD 205739,HD 205739,MIKE,"Lopez-Morales et al. 2008 (AJ, 136, 1901)",JD,24
+UID_0107251_RVC_001.tbl,HD 206610,HD 206610,HIRES,"Johnson et al. 2010 (PASP, 122, 701)",JD,24
+UID_0107985_RVC_001.tbl,HD 207832,HD 207832,HIRES,"Haghighipour et al. 2012 (2012, ApJ, 756, 91)",JD-UTC,86
+UID_0108296_RVC_001.tbl,HD 208527,HD 208527,BOES,"Lee et al. 2013 (2013, A&A, 549A, 2)",JD-UTC,24
+UID_0108375_RVC_001.tbl,HD 208487,HD 208487,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,35
+UID_0108375_RVC_002.tbl,HD 208487,HD 208487,UCLES,"Tinney et al. 2005 (ApJ, 623, 1171)",BJD,31
+UID_0108859_RVC_001.tbl,HD 209458,HD 209458,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,64
+UID_0108859_RVC_002.tbl,HD 209458,HD 209458,HIRES,"Laughlin et al. 2005 (ApJ, 629, L121)",HJD,85
+UID_0108859_RVC_003.tbl,HD 209458,HD 209458,CORALIE,"Naef et al. 2004 (A&A, 414, 351)",BJD,141
+UID_0108859_RVC_004.tbl,HD 209458,HD 209458,ELODIE,"Naef et al. 2004 (A&A, 414, 351)",BJD,46
+UID_0108859_RVC_005.tbl,HD 209458,HD 209458,HIRES,"Wittenmyer et al. 2005 (ApJ, 632, 1157)",JD,51
+UID_0109378_RVC_001.tbl,HD 210277,HD 210277,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,69
+UID_0109378_RVC_002.tbl,HD 210277,HD 210277,HIRES,"Marcy et al. 1999 (ApJ, 520, 239)",JD,34
+UID_0109378_RVC_003.tbl,HD 210277,HD 210277,CORALIE,"Naef et al. 2001 (A&A, 375, 205)",BJD,42
+UID_0109378_RVC_004.tbl,HD 210277,HD 210277,HIRES,"Vogt et al. 2000 (Apj, 536, 902)",JD,45
+UID_0109378_RVC_005.tbl,HD 210277,HD 210277,CES,"Wittenmyer et al. 2007 (ApJ, 654, 625)",JD,21
+UID_0109388_RVC_001.tbl,GJ 849,GJ 849,HIRES,"Butler et al. 2006 (PASP, 118, 1685)",JD,29
+UID_0109422_RVC_001.tbl,HD 210302,,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,30
+UID_0109422_RVC_002.tbl,HD 210302,,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,11
+UID_0109577_RVC_001.tbl,HD 210702,HD 210702,Hamilton echelle spectrograph,"Johnson et al. 2007 (ApJ, 665, 785)",JD,29
+UID_0110813_RVC_001.tbl,HD 212771,HD 212771,HIRES,"Johnson et al. 2010 (PASP, 122, 701)",JD,20
+UID_0110852_RVC_001.tbl,HD 212301,HD 212301,HARPS,"Lo Curto et al. 2006 (ApJ, 451, 345)",BJD,23
+UID_0111143_RVC_001.tbl,HD 213240,HD 213240,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,30
+UID_0111143_RVC_002.tbl,HD 213240,HD 213240,CORALIE,"Santos et al. 2001 (A&A, 379, 999)",BJD,72
+UID_0112447_RVC_001.tbl,HD 215648,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,77
+UID_0112447_RVC_002.tbl,HD 215648,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,23
+UID_0113020_RVC_001.tbl,GJ 876,GJ 876,HIRES,"Laughlin et al. 2005 (ApJ, 622, 1182)",JD,113
+UID_0113020_RVC_002.tbl,GJ 876,GJ 876,HIRES,"Marcy et al. 2001 (ApJ, 556, 296)",JD,54
+UID_0113020_RVC_003.tbl,GJ 876,GJ 876,Hamilton echelle spectrograph,"Marcy et al. 2001 (ApJ, 556, 296)",JD,16
+UID_0113020_RVC_004.tbl,GJ 876,GJ 876,HIRES,"Rivera et al. 2005 (ApJ, 634 625)",HJD,155
+UID_0113044_RVC_001.tbl,Tau 1 Gruis,HD 216435,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,58
+UID_0113044_RVC_002.tbl,Tau 1 Gruis,HD 216435,UCLES,"Jones et al. 2003 (MNRAS, 341, 948)",HJD,44
+UID_0113137_RVC_001.tbl,Rho Ind,HD 216437,UCLES,"Butler et al. 2006 (ApJ, 646, 505)",JD,39
+UID_0113137_RVC_002.tbl,HD 216437,HD 216437,UCLES,"Jones et al. 2002 (MNRAS, 337, 1170)",JD,27
+UID_0113137_RVC_003.tbl,HD 216437,HD 216437,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,21
+UID_0113238_RVC_001.tbl,HD 216770,HD 216770,CORALIE,"Mayor et al. 2004 (A&A, 415, 391)",BJD,16
+UID_0113357_RVC_001.tbl,51 Peg,51 Peg,Hamlton echelle spectrograph,"Butler et al. 2006 (ApJ, 646, 505)",JD,256
+UID_0113357_RVC_002.tbl,51 Peg,51 Peg,Hamilton echelle spectrograph,"Marcy et al. 1997 (ApJ, 481, 926)",JD,111
+UID_0113357_RVC_003.tbl,51 Peg,51 Peg,ELODIE,"Naef et al. 2004 (A&A, 414, 351)",JD,153
+UID_0113357_RVC_004.tbl,HD 217014,51 Peg,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,41
+UID_0113357_RVC_005.tbl,HD 217014,51 Peg,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,202
+UID_0113421_RVC_001.tbl,HD 217107,HD 217107,Hamilton echelle spectrograph,"Fischer et al. 1999 (PASP, 111, 50)",JD,8
+UID_0113421_RVC_002.tbl,HD 217107,HD 217107,HIRES,"Fischer et al. 1999 (PASP, 111, 50)",JD,7
+UID_0113421_RVC_003.tbl,HD 217107,HD 217107,Hamilton echelle spectrograph,"Fischer et al. 1999 (PASP, 111, 50)",JD,6
+UID_0113421_RVC_004.tbl,HD 217107,HD 217107,CORALIE,"Naef et al. 2001 (A&A, 375, 205)",BJD,63
+UID_0113421_RVC_005.tbl,HD 217107,HD 217107,HIRES,"Vogt et al. 2000 (Apj, 536, 902)",JD,21
+UID_0113421_RVC_006.tbl,HD 217107,HD 217107,HIRES,"Vogt et al. 2005 (ApJ, 632, 638)",JD,63
+UID_0113421_RVC_007.tbl,HD 217107,HD 217107,CES,"Wittenmyer et al. 2007 (ApJ, 654, 625)",JD,23
+UID_0113421_RVC_008.tbl,HD 217107,HD 217107,HIRES,"Wright et al. 2009 (ApJ, 693, 1084)",JD,86
+UID_0113421_RVC_009.tbl,HD 217107,HD 217107,Hamilton echelle spectrograph,"Wright et al. 2009 (ApJ, 693, 1084)",JD,121
+UID_0114322_RVC_001.tbl,HD 218566,HD 218566,HIRES,"Meschiari et al. 2011 (2011, ApJ, 727, 117)",BJD-UTC,56
+UID_0114622_RVC_001.tbl,HD 219134,HD 219134,j: post-upgrade Keck HIRES (after August 19 2004),"Howard & Fulton, 2016",HJD,113
+UID_0114622_RVC_002.tbl,HD 219134,HD 219134,k: pre-upgrade Keck HIRES (on or before August 19 2004),"Howard & Fulton, 2016",HJD,1
+UID_0114622_RVC_003.tbl,HD 219134,HD 219134,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,35
+UID_0114622_RVC_004.tbl,HD 219134,HD 219134,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,11
+UID_0114840_RVC_001.tbl,HD 240237,HD 240237,HRS,"Gettel et al. 2012 (ApJ, 745, 28)",JD-UTC,40
+UID_0115100_RVC_001.tbl,HD 219828,HD 219828,HARPS,"Melo et al. 2007 (A&A, 467, 721)",JD,22
+UID_0115218_RVC_001.tbl,HD 220074,HD 220074,BOES,"Lee et al. 2013 (2013, A&A, 549A, 2)",JD-UTC,32
+UID_0115697_RVC_001.tbl,HD 220773,HD 220773,HRS,"Robertson et al. 2012 (2012, ApJ, 749, 39)",BJD-UTC,43
+UID_0116076_RVC_001.tbl,14 And,14 And,HIDES,"Sato et al. 2008 (PASJ, 60, 1317)",BJD,34
+UID_0116084_RVC_001.tbl,HD 221287,HD 221287,HARPS,"Naef et al. 2007 (A&A, 470, 721)",BJD,26
+UID_0116727_RVC_001.tbl,Gamma Ceph,gam Cep,f/8.2 coude spectrograph,"Campbell et al. 1988 (ApJ, 331, 902)",BJD,26
+UID_0116727_RVC_002.tbl,Gamma Cephei,gam Cep,Cambridge spectrograph,"Griffin et al. 2002 (Obs, 122, 90)",MJD,33
+UID_0116727_RVC_003.tbl,Gamma Cephei,gam Cep,Coravel,"Griffin et al. 2002 (Obs, 122, 90)",MJD,29
+UID_0116727_RVC_004.tbl,Gamma Cephei,gam Cep,Spectrograph,"Griffin et al. 2002 (Obs, 122, 90)",MJD,5
+UID_0116727_RVC_005.tbl,Gamma Cephei,gam Cep,Fick spectometer,"Griffin et al. 2002 (Obs, 122, 90)",MJD,3
+UID_0116727_RVC_006.tbl,Gamma Cephei,gam Cep,photographic,"Griffin et al. 2002 (Obs, 122, 90)",MJD,7
+UID_0116727_RVC_007.tbl,Gamma Cephei,gam Cep,spectrograph,"Griffin et al. 2002 (Obs, 122, 90)",MJD,11
+UID_0116727_RVC_008.tbl,Gamma Cephei,gam Cep,"6 foot camera"" coude spectrometer (6ftCS)","Hatzes et al. 2003 (ApJ, 599, 1383)",JD,43
+UID_0116727_RVC_009.tbl,Gamma Cephei,gam Cep,"6 foot camera"" coude spectrometer (6ftCS)","Hatzes et al. 2003 (ApJ, 599, 1383)",JD,49
+UID_0116727_RVC_010.tbl,Gamma Cephei,gam Cep,2d coude spectrograph (2dCS),"Hatzes et al. 2003 (ApJ, 599, 1383)",JD,39
+UID_0116727_RVC_011.tbl,Gamma Cephei,gam Cep,echelle spectrograph,"Torres 2007 (ApJ, 654, 1095)",HJD,3
+UID_0116727_RVC_012.tbl,Gamma Cephei,gam Cep,spectrograph,"Walker et al. 1992 (ApJ, 396, 91)",JD,69
+UID_0116771_RVC_001.tbl,HD 222368,,l: Hamilton Spectrograph post-dewar 16 (after November 1994),"Howard & Fulton, 2016",HJD,23
+UID_0116771_RVC_002.tbl,HD 222368,,p: Hamilton Spectrograph dewar 16 (prior to November 1994),"Howard & Fulton, 2016",HJD,30
+UID_0116906_RVC_001.tbl,HD 222582,HD 222582,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,37
+UID_0116906_RVC_002.tbl,HD 222582,HD 222582,HIRES,"Vogt et al. 2000 (Apj, 536, 902)",JD,24
+UID_0118319_RVC_001.tbl,HD 224693,HD 224693,HIRES,"Johnson et al. 2006 (ApJ, 647, 600J)",JD,24
+UID_0152734_RVC_001.tbl,HD 41004B,HD 41004 B,CORALIE,"Santos et al. 2002 (A&A, 392, 215)",BJD,86
+UID_0152734_RVC_002.tbl,HD 41004B,HD 41004 B,CORALIE,"Zucker et al. 2003 (A&A, 404, 775)",JD,103
+UID_0152734_RVC_003.tbl,HD 41004B,HD 41004 B,CORALIE,"Zucker et al. 2004 (A&A, 426, 695)",JD,149
+UID_0250257_RVC_001.tbl,GJ 317,GJ 317,HIRES,"Johnson et al. 2007 (ApJ, 670, 833)",JD,18
+UID_0250599_RVC_001.tbl,GJ 1214,GJ 1214,HARPS,"Charbonneau et al. 2009 (Nature, 462, 891)",BJD,27
+UID_0250911_RVC_001.tbl,GJ 3470,GJ 3470,HARPS,"Bonfils et al. 2012 (2012, A&A, 546A, 27)",BJD-UTC,61
+UID_0250999_RVC_001.tbl,GJ 3634,GJ 3634,HARPS,"Bonfils et al. 2011 (2011, A&A, 528A, 111)",BJD-UTC,54
+UID_0300001_RVC_001.tbl,OGLE-TR-10,OGLE-TR-10,FLAMES,"Bouchy et al. 2005 (A&A, 431, 1105)",BJD,8
+UID_0300001_RVC_002.tbl,OGLE-TR-10,OGLE-TR-10,UVES,"Bouchy et al. 2005 (A&A, 431, 1105)",BJD,8
+UID_0300001_RVC_003.tbl,OGLE-TR-10,OGLE-TR-10,HIRES,"Konacki et al. 2003 (ApJ, 597, 1076)",HJD,2
+UID_0300001_RVC_004.tbl,OGLE-TR-10,OGLE-TR-10,HIRES,"Konacki et al. 2005 (ApJ, 624, 372)",HJD,9
+UID_0300002_RVC_001.tbl,OGLE-TR-111,OGLE-TR-111,FLAMES+UVES,"Pont et al. 2004 (A&A, 426, L15)",BJD,8
+UID_0300002_RVC_002.tbl,OGLE-TR-111,OGLE-TR-111,FLAMES,"Pont et al. 2005 (A&A, 438, 1123)",BJD,8
+UID_0300003_RVC_001.tbl,OOGLE-TR-113,,UVES+FLAMES,"Bouchy et al. 2004 (A&A, 421, L13)",BJD,8
+UID_0300003_RVC_002.tbl,OGLE-TR-113,OGLE-TR-113,MIKE,"Konacki et al. 2004 (ApJ, 609, L37)",HJD,7
+UID_0300003_RVC_003.tbl,OGLE-TR-113,OGLE-TR-113,FLAMES+UVES,"Pont et al. 2005 (A&A, 438, 1123)",BJD,8
+UID_0300004_RVC_001.tbl,OGLE-TR-113,OGLE-TR-113,UVES+FLAMES,"Bouchy et al. 2004 (A&A, 421, L13)",BJD,5
+UID_0300004_RVC_002.tbl,OGLE-TR-132,OGLE-TR-132,FLAMES,"Pont et al. 2005 (A&A, 438, 1123)",BJD,5
+UID_0300005_RVC_001.tbl,OGLE-TR-56,OGLE-TR-56,HIRES,"Konacki et al. 2003 (ApJ, 597, 1076)",HJD,3
+UID_0300005_RVC_002.tbl,OGLE-TR-56,OGLE-TR-56,HIRES,"Konacki et al. 2003 (Nature, 421, 507)",MJD,5
+UID_0300005_RVC_003.tbl,OGLE-TR-56,OGLE-TR-56,HIRES,"Torres et al. 2004 (ApJ, 609, 1071)",HJD,11
+UID_0300006_RVC_001.tbl,TrES-1,TrES-1,HIRES,"Alonso et al. 2004 (ApJ, 613, 153)",BJD,8
+UID_0300006_RVC_002.tbl,TrES-3,TrES-3,HDS,"Narita et al. 2007 (PASJ, 59, 763)",HJD,20
+UID_0300007_RVC_001.tbl,XO-1,XO-1,HRS,"McCullough et al. 2006 (ApJ, 648, 1228)",JD,6
+UID_0300007_RVC_002.tbl,XO-1,XO-1,2d coude spectrograph (2dCS),"McCullough et al. 2006 (ApJ, 648, 1228)",JD,4
+UID_0300008_RVC_001.tbl,BD -10 3166,BD-10 3166,HIRES,"Butler et al. 2000 (ApJ, 545, 504)",JD,17
+UID_0300008_RVC_002.tbl,BD -10 3166,BD-10 3166,HIRES,"Butler et al. 2006 (ApJ, 646, 505)",JD,31
+UID_0300013_RVC_001.tbl,TrES-2,TrES-2,HIRES,"O'Donovan et al. 2006 (ApJ, 651, L61)",HJD,11
+UID_0300013_RVC_002.tbl,TrES-2,TrES-2,HIRES,"Winn et al. 2008 (ApJ, 682, 1283)",HJD,56
+UID_0300013_RVC_003.tbl,2MASS J19071403+4918590,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,21
+UID_0300013_RVC_004.tbl,2MASS J19071403+4918590,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,21
+UID_0300014_RVC_001.tbl,HAT-P-1,HAT-P-1,HIRES,"Bakos et al., 2007 (ApJ, 656, 552)",HJD,9
+UID_0300014_RVC_002.tbl,HAT-P-1,HAT-P-1,HDS,"Bakos et al., 2007 (ApJ, 656, 552)",HJD,4
+UID_0300014_RVC_003.tbl,HAT-P-1,HAT-P-1,HIRES,"Johnson et al. 2008 (ApJ, 686, 649)",HJD,88
+UID_0300014_RVC_004.tbl,HAT-P-1,HAT-P-1,HDS,"Johnson et al. 2008 (ApJ, 686, 649)",HJD,33
+UID_0300014_RVC_005.tbl,HAT-P-1,HAT-P-1,HDS,"Johnson et al. 2008 (ApJ, 686, 649)",HJD,4
+UID_0300014_RVC_006.tbl,2MASS J22574684+3840302,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,31
+UID_0300014_RVC_007.tbl,2MASS J22574684+3840302,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,31
+UID_0300017_RVC_001.tbl,WASP-1,WASP-1,SOPHIE,"Collier Cameron et al. 2007 (MNRAS, 375, 951)",HJD,7
+UID_0300017_RVC_002.tbl,2MASS J00204007+3159239,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,28
+UID_0300017_RVC_003.tbl,2MASS J00204007+3159239,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,28
+UID_0300018_RVC_001.tbl,WASP-2,WASP-2,SOPHIE,"Collier Cameron et al. 2007 (MNRAS, 375, 951)",HJD,9
+UID_0300036_RVC_001.tbl,CoRoT-1,CoRoT-1,SOPHIE,"Barge et al. 2008 (A&AL, 482, 17)",JD,9
+UID_0300037_RVC_001.tbl,2MASS J02462210+4939110,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,11
+UID_0300037_RVC_002.tbl,2MASS J02462210+4939110,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,11
+UID_0300038_RVC_001.tbl,XO-2,,HRS,"Burke et al. 2007 (ApJ, 671, 2115)",JD,16
+UID_0300038_RVC_002.tbl,2MASS J07480647+5013328,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,30
+UID_0300038_RVC_003.tbl,2MASS J07480647+5013328,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,30
+UID_0300039_RVC_001.tbl,ChaHA 8,,UVES,"Joergens 2006 (A&A, 446, 1165)",HJD,6
+UID_0300039_RVC_002.tbl,ChaHA 8,,UVES,"Joergens & Muller 2007 (ApJ, 666, L113)",HJD,5
+UID_0300040_RVC_001.tbl,HAT-P-3,HAT-P-3,HIRES,"Torres et al. 2007 (ApJ, 666, 121L)",BJD,9
+UID_0300040_RVC_002.tbl,2MASS J13442258+4801432,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,23
+UID_0300040_RVC_003.tbl,2MASS J13442258+4801432,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,23
+UID_0300041_RVC_001.tbl,NGC 2423 No. 3,,CORALIE,"Lovis & Mayor 2007 (A&A, 472, 657)",BJD,28
+UID_0300041_RVC_002.tbl,NGC 2423 No. 3,,HARPS,"Lovis & Mayor 2007 (A&A, 472, 657)",BJD,18
+UID_0300042_RVC_001.tbl,TrES-3,TrES-3,HIRES,"O'Donovan et al. 2007 (ApJ, 663, 37L)",HJD,7
+UID_0300042_RVC_002.tbl,TrES 3,TrES-3,HIRES,"Sozzetti et al. 2009 (ApJ, 691, 1145)",BJD,11
+UID_0300043_RVC_001.tbl,TrES-4,TrES-4,HIRES,"Mandushev et al. 2007 (ApJ, 667, 195L)",HJD,4
+UID_0300043_RVC_002.tbl,TrES-4,TrES-4,HDS,"Narita et al. 2010 (arXiv, 1003, 2268)",HJD,31
+UID_0300044_RVC_001.tbl,XO-3,XO-3,SOPHIE,"Hebrard et al. 2008 (A&A, 488, 763)",BJD,55
+UID_0300044_RVC_002.tbl,XO-3,XO-3,HRS,"Johns-Krull et al. 2008 (ApJ, 667, 657)",HJD,11
+UID_0300044_RVC_003.tbl,XO-3,XO-3,2d coude spectrograph (2dCS),"Johns-Krull et al. 2008 (ApJ, 667, 657)",HJD,10
+UID_0300044_RVC_004.tbl,XO-3,XO-3,HIRES,"Winn et al. 2009 (ApJ, 700, 302)",BJD,39
+UID_0300046_RVC_001.tbl,HAT-P-4,HAT-P-4,HIRES,"Kovacs et al. 2007 (ApJL, 670, 41)",BJD,9
+UID_0300047_RVC_001.tbl,HD 171028,HD 171028,HARPS,"Santos et al. 2007 (A&A, 474, 647)",JD,19
+UID_0300048_RVC_001.tbl,CoRoT-2,CoRoT-2,CORALIE,"Alonso et al. 2008 (A&AL, 482, 21)",BJD,3
+UID_0300048_RVC_002.tbl,CoRoT-2,CoRoT-2,HARPS,"Alonso et al. 2008 (A&AL, 482, 21)",BJD,12
+UID_0300048_RVC_003.tbl,CoRoT-2,CoRoT-2,SOPHIE,"Alonso et al. 2008 (A&AL, 482, 21)",BJD,11
+UID_0300048_RVC_004.tbl,CoRoT-2,CoRoT-2,HARPS,"Bouchy et al. 2008 (A&AL, 482, 25)",BJD,21
+UID_0300048_RVC_005.tbl,CoRoT-2,CoRoT-2,SOPHIE,"Bouchy et al. 2008 (A&AL, 482, 25)",BJD,8
+UID_0300050_RVC_001.tbl,HAT-P-5,HAT-P-5,SOPHIE,"Bakos et al. 2007 (ApJ, 671, L173)",BJD,8
+UID_0300051_RVC_001.tbl,HAT-P-6,HAT-P-6,HIRES,"Noyes et al. 2008 (ApJ, 673, 79)",BJD,15
+UID_0300052_RVC_001.tbl,Lupus-TR-3,Lupus-TR-3,MIKE,"Weldrake et al. 2008 (ApJ, 675, L37)",BJD,15
+UID_0300053_RVC_001.tbl,NGC 4349 127,,HARPS,"Lovis & Mayor 2007 (A&A, 472, 657)",BJD,20
+UID_0300054_RVC_001.tbl,OGLE-TR-182,OGLE-TR-182,FLAMES+UVES,"Pont et al. 2008 (A&A, 487, 749)",BJD,24
+UID_0300055_RVC_001.tbl,OGLE-TR-211,OGLE-TR-211,FLAMES,"Udalski et al. 2008 (A&A, 482, 299)",JD,20
+UID_0300056_RVC_001.tbl,WASP-3,WASP-3,SOPHIE,"Pollacco et al. 2008 (MNRAS, 385, 1576)",BJD,7
+UID_0300056_RVC_002.tbl,WASP-3,WASP-3,SOPHIE,"Simpson et al. 2009 (arXiv, 0912, 3643)",BJD,33
+UID_0300056_RVC_003.tbl,WASP-3,WASP-3,HIRES,"Tripathi et al. 2010 (ApJ, 715, 421)",HJD,33
+UID_0300057_RVC_001.tbl,WASP-4,WASP-4,CORALIE,"Wilson et al. 2008 (ApJ, 675, L113)",BJD,14
+UID_0300058_RVC_001.tbl,WASP-5,WASP-5,CORALIE,"Anderson et al. 2008 (MNRAS, 387, L4)",BJD,11
+UID_0300061_RVC_001.tbl,HAT-P-7,HAT-P-7,HIRES,"Pal et al. 2008 (ApJ, 680, 1450)",BJD,8
+UID_0300061_RVC_002.tbl,HAT-P-7,HAT-P-7,HIRES,"Winn et al. 2009 (ApJ, 703, L99)",HJD,17
+UID_0300061_RVC_003.tbl,HAT-P-7,HAT-P-7,HDS,"Winn et al. 2009 (ApJ, 703, L99)",HJD,69
+UID_0300062_RVC_001.tbl,WASP-6,WASP-6,CORALIE,"Gillon et al. 2009 (A&A, 501, 785)",BJD,35
+UID_0300062_RVC_002.tbl,WASP-6,WASP-6,HARPS,"Gillon et al. 2009 (A&A, 501, 785)",BJD,44
+UID_0300063_RVC_001.tbl,WASP-7,WASP-7,CORALIE,"Hellier et al. 2008 (ApJL, 690, 89)",BJD,11
+UID_0300066_RVC_001.tbl,WASP-10,WASP-10,FIES,"Christian et al. 2009 (MNRAS, 392, 1585)",BJD,7
+UID_0300066_RVC_002.tbl,WASP-10,WASP-10,SOPHIE,"Christian et al. 2009 (MNRAS, 392, 1585)",BJD,7
+UID_0300067_RVC_001.tbl,HAT-P-10,,HIRES,"Bakos et al. 2009 (ApJ, 696, 1950)",BJD,8
+UID_0300067_RVC_002.tbl,WASP-11,WASP-11,FIES,"West et al. 2009 (A&A, 502, 395)",BJD,6
+UID_0300067_RVC_003.tbl,WASP-11,WASP-11,SOPHIE,"West et al. 2009 (A&A, 502, 395)",BJD,7
+UID_0300068_RVC_001.tbl,WASP-12,WASP-12,SOPHIE,"Hebb et al. 2009 (ApJ, 693, 1920)",BJD,21
+UID_0300068_RVC_002.tbl,WASP-12,WASP-12,SOPHIE,"Husnoo et al. 2010 (arXiv, 1004, 1809)",HJD,29
+UID_0300069_RVC_001.tbl,WASP-13,WASP-13,SOPHIE,"Skillen et al. 2009 (A&A, 502, 391)",BJD,11
+UID_0300070_RVC_001.tbl,WASP-14,WASP-14,SOPHIE,"Husnoo et al. 2010 (arXiv, 1004, 1809)",HJD,11
+UID_0300070_RVC_002.tbl,WASP-14,WASP-14,HIRES,"Johnson et al. 2009 (PASP, 121, 1104)",HJD,5
+UID_0300070_RVC_003.tbl,WASP-14,WASP-14,HDS,"Johnson et al. 2009 (PASP, 121, 1104)",HJD,39
+UID_0300070_RVC_004.tbl,WASP-14,WASP-14,FIES,"Joshi et al. 2009 (MNRAS, 392, 1532)",BJD,6
+UID_0300070_RVC_005.tbl,WASP-14,WASP-14,SOPHIE,"Joshi et al. 2009 (MNRAS, 392, 1532)",BJD,21
+UID_0300071_RVC_001.tbl,WASP-15,WASP-15,CORALIE,"West et al. 2009 (AJ, 137, 4834)",BJD,21
+UID_0300072_RVC_001.tbl,XO-4,XO-4,2d coude spectrograph (2dCS),"McCullogh et al. 2008 (arXiv, 0805, 2921)",JD,9
+UID_0300073_RVC_001.tbl,XO-5,XO-5,HRS,"Burke et al. 2008 (ApJ, 686, 1331)",JD,10
+UID_0300073_RVC_002.tbl,XO-5,XO-5,HIRES,,BJD,16
+UID_0300074_RVC_001.tbl,CoRoT-3,CoRoT-3,CORALIE,"Deleuil et al. 2008 (A&A, 491, 889)",HJD,18
+UID_0300074_RVC_002.tbl,CoRoT-3,CoRoT-3,HARPS,"Deleuil et al. 2008 (A&A, 491, 889)",HJD,4
+UID_0300074_RVC_003.tbl,CoRoT-3,CoRoT-3,SANDIFORD,"Deleuil et al. 2008 (A&A, 491, 889)",HJD,3
+UID_0300074_RVC_004.tbl,CoRoT-3,CoRoT-3,SOPHIE,"Deleuil et al. 2008 (A&A, 491, 889)",HJD,7
+UID_0300074_RVC_005.tbl,CoRoT-3,CoRoT-3,TLS,"Deleuil et al. 2008 (A&A, 491, 889)",HJD,3
+UID_0300074_RVC_006.tbl,CoRoT 3,CoRoT-3,HARPS,"Triaud et al. 2009 (A&A, 506, 377)",JD,11
+UID_0300075_RVC_001.tbl,CoRoT-4,CoRoT-4,HARPS,"Moutou et al. 2008 (A&AL, 488, 47)",BJD,13
+UID_0300075_RVC_002.tbl,CoRoT-4,CoRoT-4,SOPHIE,"Moutou et al. 2008 (A&AL, 488, 47)",BJD,7
+UID_0300076_RVC_001.tbl,CoRoT 5,CoRoT-5,HARPS,"Rauer et al. 2009 (A&A, 506, 281)",BJD,13
+UID_0300076_RVC_002.tbl,CoRoT 5,CoRoT-5,SOPHIE,"Rauer et al. 2009 (A&A, 506, 281)",BJD,6
+UID_0300078_RVC_001.tbl,HAT-P-9,HAT-P-9,SOPHIE,"Shporer et al. 2009 (ApJ, 690, 1393)",BJD,15
+UID_0300081_RVC_001.tbl,OGLE2-TR-L9,OGLE2-TR-L9,UVES+FLAMES,"Snellen et al. 2009 (A&A, 497, 545)",HJD,8
+UID_0300082_RVC_001.tbl,HAT-P-8,HAT-P-8,HIRES,"Latham et al. 2009 (ApJ, 704, 1107)",BJD,10
+UID_0300083_RVC_001.tbl,CoRot-7,CoRoT-7,SOPHIE,"Leger et al. 2009 (A&A, 506, 287)",JD,2
+UID_0300083_RVC_002.tbl,CoRoT 7,CoRoT-7,HARPS,"Queloz et al. 2009 (A&A, 506, 303)",JD,109
+UID_0300084_RVC_001.tbl,CoRoT-6,CoRoT-6,SOPHIE,"Fridlund et al. 2010 (arXiv, 1001, 1426)",BJD,14
+UID_0300085_RVC_001.tbl,HAT-P-12,HAT-P-12,HIRES,"Hartman et al. 2009 (ApJ, 706, 785)",BJD,21
+UID_0300086_RVC_001.tbl,BD +20 2457,BD+20 2457,HRS,"Niedzielski et al. 2009 (ApJ, 707, 768)",MJD,37
+UID_0300087_RVC_001.tbl,HD 240210,HD 240210,HRS,"Niedzielski et al. 2009 (ApJ, 707, 768)",MJD,38
+UID_0300088_RVC_001.tbl,HAT-P-13,HAT-P-13,HIRES,"Winn et al. 2010 (arXiv, 1003, 4512)",BJD,96
+UID_0300090_RVC_001.tbl,WASP-16,WASP-16,CORALIE,"Lister et al. 2009 (ApJ, 703, 752)",BJD,30
+UID_0300091_RVC_001.tbl,WASP-17,WASP-17,CORALIE,"Anderson et al. 2010 (ApJ, 709, 159)",BJD,41
+UID_0300091_RVC_002.tbl,WASP-17,WASP-17,HARPS,"Anderson et al. 2010 (ApJ, 709, 159)",BJD,3
+UID_0300095_RVC_001.tbl,WASP-19,WASP-19,CORALIE,"Hebb et al. 2010 (ApJ, 708, 224)",BJD,34
+UID_0300098_RVC_001.tbl,Kepler-6,Kepler-6,HIRES,"Dunham et al. 2010 (ApJ, 713, 136L)",BJD,9
+UID_0300099_RVC_001.tbl,Kepler-7,Kepler-7,FIES,"Latham et al. 2010 (ApJ, 713, 140L)",HJD,9
+UID_0300100_RVC_001.tbl,Kepler-8,Kepler-8,HIRES,"Jenkins et al. 2010 (arXiv, 1001, 0416)",HJD,24
+UID_0300101_RVC_001.tbl,BD +20 1790,,FOCES,"Hernan-Obispo et al. 2010 (A&A, 512A, 45)",JD,4
+UID_0300101_RVC_002.tbl,BD +20 1790,,SARG,"Hernan-Obispo et al. 2010 (A&A, 512A, 45)",JD,2
+UID_0300101_RVC_003.tbl,BD +20 1790,,FOCES,"Hernan-Obispo et al. 2010 (A&A, 512A, 45)",JD,2
+UID_0300101_RVC_004.tbl,BD +20 1790,,FOCES,"Hernan-Obispo et al. 2010 (A&A, 512A, 45)",JD,2
+UID_0300101_RVC_005.tbl,BD +20 1790,,FOCES,"Hernan-Obispo et al. 2010 (A&A, 512A, 45)",JD,3
+UID_0300102_RVC_001.tbl,HAT-P-14,HAT-P-14,HIRES,"Torres et al. 2010 (ApJ, 715, 458)",BJD,14
+UID_0300105_RVC_001.tbl,WASP-22,WASP-22,CORALIE,"Maxted et al. 2010 (arXiv, 1004, 1514)",BJD,37
+UID_0300105_RVC_002.tbl,WASP-22,WASP-22,HARPS,"Maxted et al. 2010 (arXiv, 1004, 1514)",BJD,6
+UID_0300106_RVC_001.tbl,WASP-26,WASP-26,CORALIE,"Smalley et al. 2010 (arXiv, 1004, 1542)",BJD,16
+UID_0300107_RVC_001.tbl,WASP-21,WASP-21,CORALIE,"Bouchy et al. 2010 (A&A, 2010, in press)",BJD-UTC,13
+UID_0300107_RVC_002.tbl,WASP-21,WASP-21,FIES,"Bouchy et al. 2010 (A&A, 2010, in press)",BJD-UTC,3
+UID_0300107_RVC_003.tbl,WASP-21,WASP-21,HARPS,"Bouchy et al. 2010 (A&A, 2010, in press)",BJD-UTC,15
+UID_0300107_RVC_004.tbl,WASP-21,WASP-21,SOPHIE,"Bouchy et al. 2010 (A&A, 2010, in press)",BJD-UTC,11
+UID_0300108_RVC_001.tbl,WASP-24,WASP-24,HARPS,"Simpson et al. 2011 (MNRAS, 414, 3023)",BJD-UTC,63
+UID_0300109_RVC_001.tbl,WASP-25,WASP-25,CORALIE,"Enoch et al. 2010 (MNRAS, 2010, submitted)",BJD-UTC,29
+UID_0300112_RVC_001.tbl,HAT-P-16,HAT-P-16,FIES (high resolution),"Buchhave et al. 2010 (arXiv, 1005, 2009)",BJD,7
+UID_0300112_RVC_002.tbl,HAT-P-16,HAT-P-16,FIES (medium resolution),"Buchhave et al. 2010 (arXiv, 1005, 2009)",BJD,14
+UID_0300112_RVC_003.tbl,HAT-P-16,HAT-P-16,HIRES,"Buchhave et al. 2010 (arXiv, 1005, 2009)",BJD,6
+UID_0300113_RVC_001.tbl,HAT-P-15,HAT-P-15,HIRES,"Kovacs et al. 2010 (ApJ, 724, 866)",BJD-UTC,23
+UID_0300114_RVC_001.tbl,CoRoT-8,CoRoT-8,HARPS,"Borde et al. 2010 (2010, A&A, 520A, 66)",BJD-UTC,19
+UID_0300114_RVC_002.tbl,CoRoT-8,CoRoT-8,SOPHIE,"Borde et al. 2010 (2010, A&A, 520A, 66)",BJD-UTC,2
+UID_0300122_RVC_001.tbl,WASP-36,WASP-36,CORALIE,"Smith et al. 2012 (AJ, 143, 81)",BJD-UTC,19
+UID_0300123_RVC_001.tbl,HAT-P-18,HAT-P-18,HIRES,"Hartman et al. 2011 (2011, ApJ, 726, 52)",BJD-UTC,24
+UID_0300126_RVC_001.tbl,HAT-P-20,HAT-P-20,HIRES,"Bakos et al. 2010 (arXiv, 1008, 3388)",BJD-UTC,10
+UID_0300127_RVC_001.tbl,HAT-P-21,HAT-P-21,HIRES,"Bakos et al. 2010 (arXiv, 1008, 3388)",BJD-UTC,15
+UID_0300128_RVC_001.tbl,HAT-P-22,HAT-P-22,HIRES,"Bakos et al. 2010 (arXiv, 1008, 3388)",BJD-UTC,12
+UID_0300129_RVC_001.tbl,HAT-P-23,HAT-P-23,HIRES,"Bakos et al. 2010 (arXiv, 1008, 3388)",BJD-UTC,13
+UID_0300130_RVC_001.tbl,HAT-P-24,HAT-P-24,HIRES,"Kipping et al. 2010 (arXiv, 1008, 3389)",BJD-UTC,18
+UID_0300131_RVC_001.tbl,HAT-P-25,HAT-P-25,HIRES,"Quinn et al. 2010 (arXiv, 1008, 3565)",BJD-UTC,8
+UID_0300132_RVC_001.tbl,WASP-37,WASP-37,CORALIE,"Simpson et al. 2010 (arXiv, 1008, 3096)",BJD-UTC,8
+UID_0300132_RVC_002.tbl,WASP-37,WASP-37,SOPHIE,"Simpson et al. 2010 (arXiv, 1008, 3096)",BJD-UTC,5
+UID_0300134_RVC_001.tbl,WASP-32,WASP-32,HARPS,"Brown et al. 2012 (ApJ, 760, 139)",BJD-UTC,36
+UID_0300135_RVC_001.tbl,WASP-38,WASP-38,HARPS,"Brown et al. 2012 (ApJ, 760, 139)",BJD-UTC,63
+UID_0300136_RVC_001.tbl,HAT-P-26,HAT-P-26,HIRES,"Hartman et al. 2010 (arXiv, 1010, 1008)",BJD-UTC,12
+UID_0300144_RVC_001.tbl,2MASS J19024305+5014286,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,21
+UID_0300144_RVC_002.tbl,2MASS J19024305+5014286,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,21
+UID_0300145_RVC_001.tbl,HAT-P-27,HAT-P-27,HARPS,"Brown et al. 2012 (ApJ, 760, 139)",BJD-UTC,36
+UID_0300148_RVC_001.tbl,WASP-39,WASP-39,CORALIE,"Faedi et al. 2011 (arXiv, 1102, 1375)",BJD-UTC,9
+UID_0300148_RVC_002.tbl,WASP-39,WASP-39,SOPHIE,"Faedi et al. 2011 (arXiv, 1102, 1375)",BJD-UTC,8
+UID_0300149_RVC_001.tbl,Kepler-40,Kepler-40,SOPHIE,"Santerne et al. 2011 (arXiv, 1101, 0196)",BJD-UTC,11
+UID_0300150_RVC_001.tbl,HAT-P-28,HAT-P-28,FIES,"Buchhave et al. 2011 (arXiv, 1103, 1813)",BJD-UTC,11
+UID_0300150_RVC_002.tbl,HAT-P-28,HAT-P-28,HIRES,"Buchhave et al. 2011 (arXiv, 1103, 1813)",BJD-UTC,6
+UID_0300151_RVC_001.tbl,HAT-P-29,HAT-P-29,HIRES,"Buchhave et al. 2011 (arXiv, 1103, 1813)",BJD-UTC,8
+UID_0300154_RVC_001.tbl,WASP-43,WASP-43,CORALIE,"Hellier et al. 2011 (arXiv, 1104, 2823)",BJD-UTC,15
+UID_0300156_RVC_001.tbl,HATS-P-30,,HIRES,"Johnson et al. 2011 (arXiv, 1103, 3825)",BJD-UTC,66
+UID_0300156_RVC_002.tbl,HATS-P-30,,HSD,"Johnson et al. 2011 (arXiv, 1103, 3825)",BJD-UTC,11
+UID_0300157_RVC_001.tbl,WASP-44,WASP-44,CORALIE,"Anderson et al. 2011 (arXiv, 1105, 3179)",BJD-UTC,17
+UID_0300158_RVC_001.tbl,WASP-45,WASP-45,CORALIE,"Anderson et al. 2011 (arXiv, 1105, 3179)",BJD-UTC,13
+UID_0300159_RVC_001.tbl,WASP-46,WASP-46,CORALIE,"Anderson et al. 2011 (arXiv, 1105, 3179)",BJD-UTC,16
+UID_0300165_RVC_001.tbl,CoRoT-18,CoRoT-18,FIES,"Hebrard et al. 2011 (2011, A&A, 533A, 130)",HJD-UTC,5
+UID_0300165_RVC_002.tbl,CoRoT-18,CoRoT-18,HARPS,"Hebrard et al. 2011 (2011, A&A, 533A, 130)",HJD-UTC,18
+UID_0300165_RVC_003.tbl,CoRoT-18,CoRoT-18,SOPHIE,"Hebrard et al. 2011 (2011, A&A, 533A, 130)",HJD-UTC,11
+UID_0300167_RVC_001.tbl,CoRoT-19,CoRoT-19,FIES,"Guenther et al. 2012 (2012, A&A, 537A, 136)",HJD-UTC,5
+UID_0300167_RVC_002.tbl,CoRoT-19,CoRoT-19,HARPS,"Guenther et al. 2012 (2012, A&A, 537A, 136)",HJD-UTC,18
+UID_0300167_RVC_003.tbl,CoRoT-19,CoRoT-19,Sandiford,"Guenther et al. 2012 (2012, A&A, 537A, 136)",HJD-UTC,2
+UID_0300167_RVC_004.tbl,CoRoT-19,CoRoT-19,SOPHIE,"Guenther et al. 2012 (2012, A&A, 537A, 136)",HJD-UTC,7
+UID_0300168_RVC_001.tbl,Kepler-15,Kepler-15,HRS,"Endl et al. 2011 (2011, ApJS, 197, 13)",BJD-UTC,24
+UID_0300168_RVC_002.tbl,Kepler-15,Kepler-15,FIES,"Endl et al. 2011 (2011, ApJS, 197, 13)",BJD-UTC,6
+UID_0300169_RVC_001.tbl,Kepler-17,Kepler-17,HRS,"Desert et al. 2011 (ApJS, , 197, 14)",HJD-UTC,13
+UID_0300171_RVC_001.tbl,TrES-5,TrES-5,TRES,"Mandushev et al. 2011 (arXiv, 1108, 3572)",HJD-UTC,8
+UID_0300175_RVC_001.tbl,Kepler-12,Kepler-12,HIRES,"Fortney et al. 2011 (ApJS, 197, 9)",BJD-UTC,16
+UID_0300177_RVC_001.tbl,Kepler-43,Kepler-43,SOPHIE,"Bonomo et al. 2011 (arXiv, 1110, 5462)",BJD-UTC,8
+UID_0300178_RVC_001.tbl,Kepler-44,Kepler-44,SOPHIE,"Bonomo et al. 2011 (arXiv, 1110, 5462)",BJD-UTC,7
+UID_0300179_RVC_001.tbl,Qatar-2,Qatar-2,TRES,"Bryan et al. 2011 (arXiv, 1110, 5912)",BJD-UTC,44
+UID_0300182_RVC_001.tbl,Kepler-20,Kepler-20,HIRES,"Gautier et al. 2011 (ApJ, 749, 15)",BJD-UTC,30
+UID_0300184_RVC_001.tbl,CoRoT-23,CoRoT-23,HARPS,"Rouan et al. 2012 (2012, A&A, 537A, 54)",JD-UTC,10
+UID_0300186_RVC_001.tbl,HATS-P-35,,FIES,"Bakos et al. 2012 (arXiv, 1201, 0659)",BJD-UTC,5
+UID_0300186_RVC_002.tbl,HATS-P-35,,HIRES,"Bakos et al. 2012 (arXiv, 1201, 0659)",BJD-UTC,7
+UID_0300187_RVC_001.tbl,HATS-P-36,,TRES,"Bakos et al. 2012 (arXiv, 1201, 0659)",BJD-UTC,7
+UID_0300188_RVC_001.tbl,HATS-P-37,,TRES,"Bakos et al. 2012 (arXiv, 1201, 0659)",BJD-UTC,13
+UID_0300208_RVC_001.tbl,Kepler-100,Kepler-100,HIRES,"Marcy et al. 2014 (ApJS, 210, 20)",BJD-UTC,49
+UID_0300216_RVC_001.tbl,2MASS J19254039+3840204,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,18
+UID_0300216_RVC_002.tbl,2MASS J19254039+3840204,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,18
+UID_0300243_RVC_001.tbl,Kepler-77,Kepler-77,FIES,"Gandolfi et al. 2013 (2013, A&A, 557A, 74)",HJD-UTC,11
+UID_0300243_RVC_002.tbl,Kepler-77,Kepler-77,Sandiford,"Gandolfi et al. 2013 (2013, A&A, 557A, 74)",HJD-UTC,4
+UID_0300286_RVC_001.tbl,Kepler-74,Kepler-74,HARPS-N,"Hebrard et al. 2013 (2013, A&A, 554A, 114)",BJD-UTC,5
+UID_0300286_RVC_002.tbl,Kepler-74,Kepler-74,SOPHIE,"Hebrard et al. 2013 (2013, A&A, 554A, 114)",BJD-UTC,12
+UID_0300316_RVC_001.tbl,2MASS J18561431+4431052,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,20
+UID_0300316_RVC_002.tbl,2MASS J18561431+4431052,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,20
+UID_0300317_RVC_001.tbl,Kepler-68,Kepler-68,HIRES,"Gilliland et al. 2013 (2013, ApJ, 766, 40)",HJD-UTC,52
+UID_0300317_RVC_002.tbl,2MASS J19240775+4902249,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,22
+UID_0300317_RVC_003.tbl,2MASS J19240775+4902249,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,22
+UID_0300788_RVC_001.tbl,Kepler-75,Kepler-75,HARPS-N,"Hebrard et al. 2013 (2013, A&A, 554A, 114)",BJD-UTC,2
+UID_0300788_RVC_002.tbl,Kepler-75,Kepler-75,SOPHIE,"Hebrard et al. 2013 (2013, A&A, 554A, 114)",BJD-UTC,9
+UID_0301405_RVC_001.tbl,2MASS J19344300+4651099,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,23
+UID_0301405_RVC_002.tbl,2MASS J19344300+4651099,,MARVELS,"Thomas et al. 2016 (PASP, 128, 5003)",FCJD,23
+UID_0302448_RVC_001.tbl,CoRoT-16,CoRoT-16,HARPS,"Ollivier et al. 2012 (A&A, 541, A149)",BJD-UTC,24
+UID_0302448_RVC_002.tbl,CoRoT-16,CoRoT-16,HIRES,"Ollivier et al. 2012 (A&A, 541, A149)",BJD-UTC,7
+UID_0302459_RVC_001.tbl,HATS-1,HATS-1,CYCLOPS,"Penev et al. 2013 (2013, AJ, 145, 5)",BJD-UTC,6
+UID_0302459_RVC_002.tbl,HATS-1,HATS-1,CORALIE,"Penev et al. 2013 (2013, AJ, 145, 5)",BJD-UTC,6
+UID_0302459_RVC_003.tbl,HATS-1,HATS-1,FEROS,"Penev et al. 2013 (2013, AJ, 145, 5)",BJD-UTC,21
+UID_0302460_RVC_001.tbl,WASP-78,WASP-78,CORALIE,"Smalley et al. 2012 (2012, A&A, 547A, 61)",BJD-UTC,17
+UID_0302461_RVC_001.tbl,WASP-79,WASP-79,CORALIE,"Smalley et al. 2012 (2012, A&A, 547A, 61)",BJD-UTC,22
+UID_0302464_RVC_001.tbl,Pr 201,,TRES,"Quinn et al. 2012 (2012, ApJ, 756L, 33)",BJD-UTC,33
+UID_0302465_RVC_001.tbl,Pr 211,,TRES,"Quinn et al. 2012 (2012, ApJ, 756L, 33)",BJD-UTC,18
+UID_0302468_RVC_001.tbl,HAT-P-39,HAT-P-39,HIRES,"Hartman et al. 2012 (2012, AJ, 144, 139)",BJD-UTC,28
+UID_0302469_RVC_001.tbl,HAT-P-40,HAT-P-40,HIRES,"Hartman et al. 2012 (2012, AJ, 144, 139)",BJD-UTC,13
+UID_0302470_RVC_001.tbl,HAT-P-41,HAT-P-41,FIES,"Hartman et al. 2012 (2012, AJ, 144, 139)",BJD-UTC,9
+UID_0302470_RVC_002.tbl,HAT-P-41,HAT-P-41,HIRES,"Hartman et al. 2012 (2012, AJ, 144, 139)",BJD-UTC,13
+UID_0302471_RVC_001.tbl,WASP-42,WASP-42,CORALIE,"Lendl et al. 2012 (2012, A&A, 544A, 72)",BJD-UTC,27
+UID_0302471_RVC_002.tbl,WASP-42,WASP-42,HARPS,"Lendl et al. 2012 (2012, A&A, 544A, 72)",BJD-UTC,35
+UID_0302474_RVC_001.tbl,WASP-55,WASP-55,CORALIE,"Hellier et al. 2012 (2012, MNRAS, 426, 739)",BJD-UTC,20
+UID_0302475_RVC_001.tbl,WASP-61,WASP-61,CORALIE,"Hellier et al. 2012 (2012, MNRAS, 426, 739)",BJD-UTC,15
+UID_0302476_RVC_001.tbl,WASP-62,WASP-62,CORALIE,"Hellier et al. 2012 (2012, MNRAS, 426, 739)",BJD-UTC,25
+UID_0302477_RVC_001.tbl,WASP-63,WASP-63,CORALIE,"Hellier et al. 2012 (2012, MNRAS, 426, 739)",BJD-UTC,23
+UID_0302478_RVC_001.tbl,WASP-66,WASP-66,CORALIE,"Hellier et al. 2012 (2012, MNRAS, 426, 739)",BJD-UTC,30
+UID_0302479_RVC_001.tbl,WASP-67,WASP-67,CORALIE,"Hellier et al. 2012 (2012, MNRAS, 426, 739)",BJD-UTC,19
+UID_0302482_RVC_001.tbl,WASP-54,WASP-54,CORALIE,"Faedi et al. 2013 (2013, A&A, 551A, 73)",BJD-UTC,16
+UID_0302482_RVC_002.tbl,WASP-54,WASP-54,SOPHIE,"Faedi et al. 2013 (2013, A&A, 551A, 73)",BJD-UTC,7
+UID_0302483_RVC_001.tbl,WASP-56,WASP-56,SOPHIE,"Faedi et al. 2013 (2013, A&A, 551A, 73)",BJD-UTC,13
+UID_0302484_RVC_001.tbl,WASP-57,WASP-57,CORALIE,"Faedi et al. 2013 (2013, A&A, 551A, 73)",BJD-UTC,15
+UID_0302484_RVC_002.tbl,WASP-57,WASP-57,SOPHIE,"Faedi et al. 2013 (2013, A&A, 551A, 73)",BJD-UTC,10
+UID_0302485_RVC_001.tbl,WASP-52,WASP-52,CORALIE,"Hebrard et al. 2013 (2013, A&A, 549A, 134)",BJD-UTC,16
+UID_0302485_RVC_002.tbl,WASP-52,WASP-52,SOPHIE,"Hebrard et al. 2013 (2013, A&A, 549A, 134)",BJD-UTC,48
+UID_0302486_RVC_001.tbl,WASP-58,WASP-58,SOPHIE,"Hebrard et al. 2013 (2013, A&A, 549A, 134)",BJD-UTC,15
+UID_0302487_RVC_001.tbl,WASP-59,WASP-59,SOPHIE,"Hebrard et al. 2013 (2013, A&A, 549A, 134)",BJD-UTC,12
+UID_0302489_RVC_001.tbl,WASP-77 A,WASP-77 A,CORALIE,"Maxted et al. 2013 (2013, PASP, 125, 48)",BJD-UTC,11
+UID_0302489_RVC_002.tbl,WASP-77 A,WASP-77 A,HARPS,"Maxted et al. 2013 (2013, PASP, 125, 48)",BJD-UTC,8
+UID_0302492_RVC_001.tbl,WASP-64,WASP-64,CORALIE,"Gillon et al. 2013 (2013, A&A, 552A, 82)",HJD-TBD,16
+UID_0302493_RVC_001.tbl,WASP-72,WASP-72,CORALIE,"Gillon et al. 2013 (2013, A&A, 552A, 82)",HJD-TBD,18
+UID_0302504_RVC_001.tbl,HATS-2,HATS-2,CYCLOPS,"Mohler-Fischer et al. 2013 (2013, A&A, 558A, 55)",BJD-UTC,4
+UID_0302504_RVC_002.tbl,HATS-2,HATS-2,CORALIE,"Mohler-Fischer et al. 2013 (2013, A&A, 558A, 55)",BJD-UTC,4
+UID_0302504_RVC_003.tbl,HATS-2,HATS-2,FEROS,"Mohler-Fischer et al. 2013 (2013, A&A, 558A, 55)",BJD-UTC,10
+UID_0302520_RVC_001.tbl,CoRoT-27,CoRoT-27,HARPS,"Parviainen et al. 2014 (2014, A&A, 562A, 140)",BJD-UTC,13
+UID_0302522_RVC_001.tbl,KELT-6,KELT-6,HIRES,"Collins et al. 2014 (AJ, 147, 39)",BJD-TDB,16
+UID_0302522_RVC_002.tbl,KELT-6,KELT-6,TRES,"Collins et al. 2014 (AJ, 147, 39)",BJD-TDB,24
+UID_0302527_RVC_001.tbl,HAT-P-49,HAT-P-49,SOPHIE,"Bieryla et al. 2014 (2014, AJ, 147, 84)",BJD-UTC,6
+UID_0302527_RVC_002.tbl,HAT-P-49,HAT-P-49,TRES,"Bieryla et al. 2014 (2014, AJ, 147, 84)",BJD-UTC,16
+UID_0302539_RVC_001.tbl,CoRoT-25,CoRoT-25,HARPS,"Almenara et al. 2013 (A&A, 555, 118)",BJD-UTC,28
+UID_0302539_RVC_002.tbl,CoRoT-25,CoRoT-25,HIRES,"Almenara et al. 2013 (A&A, 555, 118)",BJD-UTC,6
+UID_0302540_RVC_001.tbl,CoRoT-26,CoRoT-26,HARPS,"Almenara et al. 2013 (A&A, 555, 118)",BJD-UTC,24

@@ -37,7 +37,7 @@ Cut 452 epochs from 15 files: kept 340, discarded 112 with no data within 0.25 x
 Light curves: 340 in 1 filter.
   Kepler  340 curves   12137 points
 ...
-Long cadence curves are integrated over their exposure: filter 0: 27.1 min in 81 sub-exposures (5 TransitFit modules).
+Long cadence curves are integrated over their exposure: filter 0: 27.1 min in 7 sub-exposures (5 TransitFit modules).
 ```
 
 ## What the first fits gave
