@@ -309,3 +309,14 @@ def test_a_core_that_is_free_for_a_moment_does_not_open_a_planet(here, monkeypat
     monkeypatch.setattr(q, 'room', lambda s, running: not running or room[max(t for t in room if t <= clock[0])])
     q.fit_all(q.match([]), [], [])
     assert opened == [('A', 0.), ('B', 13.)]                              # free from 2 to 6, which is not long enough, and from 8 on
+
+
+def test_each_condition_for_another_planet_counts():
+    """`room` by itself: one open planet that samples, and one thing at a time that speaks against a second."""
+    q, running = Queue(share=True, cores=4, planets=2), [types.SimpleNamespace(entry=dict(number=1))]
+
+    def slots(begun=True, asking=False, free=1):
+        return types.SimpleNamespace(begun=lambda job: begun, asking=lambda: asking, free=lambda: free)
+    assert q.room(slots(), running) and q.room(slots(False, True, 0), []) and q.room(None, [])
+    assert not q.room(slots(begun=False), running) and not q.room(slots(asking=True), running) and not q.room(slots(free=0), running)
+    assert not q.room(slots(), running * 2) and not q.room(None, running)
