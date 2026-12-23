@@ -50,6 +50,16 @@ Both fits lost the transit at first and were repaired with `level_bound` (ADR 00
 | e and w held | 9.519 +0.045 -0.042 | 0.326 | 0.06863 +- 0.00009 |
 | circle | 9.977 +0.126 -0.121 | 0.405 | 0.06900 +- 0.00016 |
 
+| HD 118203 b (published 7.24 +- 0.15) | a/R\* | b | Rp/R\* |
+|---|---|---|---|
+| e and w held | 7.381 +0.010 -0.020 | 0.045 | 0.05495 +- 0.00007 |
+| circle | 8.758 +0.017 -0.050 | 0.063 | 0.05494 +- 0.00008 |
+
+**Criterion 3: not met**, because of HAT-P-2 b's Rp/R\*. **HD 118203 b meets all of it:** 0.9 combined errors from the published value with the rule and 9.6 with the circle, and Rp/R\* differs by 0.1 of its error.
+**Criterion 4** (given, not judged): the posteriors lie 0.48 (rule) and 0.27 (circle) prior widths under the archive's a/R\* for HAT-P-2 b, 0.09 under and 0.82 over it for HD 118203 b. The circle's a/R\* over the rule's is 1.048 where g is 1.084, and 1.187 where it is 1.190.
+The circle of HD 118203 b divided by g, which is what the second version reports, is 7.36.
+
+For HAT-P-2 b:
 - a/R\* with the rule is 1.4 combined errors from the published value and nearer to it than the circle's (2.4): met.
 - **Rp/R\* differs by 4 of its errors where under 1 was asked: not met.** The circle's a/R\* is 1.048 times the rule's, where g is 1.084.
 
