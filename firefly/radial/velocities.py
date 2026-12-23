@@ -89,11 +89,11 @@ def geometry(planet):
     try:
         table = pd.read_csv(_cached(os.path.join('geometry', f"{planet.replace(' ', '_')}.csv"), url, days=archive.ARCHIVE_MAX_AGE))
         out = pd.DataFrame({'default': table['default_flag'], 'published': table['pl_pubdate'].astype(str), 'reference': table['pl_refname'].astype(str).str.replace(r'<[^>]*>', '', regex=True).map(html.unescape).str.strip()})
-        for name, column in (('a', 'pl_ratdor'), ('k', 'pl_ratror'), ('inc', 'pl_orbincl')):
+        for name, column in ('a', 'pl_ratdor'), ('k', 'pl_ratror'), ('inc', 'pl_orbincl'):
             out[name] = pd.to_numeric(table[column], errors='coerce')
             out[f'{name}_err'] = table[[f'{column}err1', f'{column}err2']].apply(pd.to_numeric, errors='coerce').abs().mean(axis=1)
     except Exception as e:
-        say(f'No transit geometry from the NASA archive ({type(e).__name__}: {e}), so no gravity.')
+        say(f'Unable to read the transit parameters from the NASA archive ({type(e).__name__}: {e}), so the gravity is not calculated.')
         return None
     rows = out[(out[['a', 'a_err', 'k', 'k_err', 'inc', 'inc_err']] > 0).all(axis=1)]
     if not len(rows):
@@ -126,7 +126,7 @@ def other_planets(planet, catalog, t, s, star):
         found.append((K, row['pl_name'], (P, ephemeris.nearest(middle)[0] if known else np.nan, 2 if number(row, 'pl_orbeccen') > 0.1 else 1)))
     found.sort(key=lambda item: -item[0])
     if len(found) > MAX_OTHERS:
-        problems.append(f'{len(found)} other planets show in the velocities, and {MAX_OTHERS} are removed')
+        problems.append(f'{len(found)} other planets can be seen in the velocities, and {MAX_OTHERS} are removed')
     return [f[2] for f in found[:MAX_OTHERS]], [f[1] for f in found[:MAX_OTHERS]], problems
 
 
@@ -154,15 +154,15 @@ def usable(sets, P, Tc, T14):
             low, high = np.percentile(one.v, [5, 95])
             moved = np.pi * (high - low) / P * LIGHT_TRAVEL             # 2 pi K / P times the delay
             if moved > 0.5 * np.median(one.s):
-                notes.append(f'Left out {one.describe()}: its times are in plain Julian dates, which could move a velocity by {moved:.0f} m/s.')
+                notes.append(f'Left out {one.describe()}, as its times are in plain Julian dates, which could change a velocity by {moved:.0f} m/s.')
                 continue
         if len(one) < MIN_EACH:
             if len(one):
-                notes.append(f'Left out {one.describe()}: too few to give it a zero point and a noise of its own.')
+                notes.append(f'Left out {one.describe()}, as it has too few velocities to determine its zero point and noise.')
             continue
         kept.append(one)
     if during:
-        notes.insert(0, f'Left out {plural(during, "velocity", "velocities")} within the transit (the Rossiter-McLaughlin effect is not modelled).')
+        notes.insert(0, f'Left out {plural(during, "velocity", "velocities")} measured during a transit, as the Rossiter-McLaughlin effect is not included in the model.')
     return kept, notes
 
 
@@ -259,7 +259,7 @@ def summary(planet, r):
     lines.append(f"Orbit: {r['orbit']} ({r['why']})")
     if 'gravity' in r:
         lines.append(f"Gravity {value(*r['gravity'])} m/s2, log g {value(*r['log_g'])} (cgs), from K and the transit of {r['geometry']['reference']}; the star is not used")
-    for name, words in (('mass', 'Mass'), ('mass_sin_i', 'Mass times sin i')):
+    for name, words in ('mass', 'Mass'), ('mass_sin_i', 'Mass times sin i'):
         if name in r:
             m, error = r[name]
             earths = f' ({value(m * JUP_IN_EARTH, error * JUP_IN_EARTH)} Earth masses)' if m < 0.3 else ''
@@ -329,12 +329,12 @@ def velocities(planet, nlive=400, seed=1):
     row = catalog.nasa[catalog.nasa['pl_name'] == planet].iloc[0]
     ephemeris, _, note = candidates(planet, catalog)
     if ephemeris is None:
-        say(f'The archive has no transit time and period for {planet}, which the orbit needs. Nothing was fitted.')
+        say(f'The archive does not have a period and transit time for {planet}, which are required to fit the orbit. Nothing was fitted.')
         return None
     stage('Radial velocities')
     sets, _, failed = find_all(host_star(planet))
     if not sets:
-        say(f'No public radial velocities of {host_name(planet)} were found' + (f" ({', '.join(failed)} could not be asked)." if failed else '.'))
+        say(f'No public radial velocities of {host_name(planet)} were found' + (f" ({', '.join(failed)} could not be reached)." if failed else '.'))
         return None
     sets, left = choose(sets)
     for one, why in left:
@@ -347,7 +347,7 @@ def velocities(planet, nlive=400, seed=1):
         say(line)
     n = sum(len(one) for one in sets)
     if n < MIN_TO_FIT:
-        say(f'{plural(n, "velocity", "velocities")} of {host_name(planet)} can be used, too few to fit an orbit.')
+        say(f'Only {plural(n, "velocity", "velocities")} of {host_name(planet)} can be used, which is too few to fit an orbit.')
         return None
     for one in sets:
         say(f'Using {one.describe()}.')
@@ -363,14 +363,14 @@ def velocities(planet, nlive=400, seed=1):
     elif stated > 0.05 * P:
         problems.append(f'the transit time is uncertain by {stated * 24:.1f} h at the velocities')
     if names:
-        say(f"Removed with circular orbits at their archive periods: {', '.join(names)}.")
+        say(f"Removed the other planets, assuming circular orbits with the periods in the archive: {', '.join(names)}.")
     span = np.ptp(t)
     job = dict(t=t, v=v, s=s, instrument=instrument, P=P, Tc=Tc, Tc_err=float(np.hypot(stated, CLOCK)), trend=0 if span < 5 * P else 1 if span < 365 else 2, others=np.array(others, float).reshape(-1, 3))
     try:
         with waiting(f'Fitting {n} velocities'):
             fit = fit_apart(job, nlive, seed)
     except FitFailed as e:
-        say(f'The fit of the velocities failed: {e}.')
+        say(f'Unable to fit the velocities: {e}.')
         return None
 
     parts = {kind: {k.split(' ', 1)[1]: x for k, x in fit.items() if k.startswith(kind)} for kind in ('eccentric', 'circular')}
@@ -400,6 +400,6 @@ def velocities(planet, nlive=400, seed=1):
         model = orbit.Orbit(**{**job, 'others': others}, eccentric=eccentric)
         figure(os.path.join(folder, f'{planet} velocities.png'), planet, chosen, model, [one.instrument for one in sets], P)
     except Exception as e_:
-        say(f'Unable to make the plot of the velocities ({type(e_).__name__}: {e_}).')
+        say(f'Unable to create the plot of the velocities ({type(e_).__name__}: {e_}).')
     say(f'The velocities, the result and a plot are in {folder}. Please cite: ' + '; '.join(result['references']) + '.')
     return result

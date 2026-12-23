@@ -34,14 +34,14 @@ dim	+-------------------------------------------------+----------+-----------+--
 dim	Quality mask 'default': removed 7897 of 94510 cadences (8.4%) in 5 files (from 2.7% in sector 62 to 21.3% in sector 35).
 -	
 dim	Splitting up the lightcurves into separate epochs:
-cyan	Window: +-2.9 h (0.15 of the orbit) around each transit, not +-7.0 h: a longer one would hold the secondary eclipse and the phase curve.
+cyan	Window: 2.9 h (0.15 of the orbit) is kept on either side of each transit, rather than 7.0 h, so that the secondary eclipse and phase curve are not included.
 -	Cut 145 epochs from 5 files: kept 138, discarded 7 with no data within 0.25 x T14 of a predicted transit (sector 9: epochs 13, 29; sector 35: epochs 19; sector 62: epochs 30; sector 89: epochs 33; sector 100: epochs 7, 30).
 green	Light curves: 138 generated, all used.
 -	
-cyan	NASA predicts the transit 6.0 min from ExoClock at the data (0.1 sigma, errors inflated): ExoClock kept.
-cyan	Ephemeris priors: P sigma 1.00e-07 d (ExoClock uncertainty x2.05, as measured in ADR 0025); t0 moved 2875 epochs from 2457650.4091 to 2459989.1470 to sit on the data.
+cyan	NASA predicts the transit 6.0 min from ExoClock at the time of the data (0.1 sigma, after increasing the errors). ExoClock is used.
+cyan	Ephemeris priors: P sigma 1.00e-07 d (the ExoClock error increased by a factor of 2.05); t0 moved by 2875 epochs, from 2457650.4091 to 2459989.1470, to the transit closest to the data.
 cyan	Ephemeris from the data (138 of 138 curves): P = 0.81347405 +- 1.8e-08 d (archive 0.81347406), T0 = 2459963.92925 +- 2.0e-05.
-cyan	Gaussian priors on P and t0 set at the data ephemeris: sigma 1.0e-07 d and 1.0e-04 d (5 x its errors, with a floor).
+cyan	Priors on P and t0 centred on the ephemeris from the data, with widths of 1.0e-07 d and 1.0e-04 d (5 times its errors, or a minimum value).
 -	
 dim	Generating quick plots for 138 lightcurves.
 -	

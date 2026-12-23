@@ -50,7 +50,7 @@ def test_no_transit_is_not_found_and_says_so():
     snrs = [measure(made(0., seed=s), T0, P, RP, A, INC)['snr'] for s in range(40)]
     assert max(np.abs(snrs)) < 4
     words = judge(measure(made(0.), T0, P, RP, A, INC), .25, 2.25)
-    assert 'no transit stands out at the predicted times' in words and str(MIN_SNR) in words
+    assert 'no transit can be seen at the predicted times' in words and str(MIN_SNR) in words
 
 
 def test_red_noise_and_a_depth_that_varies_make_the_error_larger():
@@ -67,12 +67,12 @@ def test_red_noise_and_a_depth_that_varies_make_the_error_larger():
 
 def test_the_limit_on_the_signal_to_noise_is_the_published_one():
     assert MIN_SNR == 7.1                                             # Sullivan et al. 2015, arXiv:1506.03845, the paragraph of Fig. 15
-    assert 'no transit stands out' in judge(dict(depth=1., error=1 / 7.0, snr=7.0), .25, 2.25) and judge(dict(depth=1., error=1 / 7.2, snr=7.2), .25, 2.25) == ''
+    assert 'no transit can be seen' in judge(dict(depth=1., error=1 / 7.0, snr=7.0), .25, 2.25) and judge(dict(depth=1., error=1 / 7.2, snr=7.2), .25, 2.25) == ''
 
 
 def test_the_depth_must_be_one_the_prior_can_reach():
     found = dict(depth=2.5, error=0.05, snr=50.)
-    assert 'reaches only from 0.25 to 2.25' in judge(found, .25, 2.25)
+    assert 'allowed by the prior on Rp/R* (0.25 to 2.25)' in judge(found, .25, 2.25)
     assert judge({**found, 'error': 0.1, 'snr': 25.}, .25, 2.25) == ''          # 2.5 of its errors outside: not enough to say so
     assert 'graze the star' in judge(dict(depth=0.1, error=0.01, snr=10.), .25, 2.25)
     assert judge(dict(depth=0.22, error=0.02, snr=11.), .25, 2.25) == ''
@@ -115,14 +115,14 @@ def test_a_run_says_it_once_for_each_filter_and_changes_nothing(tmp_path, monkey
     r, out = run(tmp_path, monkeypatch, [made(), made(0., seed=9)], mission=['tess', 'jwst'])
     lines = [l for l in capsys.readouterr().out.splitlines() if l]
     assert lines[0].startswith('Transit in the data: TESS, depth 1.0') and lines[0].endswith('from 8 curves.')
-    assert ' '.join(lines[1:]).startswith('Warning: JWST NIRISS: no transit stands out')
+    assert ' '.join(lines[1:]).startswith('Warning: JWST NIRISS: no transit can be seen')
     saved = json.load(open(tmp_path / r.exo_folder / 'preflight.json'))
     assert [row['label'] for row in saved] == ['TESS', 'JWST NIRISS'] and saved == out and saved[0]['warning'] == '' and saved[1]['warning']
 
 
 def test_the_limits_of_the_depth_come_from_the_prior_on_the_radius(tmp_path, monkeypatch, capsys):
     run(tmp_path, monkeypatch, [made(2.6)])
-    assert 'reaches only from 0.25 to 2.25' in ' '.join(capsys.readouterr().out.split())
+    assert 'allowed by the prior on Rp/R* (0.25 to 2.25)' in ' '.join(capsys.readouterr().out.split())
 
 
 def test_curves_that_are_not_to_be_timed_are_left_out(tmp_path, monkeypatch, capsys):
@@ -133,10 +133,10 @@ def test_curves_that_are_not_to_be_timed_are_left_out(tmp_path, monkeypatch, cap
 def test_a_failure_there_never_stops_a_run(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(preflight, 'measure', lambda *a: 1 / 0)
     _, out = run(tmp_path, monkeypatch, [made(n=1)])
-    assert out == [] and 'Could not check that the transit is in the data (ZeroDivisionError' in capsys.readouterr().out
+    assert out == [] and 'Unable to check whether the transit is in the data (ZeroDivisionError' in capsys.readouterr().out
 
 
-@pytest.mark.parametrize('snr, words', [(124., 'The transit is present in the data (S/N 124 at the predicted times)'), (2.1, 'No transit was significant in the data before the fit either (S/N 2.1, under the 7.1 required)'), (None, '')])
+@pytest.mark.parametrize('snr, words', [(124., 'The transit is present in the data (S/N 124 at the predicted times)'), (2.1, 'The transit was also not significant in the data before the fit (S/N 2.1, below the 7.1 required)'), (None, '')])
 def test_the_verdict_on_a_fit_that_lost_its_transit_says_if_it_was_there(tmp_path, snr, words):
     from firefly.analysis.verdict import FAILED, gather
     from firefly.analysis.verdict import judge as verdict
@@ -164,4 +164,4 @@ def test_the_line_is_green_and_the_warning_yellow_on_a_terminal():
     from firefly.console.styling import LineStyler
     style = LineStyler().style
     assert style('Transit in the data: TESS, depth 1.02 +- 0.01 of the expected, S/N 146 from 21 curves.') == 'green'
-    assert style('Warning: TESS: no transit stands out at the predicted times (S/N 2.1, under 7.1)') == 'bold yellow'
+    assert style('Warning: TESS: no transit can be seen at the predicted times (S/N 2.1, under 7.1)') == 'bold yellow'

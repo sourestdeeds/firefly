@@ -128,7 +128,7 @@ def test_without_samples_the_run_goes_on_and_says_what_it_reports(tmp_path, caps
     type(run).results_folder.fget if isinstance(getattr(type(run), 'results_folder', None), property) else setattr(run, 'results_folder', str(tmp_path / 'output_parameters'))
     run.summarise_posterior()
     said = ' '.join(capsys.readouterr().out.split())
-    assert 'The middle of the posterior could not be read (FileNotFoundError' in said and 'highest-likelihood sample' in said
+    assert 'Unable to read the posterior (FileNotFoundError' in said and 'single best sample' in said
     assert posterior.read_posterior(run.results_folder) == {}
 
 

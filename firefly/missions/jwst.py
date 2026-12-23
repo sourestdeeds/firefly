@@ -158,8 +158,7 @@ def _read_whtlt(t, order=1):
         fcol = fcol if fcol in names else 'whitelight_flux'
         flux = np.asarray(t[fcol], dtype=float)
         if _unusable_flux(flux):
-            raise ValueError(f'The white-light flux ({fcol}) is unusable (non-positive median or scatter above 5%), '
-                             'so this observation is skipped.')
+            raise ValueError(f'The white-light flux ({fcol}) is unusable, as its median is not positive or its scatter is above 5%, so this observation is skipped.')
         return np.asarray(t['BJD_TDB'], dtype=float), flux, []
     dets = sorted(n[len('BJD_TDB_'):] for n in names if n.startswith('BJD_TDB_'))
     if not dets:
@@ -169,7 +168,7 @@ def _read_whtlt(t, order=1):
         if _unusable_flux(np.asarray(t[f'whitelight_flux_{d}'], dtype=float)):
             bad.append(d)
     if len(bad) == len(dets):
-        raise ValueError(f'Every detector ({", ".join(dets)}) has unusable white-light flux (non-positive median or scatter above 5%), so this observation is skipped.')
+        raise ValueError(f'Every detector ({", ".join(dets)}) has unusable white-light flux, as its median is not positive or its scatter is above 5%, so this observation is skipped.')
     dets = [d for d in dets if d not in bad]
     times = np.vstack([np.asarray(t[f'BJD_TDB_{d}'], dtype=float) for d in dets])
     fluxes = np.vstack([np.asarray(t[f'whitelight_flux_{d}'], dtype=float)
@@ -263,8 +262,8 @@ def curves_from_spectra(obs_id, instrument, filters, out_dir='firefly/jwst', ord
         error, stated = jwst_spectra.flux_error(flux, made.error[good] / middle)
         name = '_'.join((obs_id, *([detector] if detector else ['spectra'])))
         csv = _write_curve(f'{out_dir}/{name}/{name}.csv', made.time[good] + 2400000.5, flux, error)
-        curves.append(JwstCurve(csv, detectors, band, f"{detector + ' ' if detector else ''}white-light flux summed from the spectra, MAST's own being unusable: {made.channels} channels, {made.left_out} left out, {band[0]} to "
-                                                      f"{band[1]} nm, errors {'as the pipeline states them' if stated else 'from the scatter'}."))
+        curves.append(JwstCurve(csv, detectors, band, (f"{detector + ' ' if detector else ''}white-light flux summed from the spectra, as that of MAST is unusable: {made.channels} channels, {made.left_out} left out, {band[0]} to "
+                      f"{band[1]} nm, with errors {'from the pipeline' if stated else 'estimated from the scatter'}.")))
     if not curves:
         raise ValueError('; '.join(reasons))
     return curves
@@ -332,7 +331,7 @@ class JwstMission(Mission):
             return None
         hidden = found[~found['public']]
         if len(hidden):
-            print(f'Skipping {len(hidden)} proprietary JWST observation(s).')
+            print(f'Skipping {len(hidden)} JWST observation(s) which are not yet public.')
         found = found[found['public']]
         if self.instruments:
             wanted = [w.upper() for w in self.instruments]
@@ -384,10 +383,6 @@ class JwstMission(Mission):
         for obs_id, sigma in used:
             print(f'  {obs_id}: {sigma:.1e}')
         if len(used) > 1:
-            print('Warning: several JWST observations are fitted together with one set '
-                  'of orbital parameters. Their white-light products differ in quality '
-                  '(the scatter above); a poor one can give a depth that disagrees with '
-                  "the others (for WASP-39 b the PRISM curve's scatter is about 50x "
-                  "NIRISS's and its Rp/R* about 10% lower). Check each filter's Rp/R* in "
-                  'the results, and restrict the modes with jwst_instruments if one is '
-                  'doubtful.')
+            print('Warning: several JWST observations are being fitted together with a shared orbit. If one is of poor quality, as shown by the scatter above, its depth may disagree '
+                  'with the others. For WASP-39 b, the PRISM lightcurve has around 50 times the scatter of NIRISS, and an Rp/R* which is around 10% lower. Compare Rp/R* for each '
+                  'filter in the results, and use jwst_instruments to leave out any which are doubtful.')

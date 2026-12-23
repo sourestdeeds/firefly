@@ -101,11 +101,11 @@ def judge(found, low, high):
     '''
     depth, error = found['depth'], found['error']
     if not found['snr'] >= MIN_SNR:
-        return (f"no transit stands out at the predicted times (S/N {found['snr']:.1f}, under {MIN_SNR}): the planet may be too shallow for these curves, or the ephemeris wrong. "
-                'The fit will give numbers all the same.')
+        return (f"no transit can be seen at the predicted times (S/N {found['snr']:.1f}, below {MIN_SNR}). The planet may be too shallow for this data, or the ephemeris may be wrong. "
+                'The fit will continue, but its values should not be relied upon.')
     if depth + DEPTH_SIGMA * error < low or depth - DEPTH_SIGMA * error > high:
-        return (f'the transit is {depth:.2f} +- {error:.2f} times as deep as expected, and the prior on Rp/R* reaches only from {low:.2f} to {high:.2f}: '
-                "the archive's planet or star radius may be wrong, the planet may only graze the star, or light from another star may fill part of the aperture.")
+        return (f'the transit is {depth:.2f} +- {error:.2f} times as deep as expected, which is outside of the range allowed by the prior on Rp/R* ({low:.2f} to {high:.2f}). '
+                'The radius of the planet or star in the archive may be wrong, the planet may only graze the star, or light from another star may be included.')
     return ''
 
 

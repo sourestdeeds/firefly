@@ -206,10 +206,10 @@ class WorkerDied(RuntimeError):
         what = []
         for p in processes:
             code = p.exitcode
-            what.append(f'process {p.pid} was killed by signal {-code}' + (' (the usual sign of running out of memory)' if code == -9 else '')
+            what.append(f'process {p.pid} was killed by signal {-code}' + (' (most likely due to a lack of memory)' if code == -9 else '')
                         if code < 0 else f'process {p.pid} exited with code {code}')
-        super().__init__(f'A worker died while sampling: {"; ".join(what)}. The batch it held is lost, so the fit cannot finish; '
-                         f'fewer processes (nprocs) or fewer live points may fit in the memory. What the workers printed is in {folder}.')
+        super().__init__(f'One of the processes ended during the fit: {"; ".join(what)}. The fit cannot continue without it. Try using fewer processes (nprocs) or live points (nlive). '
+                         f'The output of each process is saved in {folder}.')
 
 
 BLAS_VARIABLES = ('OPENBLAS_NUM_THREADS', 'MKL_NUM_THREADS', 'OMP_NUM_THREADS', 'VECLIB_MAXIMUM_THREADS')     # the last is Apple's Accelerate
@@ -335,7 +335,7 @@ class PoolProxy:
                 terminate()
                 raise
             except Exception as e:
-                e.add_note(f'The output of the worker processes is in {folder}')
+                e.add_note(f'The output of each process is saved in {folder}')
                 raise
 
         def closing():

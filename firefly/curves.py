@@ -116,8 +116,8 @@ class CurveSet:
         if self.window == self.window_asked:
             return ''
         half = 0.5 * self.t14 * self.window / 60
-        return (f'Window: +-{half:.1f} h ({half / (self.P * 24):.2f} of the orbit) around each transit, not +-'
-                f'{0.5 * self.t14 * self.window_asked / 60:.1f} h: a longer one would hold the secondary eclipse and the phase curve.')
+        return (f'Window: {half:.1f} h ({half / (self.P * 24):.2f} of the orbit) is kept on either side of each transit, rather than {0.5 * self.t14 * self.window_asked / 60:.1f} h, '
+                'so that the secondary eclipse and phase curve are not included.')
 
     def cut_summary(self):
         '''

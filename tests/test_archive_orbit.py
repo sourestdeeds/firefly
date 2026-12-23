@@ -34,7 +34,7 @@ def test_a_measured_eccentricity_that_matters_is_used_and_a_circle_is_fitted(nam
     star = b.host_r[0] * R_SUN / AU
     assert impact_parameter(p['a'][1] / star, p['inc'][1]) == pytest.approx(impact_parameter(plain['a'][1] / star, plain['inc'][1], e, w), abs=1e-6)          # the same b
     assert {k: v for k, v in p.items() if k not in ('a', 'inc')}.__repr__() == {k: v for k, v in plain.items() if k not in ('a', 'inc')}.__repr__()
-    assert f"the archive's e = {e:.3g}" in b.ecc_note and f'{g - 1:.0%} too large' in b.ecc_note and 'fit_eccentricity=False leaves it a circle' in b.ecc_note
+    assert f"with the archive values of e = {e:.3g}" in b.ecc_note and f'{g - 1:.0%} too large' in b.ecc_note and 'To keep the circular orbit, use fit_eccentricity=False' in b.ecc_note
     assert b.archive_values()['a/R*'][0] == pytest.approx(plain['a'][1] / star)                             # the Results block compares with the archive's own
 
 
@@ -47,7 +47,7 @@ def test_the_others_stay_circular_with_the_priors_they_had(name):
     assert str(p) == str(before)
 
 
-@pytest.mark.parametrize('name, words', [('WASP-12 b', 'looks like a tide on the star'), ('WASP-121 b', 'changes a/R* by only 0.9%'), ('WASP-19 b', 'no significant value'), ('WASP-8 b', 'no significant value')])
+@pytest.mark.parametrize('name, words', [('WASP-12 b', 'looks like a tide on the star'), ('WASP-121 b', 'would only change a/R* by 0.9%'), ('WASP-19 b', 'no significant value'), ('WASP-8 b', 'no significant value')])
 def test_a_circle_says_which_condition_made_it(name, words):
     assert words in build(name, None, rows=ROWS, transit_only=True)[0].ecc_note
 
@@ -187,7 +187,7 @@ def test_the_run_says_that_the_result_was_converted_or_that_it_was_not(tmp_path,
             run.results_folder = str(where)
         run.summarise_posterior()
         said = ' '.join(capsys.readouterr().out.split())
-        assert ('from the circle that was fitted: a/R* divided by 1.084' in said) is made and ('and of a circular orbit.' in said) is not made
+        assert ('have been converted from a circular orbit to that of the archive (e = 0.517, w = 188 degrees), which divides a/R* by 1.084' in said) is made and ('and assume a circular orbit.' in said) is not made
 
 
 def test_the_orbit_reaches_the_run(monkeypatch, tmp_path):

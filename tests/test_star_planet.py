@@ -246,5 +246,5 @@ def test_a_drawing_failure_prints_a_line_and_keeps_the_plot(monkeypatch, capsys)
     fig, ax = plt.subplots()
     d = type('D', (), dict(t1=None, t4=None))
     density._annotate(ax, d)                                  # must not raise
-    assert 'The star and planet inset was left out: boom' in capsys.readouterr().out
+    assert 'Unable to draw the star and planet: boom' in capsys.readouterr().out
     plt.close(fig)

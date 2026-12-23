@@ -297,7 +297,7 @@ def find_all(star, sources=None):
             with waiting(f'Looking for velocities: {source.name}'):
                 found = source.find(star)
         except Exception as e:
-            say(f'{source.name} could not be used ({type(e).__name__}: {e}). Continuing without it.')
+            say(f'Unable to use {source.name} ({type(e).__name__}: {e}). Continuing without it.')
             failed.append(source.name)
             continue
         for one in found:
@@ -310,5 +310,5 @@ def find_all(star, sources=None):
             if len(one):
                 sets.append(one)
     if dropped:
-        say(f'Left out {plural(dropped, "row")} without a velocity of its own (fillers, missing values, repeats).')
+        say(f'Left out {plural(dropped, "row")} without a new velocity (placeholders, missing values and repeats).')
     return sets, dropped, failed

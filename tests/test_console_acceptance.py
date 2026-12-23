@@ -178,7 +178,7 @@ def test_workers_are_quiet_and_the_batches_are_counted_in_a_real_terminal(tmp_pa
     printed = raw.decode(errors='replace')
     assert re.search(rf'Sampled {batches} batches in \d+:\d\d \(2 processes\)', seen), seen[-1500:]
     assert re.search(rf'Sampling batches: \d+ of {batches} done', printed) or f'Sampled {batches} batches' in seen
-    assert re.search(r"TransitFit's own messages \(\d+ lines\) are in transitfit.log", seen)
+    assert re.search(r"The messages from TransitFit \(\d+ lines\) are saved in transitfit.log", seen)
     # ADR 0048: how far a batch is was on the screen while it ran, and the workers' state files are gone
     assert re.search(rf'Sampling batches: \d+ of {batches} done, [12] (at (\d+-)?\d+%|running \(to \d+%\))', printed), 'no percentage of a running batch was shown'
     assert not list((tmp_path / 'worker_logs').glob('progress_*'))
@@ -201,7 +201,7 @@ def test_a_worker_killed_in_a_real_retrieval_ends_the_run_with_a_message_not_a_h
     raw, screen, scrollback, status = run_in_terminal(tmp_path, method, timeout=600, driver=DRIVER_KILL)
     seen = ' '.join((screen + '\n' + scrollback).split())
     assert status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) != 0, seen[-1500:]      # it stopped, with an error
-    assert 'A worker died while sampling' in seen and 'exited with code 9' in seen, seen[-1500:]
+    assert 'One of the processes ended during the fit' in seen and 'exited with code 9' in seen, seen[-1500:]
     assert 'worker_logs' in seen and 'nprocs' in seen
     assert time.time() - began < 400
     assert (tmp_path / 'worker_logs' / 'killed').exists()

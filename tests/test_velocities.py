@@ -188,7 +188,7 @@ def test_velocities_within_the_transit_are_left_out():
     sophie = nasa_set('UID_0080076_RVC_004.tbl')                  # HAT-P-2: two nights were spent on transits (Loeillet et al. 2008)
     kept, notes = V.usable([sophie], 5.63346772, 2459068.90605, 4.13 / 24)
     phase = (kept[0].t - 2459068.90605 + 2.8) % 5.63346772 - 2.8
-    assert len(kept[0]) == 26 and np.abs(phase).min() > 0.5 * 4.13 / 24 and 'Left out 37 velocities within the transit' in notes[0]
+    assert len(kept[0]) == 26 and np.abs(phase).min() > 0.5 * 4.13 / 24 and 'Left out 37 velocities measured during a transit' in notes[0]
 
 
 def test_an_instrument_with_too_few_velocities_is_left_out():
@@ -255,7 +255,7 @@ def test_a_source_that_is_down_is_a_line_and_the_others_are_used(capsys):
             return [one([2455000.5, 2455001.5]), one([4000., 5000.], instrument='odd')]
     sets, _, failed = sources.find_all(HD3167, [Down, Up])
     said = capsys.readouterr().out
-    assert len(sets) == 1 and failed == ['Down'] and 'Down could not be used (TimeoutError: no answer)' in said and 'Left out odd' in said
+    assert len(sets) == 1 and failed == ['Down'] and 'Unable to use Down (TimeoutError: no answer)' in said and 'Left out odd' in said
 
 
 # ---- what the numbers mean --------------------------------------------------------------------------------------
@@ -360,7 +360,7 @@ def test_no_velocities_too_few_and_a_failed_fit_are_sentences(made_star, monkeyp
     def fails(*a):
         raise V.FitFailed('its process was ended by SIGSEGV')
     monkeypatch.setattr(V, 'fit_apart', fails)
-    assert run('Made b') is None and 'The fit of the velocities failed: its process was ended by SIGSEGV.' in capsys.readouterr().out
+    assert run('Made b') is None and 'Unable to fit the velocities: its process was ended by SIGSEGV.' in capsys.readouterr().out
     assert not os.path.exists(os.path.join('firefly', 'velocities'))
 
 
@@ -369,7 +369,7 @@ def test_what_cannot_be_measured_is_null_in_the_json_and_no_gravity_is_made_up(m
     archive.catalog.nasa.loc[:, ['st_mass', 'st_rad']] = np.nan
     monkeypatch.setattr(archive, '_download', lambda *a: (_ for _ in ()).throw(OSError('down')))
     r = V.velocities('Made b', nlive=50)
-    assert 'gravity' not in r and 'mass' not in r and r['geometry'] is None and 'No transit geometry' in capsys.readouterr().out
+    assert 'gravity' not in r and 'mass' not in r and r['geometry'] is None and 'Unable to read the transit parameters' in capsys.readouterr().out
     with open(os.path.join('firefly', 'velocities', 'Made b', 'result.json')) as f:
         assert json.load(f)['conditions']['tidal_amplitude'] is None
 

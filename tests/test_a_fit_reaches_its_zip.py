@@ -43,7 +43,7 @@ def test_results_the_table_cannot_hold_cost_only_the_row(tmp_path, monkeypatch, 
     monkeypatch.setattr(retrieval, 'FitResults', lambda *a: (_ for _ in ()).throw(KeyError('u1')))
     names, rows = finish(tmp_path, monkeypatch)
     out = ' '.join(capsys.readouterr().out.split())
-    assert results_are_in(names) and rows is None and "Unable to make the plots (KeyError: 'u1')" in out and 'Unable to add' not in out          # said once
+    assert results_are_in(names) and rows is None and "Unable to create the plots (KeyError: 'u1')" in out and 'Unable to add' not in out          # said once
 
 
 def test_a_table_that_cannot_be_written_costs_only_the_row(tmp_path, monkeypatch, capsys):
@@ -62,4 +62,4 @@ def test_a_keyboard_interrupt_is_not_swallowed(tmp_path, monkeypatch):
 def test_other_missions_are_guarded_too(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(MultiRetrieval, 'density_plots', lambda self, owners: 1 / 0)
     names, rows = finish(tmp_path, monkeypatch, mission='jwst')
-    assert results_are_in(names) and rows is None and 'Unable to make the plots (ZeroDivisionError' in ' '.join(capsys.readouterr().out.split())
+    assert results_are_in(names) and rows is None and 'Unable to create the plots (ZeroDivisionError' in ' '.join(capsys.readouterr().out.split())

@@ -275,7 +275,7 @@ def test_the_priors_are_centred_on_the_data_ephemeris_of_the_real_all_missions_c
                                't0_f*_e*.csv', ['tess', 'jwst', 'external'], hst_filter='t0_f8')
     pr = run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'Ephemeris from the data (8 of 19 curves)' in out and 'Gaussian priors on P and t0 set at the data ephemeris' in out
+    assert 'Ephemeris from the data (8 of 19 curves)' in out and 'Priors on P and t0 centred on the ephemeris from the data' in out
     assert abs(prior(pr, 'P', 'Input_A') - 4.2345016) < 5e-7
     assert 5e-6 < prior(pr, 'P', 'Input_B') < 2e-5               # five times the data error
     # the t0 prior is at a transit time of the data ephemeris, not 760 epochs before the data
@@ -312,7 +312,7 @@ def test_an_archive_period_that_the_data_contradict_is_reported_and_replaced(
                                't0_f*_e*.csv', ['tess', 'jwst', 'external'], hst_filter='t0_f8')
     pr = run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'the periods of the data and the archive differ by' in out
+    assert 'the period measured from the data differs from that of the archive by' in out
     # the far curves are 0.07 d from where the wrong period puts them, yet the period found is the
     # right one to within 1.3 of its own sigma (2.2e-6)
     assert abs(prior(pr, 'P', 'Input_A') - 4.2345016) < 3 * 2.5e-6
@@ -331,9 +331,9 @@ def test_a_period_the_data_cannot_improve_is_kept_but_widened_to_include_the_dat
     run, curves, pr = pipeline(monkeypatch, tmp_path, tight, 'wasp43b_tess', 'transit_*.csv', 'tess')
     pr = run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'measure the period no better than the archive' in out
-    assert 'the periods of the data and the archive differ by' in out      # 7.7 sigma
-    assert 'Widened the period prior' in out
+    assert 'is no more precise than that of the archive' in out
+    assert 'the period measured from the data differs from that of the archive by' in out      # 7.7 sigma
+    assert 'Widened the prior on the period' in out
     assert prior(pr, 'P', 'Input_A') == WASP43['P']                         # the archive's centre
     # the data's period (0.81347415) is within about 2 sigma of the widened prior
     assert abs(prior(pr, 'P', 'Input_A') - 0.81347415) / prior(pr, 'P', 'Input_B') < 2.2
@@ -371,5 +371,5 @@ def test_a_fit_with_too_few_curves_says_why_and_keeps_the_archive(monkeypatch, t
     run, curves, pr = pipeline(monkeypatch, tmp_path, wasp39, 'wasp39b_jwst', '*.csv', 'jwst')
     pr = run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'No data ephemeris' in out and 'the archive values are used' in out
+    assert 'No data ephemeris' in out and 'The archive values are used' in out
     assert prior(pr, 'P', 'Input_A') == 4.0552941

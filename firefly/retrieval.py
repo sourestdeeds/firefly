@@ -161,9 +161,9 @@ class Retrieval(ABC):
         try:
             write_posterior(self.results_folder, orbit)
             if orbit and read_orbit(self.results_folder):
-                say(f"a/R* and the inclination are those of the archive's orbit (e = {orbit['ecc']:.3g}, w = {orbit['w']:.0f} degrees), from the circle that was fitted: a/R* divided by {orbit['g']:.3f} (ADR 0066).")
+                say(f"The values of a/R* and the inclination have been converted from a circular orbit to that of the archive (e = {orbit['ecc']:.3g}, w = {orbit['w']:.0f} degrees), which divides a/R* by {orbit['g']:.3f}.")
         except Exception as e:
-            say(f'The middle of the posterior could not be read ({type(e).__name__}: {e}); the values below are those of the highest-likelihood sample' + (', and of a circular orbit.' if orbit else '.'))
+            say(f'Unable to read the posterior ({type(e).__name__}: {e}), so the values below are the single best sample' + (', and assume a circular orbit.' if orbit else '.'))
 
     def show_results(self, labels):
         '''
@@ -177,7 +177,7 @@ class Retrieval(ABC):
                                              if getattr(self, 'archive_label', '') not in ('', 'archive') else 'archive'):
                 say_parts(parts)
         except Exception as e:
-            say(f'The results block could not be made ({type(e).__name__}: {e}); the values are in {self.results_folder}/summary_output.csv.')
+            say(f'Unable to display the results ({type(e).__name__}: {e}). The values are saved in {self.results_folder}/summary_output.csv.')
 
     def show_verdict(self):
         '''
@@ -193,7 +193,7 @@ class Retrieval(ABC):
             with open(f'{self.exo_folder}/verdict.json', 'w') as f:
                 json.dump(finite({**found, 'facts': facts}), f, indent=1)
         except Exception as e:                  # a check must never turn a finished fit into a failed run
-            say(f'Could not make a verdict on the fit ({type(e).__name__}: {e}).')
+            say(f'Unable to give a verdict on the fit ({type(e).__name__}: {e}).')
             return None
         role = {verdict.FAILED: 'error', verdict.CAUTION: 'warn', verdict.CLEAR: 'good'}[found['grade']]
         say()
@@ -224,7 +224,7 @@ class Retrieval(ABC):
         try:                        # hours of sampling are done by now: nothing after it may keep the fit from its zip
             made = self.make_plots(labels, owners, transits)
         except Exception as e:
-            print(f'Unable to make the plots ({type(e).__name__}: {e}); the fit itself is not affected.')
+            print(f'Unable to create the plots ({type(e).__name__}: {e}). The fit itself is not affected.')
             made = None
         now = timestamp()
         group, name = self.archive_name(now)
@@ -232,7 +232,7 @@ class Retrieval(ABC):
         try:
             self.summarise(made, transits, now)
         except Exception as e:
-            print(f'Unable to add the fit to the summary table ({type(e).__name__}: {e}); its values are in the zip.')
+            print(f'Unable to add the fit to the summary table ({type(e).__name__}: {e}). Its values are saved in the zip file.')
         if group:
             os.makedirs(f'firefly/{group}', exist_ok=True)
         archive = f'{group}/{name}' if group else name
@@ -306,15 +306,14 @@ class Retrieval(ABC):
             levels.to_csv(f'{self.exo_folder}/curve_levels.csv', index=False)
             lines = wrong_level(levels, labels)
         except Exception as e:                  # a check must never turn a finished fit into a failed run
-            print(f'Could not check the levels of the fitted curves: {e!r}')
+            print(f'Unable to check the levels of the fitted lightcurves: {e!r}')
             return []
         for line in lines:
             print(f'Warning: {line}')
         if lines:
-            print("The likely cause is the wide prior on each curve's normalisation constant, under which a flat model can win (ADR 0040). "
-                  "A narrower geometry prior rescued one such planet, WASP-127 b "
-                  "(inclination_prior='scatter', a_prior_width=0.05; ADR 0026), and did not help two others; "
-                  'curve_levels.csv in the run folder lists every curve.')
+            print("The likely cause is that TransitFit allows the level of each lightcurve to vary widely, so that a flat line can score better than the transit. "
+                  + ("" if self.config.level_bound else "To prevent this, repeat the fit with level_bound=0.05. ")
+                  + "The level of each lightcurve is listed in curve_levels.csv.")
         return lines
 
     def check_inclination(self):
@@ -365,8 +364,7 @@ class Retrieval(ABC):
         pr.loc[pr['Parameter'] == 't0', 'Input_A'] = t0_ref
         self._period_note = 'P unchanged'
         sigma_P = self._constrain_period(pr)
-        say(f"Ephemeris priors: {self._period_note}; t0 moved {orbits} "
-            f'epochs from {self.t0:.4f} to {t0_ref:.4f} to sit on the data.')
+        say(f'Ephemeris priors: {self._period_note}; t0 moved by {orbits} epochs, from {self.t0:.4f} to {t0_ref:.4f}, to the transit closest to the data.')
         if sigma_P is not None:
             # the period error accumulates over the epochs the prior was moved
             row = pr['Parameter'] == 't0'
@@ -376,8 +374,7 @@ class Retrieval(ABC):
                 current = np.nan                    # a fixed t0 has no width
             width = max(current, abs(orbits) * sigma_P)
             if np.isfinite(current) and width > current:
-                print(f'Widened the t0 prior to sigma = {width:.2e} d to cover the '
-                      f'period uncertainty over {abs(orbits)} epochs.')
+                print(f'Widened the prior on t0 to {width:.2e} d, to allow for the error in the period over {abs(orbits)} epochs.')
                 pr.loc[row, 'Input_B'] = width
         measured = self.measure_ephemeris(pr, curves) if self.config.data_ephemeris else None
         if measured is not None:
@@ -402,20 +399,18 @@ class Retrieval(ABC):
         try:
             differ, gap, sigma = ephemeris_source.disagree(default, other, tmean)
             if not differ:
-                say(f'{other.source} predicts the transit {gap:.1f} min from {default.source} at the data '
-                    f'({sigma:.1f} sigma, errors inflated): {default.source} kept.')
+                say(f'{other.source} predicts the transit {gap:.1f} min from {default.source} at the time of the data ({sigma:.1f} sigma, after increasing the errors). {default.source} is used.')
                 return default
             timings = self.guard_timings(pr, curves, default, other)
             chosen, info = ephemeris_source.choose(default, other, timings)
             offsets = (f"offsets of the data from {default.source} {info['offset_default_min']:+.1f} and from "
                        f"{other.source} {info['offset_other_min']:+.1f} min (+-{info['se_min']:.1f})") \
                 if 'se_min' in info else ''
-            say(f'{other.source} and {default.source} differ by {gap:.0f} min at the data ({sigma:.1f} sigma, '
-                f"errors inflated); {info['timed']} curves timed. {info['branch'].capitalize()}"
-                f"{': ' + offsets if offsets else ''}. {chosen.source} used.")
+            say(f"{other.source} and {default.source} differ by {gap:.0f} min at the time of the data ({sigma:.1f} sigma, after increasing the errors), so both were compared with {info['timed']} lightcurves. "
+            f"{info['branch'].capitalize()}{': ' + offsets if offsets else ''}. {chosen.source} is used.")
             return chosen
         except Exception as e:
-            print(f'Could not compare the ephemerides ({e!r}); {default.source} is used.')
+            print(f'Unable to compare the ephemerides ({e!r}). {default.source} is used.')
             return default
 
     def guard_timings(self, pr, curves, default, other):
@@ -461,7 +456,7 @@ class Retrieval(ABC):
         try:        # a new step must never turn a fit that worked into a failed run
             return self._measure_ephemeris(pr, curves)
         except Exception as e:
-            print(f'No data ephemeris ({e!r}); the archive values are used.')
+            print(f'No data ephemeris ({e!r}). The archive values are used.')
             return None
 
     def _measure_ephemeris(self, pr, curves):
@@ -485,10 +480,9 @@ class Retrieval(ABC):
                 f'T0 = {f.T0:.5f} +- {f.T0_error:.1e}.')
             dropped = [r['label'] for r in result.rows if r['time'] is not None and not r['kept']]
             if dropped:
-                say(f'Dropped as far from the line: {", ".join(dropped)}')
+                say(f'Left out, as their times do not fit a constant period: {", ".join(dropped)}')
         else:
-            print(f'No data ephemeris ({timed} of {len(data)} curves could be timed): '
-                  f'{result.reason}; the archive values are used.')
+            print(f'No data ephemeris: {result.reason} ({timed} of {len(data)} lightcurves could be timed). The archive values are used.')
         self.keep_mid_times(result)
         return result
 
@@ -510,7 +504,7 @@ class Retrieval(ABC):
         except ValueError:
             pass                                    # too few times to tell
         except Exception as e:
-            print(f'The mid-times could not be examined ({e!r}).')
+            print(f'Unable to test the transit times for a changing period ({e!r}).')
 
     def use_measured_ephemeris(self, pr, measured, archive_width, t0_ref, orbits):
         '''
@@ -537,18 +531,16 @@ class Retrieval(ABC):
             gap = f.P - self.P
             sigma = np.hypot(f.P_error, archive_width)
             if abs(gap) > 3 * sigma:
-                print(f'Warning: the periods of the data and the archive differ by '
-                      f'{gap:.2e} d ({abs(gap) / sigma:.1f} sigma).')
+                print(f'Warning: the period measured from the data differs from that of the archive by {gap:.2e} d ({abs(gap) / sigma:.1f} sigma).')
                 if not better and abs(gap) / 2 > archive_width:
                     archive_width = abs(gap) / 2
                     pr.loc[pr['Parameter'] == 'P', 'Input_B'] = archive_width
                     row = pr['Parameter'] == 't0'
                     width = max(float(pr.loc[row, 'Input_B'].iloc[0]), abs(orbits) * archive_width)
                     pr.loc[row, 'Input_B'] = width
-                    print(f'Widened the period prior to sigma = {archive_width:.1e} d (and t0 to '
-                          f'{width:.1e} d) so that the data\'s value is not excluded.')
+                    print(f'Widened the prior on the period to {archive_width:.1e} d, and on t0 to {width:.1e} d, so that the values measured from the data are not excluded.')
         if not better:
-            print('The data measure the period no better than the archive, which is kept.')
+            print('The period measured from the data is no more precise than that of the archive, so the archive is used.')
             return t0_ref, archive_width
         width_P = max(5 * f.P_error, 1e-7)
         width_t0 = max(5 * f.T0_error, 1e-4)
@@ -556,7 +548,7 @@ class Retrieval(ABC):
             ['gaussian', f.P, width_P]
         pr.loc[pr['Parameter'] == 't0', ['Distribution', 'Input_A', 'Input_B']] = \
             ['gaussian', f.T0, width_t0]
-        say(f'Gaussian priors on P and t0 set at the data ephemeris: sigma {width_P:.1e} d and {width_t0:.1e} d (5 x its errors, with a floor).')
+        say(f'Priors on P and t0 centred on the ephemeris from the data, with widths of {width_P:.1e} d and {width_t0:.1e} d (5 times its errors, or a minimum value).')
         return f.T0, width_P
 
     def warn_if_period_can_drift(self, curves, t0_ref, sigma_P):
@@ -571,10 +563,8 @@ class Retrieval(ABC):
                      for path in curves.paths)
         drift = epochs * sigma_P
         if drift > self.t14 / 1440 / 4:
-            print(f'Warning: the period prior lets the furthest curve ({epochs} epochs from '
-                  f't0) land up to {drift * 1440:.0f} minutes from the ephemeris, against a '
-                  f'transit duration of {self.t14:.0f} minutes. Check the fold-alignment '
-                  'report and the folded plots (ADR 0014).')
+            print(f'Warning: the prior on the period is wide enough to move the furthest transit ({epochs} epochs from t0) by up to {drift * 1440:.0f} minutes, '
+                  f'compared with a transit duration of {self.t14:.0f} minutes. Check the folded plots, and fold_alignment.csv if there is more than one filter.')
         return drift
 
     def _constrain_period(self, pr):
@@ -595,8 +585,7 @@ class Retrieval(ABC):
             sigma_P = max(chosen.period_width(), 1e-7)
             pr['Input_B'] = pr['Input_B'].astype(object)
             pr.loc[row, ['Distribution', 'Input_B']] = ['gaussian', sigma_P]
-            self._period_note = (f'P sigma {sigma_P:.2e} d (ExoClock uncertainty x{chosen.inflation:.2f}, '
-                                 'as measured in ADR 0025)')
+            self._period_note = (f'P sigma {sigma_P:.2e} d (the ExoClock error increased by a factor of {chosen.inflation:.2f})')
             return sigma_P
         # The TESS-style P prior (sigma = P * 1e-3) allows ~0.5 d of phase drift
         # over a multi-year baseline, so a joint fit lands each dataset at a
@@ -620,7 +609,7 @@ class Retrieval(ABC):
             self._period_note = f'P sigma {sigma_P:.2e} d (archive uncertainty)'
             return sigma_P
         pr.loc[row, ['Distribution', 'Input_B']] = ['fixed', '']
-        self._period_note = 'P fixed at the archive value (it gives no uncertainty)'
+        self._period_note = 'P fixed at the archive value, as no error is given'
         return None
 
     def fitting_mode(self):
@@ -802,9 +791,9 @@ class MultiRetrieval(Retrieval):
         if not self.filter_exposures:
             return super().fit(filter_file)
         with supersampled(self.filter_exposures) as patched:
-            say('Long cadence curves are integrated over their exposure: ' +
-                '; '.join(f'filter {i}: {e * 1440:.1f} min in {n} sub-exposures'
-                          for i, (e, n) in self.filter_exposures.items()) + f' ({patched} TransitFit modules).')
+            say('The model is averaged over the length of each exposure: ' +
+                '; '.join(f'filter {i}, {e * 1440:.1f} min in {n} steps'
+                          for i, (e, n) in self.filter_exposures.items()) + '.')
             return super().fit(filter_file)
 
     def smearing_factors(self, owners, curves):
@@ -832,7 +821,7 @@ class MultiRetrieval(Retrieval):
                                     a_rs, float(pr.loc['inc', 'Input_A']), float(np.median(rel)))
             except Exception as e:
                 n = FALLBACK
-                say(f'Could not set up the transit to choose the number of sub-exposures ({e!r}); using {n}.')
+                say(f'Unable to choose the number of steps for the long exposures ({e!r}), so {n} are used.')
             out[i] = (exposure, n)
         return out
 
@@ -933,9 +922,9 @@ class MultiRetrieval(Retrieval):
         if curves.cut_summary():
             say(curves.cut_summary())
         if not len(curves):
-            raise RuntimeError(f'No transits of {self.exoplanet} found in the light curves; check the ephemeris, cutoff and window.'
+            raise RuntimeError(f'No transits of {self.exoplanet} were found in the lightcurves. Check the ephemeris, cutoff and window.'
                                if self.as_before else
-                               f'No usable light curves found for {self.exoplanet} (missions={self.missions}).')
+                               f'No usable lightcurves were found for {self.exoplanet} (missions={self.missions}).')
         n = len(curves)
         if self.as_before:
             curves.sample_each_filter(self.config.curve_sample)
@@ -979,9 +968,9 @@ class MultiRetrieval(Retrieval):
                 found = find.look(series, t0, eph.P, uncertain, *shape, low, high)
             if found is None:
                 return None
-            words = f'The ephemeris is uncertain by {uncertain:.0f} min at the data.'
+            words = f'The predicted time of the transit is uncertain by {uncertain:.0f} min.'
             if not found.accepted:
-                say(f'{words} No transit stands out more within +-{found.reach / 60:.1f} h of the predicted time (S/N {found.snr:.1f} at best, {found.before:.1f} there); the ephemeris is kept (ADR 0060).')
+                say(f'{words} No clearer transit was found within {found.reach / 60:.1f} h of the predicted time (S/N {found.snr:.1f} at best, and {found.before:.1f} at the predicted time), so the ephemeris is unchanged.')
                 return found
             width = max(find.STEP * preflight.contacts(transit_shape(eph.P, *shape)), 5 * found.error) / 1440
             # the epoch moves to the data as well: from there the error of the period no longer adds up
@@ -990,10 +979,10 @@ class MultiRetrieval(Retrieval):
             pr['Input_B'] = pr['Input_B'].astype(object)
             pr.loc[pr['Parameter'] == 't0', ['Input_A', 'Input_B']] = [self.t0, width]
             pr.to_csv(self.priors_csv, index=False)
-            say(f"{words} The transit is {abs(found.offset):.0f} min {'later' if found.offset > 0 else 'earlier'} than predicted (S/N {found.snr:.0f} there, {found.before:.1f} at the predicted time): t0 moved (ADR 0060).")
+            say(f"{words} The transit was found {abs(found.offset):.0f} min {'later' if found.offset > 0 else 'earlier'} than predicted (S/N {found.snr:.0f}, and {found.before:.1f} at the predicted time), so t0 has been moved.")
             return found
         except Exception as e:
-            say(f'Could not look for the transit ({type(e).__name__}: {e}); the ephemeris is kept.')
+            say(f'Unable to search for the transit ({type(e).__name__}: {e}), so the ephemeris is unchanged.')
             return None
 
     def bound_levels(self, curves):
@@ -1007,8 +996,8 @@ class MultiRetrieval(Retrieval):
         if c.detrending_limits is None:
             limit = TESS_LIMIT / curves.median_level()
             c.detrending_limits = [[-limit, limit]]
-        say(f'Levels: each curve divided by its median, its normalisation held within {100 * c.level_bound:g}% of 1, detrending limits '
-            f'+-{max(abs(v) for v in c.detrending_limits[0]):.3g} of the flux per day (ADR 0055).')
+        say(f'Levels: each lightcurve is divided by its median and kept within {100 * c.level_bound:g}% of 1, with detrending limits of '
+                f'+-{max(abs(v) for v in c.detrending_limits[0]):.3g} of the flux per day.')
 
     def limit_trends(self, curves, labels, owners):
         '''
@@ -1019,9 +1008,9 @@ class MultiRetrieval(Retrieval):
         c = self.config
         if self.as_before or c.level_bound is None:
             return
-        words = f'Levels: the normalisation of each curve is held within {100 * c.level_bound:g}% of 1'
+        words = f'Levels: each lightcurve is kept within {100 * c.level_bound:g}% of 1'
         if c.detrending_limits is not None:
-            say(f'{words}; the detrending limits are the ones you gave, +-{max(abs(v) for v in c.detrending_limits[0]):.3g} of the flux per day (ADR 0062).')
+            say(f'{words}, with the detrending limits given by the user, +-{max(abs(v) for v in c.detrending_limits[0]):.3g} of the flux per day.')
             return
         c.detrending_limits = [[-1, 1] for _ in c.detrending_list]
         model, said = c.detrending_list[0], []
@@ -1037,7 +1026,7 @@ class MultiRetrieval(Retrieval):
                 curves.meta[path]['detrending'] = index
             self.trend_limits[index] = self.limits_by_filter[f'filter {i}, {label}'] = limit
             said.append(f'{label} +-{limit:.3g}')
-        say(words + (f"; detrending limits, of the flux per day: {', '.join(said)}" if said else '') + ' (ADR 0062).')
+        say(words + (f", with detrending limits, as a fraction of the flux per day, of {', '.join(said)}" if said else '') + '.')
 
     def check_priors(self, repack):
         '''
@@ -1064,9 +1053,8 @@ class MultiRetrieval(Retrieval):
                     with pinned_paused():            # a live line over the prompt would hide it
                         answer = input('\nModify your priors file, then enter y to proceed. ')
                 except EOFError:
-                    sys.exit('The priors need to be edited first' + (f" (missing: {', '.join(missing)})" if missing else '') +
-                             ', and there is no terminal to ask: fill them in the priors file above and run again '
-                             'from a terminal, or give y on standard input.')
+                    sys.exit('The priors must be edited before the fit can continue' + (f" (missing: {', '.join(missing)})" if missing else '') +
+                             ', but there is no terminal to ask from. Add the values to the priors file above and run again from a terminal, or provide y as standard input.')
                 if answer == 'q':
                     sys.exit('Exiting..')
 
@@ -1099,7 +1087,7 @@ class MultiRetrieval(Retrieval):
                 json.dump(finite(out), f, indent=1)
             return out
         except Exception as e:                  # a check must never stop a fit that could run
-            say(f'Could not check that the transit is in the data ({type(e).__name__}: {e}).')
+            say(f'Unable to check whether the transit is in the data ({type(e).__name__}: {e}).')
             return []
 
     def start_from_fit(self, curves):
@@ -1111,7 +1099,7 @@ class MultiRetrieval(Retrieval):
         if self.config.prior_start != 'fit':
             return False
         if not self.as_before or self.priors_locked():
-            say("prior_start='fit' is for TESS alone with the priors left to Firefly; the archive's are kept (ADR 0045).")
+            say("prior_start='fit' only applies to TESS alone, with priors generated by Firefly. The archive priors are used instead.")
             return False
         try:
             pr = read_csv(self.priors_csv)
@@ -1133,17 +1121,17 @@ class MultiRetrieval(Retrieval):
             with open(f'{self.exo_folder}/fast_fit.json', 'w') as f:
                 json.dump(finite({**found, 'trusted': trusted, 'reasons': reasons}), f, indent=1, default=float)
             if not trusted:
-                say(f"The fast fit of the folded curve ({words}) is not used: {'; '.join(reasons)}. The archive's priors are kept (ADR 0045).")
+                say(f"The fast fit of the folded curve ({words}) is not used: {'; '.join(reasons)}. The archive priors are kept.")
                 return False
             prior = fast_fit.proposed_prior(best, *archive)
             for name, (centre, width), unit in (('a', prior['a'], per_au), ('inc', prior['inc'], 1.)):
                 pr.loc[row(name), ['Input_A', 'Input_B']] = centre / unit, width / unit
             pr.to_csv(self.priors_csv, index=False)
             say(f"Priors from a fast fit of the folded curve ({words}): a/R* {prior['a'][0]:.2f} +- {prior['a'][1]:.2f}, inclination {prior['inc'][0]:.1f} +- {prior['inc'][1]:.1f} degrees "
-                f'(the archive: {archive[0]:.2f} +- {archive[1]:.2f}, {archive[2]:.1f} +- {archive[3]:.1f}; ADR 0045).')
+                f'(archive: {archive[0]:.2f} +- {archive[1]:.2f}, {archive[2]:.1f} +- {archive[3]:.1f}).')
             return True
         except Exception as e:                  # a new step must never turn a fit that worked into a failed run
-            print(f"No fast fit for the priors ({e!r}); the archive's are used.")
+            print(f'Unable to make a fast fit for the priors ({e!r}). The archive priors are used.')
             return False
 
     def quick_plots(self, curves):
@@ -1189,9 +1177,8 @@ class MultiRetrieval(Retrieval):
         if (self._fitting_mode == 'folded' and len(counts) >= 2
                 and max(counts.values()) < 3):
             self._fitting_mode = 'all'
-            print(f"No filter has 3 curves, so fitting_mode='folded' could not measure "
-                  f'the period ({len(curves)} curves in {len(counts)} filters). '
-                  "Fitting every curve together (fitting_mode='all').")
+            print(f"The period cannot be measured by folding, as no filter has at least 3 lightcurves. All {len(curves)} lightcurves will be fitted together instead "
+                  "(fitting_mode='all').")
 
     def check_fold(self, labels, n_curves):
         '''
@@ -1207,8 +1194,7 @@ class MultiRetrieval(Retrieval):
             table = fold_alignment(self.results_folder)
             shifts = folded_shifts(self.exo_folder)
             if table is None:
-                print("Could not compare the filters' own fits with the folded "
-                      'ephemeris: TransitFit wrote no per-filter results to read.')
+                print('Unable to compare each filter with the ephemeris used to fold it, as TransitFit did not save separate results for each filter.')
             else:
                 table['label'] = [labels[i] if i < len(labels) else '' for i in table['filter']]
                 if shifts is not None:
@@ -1222,13 +1208,10 @@ class MultiRetrieval(Retrieval):
             for line in warnings:
                 print(f'Warning: {line}')
             if warnings:
-                print("The curves of those filters were folded out of line. Fitting "
-                      f"them all together (fitting_mode='all', {n_curves} curves here) "
-                      'avoids the folding step.')
+                print(f"These filters were not aligned when they were folded. To avoid folding, fit all {n_curves} lightcurves together with fitting_mode='all'.")
             batches = folded_batches(self.exo_folder)
             if not batches and not self.config.plot:
-                print('The folded batches were not compared with each other: their result tables '
-                      'are written only when plotting is on (plot=True).')
+                print('The batches were not compared with each other, as their results are only saved when plot=True.')
             if len(batches) > 1:
                 gaps = batch_gaps(batches)
                 os.makedirs(self.exo_folder, exist_ok=True)
@@ -1237,12 +1220,10 @@ class MultiRetrieval(Retrieval):
                 for line in disagreement:
                     print(f'Warning: {line}')
                 if disagreement:
-                    print('The batches of the folded fit give different geometries, so the joint '
-                          'value is not one fit. Try a single batch (max_batch_parameters above '
-                          "the number of parameters) or fitting_mode='all' "
-                          f'({n_curves} curves here).')
+                    print("The batches found different geometries, so their combined result does not describe a single solution. Use a single batch, by setting max_batch_parameters "
+                          f"above the number of parameters, or fit all {n_curves} lightcurves together with fitting_mode='all'.")
         except Exception as e:
-            print(f'Could not compare the filters with the folded ephemeris: {e!r}')
+            print(f'Unable to compare the filters with the ephemeris used to fold them: {e!r}')
 
     def write_fitting_mode(self):
         '''
@@ -1308,10 +1289,8 @@ class MultiRetrieval(Retrieval):
             centre = self.t0 + round((t.median() - self.t0) / self.P) * self.P
             half = self.t14 / 2 / 1440
             if not t.min() - half <= centre <= t.max() + half:
-                print(f'Warning: {os.path.basename(path)} (epoch {meta["source_epoch"]}) '
-                      f'spans {t.min():.4f} to {t.max():.4f}, but the nearest predicted '
-                      f'transit is at {centre:.4f}. Check its epoch, its time system '
-                      'and the planet.')
+                print(f'Warning: {os.path.basename(path)} (epoch {meta["source_epoch"]}) covers {t.min():.4f} to {t.max():.4f}, but the nearest predicted transit is at {centre:.4f}. '
+                      'Check the epoch, the time system and the planet.')
 
     def make_plots(self, labels, owners, transits):
         '''
@@ -1428,7 +1407,7 @@ class MultiRetrieval(Retrieval):
             except Exception as e:
                 # e.g. curves spread over years leave the periodogram no
                 # frequencies; record "no result" rather than a value of 0
-                print(f'Short-term O-C not computed: {type(e).__name__}: {e}')
+                print(f'Unable to calculate the short-term O-C: {type(e).__name__}: {e}')
                 chi2_red, nsig, loss, fap, period = (float('nan'),) * 5
             copy(f'{exo_folder}/{exoplanet} o-c longterm.jpg',
                  f'firefly/plots/oc/{exoplanet} long.jpg')

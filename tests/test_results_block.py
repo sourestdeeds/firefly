@@ -106,7 +106,7 @@ def test_a_run_prints_the_block_and_survives_a_missing_file(tmp_path, capsys):
     from firefly.retrieval import Retrieval
     run = types.SimpleNamespace(results_folder=str(tmp_path), archive_values=ARCHIVE['wasp43b'], archive_label='NASA')
     Retrieval.show_results(run, ['TESS'])
-    assert 'The results block could not be made' in capsys.readouterr().out
+    assert 'Unable to display the results' in capsys.readouterr().out
     import shutil
     shutil.copy(os.path.join(FIXTURES, 'wasp43b_summary_output.csv'), tmp_path / 'summary_output.csv')
     Retrieval.show_results(run, ['TESS'])

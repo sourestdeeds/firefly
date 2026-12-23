@@ -328,7 +328,7 @@ def test_a_visit_of_more_than_five_orbits_is_warned_about_not_refused(tmp_path, 
     m, curves = reader(tmp_path, monkeypatch, repeat=2)
     assert len(curves) == 1
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'HST visit v0 has 8 orbits' in out and 'validated on four-orbit' in out
+    assert 'HST visit v0 has 8 orbits' in out and 'only tested on visits with four' in out
     reader(tmp_path, monkeypatch, repeat=1)
     assert 'orbits: Eq. 29' not in capsys.readouterr().out
 
@@ -398,7 +398,7 @@ def test_a_period_prior_that_can_move_a_visit_by_a_quarter_transit_is_warned_abo
     run, curves, pr = drift_run(tmp_path, monkeypatch, True, sigma_P)
     run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())      # rich wraps the line
-    assert ('lets the furthest curve (1500 epochs from t0) land up to' in out) is warns
+    assert ('is wide enough to move the furthest transit (1500 epochs from t0) by up to' in out) is warns
     if warns:
         assert '43 minutes' in out and 'transit duration of 130 minutes' in out
 

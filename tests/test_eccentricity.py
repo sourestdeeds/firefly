@@ -37,7 +37,7 @@ def test_an_eccentricity_that_is_not_a_detection_is_fixed_at_zero():
     b, priors = build(NOT_SIGNIFICANT, None)
     assert_circular(priors)
     assert 'fixed at 0' in b.ecc_note and 'e = 0.12 +- 0.06' in b.ecc_note
-    assert 'fit_eccentricity=True fits it' in b.ecc_note
+    assert 'To fit it, use fit_eccentricity=True.' in b.ecc_note
 
 
 def test_a_detected_eccentricity_is_still_fitted():
@@ -50,14 +50,14 @@ def test_a_detected_eccentricity_is_still_fitted():
 def test_without_an_error_nothing_changes():
     b, priors = build('HIP 63242 b', None)           # e 0.23, no error, no limit flag
     assert priors['ecc'] == ('gaussian', 0.23, pytest.approx(0.115))
-    assert 'no error' in b.ecc_note
+    assert 'without an error' in b.ecc_note
 
 
 @pytest.mark.parametrize('error', [0.0, float('nan')])
 def test_a_zero_or_missing_error_is_not_a_test(error):
     rows = ROWS.assign(pl_orbeccenerr1=error, pl_orbeccenerr2=error)
     b, priors = build(NOT_SIGNIFICANT, None, rows=rows)
-    assert priors['ecc'][0] == 'gaussian' and 'no error' in b.ecc_note
+    assert priors['ecc'][0] == 'gaussian' and 'without an error' in b.ecc_note
 
 
 @pytest.mark.parametrize('multiple, distribution', [(ECC_SIGNIFICANCE, 'gaussian'),
@@ -191,7 +191,7 @@ def test_transits_alone_never_fit_the_eccentricity_and_say_why():
     assert b.orbit['ecc'] == 0.35 and b.orbit['w'] == 201.0
     b, p = build(NOT_SIGNIFICANT, None, transit_only=True)
     assert_circular(p)
-    assert 'cannot measure it' in b.ecc_note and 'ADR 0039' in b.ecc_note and 'fit_eccentricity=True fits it' in b.ecc_note
+    assert 'cannot be measured from transits alone' in b.ecc_note and 'To fit it, use fit_eccentricity=True.' in b.ecc_note
 
 
 def test_transits_alone_still_fit_it_when_asked_and_false_says_its_own_reason():
@@ -239,7 +239,7 @@ def test_a_lower_limit_stays_free_and_says_so():
 
 def test_a_value_with_no_error_and_no_flag_is_still_left_alone():
     b, priors = build(NO_FLAG_NO_ERROR, None)
-    assert priors['ecc'][0] == 'gaussian' and 'no error' in b.ecc_note
+    assert priors['ecc'][0] == 'gaussian' and 'without an error' in b.ecc_note
 
 
 def test_the_error_towards_zero_decides():
@@ -302,4 +302,4 @@ def test_asking_for_the_org_archive_downloads_it_once(monkeypatch, tmp_path):
 def test_the_limit_flag_is_nasas_alone():
     # the same row seen through exoplanet.eu carries no flag of its own: it is judged by its error (none here)
     b, priors = build(UPPER_LIMIT, None, archive='eu')
-    assert priors['ecc'][0] == 'gaussian' and 'no error' in b.ecc_note
+    assert priors['ecc'][0] == 'gaussian' and 'without an error' in b.ecc_note

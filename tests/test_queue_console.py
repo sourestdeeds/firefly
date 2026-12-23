@@ -59,7 +59,7 @@ def test_each_open_planet_has_a_line_of_its_own_under_that_of_the_queue(tmp_path
     assert len({re.search(r'(HD 3167 b|WASP-43 b|GJ 436 b|TrES-2 b): +Sampling', line)[1] for line in lines[at + 1:]}) == 3
     text = final
     assert 'Sampling batches' not in text and 'Queue: ' not in text                                                 # the pinned lines are gone at the end
-    assert 'could not be read from its zip (FileNotFoundError: it has no posterior.csv)' in text
+    assert 'Unable to read the values of' in text
     assert text.count('done in 0 min: no inconsistency found') == 4 and '| TrES-2 b' in text
 
 
