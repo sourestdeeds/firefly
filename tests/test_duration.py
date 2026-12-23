@@ -102,3 +102,18 @@ def test_the_filter_that_is_furthest_off_decides_and_an_eccentric_fit_is_judged_
 def test_a_nearly_grazing_transit_is_still_measured():
     data, truth = curves(0.12, 7., 0.95, sigma=2e-4)
     assert abs(duration.measure(data, P, T0, truth)['duration'] / truth - 1) < 0.08
+
+
+@pytest.mark.parametrize('late', [-12., 4., 25.])
+def test_a_transit_that_is_not_at_the_predicted_time_is_not_read_as_a_longer_one(late):
+    """The saved JWST fits of WASP-39 b, whose priors were minutes off, were read as 318 minutes instead of 172 (2026-12-23)."""
+    data, truth = curves(0.145, 11.4, 0.45, n=1, sigma=2e-4, step=1.)
+    found = duration.measure(data, P, T0 - late / 1440, truth)
+    assert found['duration'] == pytest.approx(truth, rel=0.03) and found['late'] == pytest.approx(late, abs=0.5)
+
+
+def test_noise_that_is_correlated_makes_the_error_larger():
+    data, truth = curves(0.1, sigma=3e-4)
+    slow = [(t, f * (1 + 4e-4 * np.sin(2 * np.pi * (t - t[0]) * 24 / 0.7 + i)), e) for i, (t, f, e) in enumerate(data)]
+    quiet, loud = duration.measure(data, P, T0, truth), duration.measure(slow, P, T0, truth)
+    assert loud['error'] > 1.5 * quiet['error'] and abs(loud['duration'] - truth) < 4 * loud['error']

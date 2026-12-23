@@ -53,6 +53,19 @@ Each quantity of a fit is obtained in more than one way, from sources or methods
 4. **It changes nothing:** the same priors, curves and call as before, by the dry run.
 5. A failure of the check never stops a run, and mutations of the duration, the comparison and the threshold fail a test.
 
+### Results of step 1 (2026-12-23, `validation/crosscheck/score_duration.py`)
+The measurement is a trapezoid with a curved floor fitted to the folded curves (`analysis/duration.py`), put right for limb darkening, which softens the edges and makes a trapezoid read 2 to 4% short (8% for TrES-3 b, which grazes). The verdict asks for a gap of more than 5% and 3 errors, the line on the archive's stated duration for 10%.
+
+1. **Met:** of 160 transits put into real TESS curves, 111 have S/N of 20 or more and b under 0.8, and 99.1% of these are within 3% or 3 errors (90% asked), with first ideas 1/1.5, 1 and 1.5 times the truth. Two thirds are within 0.8%. None would be a false alarm.
+2. **Partly met.** Flagged: the HAT-P-26 b fits with every mission (1.21 and 1.25), one of the three WASP-39 b fits with a/R\* under 10.6, and Janiak et al.'s TESS-only solution (1.11, worked out from their numbers). **Not flagged: the other two WASP-39 b fits**, a/R\* 10.27 and 10.28, whose transit is 3.9% too long: 35 errors, but under the 5%. The limit is left where it was written; a wrong geometry can keep nearly the right duration, and then this check is blind.
+3. **Met:** none of the scoreboard's 41 fits near the published values is flagged, nor any of WASP-43 b. Of all 145 saved fits near them 4 are (2.8%), each for the PRISM curve of WASP-39 b, which is known to be bad (ADR 0061).
+4. @@DRY71@@
+5. **Met:** 15 mutations, 14 caught at once, and a test added for the other (the error not enlarged by correlated noise). Nothing it raises reaches the run.
+
+**What the saved fits showed that the simulations had not:** the first version held the middle of the transit at the predicted time. For precise JWST curves whose prediction was minutes off it read 318 minutes for 172, and 26 sound fits were flagged. The middle is now fitted.
+
+**What it says of the archive:** WASP-43 b's transit lasts 75.0 minutes, the archive states 69.6. HAT-P-36 b's lasts 2.23 h, as the archive states.
+
 Steps 2 and 3 get their tests here before their code.
 
 ## What would make this wrong

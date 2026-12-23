@@ -1,7 +1,7 @@
 """
 How long the transit lasts, from the lightcurves alone (ADR 0071, step 1), to check the archive, the priors and the fit with.
 
-The curves are folded on the ephemeris and a trapezoid with a curved floor is fitted: a length, an ingress, a depth and the bend of the floor, with a level and a quadratic baseline
+The curves are folded on the ephemeris and a trapezoid with a curved floor is fitted: a length, an ingress, a depth, the bend of the floor and how late the middle is, with a level and a quadratic baseline
 for each curve. It knows nothing of the planet's a/R*, its inclination, its star or TransitFit, so an agreement with those is worth something. Nothing here changes a fit.
 
 Limb darkening softens the edges of a transit, so a trapezoid reads it 2 to 4% short, and a grazing one 8%. `straighten` finds what a transit of that depth and ingress reads and divides by it.
@@ -82,7 +82,7 @@ def differs(minutes, found, tolerance=TOLERANCE, error=0.):
 def measure(curves, P, t0, guess):
     '''
     The duration of the transits in `curves`, a list of (time, flux, error) arrays, folded on `P` and `t0` (days). `guess` is a first idea of it in minutes. Returns a dict with the `duration`, first
-    to fourth contact, and its `error` in minutes, the `depth`, its `snr` and the number of `curves`; or None if no transit can be measured or the exposures are long. The errors are scaled up by the scatter and the red noise about the fit, as those of ADR 0054 are.
+    to fourth contact, and its `error` in minutes, how `late` the middle is (a few minutes off, a fixed one would make a precise transit look far too long), the `depth`, its `snr` and the number of `curves`; or None if no transit can be measured or the exposures are long. The errors are scaled up by the scatter and the red noise about the fit, as those of ADR 0054 are.
     '''
     curves = [c for c in curves if len(c[0]) > 20 and np.median(c[1]) > 0]
     if not curves:
@@ -92,8 +92,8 @@ def measure(curves, P, t0, guess):
     minutes = tau * 1440.
 
     def solve(theta):
-        length, share, depth, bend = theta
-        m = 1 - depth * trapezoid(minutes, length, share * length, bend)
+        length, share, depth, bend, late = theta
+        m = 1 - depth * trapezoid(minutes - late, length, share * length, bend)
         N, b, _ = design_sums(data, m, tau)
         c = np.linalg.solve(N, b[..., None])[..., 0]
         fitted = c[data.seg, 0] * m
@@ -102,20 +102,20 @@ def measure(curves, P, t0, guess):
         return (data.f - fitted) / data.e
 
     reach = 2 * float(np.max(np.abs(minutes)))
-    low, high = np.array([5., 0.01, 0., BEND[0]]), np.array([max(reach, 10.), 0.95, 0.5, BEND[1]])
+    low, high = np.array([5., 0.01, 0., BEND[0], -reach / 4]), np.array([max(reach, 10.), 0.95, 0.5, BEND[1], reach / 4])
     best = None
     for first in guess * np.array([0.6, 0.8, 1., 1.25, 1.6]):       # the archive's can be far off: the answer must not depend on it
-        start = np.clip([first, 0.15, 0.005, 0.15], low + 1e-6, high - 1e-6)
+        start = np.clip([first, 0.15, 0.005, 0.15, 0.], low + 1e-6, high - 1e-6)
         try:
-            found = least_squares(solve, start, bounds=(low, high), x_scale=[10., 0.1, 0.005, 0.2], diff_step=1e-3, max_nfev=60)
+            found = least_squares(solve, start, bounds=(low, high), x_scale=[10., 0.1, 0.005, 0.2, 5.], diff_step=1e-3, max_nfev=60)
         except (np.linalg.LinAlgError, ValueError):
             continue
         if best is None or found.cost < best.cost:
             best = found
     if best is None:
         return None
-    length, share, depth, _ = (float(v) for v in best.x)
-    residual, free = solve(best.x), max(len(data.t) - 4 - data.k * data.n_curves, 1)
+    length, share, depth, _, late = (float(v) for v in best.x)
+    residual, free = solve(best.x), max(len(data.t) - 5 - data.k * data.n_curves, 1)
     order = np.argsort(tau)
     beta = red_noise_beta(tau[order], (residual * data.e)[order], data.e[order], BIN_MINUTES / 1440.)
     factor = max(1., math.sqrt(2 * best.cost / free), beta if np.isfinite(beta) else 1.)
@@ -123,11 +123,11 @@ def measure(curves, P, t0, guess):
         covariance = np.linalg.inv(best.jac.T @ best.jac) * factor ** 2
     except np.linalg.LinAlgError:
         return None
-    total = np.array([1 + share, length, 0., 0.])                    # d(length + ingress) / d(theta)
+    total = np.array([1 + share, length, 0., 0., 0.])                    # d(length + ingress) / d(theta)
     errors = np.sqrt(np.clip(np.diag(covariance), 0, None))
     if not (np.all(np.isfinite(errors)) and errors[2] > 0):
         return None
     whole = straighten(length, share, depth)
     if np.median(np.concatenate([np.diff(np.sort(c[0])) for c in curves])) * 1440. > STEP * whole:
         return None
-    return dict(duration=whole, error=float(math.sqrt(max(total @ covariance @ total, 0.))) * whole / (length * (1 + share)), depth=depth, snr=depth / float(errors[2]), curves=data.n_curves)
+    return dict(duration=whole, error=float(math.sqrt(max(total @ covariance @ total, 0.))) * whole / (length * (1 + share)), depth=depth, snr=depth / float(errors[2]), curves=data.n_curves, late=late)
