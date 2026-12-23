@@ -367,6 +367,5 @@ def test_with_the_exposure_transitfits_likelihood_finds_the_planet_and_without_i
                 x = best.x
         return best.x[0] / 100, best.x[1]
     good, bad = found({0: (30 / 1440, required_factor(30 / 1440, 7 / 1440, 3., k, a, inc, 1e-5, u))}), found({})
-    # What is left (0.4% and 2%, ADR 0062, criterion 4) is batman's: its sub-exposures include both ends of the exposure, which makes it 1% too long at the most the ladder has, 101
-    assert good == (pytest.approx(k, rel=0.005), pytest.approx(a, rel=0.025))
+    assert good == (pytest.approx(k, rel=0.002), pytest.approx(a, rel=0.01))            # 0.4% and 2% before batman's sub-exposures were put in the middles of their slices (ADR 0028, amended)
     assert abs(bad[0] / k - 1) > 0.05 and abs(bad[1] / a - 1) > 0.2

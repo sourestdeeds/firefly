@@ -106,7 +106,7 @@ What `PriorBuilder` and `FitConfig` do today.
    - **To be shown first, in its ADR:** on modes whose ready-made curve is good (NIRISS, NIRCam, G395H NRS2) the curve built here agrees with MAST's in depth and scatter; the rule that leaves channels out is fixed before it is scored, and does not depend on the transit.
 
    **For the other missions** the option is built and off since 0.51.0 (ADR 0062). Its runs are listed there, the eight simulated PLATO planets first; they also decide whether a failed fit of another mission is repaired with it (ADR 0057).
-   **Found on the way, to fix:** batman's sub-exposures include both ends of the exposure, so a smeared exposure is modelled slightly too long, for Kepler and K2 too (Rp/R\* 0.4% and a/R\* 2% on a noiseless 30-minute curve). Giving it `exp_time x (n-1)/n` should remove that; it needs its test and a correction to ADR 0028.
+   **Found on the way and fixed (0.52.1, ADR 0028 amended):** batman's sub-exposures were spread over a little more than the exposure, for Kepler and K2 too.
 
 1. **The test campaign (ADR 0031, proposed).** A: the TESS regression battery against the frozen baseline. B: the
    mission matrix, each mode on a planet that has the data (HAT-P-26 b with all missions, a Kepler, a CHEOPS and a
