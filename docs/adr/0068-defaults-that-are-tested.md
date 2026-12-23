@@ -31,7 +31,7 @@ No paper was read for this. The dynesty documentation's advice of about 10 live 
 1. **Not run.** The owner decided to use the defaults without the comparison. So it is not known whether 800 and 2000 give the same values and errors; the two scripts that would tell are in `~/DEV/firefly-runs/defaults_1223`.
 2. **Met** (`tests/test_default_processes.py`).
 3. **Not run** as written. What it would show is covered in parts: the terminal tests run a real retrieval with a number of processes given and no guard, and `None` becomes such a number before anything is started.
-4. By reading: `resolve()` sets the number and nothing else uses it. No dry run was made.
+4. **Met:** the dry runs of WASP-43 b and WASP-4 b against 0.53.0 differ in `nlive` (2000 to 800), `n_procs` (1 to 8) and the line that says so, and in nothing else.
 5. **Met:** 8 mutations, all caught.
 
 ## Expected behaviour
