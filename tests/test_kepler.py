@@ -460,14 +460,14 @@ def test_the_run_chooses_the_factor_from_its_priors_and_its_curves(tmp_path):
     mission.exposure = EXPOSURE
     (exposure, n), = retrieval.smearing_factors([mission], curves).values()
     assert exposure == EXPOSURE and 3 <= n <= 7
-    # the same planet with a three times larger noise needs fewer sub-exposures, and a mission with no exposure none
-    noisy = tmp_path / 'noisy'
-    noisy.mkdir()
-    retrieval2, curves2 = retrieval_with_priors(noisy)
-    frame = pd.read_csv(noisy / 'curve.csv')
-    frame['Flux err'] *= 6
-    frame.to_csv(noisy / 'curve.csv', index=False)
-    assert retrieval2.smearing_factors([mission], curves2)[0][1] < n
+    # the same planet with a sixth of the noise needs more sub-exposures, and a mission with no exposure none
+    quiet = tmp_path / 'quiet'
+    quiet.mkdir()
+    retrieval2, curves2 = retrieval_with_priors(quiet)
+    frame = pd.read_csv(quiet / 'curve.csv')
+    frame['Flux err'] /= 6
+    frame.to_csv(quiet / 'curve.csv', index=False)
+    assert retrieval2.smearing_factors([mission], curves2)[0][1] > n
     assert retrieval.smearing_factors([KeplerMission('x', str(tmp_path))], curves) == {}
 
 
