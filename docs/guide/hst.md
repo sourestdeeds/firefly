@@ -1,10 +1,16 @@
 # Hubble WFC3
 
-HST WFC3/IR spatial-scan curves carry a ramp in every orbit, a slower trend over the visit and a small offset between
-forward and reverse scans. `mission='hst'` finds a planet's G141 transit visits on MAST (by the position of its star, and by its name), downloads them, reduces them
-with [Iraclis](https://github.com/ucl-exoplanets/Iraclis) (a dependency, run in your Python process) and fits them with
-the model of the TransitFit paper (Hayes et al., arXiv:2103.12139, Sec. 3.4, Eq. 29). Following the paper, the first
-orbit of each visit and the first exposure of each later orbit are dropped ([ADR 0032](../adr/0032-hst-as-a-mission.md)).
+Observations made with the Wide Field Camera 3 (WFC3) on the Hubble Space Telescope (HST) are more difficult to fit than those
+from TESS. The flux rises in a ramp during each orbit, drifts slowly over the visit, and differs slightly between forward and
+reverse scans. These effects must be removed before a transit can be measured.
+
+With `mission='hst'`, Firefly performs each of the necessary steps:
+
+- Find the visits which contain a transit on MAST, using the G141 grism.
+- Download and reduce them with [Iraclis](https://github.com/ucl-exoplanets/Iraclis).
+- Discard the first orbit of each visit, and the first exposure of every other orbit.
+- Fit the transit along with the instrumental effects, using the model given in the TransitFit paper (Hayes et al., 2021,
+  arXiv:2103.12139, Section 3.4, Equation 29).
 
 ```python
 from firefly import firefly
@@ -12,7 +18,7 @@ from firefly import firefly
 firefly('wasp43b', mission='hst', hst_visits=['iccz30', 'iccz31', 'iccz32'], nlive=800)
 ```
 
-Real output of that call, on a second run when the visits were already reduced:
+The output below is from a second run of this example, where the visits had already been reduced.
 
 ```
 WASP-43 b: 3 G141 visits: iccz30, iccz31, iccz32
@@ -36,43 +42,53 @@ timed, at least 3 are needed; the archive values are used.
 Passing 3 curves in 1 filter to TransitFit: nlive 800, 8 processes.
 ```
 
-## The cache
+## Reduced data
 
-Reductions are cached **outside the run folder**, in `firefly/data/hst/<planet>/iraclis-<version>/`, so a later fit of
-the same planet skips the reduction. The first run prints `iccz30: 79 files downloaded` and `iccz30: reducing` for each
-visit instead. The first time, Iraclis fetches its calibration files (about 530 MB) into your home folder with its own
-downloader, and a visit is about 200 MB; three visits took 27.6 minutes in all (Iraclis 1.5.4).
+Reducing the data is slow, so the results are kept in `firefly/data/hst/<planet>/iraclis-<version>/` and used again in later fits.
+Three visits took 27.6 minutes to download and reduce, using Iraclis 1.5.4. Each visit is around 200 MB, and Iraclis also
+downloads around 530 MB of calibration files to the home folder the first time it is used.
 
-`reduce_hst('wasp43b')` reduces and caches the visits without fitting them and returns the cache folder.
+To reduce the visits of a planet without fitting them, use `reduce_hst('wasp43b')`, which returns the location of the results.
 
-## Which visits
+## Choosing the visits
 
-- Without `hst_visits`, Firefly keeps the **dedicated transit visits** only: a whole transit after the first orbit, no
-  secondary eclipse in the visit, and at most five orbits. Eq. 29 was validated on four-orbit visits.
-- WASP-43 b's two eight-orbit phase-curve visits (`iccza7`, `iccza9`) are left out unless you name them in `hst_visits`; a
-  named visit of more than five orbits is fitted with a warning. **The limit of five has no published support**; it is the
-  boundary of what was tested.
-- The band is Iraclis' white light, 1100 to 1650 nm, one TransitFit filter for all visits. G141 only.
-- With three or more visits TransitFit fits in `folded` mode, as the paper did; with fewer the fit is `all`
-  ([ADR 0010](../adr/0010-fold-only-when-the-period-can-be-measured.md)).
+By default, only visits dedicated to a transit are used. These must contain a whole transit after the first orbit, have no
+secondary eclipse, and last no more than five orbits. Any visits which are left out are listed in the output, along with the
+reason.
 
-## What to expect
+The limit of five orbits is a choice made by Firefly, as the model was only tested on visits with four orbits. For WASP-43 b it
+excludes the two visits which observed a full phase curve, `iccza7` and `iccza9`. To include a visit regardless, name it in
+`hst_visits`, in which case a warning is given.
 
-The three visits of WASP-43 b (HST programme 13467) gave a/R\* 4.61 ± 0.06, i 81.3 ± 0.2 and Rp/R\* 0.1590 ± 0.0005 in the
-run above. The TransitFit paper's six visits and a narrower band give 4.951, 82.44 and 0.15764 (Table 6); Kreidberg et al.
-(2014) give 4.872, 82.1 and 0.1597. **The a/R\* gap is unexplained** ([ADR 0011](../adr/0011-hst-wfc3-systematics.md)). The
-sampler is unseeded: a second run gave 4.62 ± 0.06, 81.3 ± 0.2 and 0.1589 ± 0.0006. A narrower band gives noisier geometry: one
-21 nm bin of the same visits gave a/R\* 4.12 ± 0.18, i 79.8 ± 0.7 and Rp/R\* 0.1609 ± 0.0013 in an earlier run.
+All visits share a single filter, covering 1100 to 1650 nm. With three or more visits the lightcurves are folded, as in the
+TransitFit paper, and with fewer they are all fitted together
+([ADR 0010](../adr/0010-fold-only-when-the-period-can-be-measured.md)).
 
-## Things to know
+## Comparison with published results
 
-- The fitted detrending coefficients in the results tables are `q`, five per visit in [-1, 1], that map to the model's
-  s, v1, v2, a and b (`firefly.missions.hst_systematics.coefficients`).
-- HST curves are **not** used for the data ephemeris (their ramps bias a time), so a fit of HST alone reports "No data
-  ephemeris" and uses the archive's. The limb-darkening uncertainty is inflated by 10, as the paper does for all of its systems.
-- HST can join other missions in one fit (`mission=['tess', 'jwst', 'hst']`, [ADR 0014](../adr/0014-hst-in-a-joint-fit.md),
-  Firefly's own extension). **Treat such a result with care**: the first real run of all four kinds of data (HAT-P-26 b,
-  example 07) did not converge in its shared geometry, and neither the period-drift warning nor the fold-alignment report
-  noticed. Compare the shared a/R\* and inclination with each filter's own fit before using them.
-- Before 0.25 the visits had to be reduced by hand and passed as an external curve with `systematics='wfc3'`; that route is no
-  longer accepted.
+The table below compares the fit above with published values for WASP-43 b.
+
+| Source | a/R\* | Inclination (deg) | Rp/R\* |
+|---|---|---|---|
+| Firefly, three visits (programme 13467) | 4.61 ± 0.06 | 81.3 ± 0.2 | 0.1590 ± 0.0005 |
+| Firefly, repeated | 4.62 ± 0.06 | 81.3 ± 0.2 | 0.1589 ± 0.0006 |
+| TransitFit paper, six visits and a narrower band (Table 6) | 4.951 | 82.44 | 0.15764 |
+| Kreidberg et al. (2014) | 4.872 | 82.1 | 0.1597 |
+
+We can see that Rp/R\* agrees well, yet a/R\* is lower than expected. The reason for this has not been found
+([ADR 0011](../adr/0011-hst-wfc3-systematics.md)). Using a narrower band does not help, as a single 21 nm bin of the same visits
+gave a noisier result, with an a/R\* of 4.12 ± 0.18, an inclination of 79.8 ± 0.7 and an Rp/R\* of 0.1609 ± 0.0013.
+
+## Limitations
+
+- The ramps affect the measured time of each transit, so HST data is not used to improve the ephemeris. A fit of HST alone will
+  therefore print `No data ephemeris`, and use the archive values.
+- The uncertainty on the limb darkening is increased by a factor of 10, as in the TransitFit paper.
+- The detrending coefficients in the results are scaled to lie between −1 and 1, with five for each visit. To convert them to the
+  parameters of the model, use `firefly.missions.hst_systematics.coefficients`.
+- HST can be combined with other missions, for example `mission=['tess', 'jwst', 'hst']`, but the result should be treated with
+  care. The first fit of this kind did not converge, and gave no warning. Always compare the shared a/R\* and inclination with
+  separate fits of each mission ([ADR 0014](../adr/0014-hst-in-a-joint-fit.md)).
+
+In versions before 0.25, HST data had to be reduced by hand and provided with `systematics='wfc3'`. This is no longer accepted. The
+design of the mission is described in [ADR 0032](../adr/0032-hst-as-a-mission.md).
