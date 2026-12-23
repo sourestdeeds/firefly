@@ -16,10 +16,27 @@ MIN_TIMES, MIN_EPOCHS = 5, 3
 @dataclass
 class PeriodChange:
     '''
-    The result of `period_change`. `rate` and `rate_error` are the change of the period in ms per year (from the scaled errors), `delta_bic` the
-    nominal BIC of a constant period less that of a changing one, `rescaled` the same with the errors multiplied by `scale`, `robust` the smallest rescaled one
-    when any single time is left out, `influential` the indices of the times that matter most, and `grade` 'changing', 'possible' or 'constant'.
-    `P` (days) and `T0` belong to the constant ephemeris, at `ref_epoch`; `residuals` are the times less it, in days.
+    The result of period_change.
+
+    Attributes
+    ----------
+    grade : str
+        Either 'changing', 'possible' or 'constant'.
+    rate, rate_error : float
+        The change in the period and its error, in milliseconds per year.
+    delta_bic : float
+        How strongly a changing period is preferred over a constant one, using the Bayesian
+        information criterion (BIC).
+    rescaled : float
+        The same, once the errors have been increased by a factor of scale to match the scatter.
+    robust : float
+        The smallest value of rescaled when any one of the times is removed.
+    influential : list of int
+        The positions of the times which have the greatest effect on the result.
+    P, T0, ref_epoch : float
+        The constant period and T0 in days, and the epoch at which T0 is given.
+    residuals : array
+        The difference between each time and the constant period, in days.
     '''
     grade: str
     rate: float
@@ -60,26 +77,31 @@ def _delta_bic(x, y, error):
 
 def period_change(epochs, times, errors):
     '''
-    Whether the period changes, from mid-transit times.
+    Test whether the period of a planet is changing, using the times of its transits.
+
+    A changing period does not prove that the orbit is shrinking. Over a few years, the slow
+    rotation of an eccentric orbit has the same appearance.
 
     Parameters
     ----------
     epochs : sequence of int
-        The orbit number of each transit.
+        The number of each transit, counted in orbits.
     times, errors : sequence of float
-        The mid-times and their errors, in days, all in one time system (BJD in TDB). A published T0 or the time of several transits
-        stacked does not belong among single transits: its error is far too small beside theirs.
+        The time of each transit and its error in days, all in the same time system, such as BJD
+        in TDB. Only the times of single transits should be used. A published T0, or a time
+        measured from several transits combined, has a much smaller error and would dominate the
+        result.
 
     Returns
     -------
     PeriodChange
-        See there; `result.sentence()` says it in words. A steady change is not by itself orbital decay: over a short span the precession
-        of an eccentric orbit looks the same.
+        The result, which can be described in words with result.sentence().
 
     Raises
     ------
     ValueError
-        With fewer than 5 times, fewer than 3 different epochs, or a time or an error that is not a positive number.
+        If there are fewer than 5 times or 3 different epochs, or if any of the values are not
+        valid.
     '''
     epochs, times, errors = (np.asarray(v, float) for v in (epochs, times, errors))
     if not (len(epochs) == len(times) == len(errors)):

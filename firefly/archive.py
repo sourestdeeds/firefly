@@ -609,58 +609,58 @@ catalog = ArchiveCatalog()
 
 def tess_candidate():
     '''
-    Finds all candidate tic_ids and groups by amount of sector observations.
+    Find all candidates observed by TESS, grouped by the number of sectors.
+
+    The results are saved to the Candidates folder within the package data.
     '''
     catalog.tess_candidate()
 
 
 def gen_tess(archive='nasa', cadence=120):
     '''
-    Counts the SPOC TESS products on MAST for every planet in the archive and
-    writes the table, with an estimated number of transits, to
-    ML_nasa_tess_viable.csv.xz under the package data and ./firefly/data.
+    Create a list of planets with TESS lightcurves.
+
+    The SPOC lightcurves on MAST are counted for every planet in the archive, along with an
+    estimate of the number of transits. As MAST is searched once for each planet, this can take
+    a long time. The list is saved as ML_nasa_tess_viable.csv.xz, both in firefly/data and
+    within the package.
 
     Parameters
     ----------
     archive : str, optional
-        'nasa' or 'nasa_full'. The default is 'nasa'.
+        Either 'nasa' or 'nasa_full'. The default is 'nasa'.
     cadence : int, optional
-        Exposure time in seconds of the SPOC products to count. The default
-        is 120.
-
-    Returns
-    -------
-    None
+        The exposure time of the lightcurves in seconds. The default is 120.
 
     Raises
     ------
     ValueError
-        If `archive` is not 'nasa' or 'nasa_full'.
+        If archive is not 'nasa' or 'nasa_full'.
     '''
     catalog.generate_tess(archive, cadence)
 
 
 def tess(archive='eu', survey=None):
     '''
-    Lists the viable TESS targets shipped with the package.
+    Return the list of planets with TESS lightcurves which is included with Firefly.
+
+        >>> from firefly import tess
+        >>> planets, _, _ = tess('nasa')
 
     Parameters
     ----------
     archive : str, optional
-        Which archive the target list was built from, i.e. the
-        {archive}_tess_viable.csv file read. The default is 'eu'.
+        The archive which the list was created from. The default is 'eu'.
     survey : str, optional
-        If given, keep only names containing this text (e.g. 'WASP'). The
-        default is None.
+        If given, keep only the names which contain this text, for example 'WASP'. The default
+        is None.
 
     Returns
     -------
     tuple
-        (targets, all_targets, ttv_targets). `targets` is the planet names of
-        the chosen archive in file order (a pandas Series, or a list when
-        `survey` is given); `all_targets` is the same names naturally sorted
-        (a list); `ttv_targets` is the naturally sorted names from
-        tess_ttv_viable.csv (a list).
+        Three lists of names. The first contains the planets in the archive, the second contains
+        the same planets sorted by name, and the third contains the planets suitable for finding
+        transit timing variations. The first is a pandas Series, unless survey is given.
     '''
     targets = read_csv(f'{DATA_DIR}/Targets/{archive}_tess_viable.csv')['Exoplanet']
     ttv_targets = read_csv(f'{DATA_DIR}/Targets/tess_ttv_viable.csv')['Exoplanet']

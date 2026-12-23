@@ -94,150 +94,168 @@ def firefly(
         external_curves=None,
 ):
     '''
-    Fit one planet's transit light curves with TransitFit.
+    Fit the transits of a planet with TransitFit.
 
         >>> from firefly import firefly
         >>> firefly('wasp43b')
 
-    The target name is matched to the closest NASA Exoplanet Archive name, with a
-    warning if it is not exact. Priors come from the archives, light curves from
-    MAST. The curves are split into single epochs and passed to TransitFit, and
-    the output is zipped. Archives are re-downloaded when older than 7 days.
+    The procedure is as follows:
 
-    Output goes under ./firefly/ in the current directory. TESS-only runs zip to
-    firefly/<fitting_mode>/ (firefly/ttv/<fitting_mode>/ with fit_ttv) and add a
-    row to firefly/data/spear.csv. Other runs zip to firefly/. Nothing is
-    returned. An error while fitting does not raise: the traceback is printed
-    and the run is zipped to firefly/Exception/, so check the output rather
-    than the exit code. An invalid curve_sample or an unknown mission raises
-    SystemExit before anything is archived.
+    - Targets passed are corrected for basic user input, such that 'wasp43b' is
+      interpreted as 'WASP-43 b'.
+    - The priors are generated from the exoplanet archives, which are downloaded
+      again once they are more than 7 days old.
+    - The lightcurves are downloaded and split into separate epochs.
+    - The epochs are fitted with TransitFit, and the results are zipped up and
+      time stamped.
+
+    All output is saved to a folder named firefly in the current directory. Fits
+    which use only TESS are saved to firefly/<fitting_mode>/, and a row is added to
+    firefly/data/spear.csv. All other fits are saved to firefly/.
+
+    Errors which occur during the fit are printed and saved to firefly/Exception/,
+    rather than raised. For this reason, the output should always be checked. If
+    curve_sample or mission is not valid, SystemExit is raised before the fit begins.
 
     Parameters
     ----------
     targets : str
-        One planet, e.g. 'WASP-43 b'.
+        The name of a planet, for example 'WASP-43 b'.
     archive : {'nasa', 'eu', 'org', 'all', 'spearnet'}
-        Where the priors come from.
+        The archive used to generate the priors. The default is 'nasa'.
     curve_sample : float, 0 < curve_sample <= 1
-        Fraction of the split curves to fit, chosen at random (at least one).
+        The fraction of the lightcurves to fit, chosen at random. At least one is
+        always used. The default is 1.
     seed : int, optional
-        Seeds the choice of curves (Python's `random`, which Firefly and
-        TransitFit's batch trimming use), so a run picks the same curves again.
-        The nested sampling inside TransitFit has no seed argument and is not
-        affected, so two runs with one seed still give slightly different fits.
-        None leaves the choice unseeded.
+        Ensures that the same lightcurves are chosen each time. The sampler itself
+        does not accept a seed, so the results of two fits will still differ slightly.
+        The default is None.
     clean : bool
-        Remove TransitFit's quicksaves (TESS) or the run folder (JWST) once
-        zipped.
+        If True, delete the working files once the zip has been created. The default
+        is True.
     cache : bool
-        Let astropy cache downloaded FITS files.
+        If True, keep the downloaded FITS files for later use. The default is True.
     edit_priors : bool
-        True: stop once the priors file is written, wait for you to edit it, and use it as you leave it.
-        False (default) does not wait, unless a prior value is missing.
+        If True, pause once the priors have been generated so that the user can change
+        them. The values are then used exactly as given. The default is False, which
+        only pauses if a value is missing.
     data_ephemeris : bool
-        Centre the period and t0 priors on an ephemeris measured from the curves
-        themselves (a mid-time each and a linear fit) when they can measure it better
-        than the archive; False uses the archive's values (ADR 0015).
+        If True, measure the period and t0 from the lightcurves, and use these in place
+        of the archive values where they are more precise. The default is True. See
+        ADR 0015.
     fit_eccentricity : bool, optional
-        None (default) never fits it in a TESS-only fit, because transits alone cannot measure the eccentricity: a circle is fitted, and its a/R* and inclination are converted to the NASA
-        archive's e and omega where e is at least 2.45 times its error, does not look like a tide on the star and a circle would change a/R* by 3% or more (ADR 0066); the
-        orbit is a circle otherwise (ADR 0039). In a fit with JWST, HST or external curves it is circular when the NASA archive's eccentricity is
-        under 2.45 times its error, so not a detection, and fitted otherwise (ADR 0020; the other archives give no measured error, so
-        with them it is fitted); the run prints which, and why. True takes the archive's eccentricity and omega priors whatever
-        their errors, False fixes a circular orbit. A priors file that already exists is used as it is. See ADR 0020, 0039 and 0066.
+        Whether to fit the eccentricity.
+
+        - None, the default, assumes a circular orbit in most cases, as the eccentricity
+          cannot be measured from transits alone. For fits which use only TESS, if the
+          planet is known to be eccentric, the result is converted to the eccentric orbit
+          in the NASA archive. This requires an eccentricity of at least 2.45 times its
+          error, which changes a/R* by 3% or more, and does not look like a tide on the
+          star. For all other fits, the eccentricity is fitted if it is at least 2.45
+          times its error.
+        - True fits the eccentricity, using the archive value as a prior.
+        - False always assumes a circular orbit.
+
+        See ADR 0020, 0039 and 0066.
     ephemeris_source : {'auto', 'exoclock', 'nasa'}
-        Whose period and mid-time the priors start from (NASA archive only). 'auto' (default) uses ExoClock's
-        ephemeris where it has the planet (Kokori et al. 2025, arXiv:2511.14407), which was closer to TESS transits
-        from 2024 on than NASA's for 85% of 318 planets, and keeps NASA's only when the planet's own timings favour
-        it and the two disagree beyond 3 sigma. 'exoclock' never switches, 'nasa' is the earlier behaviour. The run
-        prints which source it used and why. The data ephemeris (data_ephemeris) can still replace either. See ADR 0025.
+        The source of the period and t0, when the NASA archive is used. The default is
+        'auto', which uses ExoClock (Kokori et al. 2025, arXiv:2511.14407) where
+        available, unless the transit times of the planet favour NASA. See ADR 0025.
     hlsp : list of str
-        TESS data providers, e.g. ['SPOC'].
+        The providers of the TESS lightcurves. The default is ['SPOC'].
     cadence : int
-        TESS exposure time in seconds.
+        The exposure time of the TESS lightcurves in seconds. The default is 120.
     bitmask : str
-        'default', 'hard', or anything else to keep every cadence.
+        Which poor quality TESS data to remove, either 'default' or 'hard'. Any other
+        value keeps all data. The default is 'default'.
     walks, slices, nlive, dynesty_sample, dynesty_bounding : sampler settings
-        Passed to TransitFit.
+        Passed to TransitFit. nlive is the number of live points. The default is 800.
     cutoff, window : float
-        Passed to TransitFit's split_lightcurve_file to cut out each transit.
+        Control how each transit is split from the data. A transit is discarded if there
+        is no data within t14 * cutoff of its predicted time, and data further than
+        0.5 * t14 * window from it is removed. The defaults are 0.25 and 12.
     window_phase : float, optional
-        Caps the window at this fraction of the orbital period either side of each transit (but never below 1.5
-        transit durations): a window of 12 is six transit durations, the whole orbit for the shortest periods, where
-        the secondary eclipse and the phase curve bias the fit (WASP-18 b's Rp/R* was 1.8% high). 0.15 by default;
-        None keeps `window` as given. A run says when it caps the window. See ADR 0037.
+        The maximum amount of data to keep on either side of a transit, as a fraction of
+        the period. This prevents the secondary eclipse and phase curve from being
+        included for planets with short periods. It is never less than 1.5 transit
+        durations. The default is 0.15, and None removes the limit. See ADR 0037.
     fit_ttv : bool
-        Fit transit timing variations (TESS only; forces the SPEARNET archive).
+        If True, fit the time of each transit separately, to search for transit timing
+        variations. This is only possible with TESS, and always uses the SPEARNET
+        archive. The default is False.
     detrending_list : list
-        TransitFit detrending models.
+        The detrending models passed to TransitFit. The default is a quadratic,
+        [['nth order', 2]].
     detrending_limits : list, optional
-        Bounds on the detrending coefficients. None gives [[-1000, 1000]] for TESS
-        alone and [[-1, 1]] when other missions are included.
+        The limits on the detrending coefficients. The default is None, which uses
+        [[-1000, 1000]] for TESS alone, and [[-1, 1]] otherwise.
     fitting_mode, limb_darkening_model, ld_fit_method, max_batch_parameters, batch_overlap, dlogz, maxiter, maxcall, normalise, detrend
         Passed to TransitFit.
     plot, marker_color, line_color, bin_data, binned_color
-        Passed to TransitFit.
+        Passed to TransitFit, and control its plots.
     nprocs : int, optional
-        Processes for TransitFit. None (default) takes the cores this process may use less 2, at most 8, and 1 if `detrending_list` holds a model defined in your own
-        script or if `firefly()` is called from a worker process of yours (ADR 0068). Above 1, the script that calls `firefly()` needs no `if __name__ == '__main__':` guard
-        and no BLAS variables: Firefly's worker processes do not import the script, and have the BLAS thread variables
-        set to 1 unless they are already set (ADR 0044). A script that defines its own detrending model still needs the guard.
+        The number of processes to use. The default is None, which uses two fewer cores
+        than are available, up to 8. If the script defines its own detrending function,
+        the default is 1. To use more, the script must be placed within
+        if __name__ == '__main__':, which is not otherwise required. See ADR 0044 and
+        0068.
     mission : str or list
-        'tess', 'jwst', 'hst', 'kepler', 'k2', 'cheops', 'external' or a list such as ['tess', 'jwst'].
-        'hst' fits the WFC3/IR G141 transit visits of the planet, found on MAST and reduced with Iraclis (ADR 0032).
-        'cheops' takes the public visits from the DACE archive (needs dace-query; BJD in TT, the
-        pipeline's default aperture, the newest version of each visit).
-        'kepler' and 'k2' take the public light curves from MAST (PDCSAP flux, quality
-        0; `kepler_cadence` chooses the cadence) and model the 30 minute
-        points as integrated over their exposure (ADR 0028). With JWST,
-        public white-light curves are used, each instrument mode is its own
-        filter, and P, t0, a and inc are shared. JWST fitting is experimental:
-        flux errors are estimated and fit_ttv is not supported. 'external' fits
-        the curves in `external_curves` and needs them; they need 'external'
-        here too.
+        The source of the lightcurves, either as a single name or as a list, such as
+        ['tess', 'jwst']. The default is 'tess'.
+
+        - 'tess' uses the lightcurves from MAST.
+        - 'jwst' uses the public white-light curves from MAST, with each mode treated as
+          a separate filter. This is experimental.
+        - 'hst' uses WFC3 G141 observations from MAST, which are reduced with Iraclis.
+        - 'kepler' and 'k2' use the PDCSAP lightcurves from MAST, with the model averaged
+          over each exposure. K2 is experimental.
+        - 'cheops' uses the public lightcurves from DACE, and requires dace-query.
+        - 'external' uses the lightcurves given in external_curves.
     kepler_cadence : str
-        'long' (about 29.4 minutes, every quarter; modelled as integrated over its
-        exposure) or 'short' (about 1 minute, only the quarters that have it) for
-        mission 'kepler'. One cadence per fit, so that a filter has one exposure.
+        The cadence used for Kepler. 'long' has an exposure of around 29.4 minutes and
+        is available for every quarter, and 'short' has an exposure of around 1 minute
+        for only some. The default is 'long'.
     a_prior_width : float or 'star'
-        Width of the Gaussian prior on the semi-major axis, as a fraction of the archive value: 0.2 (default) is the original rule. The host's density goes
-        as the cube of a/R*, so a smaller width is a tighter density prior (ADR 0026).
-        'star' centres the prior on Kepler's third law for the host's mass and makes it as wide as the host is uncertain, at least
-        4.5% (published floors on stellar masses and radii; ADR 0051). Not yet tested on enough planets to be the default.
+        The width of the prior on the semi-major axis, as a fraction of its value. The
+        default is 0.2. If 'star', the prior is calculated from the mass and radius of
+        the star using Kepler's third law. This is still being tested. See ADR 0051.
     inclination_prior : {'wide', 'scatter'}
-        Width of the Gaussian prior on the inclination: 'wide' is 20% of the archive value (the
-        original rule, 17.7 degrees for HAT-P-26 b); 'scatter' is the larger of three times the
-        archive's error and 3 degrees, from the scatter between published solutions (ADR 0026).
-        A run says if the fitted inclination ends more than two widths from the archive value.
+        The width of the prior on the inclination. 'wide' is 20% of its value, and
+        'scatter' is three times the error in the archive, or 3 degrees if this is
+        larger. The default is 'wide'. See ADR 0026.
     prior_start : {'archive', 'fit'}
-        Where the priors on a/R* and the inclination start (TESS alone). 'archive' (default) uses the archive's values. 'fit' fits the folded curves in a few seconds
-        first and centres both priors on that, five times its errors wide and never wider than the archive's; if the fit cannot be trusted (no clear transit, two solutions,
-        far from the archive) the archive's are kept and the run says why (ADR 0045). Not yet tested on enough fits to be the default.
+        How the priors on a/R* and the inclination are centred, for fits which use only
+        TESS. 'archive' uses the archive values, and 'fit' first makes a simple fit of
+        the folded lightcurves. The default is 'archive'. See ADR 0045.
     level_bound : float, optional
-        A fraction, for example 0.05: each curve is divided by its median, its normalisation is held within that fraction of 1, and the detrending limits
-        follow the curves: for TESS 1000 e-/s as a fraction of the star's flux, for the others 0.02 over the length of a curve from its transit (its square, below a day), never over 1; each filter has
-        its own (ADR 0062; not yet tried in a fit for missions other than TESS). It keeps a flat model from winning for a precise light curve, which is how a fit of a bright star can end with no transit
-        (KELT-11 b, WASP-127 b; ADR 0055). None (default) leaves TransitFit's own wide prior. `detrending_limits` you give are then fractions of the flux per day.
+        Restricts the level of each lightcurve to within this fraction of its median, for
+        example 0.05. This prevents a flat line from being fitted instead of the transit,
+        which can occur for bright stars. The detrending limits are then calculated from
+        the lightcurves, unless given by the user as a fraction of the flux per day. The
+        default is None, which applies no restriction. See ADR 0055 and 0062.
     repair : bool
-        True (default): if the fit fails, so that its verdict is 'no valid solution', for a reason whose remedy has been shown to work, fit the planet once more with that remedy. The run says so,
-        and both fits are kept. The one case so far is a fit of TESS alone that lost a transit which is plainly in the data: it is fitted again with `level_bound=0.05` (ADR 0057).
+        If True, repeat the fit once if it fails for a reason which can be corrected.
+        Currently this applies to fits which use only TESS, and have missed a transit
+        which is present in the data. These are repeated with level_bound=0.05, and both
+        fits are kept. The default is True. See ADR 0057.
     jwst_instruments : list of str, optional
-        Restrict JWST data, e.g. ['NIRISS'].
+        The JWST instruments to use, for example ['NIRISS']. The default is None, which
+        uses all of them.
     hst_visits : list of str, optional
-        The WFC3/IR G141 visits to fit for mission 'hst', e.g. ['iccz30', 'iccz31']. None chooses the dedicated
-        transit visits on MAST (a whole transit after the first orbit, no secondary eclipse, at most five orbits);
-        a visit you name is used as it is (ADR 0032).
+        The HST visits to use, for example ['iccz30', 'iccz31']. The default is None,
+        which uses all visits dedicated to a transit. See ADR 0032.
     ldtk_uncertainty_multiplier : float, optional
-        Inflates the LDTk limb-darkening uncertainty. None means 10 when JWST or HST is in the fit and 1 otherwise. The TransitFit
-        paper uses 10 for all of its systems, TESS and ground-based ones included; to use it only for JWST and HST is Firefly's choice.
+        Multiplies the uncertainty on the limb darkening. The default is None, which uses
+        10 if JWST or HST is included, and 1 otherwise. The TransitFit paper uses 10 for
+        all of its systems.
     error_scaling : bool, optional
-        Runs other than TESS alone: fit a jitter term per curve. None means True.
+        If True, fit an additional scatter term for each lightcurve. This is not available
+        for TESS alone. The default is None, which uses True for all other fits.
     external_curves : list of dict or str, optional
-        Light curves you supply (ground telescopes, HST, anything reduced), as
-        a list of dicts or the path of a JSON file holding one. Needs 'external'
-        in `mission`, e.g. mission=['tess', 'external']. Each entry names a file,
-        its format ('csv' or 'mrt'), `time_system` (only 'BJD_TDB') and the band
-        of each filter; `exposure` (minutes) is for long exposures, which the model is then integrated over. See firefly.missions.ExternalMission for all the fields.
+        Lightcurves provided by the user, either as a list of dictionaries or as the
+        location of a JSON file containing one. 'external' must also be included in
+        mission. Each entry describes a file, including its format, time system and
+        filters. The fields are listed in firefly.missions.ExternalMission.
     '''
     arguments = dict(locals())
     with quiet_known_warnings(), pinned_status():
