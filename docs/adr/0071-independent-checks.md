@@ -66,7 +66,37 @@ The measurement is a trapezoid with a curved floor fitted to the folded curves (
 
 **What it says of the archive:** WASP-43 b's transit lasts 75.0 minutes, the archive states 69.6. HAT-P-36 b's lasts 2.23 h, as the archive states.
 
-Steps 2 and 3 get their tests here before their code.
+## Step 2: a/R\* from the star (decided 2026-12-23, before its code)
+**What was looked at** (`validation/crosscheck/star_look.py`, the saved fits without the simulated ones): Kepler's third law with the star's mass, radius and the period gives a/R\* to about 4.5%. It is off by more than 10% and 3 errors for all nine bad fits of 55 Cnc e and for HD 3167 b at 2.80, **none of which the duration check sees**, and for none of the 145 fits near the published values.
+With NASA's star alone WASP-12 b was a false alarm (2.77 with its eccentricity taken as real, 2.90 without, 3.08 from the Open Exoplanet Catalogue, 3.26 fitted).
+
+**The stars disagree too:** NASA and the EU archive differ by more than 10% in this number for 9.2% of 4,238 planets, NASA and the OEC for 4.9% of 4,225. About half of the values are identical, so copies of one source, and count as one.
+
+| Decision | Why |
+|---|---|
+| A fit is questioned only if it is more than 10% and 3 errors from **every** star of NASA, EU and OEC, which Firefly downloads already | One wrong star must not question a sound fit |
+| The error is that of the star, with the floors of ADR 0051 (5% in mass, 4.2% in radius) | A star's quoted error is often too small |
+| The a/R\* compared is that of the true orbit: a circular fit of a planet with a significant eccentricity is divided by g first | Otherwise every eccentric planet is questioned |
+| Not with `a_prior_width='star'` | The prior would check itself |
+| The archive's own a/R\* gets a note before the fit under the same rule | It is the prior's centre |
+| **Limb darkening is written to `verdict.json` and is no reason** | 14 fits have a coefficient at an edge, all near the published values: it would question one sound fit in ten |
+
+**Acceptance test of step 2:**
+1. By the package's own code on the saved fits: at least 9 of the 10 bad fits above are questioned, and at most 1 in 50 of those near the published values.
+2. **On fits that were not finished when this was written** (the rest of `bound_1222` and the two of HAT-P-36 b): none that is near the published values is questioned for this reason.
+3. The three eccentric planets of ADR 0066 are not questioned.
+4. The same priors, curves and call as before, by the dry run; a missing or broken star never stops a run; mutations are caught.
+
+## Step 3: the eccentricity from the velocities (decided 2026-12-23, before its code)
+Only for a planet whose result is converted to the archive's eccentric orbit (ADR 0066), where a wrong eccentricity puts a/R\* off and nothing else shows it, and only with `cross_check=True`, off by default: it needs 45 MB once and half a minute a planet. `velocities()` is run, and the g of its orbit compared with the one that was used. It changes nothing.
+
+It is a weak check, and the console says so: the archive's value is often from the same velocities.
+
+**Acceptance test of step 3:**
+1. For HAT-P-2 b, HD 17156 b and HD 118203 b the two values of g agree within 3% or 3 errors.
+2. With the archive's omega turned by 180 degrees, as some codes give it, all three are said to disagree.
+3. Without `cross_check=True`, and for a planet that is not converted, nothing is asked of any server.
+4. A failure or no velocities is a line, and the fit goes on; mutations are caught.
 
 ## What would make this wrong
 - Two ways that share a source and agree for that reason. The table above says what is shared; the console must not count such an agreement as support.
