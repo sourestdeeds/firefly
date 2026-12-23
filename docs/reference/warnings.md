@@ -41,6 +41,21 @@ that is not on it is shown as it is, except the three hidden ones in [the consol
 | `HST visit <name> has N orbits: Eq. 29 was validated on four-orbit transit visits ...` | A named visit with more than five orbits is fitted anyway; its phase-curve slope has no term in the model |
 | `K2 is experimental: this is the Kepler team's PDCSAP product ...` | K2's pointing systematics need more than the PDC correction (Aigrain et al. 2016, arXiv:1603.09167) |
 
+## Lines of `velocities()`
+
+Printed by [`velocities()`](../guide/radial-velocities.md) alone, never by a transit fit:
+
+| Message begins | Meaning |
+|---|---|
+| `No public radial velocities of <star> were found`, `N velocities of <star> can be used, too few to fit an orbit` | Nothing was fitted, and `None` is returned. If a source could not be asked, the line names it |
+| `The archive has no transit time and period for <planet>` | The orbit needs both; nothing was fitted |
+| `<source> could not be used (...). Continuing without it.` | The source did not answer, or not with velocities |
+| `The fit of the velocities failed: ...` | The process of the fit ended without a result; the reason follows. `None` is returned |
+| `Not used: ...`, `Left out ...` | A set or some velocities were left out, with the reason ([the list](../guide/radial-velocities.md#what-is-left-out-and-why)) |
+| `Skipping <file> of the NASA Exoplanet Archive: ...` | One file could not be read |
+| `No transit geometry from the NASA archive (...), so no gravity.` | The published a/R\* could not be fetched |
+| `Unable to make the plot of the velocities (...)` | The result is unaffected |
+
 ## Notes that change what is fitted (cyan)
 
 These are not warnings, but each says that Firefly changed something for you:

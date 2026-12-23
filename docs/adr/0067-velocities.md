@@ -1,6 +1,6 @@
 # 0067: `velocities('<planet>')`: a planet's public radial velocities, fitted by themselves
 
-- Status: Proposed
+- Status: Accepted (S1, S2 and S4 met; **S3 not met**: `e` of WASP-14 b is 4.0 combined errors from the published value)
 - Date: 2026-12-22
 
 ## Feature
@@ -60,8 +60,32 @@ The thresholds are those of ADR 0064 but for two of our own with no published su
 ## Expected behaviour
 A planet with no public velocities, or too few to fit, gets a sentence and `None`. Otherwise the console shows the sets used with their references, what was left out and why, the result, and where the files are: `firefly/velocities/<planet>/` with `velocities.csv`, `result.json` and a plot. Downloads are kept in `firefly/data/velocities/`.
 
+## Result of test S (2026-12-22, one run each; `validation/velocities/score_2026-12-22.txt`)
+The function's own search found velocities to fit for 61 planets with the flag E or C that the development had not used. For 42 of them `e` is not judged, nearly all for having under 30 velocities; 19 are judged.
+
+- **S1: met.** None of the 14 judged planets with the flag C is called eccentric (7 circular, 7 not determined).
+- **S2: met.** Of the 5 judged planets with the flag E, four are called eccentric (WASP-14 b, WASP-42 b, WASP-117 b, XO-3 b) and one is not determined (CoRoT-16 b, `e` 0.29 +- 0.14). That is exactly the 80% asked for.
+- **S3: not met.** K agrees within 3 combined errors for 19 of 19 and w for all four, but **`e` of WASP-14 b is 0.0911 +- 0.0029 against 0.0782 +- 0.0013, 4.0 combined errors**. XO-3 b's is at 2.9.
+- **S4: met.** 19 judged, 5 with the flag E.
+
+By the rule written above, the verdict on the eccentricity is given, since S1, S2 and S4 are met. S3 failing says that **an error on `e` from this function can be too small**, and the guide says so.
+
+**WASP-14 b is not explained.** Leaving out each of the four instruments in turn moves `e` only between 0.087 and 0.092, and without the night term it is 0.0914, so neither one bad set nor the noise model is the cause. Bonomo et al. had 12 HARPS-N velocities more and the times of secondary eclipses as a prior, neither of which the function has; whether that is the reason was not shown.
+
+**The guard for the other star of a binary** (`targets_of`: HIRES has 55 Cnc B, 31 velocities, at the position of 55 Cnc) was in the code before the scoring (4392e1e). It acts on none of the 120 planets with the flag E or C that are in the archive, in either catalogue, so no result depends on it.
+
+After the scoring two things were changed that touch neither the rule nor the fit: a draw of the star's mass cannot fall below 5% of its value (WASP-14's error took some below zero, which gave a NaN warning), and the wording of one line.
+
 ## Verification
-To be filled in after the scoring.
+- **T: met.** `tests/test_velocities.py`, 34 tests. 36 mutations (each guard, the convention of w, the night term, the rule's conditions, the process, the JSON) are all caught, after a control that passes.
+- **N: met.** No file of the transit fit is changed.
+- Independent numbers: Southworth et al.'s gravity of HD 209458 b (9.28 m/s²) and Arras et al.'s tide on WASP-18 (31.94 m/s; Eq. 17 gives 30.2) are reproduced from their own inputs; the 19 values of K above are published ones, though mostly from the same velocities.
+- **Not verified:** a planet of a system with several others beyond HD 3167 (55 Cnc e's `e` is not judged); the stated error of the gravity; Windows. DACE has never been read.
+
+## Terms of the sources
+- **HARPS RVBank:** CC0 1.0 (the licence file of its repository). Its rows are a test fixture.
+- **NASA Exoplanet Archive:** the pages read (acknowledgement, FAQ, contributed data) state no licence. They ask for a fixed sentence of acknowledgement, and, "if you use data from a specific literature reference, please acknowledge that reference directly". The shipped index holds file names, stars, instruments, references and counts and no velocities; four files are fixtures. `docs/citing.md` has the sentence, and each run names the papers.
+- **VizieR (HIRES):** its licence page answered 404 on 2026-12-22 and 23, so nothing from it is in the repository; the test of its format uses made-up rows.
 
 ## What would make this wrong
 - Activity that lasts longer than a night and is close to the planet's period: the night term does not model it.

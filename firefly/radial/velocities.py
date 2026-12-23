@@ -237,7 +237,7 @@ def derived(K, e, P, shape, row, seed):
     floor = lambda name, value_, least: max(np.nan_to_num(abs(number(row, name)) / value_), least)
     if star > 0:
         known = np.isfinite(inc).all()
-        mass = planet_mass(K, P, draw(star, star * floor('st_masserr1', star, MASS_FLOOR)), e, np.sin(np.radians(inc)) if known else 1.)
+        mass = planet_mass(K, P, np.maximum(draw(star, star * floor('st_masserr1', star, MASS_FLOOR)), 0.05 * star), e, np.sin(np.radians(inc)) if known else 1.)
         out['mass' if known else 'mass_sin_i'] = spread(mass)
         if known and size > 0:
             radius = (k if shape else number(row, 'pl_radj') * R_JUP / (size * R_SUN)) * draw(size, size * floor('st_raderr1', size, RADIUS_FLOOR)) * R_SUN

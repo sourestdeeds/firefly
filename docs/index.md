@@ -88,6 +88,7 @@ guide/kepler-k2-cheops
 guide/own-curves
 guide/joint-fits
 guide/timing-variations
+guide/radial-velocities
 guide/priors
 guide/sampler
 guide/console

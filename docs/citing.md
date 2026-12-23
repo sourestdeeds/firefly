@@ -22,6 +22,11 @@ multi-instrument exoplanet transit fitting for JWST, HST and ground-based transm
   run's output cites it.
 - **NASA Exoplanet Archive** (the default source of the priors), the **MAST** archive (TESS, JWST, Kepler, K2 and HST data) and the **DACE**
   archive (CHEOPS) should be acknowledged as their own terms ask.
+- **Radial velocities** (`velocities()`): each run names the references of the sets it used, to be cited. The HARPS RVBank is Trifonov et al. 2020
+  ([arXiv:2001.05942](https://arxiv.org/abs/2001.05942), CC0), the HIRES velocities Butler et al. 2017 ([arXiv:1702.03571](https://arxiv.org/abs/1702.03571)).
+  For files of the NASA Exoplanet Archive, and for the index of them that ships with Firefly, the archive asks for this sentence and for the paper each file is from:
+  "This research has made use of the NASA Exoplanet Archive, which is operated by the California Institute of Technology, under contract with the National Aeronautics and Space
+  Administration under the Exoplanet Exploration Program."
 - **Iraclis** (the HST WFC3 reduction): Tsiaras et al., [arXiv:1511.07796](https://arxiv.org/abs/1511.07796).
 
 ## Licence

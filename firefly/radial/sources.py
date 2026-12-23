@@ -310,5 +310,5 @@ def find_all(star, sources=None):
             if len(one):
                 sets.append(one)
     if dropped:
-        say(f'Left out {plural(dropped, "row")} that hold no velocity (fillers, missing values, repeated rows).')
+        say(f'Left out {plural(dropped, "row")} without a velocity of its own (fillers, missing values, repeats).')
     return sets, dropped, failed

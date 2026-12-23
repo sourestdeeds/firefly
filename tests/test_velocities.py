@@ -339,6 +339,7 @@ def test_a_run_from_the_name_to_the_files(made_star, capsys):
     assert r['geometry']['reference'] == 'Newe&st' and r['geometry']['a'] == 10.7        # the default row has no a/R*: the newest complete one
     assert r['gravity'][0] == pytest.approx(V.gravity(r['K'][0], 4.1, r['e'][0], 10.7, 0.1, 88.), rel=0.02)
     assert r['mass'][0] == pytest.approx(float(V.planet_mass(np.array([r['K'][0]]), 4.1, 1., r['e'][0], np.sin(np.radians(88)))[0]), rel=0.02) and r['mass'][1] / r['mass'][0] > 0.03      # the star's mass has no error: the floor
+    assert r['ephemeris']['Tc_err'] * 86400 > 69                    # the sources do not say whether their times are UTC or TDB
     assert 'Orbit: eccentric' in said and 'the planet\'s is 180 away' in said and 'Paper A (X)' in r['references'][0]
     folder = os.path.join('firefly', 'velocities', 'Made b')
     assert sorted(os.listdir(folder)) == ['Made b velocities.png', 'result.json', 'velocities.csv']
@@ -383,3 +384,11 @@ def test_other_planets_that_cannot_be_removed_keep_e_from_being_judged(made_star
     catalog.nasa.loc[catalog.nasa['pl_name'] == 'Made c', 'pl_orbpererr1'] = 0.001
     assert V.other_planets('Made b', catalog, t, np.full(60, 3.), 1.)[0][0][2] == 2                       # eccentric: with its second harmonic
     assert V.other_planets('Made b', catalog, 2455000. + np.linspace(0, 20, 60), np.full(60, 3.), 1.)[0] == []      # longer than the velocities span: the trend's
+
+
+def test_a_star_whose_mass_is_hardly_known_gives_no_nan():
+    """WASP-14's archive mass has an error that takes some draws below zero."""
+    row = dict(ROW, st_mass=1.0, st_masserr1=0.6)
+    with np.errstate(all='raise'):
+        out = V.derived(np.random.default_rng(1).normal(100, 1, 4000), np.zeros(4000), 4.1, None, row, 1)
+    assert np.isfinite(out['mass']).all() and np.isfinite(out['density']).all() and 'gravity' not in out
