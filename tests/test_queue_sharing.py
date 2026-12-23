@@ -193,6 +193,7 @@ def watched(q):
         t.join()
 
 
+@pytest.mark.slow
 def test_planets_overlap_within_the_cores_and_no_more_than_three_are_open(here):
     q = Queue(share=True, cores=4)
     for n in range(5):
@@ -251,7 +252,8 @@ def test_wrong_cores_are_refused_and_the_default_is_one_after_another(monkeypatc
 
 
 def test_the_end_of_the_queue_ends_every_open_planet(here, tmp_path):
-    script = f"import sys; sys.path.insert(0, {planet_queue.PACKAGE!r})\nfrom firefly import Queue, planet_queue\nplanet_queue.START, planet_queue.PATIENCE = {STAND_IN!r}, 2\nplanet_queue.resolved, planet_queue.SETTLED = str, 0.5\nQueue(share=True, cores=4).add('A 1 600 0').add('B 1 600 0').run()\n"
+    # a shell that starts the tests in the background makes them ignore Ctrl-C, and what they start inherits that
+    script = f"import signal, sys; signal.signal(signal.SIGINT, signal.default_int_handler); sys.path.insert(0, {planet_queue.PACKAGE!r})\nfrom firefly import Queue, planet_queue\nplanet_queue.START, planet_queue.PATIENCE = {STAND_IN!r}, 2\nplanet_queue.resolved, planet_queue.SETTLED = str, 0.5\nQueue(share=True, cores=4).add('A 1 600 0').add('B 1 600 0').run()\n"
     (tmp_path / 'user.py').write_text(script)
     p = subprocess.Popen([sys.executable, 'user.py'], stdout=open('user.out', 'w'), stderr=subprocess.STDOUT)
     s, began = Slots(tmp_path / 'firefly' / 'queue' / 'queue' / 'cores', 4), time.time()
@@ -262,6 +264,15 @@ def test_the_end_of_the_queue_ends_every_open_planet(here, tmp_path):
     p.wait(30)
     time.sleep(0.3)
     assert s.free() == 4 and [e['state'] for e in json.load(open('firefly/queue/queue/queue.json'))] == ['stopped', 'stopped']
+
+
+def test_those_that_count_the_free_cores_do_not_count_each_other(tmp_path):
+    s, seen = Slots(tmp_path, 4), []
+    with s.take(1):
+        threads = [threading.Thread(target=lambda: seen.extend(s.free() for _ in range(300))) for _ in range(4)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+    assert set(seen) == {3} and s.free() == 4
 
 
 def test_the_lock_is_one_at_a_time(tmp_path):
@@ -279,6 +290,7 @@ def test_the_lock_is_one_at_a_time(tmp_path):
     assert most == [1] * 6
 
 
+@pytest.mark.slow
 def test_a_small_machine_can_have_fewer_planets_open_and_a_large_one_more(here):
     q = Queue(share=True, cores=6, planets=2)
     for n in range(4):

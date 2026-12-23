@@ -136,7 +136,8 @@ def alive(pid):
 def test_ctrl_c_a_kill_and_a_closed_terminal_end_the_planet_with_its_workers_and_the_next_run_goes_on(tmp_path, sent, words):
     """Real signals to a script of a user, without a __main__ guard. The planet has a worker that does not listen to Ctrl-C."""
     script = f'''
-import sys; sys.path.insert(0, {planet_queue.PACKAGE!r})
+import signal, sys; sys.path.insert(0, {planet_queue.PACKAGE!r})
+signal.signal(signal.SIGINT, signal.default_int_handler)            # a shell that starts the tests in the background makes them ignore Ctrl-C
 from firefly import Queue, planet_queue
 planet_queue.START, planet_queue.PATIENCE = {STAND_IN!r}, 3
 Queue().add('good').add('long').add('good2').run()

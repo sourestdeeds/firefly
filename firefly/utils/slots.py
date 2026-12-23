@@ -97,10 +97,17 @@ class Slots:
     # --- what the queue asks -----------------------------------------------------------------------------------------------------------
 
     def free(self):
-        '''How many slots nobody holds at this moment.'''
-        held = self.grab(self.cores)
-        self.give_back(held)
-        return len(held)
+        '''
+        How many slots nobody holds at this moment. The lock that tries a slot is a shared one, so two that count at the same time do not count each other, and is given back before the next slot is tried, so a
+        planet that asks for several cores meanwhile misses one at most.
+        '''
+        free = 0
+        for n in range(self.cores):
+            with open(self.path(f'slot_{n}'), 'a') as f, contextlib.suppress(OSError):
+                fcntl.flock(f, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                free += 1
+                fcntl.flock(f, fcntl.LOCK_UN)
+        return free
 
     def asking(self):
         '''Whether a living process waits for a slot.'''
