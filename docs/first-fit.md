@@ -46,7 +46,7 @@ Priors generated from the NASA Archive for WASP-4 b (TIC 402026209).
 +-------------+----------------+--------------+--------------+----------+
 a = 0.02261 AU is a/R* = 5.33 for a host radius of 0.912 solar radii.
 Ephemeris from ExoClock (Kokori et al. 2025, arXiv:2511.14407): P = 1.33823133 +- 2.1e-08 d, T0 = 2456076.17664 +- 1.8e-05.
-Eccentricity fixed at 0 because a fit of transits alone cannot measure it (ADR 0039). The uncertainties assume a circular orbit. fit_eccentricity=True fits it.
+Eccentricity fixed at 0 because a fit of transits alone cannot measure it and the archive has no significant value (ADR 0039, 0066). The uncertainties assume a circular orbit. fit_eccentricity=True fits it.
 ```
 
 Firefly first generates the priors from the exoplanet archives. The table shows the values passed to TransitFit, where each

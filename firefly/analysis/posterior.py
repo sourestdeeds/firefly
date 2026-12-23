@@ -7,6 +7,7 @@ the last stage are read here from the pickles that TransitFit leaves in `output_
 and 84th percentiles of Rp/R*, a/R*, the inclination and b are written to `output_parameters/posterior.csv`. The fit, its curves and
 TransitFit's own files are not touched: a median of each parameter by itself is a summary and not a model of the light curve.
 """
+import json
 import os
 import pickle
 from glob import glob
@@ -14,7 +15,11 @@ from glob import glob
 import numpy as np
 from pandas import DataFrame, read_csv
 
+from ..utils.geometry import circular_twin, eccentric_twin
+from ..utils.jsonable import finite
+
 FILE = 'posterior.csv'
+ORBIT = 'orbit.json'
 # TransitFit's names in its samples -> those of its tables
 NAMES = {'rp': 'rp/r*', 'rp/r*': 'rp/r*', 'a': 'a/r*', 'a/r*': 'a/r*', 'inc': 'inc'}
 QUANTILES = (0.16, 0.5, 0.84)
@@ -64,6 +69,24 @@ def summarise_batch(names, samples, weights, best, orbit=(0., 90.)):
     return out
 
 
+def convert(names, samples, weights, best, orbit):
+    '''The batch (what `read_batch` returns) of a circular fit with a/R* and the inclination of each sample, and of `best`, turned into those of the eccentric `orbit` with the same transit.'''
+    at = {NAMES[p]: i for i, (p, _) in enumerate(names) if NAMES.get(p) in ('a/r*', 'inc')}
+    samples, best = samples.copy(), best.copy()
+    for rows in (samples, best[None]):
+        rows[:, at['a/r*']], rows[:, at['inc']] = eccentric_twin(rows[:, at['a/r*']], rows[:, at['inc']], orbit['ecc'], orbit['w'])
+    return names, samples, weights, best[:]
+
+
+def read_orbit(folder):
+    '''The dict in the `orbit.json` of `folder`, or None if the fit was not converted.'''
+    try:
+        with open(os.path.join(folder, ORBIT), encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
 def combine(batches):
     '''
     One summary from those of the batches of the last stage (a list of what `summarise_batch` returns). A parameter that several batches fitted is averaged with the inverse of its
@@ -81,24 +104,51 @@ def combine(batches):
     return out
 
 
-def write_posterior(folder):
+def with_orbit_errors(found, orbit, seed=0, draws=20000):
+    '''
+    `found` (what `combine` returns, converted to the eccentric `orbit`) with what the archive's errors of e and omega add to those of a/R* and the inclination, once and in quadrature: from
+    `draws` orbits, taken as Gaussian and independent, at the medians. b and Rp/R* do not depend on them.
+    '''
+    if not {('a/r*', None), ('inc', None)} <= set(found):
+        return found
+    rng = np.random.default_rng(seed)
+    ecc, w = np.clip(rng.normal(orbit['ecc'], orbit['ecc_err'], draws), 0, 0.99), rng.normal(orbit['w'], orbit['w_err'], draws)
+    a, inc = circular_twin(found['a/r*', None]['median'], found['inc', None]['median'], orbit['ecc'], orbit['w'])
+    for key, values in zip((('a/r*', None), ('inc', None)), eccentric_twin(a, inc, ecc, w)):
+        low, mid, high = np.percentile(values, (16, 50, 84))
+        found[key]['lower'], found[key]['upper'] = float(np.hypot(found[key]['lower'], mid - low)), float(np.hypot(found[key]['upper'], high - mid))
+    return found
+
+
+def write_posterior(folder, orbit=None):
     '''
     Read the samples of the last stage below `folder` (TransitFit's `output_parameters`), write `posterior.csv` there and return its path. Columns: Parameter, Filter ('-' where all share it),
-    Median, Lower_error, Upper_error, Best (TransitFit's) and Below, the share of the posterior under `Best`. Raises FileNotFoundError if TransitFit left no samples, and
+    Median, Lower_error, Upper_error, Best (TransitFit's) and Below, the share of the posterior under `Best`. With `orbit`, a dict of ecc, w (degrees), their errors and g, the fit is that of the circular
+    orbit with the same transit, and a/R* and the inclination are converted (ADR 0066); `orbit.json` then holds the orbit and the circle's values. Raises FileNotFoundError if TransitFit left no samples, and
     ValueError if they are too few to say anything.
     '''
     files = sorted(glob(os.path.join(folder, 'quicksaves', '*results.pkl')))
     if not files:
         raise FileNotFoundError(f'no samples in {folder}/quicksaves')
     table = read_csv(os.path.join(folder, 'Complete_results.csv'), dtype=str).drop_duplicates('Parameter').set_index('Parameter')['Best']
-    orbit = tuple(float(table[p]) if p in table else fixed for p, fixed in (('ecc', 0.), ('w', 90.)))
+    fitted_orbit = tuple(float(table[p]) if p in table else fixed for p, fixed in (('ecc', 0.), ('w', 90.)))
     batches = [read_batch(f) for f in files]
     effective = min(1 / np.sum(weights ** 2) for _, _, weights, _ in batches)
     if effective < ENOUGH:
         raise ValueError(f'the sampler stopped too early: {effective:.0f} effective samples, {ENOUGH} are needed')
-    found = combine([summarise_batch(*batch, orbit=orbit) for batch in batches])
+    if orbit and fitted_orbit[0] == 0:
+        circle = combine([summarise_batch(*batch) for batch in batches])
+        batches = [convert(*batch, orbit) for batch in batches]
+        fitted_orbit = orbit['ecc'], orbit['w']
+    else:
+        orbit = None                    # priors that the user edited can hold an eccentric orbit: nothing is converted twice
+    found = combine([summarise_batch(*batch, orbit=fitted_orbit) for batch in batches])
     if not found:
         raise ValueError('none of Rp/R*, a/R* and the inclination was fitted')
+    if orbit:
+        found = with_orbit_errors(found, orbit)
+        with open(os.path.join(folder, ORBIT), 'w', encoding='utf-8') as f:
+            json.dump(finite(dict(orbit, circle={p: {k: r[k] for k in ('median', 'lower', 'upper')} for (p, i), r in circle.items() if i is None})), f, indent=2, allow_nan=False)
     rows = [dict(Parameter=p, Filter='-' if f is None else f, Median=r['median'], Lower_error=r['lower'], Upper_error=r['upper'], Best=r['best'], Below=r['below'])
             for (p, f), r in found.items()]
     path = os.path.join(folder, FILE)

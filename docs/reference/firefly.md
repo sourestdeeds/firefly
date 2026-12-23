@@ -15,7 +15,7 @@ The most suitable value for some arguments depends on the missions being fitted.
 | `detrending_limits` | `[[-1000, 1000]]`, as the flux is in electrons per second | `[[-1, 1]]`, as the lightcurves are divided by their median |
 | `error_scaling` | Not used | `True`, which fits an additional scatter term for each lightcurve within `[1e-7, 1e-2]` |
 | `ldtk_uncertainty_multiplier` | 1 | 10 if JWST or HST is included, and 1 otherwise |
-| `fit_eccentricity` | The orbit is circular, unless set to `True` ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)) | The orbit is circular, unless the NASA eccentricity is more than 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
+| `fit_eccentricity` | A circular orbit is fitted, unless set to `True`. If the planet is known to be eccentric, the result is [converted](../guide/tess.md#eccentricity) | The orbit is circular, unless the NASA eccentricity is more than 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
 
 To see the values which would be used for a particular fit:
 

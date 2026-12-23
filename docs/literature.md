@@ -123,6 +123,9 @@ a lower bound).
 | 1801.03502 | Malavolta et al. 2018, K2-141 (PyORBIT) | **raw** (PDF text, 2026-12-22): the velocity analysis | A joint fit, then one after the other | ADR 0064, `docs/radial-velocity-research.md` |
 | 2001.05942 | Trifonov et al. 2020, HARPS RVBank | **raw** (PDF text, 2026-12-22): Section 5.1; Section 4.3 (2026-12-22) | The public HARPS velocities; the exchange of the HARPS fibres at the end of May 2015 | ADR 0064, `docs/radial-velocity-research.md`, ADR 0067 |
 | 1702.03571 | Butler et al. 2017, HIRES velocities | **raw** (PDF text, 2026-12-22): the text of Table 1 | The public HIRES velocities | ADR 0064, `docs/radial-velocity-research.md` |
+| 0908.1705 | Pál et al. 2010, HAT-P-2 b | **raw** (PDF text, 2026-12-22): the results of the joint fit and the parameter table | a/R\* 8.99 +0.39 -0.41, Rp/R\* 0.07227 +- 0.00061, i 86.72, e 0.517 | ADR 0066 |
+| 1911.05150 | Pepper et al. 2020, TESS reveals HD 118203 b to transit | **raw** (PDF text, 2026-12-22): the abstract and the parameter table | a/R\* 7.24 +- 0.15 and 7.42 +- 0.15 (two columns), Rp/R\* 0.05538 +- 0.00023, e 0.316 +- 0.021 | ADR 0066 |
+| 1011.0440 | Nutzman et al. 2011, Precise Estimates of the Physical Parameters for the Exoplanet System HD-17156 | **raw** (PDF text, 2026-12-23): the abstract and the two parameter tables | a/R\* 23.19 +0.32 -0.27, Rp/R\* 0.07454 +- 0.00035, i 86.49, from HST transits with the velocities' orbit | ADR 0066 |
 
 ## Ephemeris and timing
 | arXiv | Paper | Read | What it gave us | Recorded in |

@@ -115,7 +115,8 @@ These steps are not applied if `fit_ttv` or `edit_priors=True` is used.
 The eccentricity cannot be measured from transits alone. An eccentric orbit changes the duration and shape of a transit, but a circular
 orbit around a star of a different density would have the same effect. As such, the orbit is assumed to be circular in most cases:
 
-- For fits which use only TESS, the orbit is always circular. When the eccentricity of WASP-12 b was fitted, the result was 0.079 ± 0.020
+- For fits which use only TESS, a circular orbit is always fitted. If the planet is known to be eccentric, the result is then
+  converted, as described for [TESS](tess.md#eccentricity). When the eccentricity of WASP-12 b was fitted, the result was 0.079 ± 0.020
   against 0.0447 in the archive, and both a/R\* and the inclination fell outside of the published range. With a circular orbit, both were
   within it ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)).
 - For all other fits, the orbit is circular if the NASA eccentricity is less than 2.45 times its error, since it is then not a clear
@@ -123,7 +124,7 @@ orbit around a star of a different density would have the same effect. As such, 
   these is used the eccentricity is fitted.
 
 To change this, set `fit_eccentricity=True` to fit the eccentricity using the archive value as a prior, or `False` to always assume a
-circular orbit. When `priors()` is used on its own, the archive values are shown unchanged.
+circular orbit without converting the result. When `priors()` is used on its own, the archive values are shown unchanged.
 
 If the orbit is assumed to be circular, the errors on the results do not include any uncertainty in the eccentricity. This is stated in
 the output.

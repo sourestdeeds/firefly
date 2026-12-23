@@ -35,6 +35,7 @@ The main files and their columns are described in [reading the results](../readi
 | File | Created when |
 |---|---|
 | `output_parameters/posterior.csv` | The samples from TransitFit could be read |
+| `output_parameters/orbit.json` | The result of a TESS fit was [converted to an eccentric orbit](../guide/tess.md#eccentricity). This contains the eccentricity, ω and their errors, and the values of the circular orbit which was fitted. The files created by TransitFit contain the circular orbit |
 | `preflight.json` | Always, since version 0.43.0. For each filter, this contains the depth of the transit measured before the fit as a fraction of that expected, with its error and S/N ([is the transit in the data](../reading-results.md#is-the-transit-in-the-data)) |
 | `mid_times.csv` | The time of each transit could be measured, since version 0.41.0. This contains the epoch, time and error in BJD |
 | `verdict.json` | Always, since version 0.38.0. This contains the verdict, along with the reasons and values behind it ([the verdict](../reading-results.md#the-verdict)) |

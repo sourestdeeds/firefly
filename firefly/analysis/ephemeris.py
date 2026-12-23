@@ -13,6 +13,7 @@ import numpy as np
 
 from ..utils.binning import red_noise_beta
 from ..utils.constants import AU, R_SUN
+from ..utils.geometry import circular_twin
 
 MIN_POINTS = 30         # a curve with fewer points is not timed
 MIN_SIDE = 5            # points needed before ingress and after egress
@@ -79,13 +80,19 @@ def shape_from_priors(priors, host_r):
     The (Rp/R*, a/R*, inclination) of the transit shape to slide along the data, from the
     priors table of a run and the host radius `host_r` (solar radii): Rp/R* is the middle of the
     uniform prior on it (the archive value is at the middle), a/R* is the `a` prior (in AU) over
-    the radius, and the inclination is its prior's centre. Returns a tuple.
+    the radius, and the inclination is its prior's centre. For an eccentric orbit a/R* and the inclination are
+    those of the circular orbit with the same transit (Dawson and Johnson 2012, arXiv:1203.5537): the planet
+    crosses the star g = (1 + e sin w) / sqrt(1 - e^2) times as fast, at the same b (ADR 0066). Returns a tuple.
     '''
     def row(name):
         return priors[priors['Parameter'] == name].iloc[0]
     rp = row('rp')
-    return (float((float(rp['Input_A']) + float(rp['Input_B'])) / 2),
-            float(row('a')['Input_A']) * AU / (host_r * R_SUN), float(row('inc')['Input_A']))
+    a, inc = float(row('a')['Input_A']) * AU / (host_r * R_SUN), float(row('inc')['Input_A'])
+    names = set(priors['Parameter'])
+    e, w = (float(row(p)['Input_A']) if p in names else 0. for p in ('ecc', 'w'))
+    if 0 < e < 1:
+        a, inc = (float(x) for x in circular_twin(a, inc, e, w))
+    return float((float(rp['Input_A']) + float(rp['Input_B'])) / 2), a, inc
 
 
 def covers_the_transit(time, centre, t14):

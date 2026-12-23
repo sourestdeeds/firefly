@@ -71,9 +71,30 @@ the errors should be considered before the values themselves, as described in [c
 ## Eccentricity
 
 The eccentricity of an orbit cannot be measured from transits alone. For this reason, fits which use only TESS assume a
-circular orbit, regardless of the value in the archive, and the errors reflect this assumption. To fit the eccentricity
-using the archive value as a prior, set `fit_eccentricity=True`. The evidence for this choice is given in
-[ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md).
+circular orbit, and the errors reflect this assumption ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)).
+
+For a planet which is known to be eccentric, this would give the wrong a/R\*, with no sign of a problem in the lightcurve. To
+correct for this, we can make use of the eccentricity measured from radial velocities. A circular orbit with the same transit
+is fitted, and its a/R\* and inclination are then converted to those of the eccentric orbit. Rp/R\* and the impact parameter are
+the same for both. The errors in the eccentricity and ω are included in the result.
+
+This is applied when the eccentricity in the NASA archive:
+
+- Is at least 2.45 times its error.
+- Would change a/R\* by 3% or more.
+- Cannot be explained by the tide which the planet raises on the star.
+
+As an example, three eccentric planets were fitted, and their a/R\* compared with published values
+([ADR 0066](../adr/0066-the-archives-eccentricity-in-a-tess-fit.md)):
+
+| Planet | Eccentricity | a/R\* | Published | If assumed circular |
+|---|---|---|---|---|
+| HAT-P-2 b | 0.517 | 9.20 +0.12 −0.11 | 8.99 +0.39 −0.41 (Pál et al., 2010) | 9.97 |
+| HD 17156 b | 0.677 | 23.40 +0.39 −0.36 | 23.19 +0.32 −0.27 (Nutzman et al., 2011) | 50.1 |
+| HD 118203 b | 0.314 | 7.36 +0.07 −0.09 | 7.24 ± 0.15 (Pepper et al., 2020) | 8.76 |
+
+To keep the circular orbit, set `fit_eccentricity=False`. To fit the eccentricity using the archive value as a prior, set
+`fit_eccentricity=True`.
 
 ## Detrending and normalisation
 

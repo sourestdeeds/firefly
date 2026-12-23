@@ -10,7 +10,7 @@ from astropy.stats.sigma_clipping import sigma_clip
 from natsort import natsorted
 from pandas import DataFrame, read_csv, Categorical, concat
 
-from .analysis.posterior import read_posterior
+from .analysis.posterior import read_orbit, read_posterior
 from .utils.slots import locked
 
 
@@ -115,6 +115,9 @@ class FitResults:
         self.eccerr = self._float_or_zero(error, 'ecc')
         self.w = best['w']
         self.werr = self._float_or_zero(error, 'w')
+        orbit = read_orbit(os.path.dirname(path))
+        if orbit:                       # a circle was fitted and its result converted to this orbit (ADR 0066)
+            self.ecc, self.eccerr, self.w, self.werr = orbit['ecc'], orbit['ecc_err'], orbit['w'], orbit['w_err']
 
     def use_middle(self, posterior):
         '''Take Rp/R*, a/R* (and a in AU with it) and the inclination from `posterior` (what `read_posterior` returns), with their lower and upper errors. What it lacks stays.'''

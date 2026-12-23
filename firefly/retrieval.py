@@ -34,7 +34,7 @@ from .config import TESS_LIMIT
 from .console.workers import defined_in_main
 from .curves import CurveSet
 from . import ephemeris_source
-from .analysis.posterior import read_posterior, write_posterior
+from .analysis.posterior import read_orbit, read_posterior, write_posterior
 from .console import results_block
 from .analysis import fast_fit, find, preflight, verdict
 from .analysis.period_change import CONSTANT, period_change
@@ -149,6 +149,7 @@ class Retrieval(ABC):
         attrs = getattr(repack, 'attrs', {})
         self.archive_values = attrs.get('archive_values', {})
         self.archive_label = attrs.get('archive_name', 'archive')
+        self.orbit = attrs.get('orbit')
         return repack
 
     def summarise_posterior(self):
@@ -156,10 +157,13 @@ class Retrieval(ABC):
         Write the median and the 16th and 84th percentiles of Rp/R*, a/R*, the inclination and b to posterior.csv, from the samples TransitFit left (ADR 0065). They are what
         the run reports. It never stops a run: without the samples the highest-likelihood values are reported, as before 0.52.0, and the run says so.
         '''
+        orbit = getattr(self, 'orbit', None)
         try:
-            write_posterior(self.results_folder)
+            write_posterior(self.results_folder, orbit)
+            if orbit and read_orbit(self.results_folder):
+                say(f"a/R* and the inclination are those of the archive's orbit (e = {orbit['ecc']:.3g}, w = {orbit['w']:.0f} degrees), from the circle that was fitted: a/R* divided by {orbit['g']:.3f} (ADR 0066).")
         except Exception as e:
-            say(f'The middle of the posterior could not be read ({type(e).__name__}: {e}); the values below are those of the highest-likelihood sample.')
+            say(f'The middle of the posterior could not be read ({type(e).__name__}: {e}); the values below are those of the highest-likelihood sample' + (', and of a circular orbit.' if orbit else '.'))
 
     def show_results(self, labels):
         '''

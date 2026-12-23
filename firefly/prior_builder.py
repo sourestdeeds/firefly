@@ -18,10 +18,14 @@ from . import archive as archives
 from . import ephemeris_source
 from .console import quiet, say
 from .utils.constants import AU, R_JUP, R_SUN
+from .utils.geometry import circular_twin, stretch
 
 # An eccentricity under this many of its errors is not a detection (Lucy and Sweeney 1971, as quoted by
 # Bonomo et al., arXiv:1704.00373, Sec. 3; ADR 0020).
 ECC_SIGNIFICANCE = 2.45
+# The result of a TESS-only fit is converted to the archive's eccentric orbit if e is that significant, does not look like a tide on the star (omega within TIDE_ANGLE degrees of 270 and e under TIDE_ECC)
+# and a circle would put a/R* off by at least CIRCLE_COSTS (ADR 0066). The last three are Firefly's own numbers.
+TIDE_ANGLE, TIDE_ECC, CIRCLE_COSTS = 30., 0.1, 0.03
 # Archives whose eccentricity error is a measurement of the value beside it. 'org' gives none (and is frozen
 # in 2019), 'all' would average the errors of different analyses, and the SPEARNET tables hold Firefly's own
 # transit fits, which cannot measure e (ADRs 0020 and 0024).
@@ -182,7 +186,8 @@ class PriorBuilder:
         one. fit_eccentricity: see choose_orbit. inclination_prior is 'wide' (20% of the value) or 'scatter'
         (ADR 0026: see inclination_width); anything else raises ValueError. ephemeris: 'auto', 'exoclock' or 'nasa', whose
         period and mid-time the 'nasa' archive's priors start from (ADR 0025). transit_only: the fit has nothing but
-        transits (a TESS-only run), so with fit_eccentricity=None the orbit is circular whatever the archive says (ADR 0039).
+        transits (a TESS-only run), so with fit_eccentricity=None e is never fitted: the orbit is circular (ADR 0039), and the
+        result converted to the archive's where that is measured and matters (ADR 0066).
         '''
         if inclination_prior not in INCLINATION_PRIORS:
             raise ValueError(f"inclination_prior must be 'wide' or 'scatter', not {inclination_prior!r}.")
@@ -194,6 +199,7 @@ class PriorBuilder:
         self.fit_eccentricity = fit_eccentricity
         self.transit_only = transit_only
         self.eccentric = False
+        self.orbit = None                 # the archive's eccentric orbit, where a circle is fitted in its place and converted (ADR 0066)
         self.ecc_note = ''
         self.ephemeris = ephemeris
         self.ephemeris_note = ''
@@ -406,7 +412,8 @@ class PriorBuilder:
         True keeps the archive's e and omega, False makes the orbit circular, and
         None makes it circular when the archive's eccentricity is under
         ECC_SIGNIFICANCE times its error. With no error to test, the archive's
-        values are kept. Sets ecc to 0 and w to 90 for a circular orbit, and
+        values are kept. In a fit of transits alone None never fits it: see `archive_orbit`.
+        Sets ecc to 0 and w to 90 for a circular orbit, `orbit` where the result is to be converted to the archive's, and
         ecc_note to the line that says what was done and why ('' if there was
         nothing to decide).
         '''
@@ -417,8 +424,15 @@ class PriorBuilder:
         limit = self.archive == 'nasa' and self.ecc_lim in (1, -1)
         adr = 'ADR 0020'
         if self.fit_eccentricity is None and self.transit_only:
-            reason = 'because a fit of transits alone cannot measure it'
-            adr = 'ADR 0039'
+            factor, reason = self.archive_orbit()
+            if not reason:
+                self.orbit = dict(ecc=float(e), ecc_err=float(error), w=float(self.w), w_err=float(self.w_err) if self.w_err > 0 else 0., g=float(factor))
+                size = f'{abs(factor - 1):.0%} too {"large" if factor > 1 else "small"}'
+                self.ecc_note = (f"Eccentric orbit: the archive's e = {e:.3g} +- {error:.2g} and w = {self.w:.0f} degrees would make the a/R* of a circle {size}. The circular orbit with the same transit "
+                                 "is fitted, and its a/R* and inclination are converted at the end (ADR 0066). fit_eccentricity=False leaves it a circle.")
+                self.ecc, self.w, self.w_known = 0, 90, False
+                return
+            adr = 'ADR 0039, 0066'
         elif self.fit_eccentricity is False:
             reason = 'because fit_eccentricity=False'
         elif limit and self.ecc_lim == 1:
@@ -446,6 +460,22 @@ class PriorBuilder:
                          'circular orbit.')
         if self.fit_eccentricity is None:
             self.ecc_note += ' fit_eccentricity=True fits it.'
+
+    def archive_orbit(self):
+        '''
+        Whether the result of a fit of transits alone should be converted to the archive's e and omega (ADR 0066), as (g, reason): g = (1 + e sin w) / sqrt(1 - e^2) is what a circular fit
+        multiplies a/R* by, and `reason` is '' if it should, else the words for why the orbit is a circle.
+        '''
+        e, error, w = self.ecc, self.ecc_err, self.w
+        g = float(stretch(e, w)) if 0 <= e < 1 else np.nan
+        why = 'because a fit of transits alone cannot measure it'
+        if self.archive != 'nasa' or self.ecc_lim in (1, -1) or not error > 0 or not e >= ECC_SIGNIFICANCE * error or not np.isfinite(g):
+            return g, f'{why} and the archive has no significant value'
+        if abs((w - 270 + 180) % 360 - 180) < TIDE_ANGLE and e < TIDE_ECC:
+            return g, f"{why} and the archive's e = {e:.3g} at w = {w:.0f} degrees looks like a tide on the star"
+        if abs(g - 1) < CIRCLE_COSTS:
+            return g, f"{why} and with the archive's e = {e:.3g} a circle changes a/R* by only {abs(g - 1):.1%}"
+        return g, ''
 
     def _inc_width(self):
         '''
@@ -497,11 +527,15 @@ class PriorBuilder:
         P, a, i, w, ecc, rp = self.P, self.a, self.inc, self.w, self.ecc, self.rp
         radius_const = 0.1027626851
         circular = ecc == 0 or not self.w_known
+        centre, width = self._a_prior(a, circular and not self.orbit)
+        if self.orbit:                  # the circular orbit with the same transit, with the same share as its width
+            i = float(circular_twin(1., i, self.orbit['ecc'], self.orbit['w'])[1])
+            centre, width = centre * self.orbit['g'], width * self.orbit['g']
         return [
             ['P', 'fixed' if spearnet else 'gaussian', P,
              '' if spearnet else P * 1e-3, ''],
             ['t0', 'gaussian', self.t0, 7e-3, ''],
-            ['a', 'gaussian', *self._a_prior(a, circular), ''],
+            ['a', 'gaussian', centre, width, ''],
             ['inc', 'gaussian', i, self._inc_width(), ''],
             ['w', 'fixed' if circular else 'gaussian',
              90 if circular else w, self._w_width(), ''],
@@ -525,6 +559,7 @@ class PriorBuilder:
             self.ephemeris_note += (f' {path} already exists and is used as it is, with its own period and t0; '
                                     'delete the file to start from ExoClock.')
         if self.fit_eccentricity is not True and self.eccentric:
+            self.orbit = None                   # its priors are not known to be those of the circular twin
             self.ecc_note = (f'{path} already exists and is used as it is, with its own eccentricity: '
                              'fit_eccentricity and the significance test (ADR 0020) are not applied. '
                              'Delete the file to have it rebuilt.')
@@ -615,6 +650,7 @@ class PriorBuilder:
             self.save()
         repack = self.summary()
         repack.attrs['archive_values'] = self.archive_values()
+        repack.attrs['orbit'] = self.orbit
         repack.attrs['archive_name'] = 'archive' if self.archive == 'all' else self.archive.upper()
         self.report(repack)
         return repack
