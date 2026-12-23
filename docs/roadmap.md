@@ -95,7 +95,7 @@ What `PriorBuilder` and `FitConfig` do today.
 
 0b. **A prior on a/R\* from the star: done, an option** (ADR 0051, 2026-12-22). It harms none of four planets that were right, does not make HD 3167 b reliable (two of three) and is rejected by the light curve of 55 Cnc e (3.1 widths), so it is not the default.
 
-0f. **A queue of planets (ADR 0069, the owner, 2026-12-23).** `Queue` fits several planets one after another, each with its own settings, and goes on where it was stopped (0.55.0). Planets can share the cores with `share=True` (0.56.0), which is off by default until six planets have been timed both ways. About a third of the machine is idle during our fits, over half for planets of few batches, and more batches side by side get 1.6 times more done than more cores for one.
+0f. **A queue of planets (ADR 0069, the owner, 2026-12-23).** `Queue` fits several planets one after another, each with its own settings, and goes on where it was stopped (0.55.0). Planets can share the cores with `share=True` (0.56.0), which is off by default until six planets have been timed both ways. Each queue has a folder of its own, and a second Ctrl-C leaves no planet behind (0.57.0). About a third of the machine is idle during our fits, over half for planets of few batches, and more batches side by side get 1.6 times more done than more cores for one.
 
 0d. **Report the middle of the posterior: done (0.52.0, ADR 0065).** Left open: the verdict still reads `Best`, whose thresholds were chosen on it, and the second stage is detrended with the first's.
 
