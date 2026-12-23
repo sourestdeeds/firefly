@@ -267,9 +267,15 @@ mutation check: break the code in a few places and confirm the tests fail.
     wins once per pull request.
   Say the new version and the reason in the pull request description. Do not tag or
   publish a release unless asked.
-- **User-facing pages are written in the owner's style** (owner, 2026-12-23): the README, the `docs/*.md` for users, `docs/guide/`, `docs/reference/`, `examples/README.md`. The sample is the README and the `firefly()` docstring at `00e1885`;
-  `docs/guide/queue.md` is the approved page. A short paragraph on the purpose first, then the detail; full, connected, fairly formal sentences; "the user", "lightcurves", "epochs"; plain lists for steps and options; no bold for
-  emphasis, no version or ADR notes in the middle of a sentence. ADRs and dated reports are records and keep theirs.
+- **User-facing pages are written in the owner's style** (owner, 2026-12-23): the README, the `docs/*.md` for users, `docs/guide/`, `docs/reference/`, `examples/README.md`. ADRs and dated reports are records and keep theirs. The samples are the
+  README and the `firefly()` docstring at `00e1885`, and the owner's Bath dissertation; the pages to imitate are `docs/guide/queue.md` (approved) and `docs/checking-a-fit.md`.
+  - Open with a short paragraph on the purpose, then the detail. Where something has steps, list them first and then explain each.
+  - Full, connected, fairly formal British sentences. The purpose comes before the step ("To prevent this, we can ..."), and each choice has its reason.
+  - "We" when walking the reader through something, "the user" for what the user does or provides; "I" only in the README's introduction.
+  - Talk through a plot or an output ("we can see that"), with careful words where it is not certain ("suggests", "likely").
+  - "lightcurves" and "epochs"; a term is explained in brackets where it is first used; papers by author and year.
+  - No bold for emphasis, and no version or ADR notes in the middle of a sentence: put them at the end of the paragraph.
+  - Console output is copied by a script, never retyped, and no fact, number or threshold changes with the wording.
 - README style: `#` headings, a prose paragraph, a Python example, then real console
   output. Example output in the README must be real pipeline output.
 - **Plan with the advisor, check each finished class or function with it before writing
