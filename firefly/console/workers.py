@@ -23,8 +23,10 @@ import sys
 import threading
 import time
 
+from ..utils.slots import share_the_sampler
 from .messages import batches_text, clock
 from .sampling import HEARTBEAT, WorkerBar, forget, fraction, read_states, state_files, time_left
+from .telling import tell
 
 BATCH = re.compile(r'Running batch (\d+) of (\d+)')
 SAMPLED = re.compile(r'^Sampler time:\s*([\d.eE+-]*)')
@@ -65,6 +67,10 @@ def quiet_worker(folder):
             tqdm=functools.partial(WorkerBar, os.path.join(folder, f'progress_{os.getpid()}.json')))
     except Exception:
         pass
+    try:
+        share_the_sampler()                 # a planet of a queue asks for a core before each batch (ADR 0069)
+    except Exception as e:
+        print(f'This worker does not share its core ({type(e).__name__}: {e}).')
 
 
 class WorkerWatch:
@@ -112,6 +118,7 @@ class WorkerWatch:
     def _run(self):
         while not self.stopping.wait(self.interval):
             self.poll()
+            tell(self.text)
             if not self.pinned.running:
                 self._print_progress()
 
@@ -360,6 +367,7 @@ def quiet_pools(folder, watch, keep_main=False):
         return
     real = retriever.mp
     guards = WorkerGuards(keep_main)
+    share_the_sampler()
     retriever.mp = PoolProxy(real, folder, watch, guards)
     try:
         yield

@@ -211,3 +211,9 @@ def test_the_process_of_a_planet_runs_firefly_with_the_planet_and_its_settings(m
     (tmp_path / 'firefly').mkdir()                                              # the output folder, which must not be taken for the package
     subprocess.run([sys.executable, '-c', start, str(tmp_path / 'p'), 'job.pkl'], check=True)
     assert open('given.txt').read() == "('WASP-43 b', {'nlive': 50})"
+
+
+def test_a_queue_that_does_not_share_gives_each_planet_its_cores(monkeypatch):
+    monkeypatch.setattr(planet_queue, 'START', "import pickle, sys; print(pickle.load(open(sys.argv[2], 'rb')))")
+    Queue(cores=3).add('A').add('B', nprocs=1).run()
+    assert [open(f'firefly/queue/queue/{log}.log').read().strip() for log in ('1 A', '2 B')] == ["('A', {'nprocs': 3})", "('B', {'nprocs': 1})"]

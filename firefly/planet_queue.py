@@ -16,23 +16,32 @@ import sys
 import threading
 import time
 import zipfile
+from dataclasses import dataclass, field
 
 import pandas as pd
 from tabulate import tabulate
 
+from . import archive
 from .auto_retrieval import firefly
 from .config import FitConfig
 from .console import pinned, pinned_status, stage
 from .console import say as say_line
 from .console.messages import clock
+from .console.sampling import HEARTBEAT
+from .console.telling import STATUS, last_told
 from .console.workers import defined_in_main
 from .runner import OUTCOME
+from .utils.processes import default_processes
+from .utils.slots import Slots, fcntl
 from .utils.text import plural
 
 SETTINGS = [name for name in inspect.signature(firefly).parameters if name != 'targets']
 # What a planet's process runs: the package this one uses, first on the path, and nothing else from the folder it is started in
 START = 'import pickle, sys; sys.path.insert(0, sys.argv[1]); from firefly import firefly; planet, settings = pickle.load(open(sys.argv[2], "rb")); firefly(planet, **settings)'
 PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+MOST_OPEN = 3           # planets at once, unless the queue is told otherwise: each holds its curves and samples in memory
+SETTLED = 15.           # seconds that a core has to stay free before the next planet is opened: the workers of a planet do not all ask at the same moment
+LOOK = 0.5              # seconds between two looks at the planets that are running
 PATIENCE = 20           # seconds that a planet gets to end by itself after Ctrl-C
 SHOWN = (('Rp/R*', 'rp/r*'), ('a/R*', 'a/r*'), ('inclination', 'inc'), ('b', 'b'))
 
@@ -48,12 +57,24 @@ class Queue:
 
     `name` is the folder below firefly/queue/ that holds the logs and what was done: a queue made again with the same name, in the same working directory, goes on where the last one was, so
     that a script can simply be started again. Use another name for a queue that has nothing to do with the last.
+
+    `share=True` lets planets overlap and share the cores: each batch asks for one of `cores` (default: as many as a fit takes by itself, see `nprocs` of `firefly()`) before it is sampled and gives it back after it,
+    and the next planet begins when a core is left over. `share=False` fits them one after another, each with all cores.
+
+    For a machine with more or less in it than usual: `cores` is the most batches that are sampled at once, over all planets, and can be more than the 8 that a fit takes by itself; `planets` (default 3) is how many may be open
+    at once when they share. Each open planet holds its light curves and samples in memory, so give fewer planets, or fewer cores, if the memory runs out.
     '''
 
-    def __init__(self, name='queue'):
+    def __init__(self, name='queue', share=False, cores=None, planets=MOST_OPEN):
         if not name or name in ('.', '..') or any(c in str(name) for c in '/\\:'):
             raise ValueError(f'{name!r} cannot be the name of a queue: it is used as the name of a folder.')
-        self.name = str(name)
+        if share and fcntl is None:
+            raise ValueError('share=True needs a system with flock (macOS, Linux).')
+        for word, number in (('cores', default_processes() if cores is None else cores), ('planets', planets)):
+            if isinstance(number, bool) or not isinstance(number, int) or number < 1:
+                raise ValueError(f'{word} must be a whole number from 1, not {number!r}.')
+        self.name, self.share, self.cores, self.planets = str(name), bool(share), default_processes() if cores is None else cores, planets
+        self.in_use = 0                         # cores that sample now, for the status line
         self.jobs = []
         self.folder = os.path.join('firefly', 'queue', self.name)
 
@@ -86,8 +107,8 @@ class Queue:
 
     def run(self):
         '''
-        Fit the planets that have no result yet, one after another, and print a table at the end. A planet that fails, or whose process is ended, does not stop the others; it is tried again the next time
-        `run()` is called. Ctrl-C ends the planet that is running and then the queue. Returns the table, a DataFrame with a row for each planet: planet, state ('done', 'failed'), verdict, the medians and errors of
+        Fit the planets that have no result yet and print a table at the end. A planet that fails, or whose process is ended, does not stop the others; it is tried again the next time
+        `run()` is called. Ctrl-C ends the planets that are running and then the queue. Returns the table, a DataFrame with a row for each planet: planet, state ('done', 'failed'), verdict, the medians and errors of
         Rp/R*, a/R*, the inclination and b, minutes, zip, log and error.
         '''
         if not self.jobs:
@@ -99,15 +120,68 @@ class Queue:
         with pinned_status(), ended_by_signals():
             stage('Queue')
             before = f' {plural(len(entries) - len(waiting), "planet")} done before.' if len(waiting) < len(entries) else ''
-            say(f'{plural(len(waiting), "planet")} to fit, one after another.{before} Logs in {self.folder}.')
+            how = f'up to {self.planets} at a time, sharing {plural(self.cores, "core")}' if self.share else 'one after another'
+            say(f'{plural(len(waiting), "planet")} to fit, {how}.{before} Logs in {self.folder}.')
+            running, began = [], time.monotonic()
             try:
-                for entry in waiting:
-                    self.fit(entry, entries)
+                with pinned.task(lambda: self.lines(entries, running, began)):
+                    self.fit_all(waiting, entries, running)
             finally:
+                for r in running:
+                    r.entry['state'] = 'stopped'
+                end([r.process for r in running])
                 self.save(entries)
                 table = self.table(entries)
                 self.show(table)
         return table
+
+    def lines(self, entries, running, began):
+        '''What is pinned to the bottom of the terminal: a line for the queue and one for each planet that is open.'''
+        states = [e['state'] for e in entries]
+        failed = states.count('failed')
+        first = [f"Queue: {states.count('done')} of {len(entries)} done" + (f', {failed} failed' if failed else ''), f"{states.count('waiting')} waiting", clock(time.monotonic() - began)]
+        if self.share:
+            first.insert(2, f'{self.in_use} of {self.cores} cores')
+        planets = list(running)
+        width = max((len(r.entry['asked']) for r in planets), default=0) + 1
+        return [' · '.join(first)] + [r.text(width) for r in planets]
+
+    def fit_all(self, waiting, entries, running):
+        '''Fit the planets of `waiting`, keeping those that are open in the list `running`. One at a time, or as many as `room` allows if the cores are shared.'''
+        slots = Slots(os.path.join(self.folder, 'cores'), self.cores) if self.share else None
+        if slots:
+            slots.clear()
+            names = {e['number']: resolved(e['asked']) for e in waiting}
+        waiting, since = list(waiting), None
+        spoke = began = time.monotonic()
+        while waiting or running:
+            if slots:
+                self.in_use = self.cores - slots.free()
+            if not pinned.running and time.monotonic() - spoke >= HEARTBEAT:          # a log: say now and then how far everything is
+                spoke = time.monotonic()
+                for line in self.lines(entries, running, began):
+                    say(line.replace(' · ', ', ') + '.')
+            for r in [r for r in running if r.process.poll() is not None]:
+                running.remove(r)
+                self.finish(r, entries)
+            if not (waiting and self.room(slots, running)):
+                since = None
+            elif since is None:
+                since = time.monotonic()            # there is room from now on
+            if since is not None and (not running or time.monotonic() - since >= SETTLED):
+                open_now = {names[r.entry['number']] for r in running} if slots else ()
+                ready = next((e for e in waiting if not slots or names[e['number']] not in open_now), None)       # two fits of one planet would write in one folder
+                if ready:
+                    waiting.remove(ready)
+                    running.append(self.start(ready, entries, slots))
+                    since = None
+            time.sleep(LOOK)
+
+    def room(self, slots, running):
+        '''Whether another planet can be opened: none is open; or the cores are shared, fewer than `planets` are, all have begun to sample (one at a time downloads), and a core is free that none of them waits for.'''
+        if not running:
+            return True
+        return slots is not None and len(running) < self.planets and all(slots.begun(r.entry['number']) for r in running) and not slots.asking() and slots.free() > 0
 
     # --- what was done -----------------------------------------------------------------------------------------------------------------
 
@@ -150,34 +224,34 @@ class Queue:
 
     # --- one planet --------------------------------------------------------------------------------------------------------------------
 
-    def fit(self, entry, entries):
-        '''Fit one planet in a process of its own and write what came of it into its `entry`.'''
+    def start(self, entry, entries, slots=None):
+        '''Start the process of one planet and return it as a Running.'''
         n, place = entry['number'], f"{entry['number']} of {len(entries)}: {entry['asked']}"
-        job, told, log = (os.path.join(self.folder, f"{n} {entry['asked'].replace(os.sep, '_')}{end}") for end in ('.pkl', '.json', '.log'))
+        job, told, status, log = (os.path.join(self.folder, f"{n} {entry['asked'].replace(os.sep, '_')}{end}") for end in ('.pkl', '.json', '.status', '.log'))
+        planet, settings = self.jobs[n - 1]
         with open(job, 'wb') as f:
-            pickle.dump(self.jobs[n - 1], f)
-        if os.path.exists(told):
-            os.remove(told)
+            pickle.dump((planet, {'nprocs': self.cores, **settings}), f)
+        for path in (told, status):
+            if os.path.exists(path):
+                os.remove(path)
         entry.update(state='running', log=os.path.abspath(log))
         self.save(entries)
         say(place + (f" ({', '.join(f'{k}={v}' for k, v in entry['settings'].items())})" if entry['settings'] else ''))
-        began = time.monotonic()
-        with open(log, 'w', encoding='utf-8') as out, pinned.task(lambda: f'{place}, {clock(time.monotonic() - began)}: {last_line(log)}'):
-            process = subprocess.Popen([sys.executable, '-c', START, PACKAGE, job], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env={**os.environ, OUTCOME: os.path.abspath(told), 'PYTHONUNBUFFERED': '1'}, start_new_session=True)
-            try:
-                code = process.wait()
-            except BaseException:               # Ctrl-C, or anything else that ends the queue: the planet does not go on alone
-                entry.update(state='stopped')
-                end(process)
-                raise
-        entry['minutes'] = round((time.monotonic() - began) / 60, 1)
-        entry.update(outcome(told, code, log))
-        os.remove(job)
-        if os.path.exists(told):
-            os.remove(told)
+        environment = {**os.environ, OUTCOME: os.path.abspath(told), STATUS: os.path.abspath(status), 'PYTHONUNBUFFERED': '1', **(Slots(slots.folder, slots.cores, n).environment() if slots else {})}
+        with open(log, 'w', encoding='utf-8') as out:
+            process = subprocess.Popen([sys.executable, '-c', START, PACKAGE, job], stdin=subprocess.DEVNULL, stdout=out, stderr=subprocess.STDOUT, env=environment, start_new_session=True)
+        return Running(entry, place, process, job, told, status, log)
+
+    def finish(self, r, entries):
+        '''Write what came of a planet whose process has ended, `r`, into its entry, and say it.'''
+        entry, minutes = r.entry, (time.monotonic() - r.began) / 60
+        entry.update(outcome(r.told, r.process.returncode, r.log), minutes=round(minutes, 1))
+        for path in (r.job, r.told, r.status):
+            if os.path.exists(path):
+                os.remove(path)
         self.save(entries)
-        how = f"done in {entry['minutes']:.0f} min: {entry['verdict'] or 'no verdict'}" + (' (a repaired fit)' if entry.get('repaired') else '') if entry['state'] == 'done' else f"failed after {entry['minutes']:.0f} min: {entry['error']}"
-        say(f'{place} {how}.')
+        how = f"done in {minutes:.0f} min: {entry['verdict'] or 'no verdict'}" + (' (a repaired fit)' if entry.get('repaired') else '') if entry['state'] == 'done' else f"failed after {minutes:.0f} min: {entry['error']}"
+        say(f'{r.place} {how}.')
 
     # --- the table ---------------------------------------------------------------------------------------------------------------------
 
@@ -228,6 +302,33 @@ def say(text):
     sys.stdout.flush()
 
 
+@dataclass
+class Running:
+    '''A planet whose process is running: its entry, how the queue calls it, the process and its files.'''
+    entry: dict
+    place: str
+    process: subprocess.Popen
+    job: str
+    told: str
+    status: str
+    log: str
+    began: float = field(default_factory=time.monotonic)
+
+    def text(self, width=0):
+        '''Its pinned line: its name, filled up to `width`, and what its own line would say if it had the terminal.'''
+        return f"{self.entry['asked'] + ':':<{width}} {last_told(self.status) or 'Starting'}"
+
+
+def resolved(planet):
+    '''The archive's name of the planet the user meant, so that two ways to write one planet are seen as one; the plain name if the archive cannot be read.'''
+    try:
+        if archive.catalog.nasa is None:
+            archive.catalog.load()
+        return archive.catalog.search(planet)[0][0]
+    except Exception:
+        return ''.join(planet.lower().split())
+
+
 def last_line(log):
     '''The last line with something on it in the file `log`, shortened for the status line; '' if there is none yet.'''
     try:
@@ -239,17 +340,16 @@ def last_line(log):
         return ''
 
 
-def end(process):
-    '''End a planet's process and every process it started: asked first, as Ctrl-C would, and killed after PATIENCE seconds.'''
+def end(processes):
+    '''End the processes of planets and every process they started: asked first, as Ctrl-C would, and killed after PATIENCE seconds.'''
     for sent, wait in ((signal.SIGINT, PATIENCE), (signal.SIGKILL, 5)):
-        try:
-            os.killpg(process.pid, sent)
-        except (ProcessLookupError, PermissionError):
-            pass
-        try:
-            process.wait(wait)              # and on: the planet can have ended and left a worker behind
-        except subprocess.TimeoutExpired:
-            pass
+        for process in processes:
+            with contextlib.suppress(ProcessLookupError, PermissionError):
+                os.killpg(process.pid, sent)            # also when the planet has ended: it can have left a worker behind
+        until = time.monotonic() + wait
+        for process in processes:
+            with contextlib.suppress(subprocess.TimeoutExpired):
+                process.wait(max(until - time.monotonic(), 0.1))
 
 
 def outcome(told, code, log):
@@ -273,6 +373,8 @@ def outcome(told, code, log):
 def read_values(path):
     '''{name: (median, lower, upper)} of SHOWN from the posterior.csv in the zip `path`; Rp/R* is that of the first filter.'''
     with zipfile.ZipFile(path) as z:
-        member = next(n for n in z.namelist() if n.endswith('output_parameters/posterior.csv'))
+        member = next((n for n in z.namelist() if n.endswith('output_parameters/posterior.csv')), None)
+        if member is None:
+            raise FileNotFoundError('it has no posterior.csv')
         table = pd.read_csv(io.BytesIO(z.read(member))).drop_duplicates('Parameter').set_index('Parameter')
     return {name: tuple(float(table.loc[key, c]) for c in ('Median', 'Lower_error', 'Upper_error')) for name, key in SHOWN if key in table.index}

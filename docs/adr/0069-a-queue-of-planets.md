@@ -33,6 +33,11 @@ So the time is in cores that wait for the slowest batch, and planets that fill t
 | What was done is kept in `firefly/queue/<name>/queue.json`; `run()` again leaves out what has a result and repeats what failed or was cut off | Fits take hours, and a laptop sleeps | |
 | Step 2: a run **asks for a core** before each batch and gives it back after it; the cores are locks on files (`flock`), which the system frees when a process dies | The number in use can never be more than allowed, and a killed run cannot keep a core | Watching from outside what stage each run is at: guessed from logs, and always late |
 | Step 2: the next planet starts when a core is free that no open planet is waiting for, with at most 3 open at once | Each open planet holds memory | |
+| **The terminal** (the owner, 2026-12-23): a pinned line for the queue and one for each open planet, in place of one line for all. Each fit writes the text its own line would have to a file that the queue shows | The fit knows its batches and what is left; the queue would have to work it out again from its files | Progress bars: the owner prefers the firefly lines (ADR 0019) |
+| Step 2 (added before its code): the core is asked for where TransitFit samples (`Retriever._run_dynesty`), in the workers and in the planet's own process | It is the one place that every batch and the last stage go through; preparing and plotting take no slot, and the two cores left free are for them | Around `pool.map`, which the last stage does not use |
+| Step 2 (added before its code): a planet is started only when every open one has begun to sample | Archives, MAST and the limb-darkening cache are used before that, so one planet at a time asks for downloads and writes there | A lock on each of them |
+| Step 2 (added after a test that failed on a busy machine): a core has to stay free for 15 seconds before the next planet is opened | The workers of a planet do not all ask at the same moment: while the first samples the others are still being started, and a core looks free that they are about to ask for | Opening at once |
+| Step 2 (added before its code): the summary table `spear.csv` is changed under a lock | It is the one shared file that is written at the end of a run | |
 | Step 2: a single batch (the last stage) takes the cores that are free at that moment, at least one | More cores for one batch do help, only less than more batches | Always 8, as TransitFit does; always 1 |
 
 ## Acceptance test
@@ -53,6 +58,8 @@ touched and `runner.py` gained the lines that tell the queue how the run ended. 
 8. **Faster:** six fits of our own planets (HD 3167 b, HAT-P-26 b, GJ 436 b, GJ 3470 b, WASP-43 b and WASP-4 b, the last two on 32 curves; `nlive` 800, 8 cores) take at least 20% less time together than one after another. **If not, overlapping is not the default.**
 9. **The same results:** for each of the six, a/R\*, i, b and Rp/R\* of the two ways differ by less than one error, and HD 3167 b's a/R\* by less than 0.3.
 10. The most memory in use is reported.
+
+**Step 2 so far (2026-12-23): built, off by default.** Criterion 7 is met by the tests: with stand-ins for the planets and with TransitFit itself (spawn and fork) there are never more batches than cores, and a killed run gives its cores back. 26 mutations of the sharing and of the display; three were not caught at first and have a test now. Criteria 8, 9 and 10 need the six planets and have not been run.
 
 ## Expected behaviour
 ```

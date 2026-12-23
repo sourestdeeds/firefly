@@ -24,6 +24,7 @@ from .messages import (clock, curve_table, jwst_found_line, match_line, plural, 
                        sector_ranges, tess_found_line)
 from .sampling import HEARTBEAT, Place, Trajectory
 from .styling import ROLES as ROLE_STYLES, RoleProxy
+from .telling import tell
 from .workers import WorkerWatch, quiet_pools
 
 # a firefly that drifts and flickers: a dim dot, then the bright and the faint star
@@ -51,6 +52,8 @@ class PinnedStatus:
 
     The line is redrawn by a thread of its own, which holds `gate` while it draws; a fork takes the gate first, so that no
     forked worker inherits a console or a stream that the thread was in the middle of writing (that hung a forked fit).
+    A task can also give a list of texts, for a line each: a queue of planets does (ADR 0069).
+
     While worker processes run, `hide()` blanks the line so their output lands on a clean line.
     '''
 
@@ -59,6 +62,7 @@ class PinnedStatus:
         self.pid, self.streams, self.hidden = None, None, False
         self.gate, self.stopping, self.thread = threading.Lock(), threading.Event(), None
         self.flicker, self.began = _flicker.Flicker(), time.monotonic()      # the firefly of the line (ADR 0038) and when it started
+        self.flickers = []                                                  # those of the lines below it, of a queue
 
     @property
     def running(self):
@@ -127,7 +131,14 @@ class PinnedStatus:
             sys.stdout, sys.stderr = self.streams
             self.live, self.stack, self.thread = None, [], None
 
+    def fly(self, n):
+        '''The firefly of the line `n`, from 0: each has its own, so that they do not flash together.'''
+        while len(self.flickers) < n:
+            self.flickers.append(_flicker.Flicker())
+        return self.flickers[n - 1] if n else self.flicker
+
     def text(self):
+        '''The text of the task on top, or a list of them for a line each.'''
         top = self.stack[-1][0] if self.stack else (self.stage_title or 'Working')
         return top() if callable(top) else top
 
@@ -164,7 +175,7 @@ def light_background():
 
 
 class _PinnedLine:
-    '''What rich draws for the pinned line: the spinner and the text of the task on top, worked out at each refresh.'''
+    '''What rich draws for the pinned line, or lines: the firefly and the text of the task on top, worked out at each refresh.'''
 
     def __init__(self, status):
         self.status = status
@@ -174,10 +185,12 @@ class _PinnedLine:
         from rich.text import Text
         if self.status.hidden:
             return
-        try:
-            yield firefly_line(self.status.flicker, time.monotonic() - self.status.began, self.status.text(), self.light)
-        except Exception:                 # a fault in the drawing must never stop a fit from printing: show the text alone
-            yield Text(self.status.text(), style=GLOW)
+        text = self.status.text()
+        for n, one in enumerate(text if isinstance(text, list) else [text]):        # a queue has a line for each planet, with a firefly of its own
+            try:
+                yield firefly_line(self.status.fly(n), time.monotonic() - self.status.began, one, self.light)
+            except Exception:                 # a fault in the drawing must never stop a fit from printing: show the text alone
+                yield Text(one, style=GLOW)
 
 
 def firefly_line(fly, seconds, text, light=False):
@@ -225,6 +238,7 @@ def pinned_paused():
 
 def stage(title):
     '''A rule with `title` on the left, a firefly before it, between two stages of a run (nothing off a terminal).'''
+    tell(title, now=True)
     if active():
         pinned.stage_title = title
         console.print()
@@ -235,6 +249,7 @@ def stage(title):
 @contextlib.contextmanager
 def waiting(text):
     '''The firefly spinner with `text` while the block runs (nothing off a terminal, and nothing for a block inside another).'''
+    tell(text, now=True)
     if pinned.running:
         with pinned.task(text):
             yield
@@ -417,6 +432,8 @@ class FireflyBar:
     def update(self, n=1):
         self.n += n
         self.trajectory.add(self.n, self.postfix, self.total)
+        if self.mine:
+            tell(self.text)
         if self.mine and self.entry is None and self.live is None:         # a log: say that it is alive now and then
             now = time.monotonic()
             if now - self.spoke >= HEARTBEAT:

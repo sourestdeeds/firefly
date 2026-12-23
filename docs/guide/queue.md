@@ -44,9 +44,45 @@ What was done is kept in `firefly/queue/<name>/queue.json`. **Start the same scr
 
 `run()` prints a table and returns it as a DataFrame; `firefly/queue/<name>/summary.csv` holds it too: the verdict, the median and errors of Rp/R\*, a/R\*, the inclination and b ([what they are](../reading-results.md#the-result-files)), the minutes, the zip and the log of each planet. Rp/R\* is that of the first filter. Each planet's zip is the one that `firefly()` makes.
 
+## Sharing the cores
+
+A planet with two batches uses two cores, and the others wait. With `share=True` the next planet begins on them:
+
+```python
+q = Queue(share=True)
+q = Queue(share=True, cores=16, planets=5)     # a workstation
+q = Queue(share=True, cores=4, planets=2)      # a small laptop
+```
+
+| Argument | Default | Meaning |
+|---|---|---|
+| `share` | `False` | Whether planets overlap. `False` fits them one after another, each with all the cores |
+| `cores` | the machine's less 2, at most 8 | The most batches that are sampled at once, over all planets. It can be more than 8 on a large machine |
+| `planets` | `3` | How many planets may be open at once when they share. Each holds its light curves and samples in memory: **lower this first if the memory runs out** |
+
+- Each batch asks for a core before it is sampled and gives it back after it, so there are never more at work than `cores`. A fit that crashes gives its cores back.
+- The next planet opens when a core has been free for 15 seconds and every open planet has begun to sample, so that only one planet at a time downloads.
+- The last stage of a planet, which has one batch, takes the cores that are free when it begins, and at least one.
+- A planet's own `nprocs` limits how many batches of that planet run at once.
+- A single planet is not faster this way, and can be a little slower. It needs macOS or Linux.
+
+**It is new and has not been timed on real planets yet**, which is why it is not the default ([ADR 0069](../adr/0069-a-queue-of-planets.md)).
+
+## What you see
+
+On a terminal there is a line for the queue and one for each open planet at the bottom, and the planets that begin and end scroll by above them:
+
+```
+    ✦ Queue: 0 of 4 done · 1 waiting · 6 of 6 cores · 0:02
+  ·   HD 3167 b: Sampling batches: 1 of 3 done, 2 at 47% · 4:07 · about 2:10 left
+✦     WASP-43 b: Sampling batches: 1 of 3 done, 2 at 46% · 4:06 · about 2:10 left
+ ·    GJ 436 b:  Sampling batches: 1 of 3 done, 2 at 44% · 4:04 · about 2:10 left
+```
+
+(from the test of the display, with stand-ins for the fits). When the output is a file the same lines are written every 10 minutes. Everything a planet prints is in its log.
+
 ## What it does not do
 
-- **Planets are fitted one after another.** Sharing the cores between planets is being worked on ([ADR 0069](../adr/0069-a-queue-of-planets.md)).
 - `edit_priors=True` is refused, since nobody is there to edit them, and so is a detrending model defined in the script itself: put it in a module and import it.
 - If the queue's own process is killed outright (`kill -9`), the planet that is running goes on by itself.
 - It does not keep a laptop awake. On a Mac start the script with `caffeinate -i python run.py`, and leave the lid open.
