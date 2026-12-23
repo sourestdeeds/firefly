@@ -16,7 +16,7 @@ print(sorted(MISSIONS))
 | `mission=` | Class | Data | Filters | Guide |
 |---|---|---|---|---|
 | `'tess'` | `TessMission` | SPOC 120 s light curves (PDCSAP) from MAST | one, the TESS transmission curve | [TESS](../guide/tess.md) |
-| `'jwst'` | `JwstMission` | Stage 3 white-light curves from MAST | one per instrument mode, a boxcar bandpass in nm (NIRSpec G395H: its red detector alone where the other is unusable) | [JWST](../guide/jwst.md) |
+| `'jwst'` | `JwstMission` | Stage 3 white-light curves from MAST, summed from the stage 3 spectra where they are unusable | one per instrument mode, a boxcar bandpass in nm (NIRSpec G395H: one for each detector where MAST's flux of one is unusable) | [JWST](../guide/jwst.md) |
 | `'hst'` | `HstMission` | WFC3/IR G141 visits from MAST, reduced with Iraclis | one, 1100 to 1650 nm | [Hubble WFC3](../guide/hst.md) |
 | `'kepler'` | `KeplerMission` | PDCSAP light curves from MAST | one, 415 to 890 nm | [Kepler, K2 and CHEOPS](../guide/kepler-k2-cheops.md) |
 | `'k2'` | `K2Mission` | The same product (experimental) | one | [Kepler, K2 and CHEOPS](../guide/kepler-k2-cheops.md) |

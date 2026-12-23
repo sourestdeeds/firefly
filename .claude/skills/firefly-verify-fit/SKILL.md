@@ -61,8 +61,8 @@ wavelengths, and a single ephemeris is assumed across missions. Fit uncertaintie
 too small to quote. Checked on WASP-39 b (NIRISS) and WASP-43 b (MIRI), all three modes each, at
 nlive=800. WASP-39 b results are in `README.md` and `docs/jwst-fitting-research.md`;
 WASP-43 b results and the comparison with the SPEARNET paper are in
-`docs/wasp43b-report.md`. MIRI worked for limb darkening. NIRSpec G395H is fitted from its red detector alone (NRS2, 3829 to
-5172 nm), since the ready-made NRS1 flux is unusable; G395M has only NRS1 and is skipped. Next steps are in `docs/roadmap.md` (item 0c: curves of our own from the spectra).
+`docs/wasp43b-report.md`. MIRI worked for limb darkening. NIRSpec G395H is fitted as two filters, NRS1 (2725 to 3716 nm, summed from the spectra since 0.54.0, ADR 0061) and NRS2 (3829 to
+5172 nm, MAST's curve), and G395M from NRS1. If the spectra cannot be read NRS2 is used alone and the run says so. Next steps are in `docs/roadmap.md`.
 
 ## Where the research is, and how to get more
 

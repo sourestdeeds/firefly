@@ -20,18 +20,22 @@ def test_the_modes_that_were_left_out():
 
 
 def fetched(monkeypatch, tmp_path, *observations):
-    """JwstMission.fetch on (obs_id, filters, what jwst_whitelight gives): (labels, rows, csvs)."""
+    """JwstMission.fetch on (obs_id, filters, what jwst_whitelight gives), with no spectra to fall back on: (labels, rows, csvs)."""
     import pandas as pd
     from firefly.missions import FilterSet, jwst
     csv = tmp_path / 'c.csv'
     pd.DataFrame({'Time': [1., 2., 3.], 'Flux': [1., 1.001, 1.], 'Flux err': 1e-3}).to_csv(csv, index=False)
     given = {o: r for o, _, r in observations}
 
-    def read(obs_id, out_dir):
+    def read(obs_id, out_dir, order=1):
         if isinstance(given[obs_id], Exception):
             raise given[obs_id]
         return str(csv), given[obs_id]
     monkeypatch.setattr(jwst, 'jwst_whitelight', read)
+
+    def no_spectra(obs_id, *a, **k):
+        raise FileNotFoundError(f'No spectra for {obs_id}')
+    monkeypatch.setattr(jwst, 'curves_from_spectra', no_spectra)
     monkeypatch.setattr(jwst.JwstMission, 'observations', lambda self: pd.DataFrame([dict(obs_id=o, instrument_name='NIRSPEC/SLIT', filters=f) for o, f, _ in observations]))
     filters = FilterSet()
     pairs = list(jwst.JwstMission('X b', str(tmp_path)).fetch(filters))

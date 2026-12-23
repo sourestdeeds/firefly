@@ -49,7 +49,7 @@ slowly (about 7 KB/s), so the first refresh without a cached copy waits for it.
 Run again later.
 
 **JWST: an observation is skipped.** Observations still within their proprietary period, or of a mode with no known bandpass, are skipped. When the
-white-light flux of one NIRSpec detector fails a sanity check (NRS1 in every G395H product read so far) the other is fitted alone, with its own band, and the run says so. The printed table lists what was used.
+white-light flux fails a sanity check (NIRSpec's NRS1, nearly always) the curve is [summed from the spectra](guide/jwst.md#curves-summed-from-the-spectra); if they cannot be read either, that curve is left out and the run says why. Running again helps if the network was the reason. The printed table lists what was used.
 
 **Hubble: a visit was left out.** The run lists each with its reason (`no whole transit after the first orbit`, `fewer than two orbits`). Name the visits you want
 with `hst_visits`.

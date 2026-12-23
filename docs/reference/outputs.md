@@ -41,7 +41,7 @@ Names and columns are listed in [reading the results](../reading-results.md#insi
 | `filter_labels.csv` | A fit that includes JWST, HST, Kepler, K2, CHEOPS or external curves |
 | `ttv_traceback.txt` | `fit_ttv` when the O-C plots failed |
 | `worker_logs/worker_<pid>.log` | `nprocs` above 1 |
-| `jwst/` | JWST in the fit: the downloaded white-light products and the split curves |
+| `jwst/` | JWST in the fit: the downloaded white-light products and the split curves; a curve summed from the spectra is in a folder of its own, `<observation>_NRS1/` (the spectra are not kept) |
 
 ## The star and planet figure
 

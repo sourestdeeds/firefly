@@ -91,7 +91,7 @@ Check what applies where you are running before copying any of this.
   inclination from the stated transit duration (3 degrees wide) or the population (88.7 +- 5), and only when the archive lacks it. No fit of such a
   planet has been run, and the derived inclination has no run-time warning if the fit moves far from it. A planet with no stellar mass or planet
   radius still stops at the priors prompt, which names the parameter.
-- **JWST: MAST's white-light flux of NIRSpec NRS1 is unusable** (all 114 G395H and 24 G395M products of the audit of 2026-12-22): G395H is fitted from NRS2 alone, G395M not at all, until curves are built from the spectra (roadmap 0c).
+- **JWST: MAST's white-light flux of NIRSpec NRS1 is unusable** (all 114 G395H and 24 G395M products of the audit of 2026-12-22). Since 0.54.0 it is summed from the spectra without the bad channels (`missions/jwst_spectra.py`, ADR 0061); not for PRISM and MIRI. Whether NRS1 needs more than a polynomial baseline is open.
 - **omega 0 or missing means a circular orbit** (`fill_missing`): 407 NASA rows have e above 0 and no omega, 16 have omega 0, and
   fitting `e` is impossible for them whatever `fit_eccentricity` says. A fitted omega would need a width rule (`_w_width` gives
   0 x 0.5 for omega 0). Only an omega of exactly 90 with a stated error is now taken as known (2 of 20 such rows).

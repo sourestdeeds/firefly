@@ -35,7 +35,7 @@ This page collects what is known to be limited, from the pages that introduce ea
 
 ## The missions
 
-- **JWST** is experimental: only the stage 3 white-light curve, approximate boxcar bandpasses for limb darkening, a polynomial baseline,
+- **JWST** is experimental: only the stage 3 white-light curve (or one summed from the stage 3 spectra where that is unusable, [ADR 0061](adr/0061-white-light-from-the-spectra.md)), approximate boxcar bandpasses for limb darkening, a polynomial baseline,
   no ramp trimming or decorrelation, MIRI tried on WASP-43 b only, only WASP-39 b checked in detail. The search by position (0.45) finds data of many more planets, few of which have been fitted ([JWST](guide/jwst.md)).
 - **HST**: the a/R\* of the WASP-43 b fit sits 7% below the TransitFit paper's and the gap is unexplained; the five-orbit limit has no
   published support; HST in a joint fit did not converge in its first real run ([Hubble WFC3](guide/hst.md)).
