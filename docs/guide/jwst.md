@@ -159,7 +159,10 @@ The [limitations page](../limitations.md) has the full list. The ones that matte
 - The uncertainties are probably still too small: the flux error starts as one constant estimated from the point-to-point
   scatter, because MAST does not provide one with its white-light curves. Red noise is not modelled.
 - Only a polynomial baseline is fitted. Published JWST analyses usually also trim the initial ramp and model tilt events
-  or decorrelate against the detector position.
+  or decorrelate against the detector position. **A mirror tilt during a visit leaves a step that no polynomial follows:** the G395H visit of
+  WASP-39 b (programme 1366) has one of 0.4 to 0.5% in mid-transit, which its published analysis corrects (Alderson et al., arXiv:2211.10488)
+  and Firefly does not. The orbit of the joint fit came out as published, but the depths of G395H cannot be trusted there. Look at the
+  plot of each filter; the [verdict](../reference/outputs.md) names it only as correlated noise.
 - Only white-light curves are fitted, not the spectroscopic channels. The fitness of MAST's stage 3 product for science use is not documented.
 - If the spectra of a NIRSpec G395H observation cannot be read, it is fitted from its red detector alone (NRS2, 3829 to 5172 nm), and the run says so.
 - The bandpasses for limb darkening are approximate boxcars (`_JWST_BANDPASS` in `firefly/missions/jwst.py`); published

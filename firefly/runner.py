@@ -16,6 +16,11 @@ from .console import say, stage
 from .missions import MISSIONS, ExternalMission
 from .retrieval import (MultiRetrieval, timestamp,
                         write_variables, zip_target)
+from .utils.jsonable import finite
+
+# Where a run writes, as JSON, how it ended: set by a Queue for the process it starts (ADR 0069)
+OUTCOME = 'FIREFLY_OUTCOME'
+
 
 class FireflyRun:
 
@@ -75,7 +80,11 @@ class FireflyRun:
         try:
             archive = retrieval.run()
             repair = remedy(retrieval.verdict, self.config, given, retrieval.priors_edited)
-            self.report_success(archive) if repair is None else self.fit_again(archive, retrieval.verdict, given, *repair)
+            if repair is None:
+                self.report_success(archive)
+                self.tell(archive, retrieval.verdict)
+            else:
+                self.fit_again(archive, retrieval.verdict, given, *repair)
         except KeyboardInterrupt:
             self.archive_failure('KeyboardInterrupt')
             raise
@@ -102,6 +111,22 @@ class FireflyRun:
             say(f"This is a repaired fit: the first one failed, and this one was made with {', '.join(f'{k}={v}' for k, v in changes.items())} (ADR 0057). Its verdict: {again.verdict['grade']}.")
         else:
             say('The second fit gave no valid solution either: both zips are kept.')
+        self.tell(archive, again.verdict, repaired=True)
+
+    def tell(self, archive, verdict=None, **more):
+        '''
+        Write how the run ended to the file that the environment variable FIREFLY_OUTCOME names, for the Queue that started this process (ADR 0069); nothing without it. `archive` is the
+        zip below firefly/ without the extension, `verdict` the run's verdict or None, and `more` is added as it is. It never stops a run.
+        '''
+        path = os.environ.get(OUTCOME)
+        if not path:
+            return
+        try:
+            told = dict(planet=self.exoplanet, zip=f'{os.getcwd()}/firefly/{archive}.zip', verdict=verdict['grade'] if verdict else None, reasons=verdict['reasons'] if verdict else [], **more)
+            with open(path, 'w', encoding='utf-8') as f:
+                json.dump(finite(told), f, indent=2, allow_nan=False)
+        except Exception as e:
+            print(f'Could not tell the queue how the run ended ({type(e).__name__}: {e}).')
 
     def seed_sampling(self):
         '''
@@ -127,11 +152,12 @@ class FireflyRun:
               'all available ' + data)
 
     def archive_failure(self, kind):
-        '''Zip what there is into firefly/<kind>/ and remove the folder.'''
+        '''Zip what there is into firefly/<kind>/ and remove the folder. Returns the zip below firefly/ without the extension.'''
         os.makedirs(self.exo_folder, exist_ok=True)
-        zip_target(f'firefly/{kind}/{self.exoplanet} {timestamp()} {kind}',
-                   self.exoplanet)
+        archive = f'{kind}/{self.exoplanet} {timestamp()} {kind}'
+        zip_target(f'firefly/{archive}', self.exoplanet)
         rmtree(self.exo_folder)
+        return archive
 
     def record_exception(self):
         '''Call from an except block.'''
@@ -142,5 +168,6 @@ class FireflyRun:
             print(trace_back, file=f)
         write_variables(f'{self.exo_folder}/variables.txt',
                         [('target', self.exoplanet)] + self.config.record())
-        self.archive_failure('Exception')
+        archive = self.archive_failure('Exception')
         print(trace_back)
+        self.tell(archive, error=trace_back.strip().splitlines()[-1])

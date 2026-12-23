@@ -29,6 +29,8 @@ Seven roles, each with one meaning and each also said in words, so that nothing 
 
 ## Progress
 
+**A [queue of planets](queue.md#what-you-see)** has a line for itself and one for each open planet.
+
 **With `nprocs` above 1** the batches of the first stage are sampled side by side. The status line says how many are done, how far
 the running ones are (the least and the most advanced), the time so far and about how long is left:
 

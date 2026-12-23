@@ -20,6 +20,8 @@ Every environment variable Firefly reads, found by searching the package for `os
 | `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS` | Those the user did not set, to `1`, from the first worker pool of a run until the last is closed, so that a spawned worker limits its BLAS threads when it imports numpy ([ADR 0044](../adr/0044-worker-guards.md)) |
 | `PYTHONWARNINGS` | The three hidden third-party warnings are also hidden in the worker processes; the previous value is restored |
 | `TQDM_DISABLE` | Set to `1` while Firefly draws its own progress; restored |
+| `FIREFLY_STATUS`, `FIREFLY_SLOTS` | Set by a [`Queue`](../guide/queue.md) for the process of a planet: the file for the text of its status line, and the folder, number and user of the cores that the planets share. Not meant to be set by hand |
+| `FIREFLY_OUTCOME` | Set by a [`Queue`](../guide/queue.md) for the process of a planet: the file in which the run writes how it ended. Not meant to be set by hand |
 | `FIREFLY_EXPOSURES` | A JSON map of filter index to exposure and sub-exposure count, how long exposures (Kepler and K2 long cadence, and the `exposure` of your own curves) reach the TransitFit workers; removed afterwards. Not for users |
 
 ## Not environment variables, but similar
