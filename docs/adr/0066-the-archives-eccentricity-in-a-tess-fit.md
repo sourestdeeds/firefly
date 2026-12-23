@@ -107,7 +107,7 @@ HAT-P-2 b's Rp/R\* is 5 combined errors under Pal et al.'s, with the circle as w
 
 **All three first fits lost the transit** (S/N 91 to 372 in the data) and were made once more with `level_bound=0.05` (ADR 0057). The rule is not the cause: the runs of HAT-P-2 b and HD 118203 b with `fit_eccentricity=False` did the same. All are bright stars; it counts for ADR 0055.
 
-**V1, dry runs:** @@DRY@@
+**V1, dry runs:** **met** (`~/DEV/firefly-runs/dry_1223`, 0.58.0 against 0.59.0). For the 14 planets of the scoreboard the priors, the curves and the call to TransitFit are the same; for six of them the sentence on the eccentricity gives its reason, and nothing else differs. HAT-P-2 b, HD 17156 b and HD 118203 b get the moved priors, and with `fit_eccentricity=False` what they had. The joint fit of WASP-39 b is the same. Before the fit the three also gain: HD 17156 b's curves can be timed (9 of 9, none before), since the shape they are timed with is now that of its transit.
 
 - V5: **met**. 19 mutations of g, b, the conversion, the moved priors, the errors and the rule: 18 were caught at once, and the one that was not (the fit's own error replaced by the orbit's) has a test now. The summary catches any error and says so, so a finished fit stays finished.
 
