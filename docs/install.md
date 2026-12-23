@@ -1,9 +1,6 @@
-# Install
+# Installation
 
-Firefly needs `git` and Python 3.10 or newer. It uses [TransitFit](https://github.com/SPEARNET/TransitFit) from a fork
-of SPEARNET's repository, pinned to a commit: their code plus one fix to how folded fits combine the period and t0
-(see [ADR 0022](adr/0022-joint-folding-ephemeris.md)). The TransitFit release on PyPI is no longer maintained, so Firefly
-installs from a clone, which brings the pinned TransitFit with it.
+Firefly requires `git` and Python 3.10 or newer, and is installed from a clone of the repository.
 
 ```bash
 git clone https://github.com/sourestdeeds/firefly.git
@@ -11,49 +8,51 @@ cd firefly
 pip install .
 ```
 
+The fitting itself is performed by [TransitFit](https://github.com/SPEARNET/TransitFit). As the release on PyPI is no longer
+maintained, Firefly makes use of a fork of the SPEARNET repository, which includes a correction to how the period and t0
+are combined in folded fits ([ADR 0022](adr/0022-joint-folding-ephemeris.md)). The correct version is installed
+automatically.
+
 ```{warning}
-The `firefly-tess` package on PyPI is **not** built from this configuration and still depends on the PyPI TransitFit.
-Install from a clone.
+The `firefly-tess` package on PyPI is an older version, and still depends on the PyPI release of TransitFit. Please install
+from a clone instead.
 ```
 
-The dependencies are declared in `pyproject.toml`, the only place they are listed. They include Iraclis, which the
-Hubble WFC3 mission runs in your Python process, and `dace-query`, which the CHEOPS mission uses to read the DACE archive.
-The distribution is named `firefly-tess`; the package you import is `firefly`.
+All other dependencies are listed in `pyproject.toml`. These include Iraclis, which is used to reduce Hubble WFC3
+observations, and `dace-query`, which is used to download CHEOPS data. Although the distribution is named `firefly-tess`,
+the package is imported as `firefly`.
 
-## Where files go
+## Where files are saved
 
-A run writes under `./firefly/` in the **current directory**, so start Python from a folder you are happy to fill
-(fits download light curves and write many files). The archives are cached and re-downloaded when the cached copy
-is more than 7 days old.
+All output is written to a folder named `firefly` in the current directory. As a fit downloads lightcurves and creates a
+large number of files, it is best to work from a directory set aside for this purpose. Data from the exoplanet archives
+is cached, and downloaded again once it is more than 7 days old.
 
 ```{important}
-Run fits from a directory that is **not** the repository root. A folder named `firefly` in the directory you start
-from shadows the installed package.
+Do not run fits from the root of the repository. The folder named `firefly` there would be imported in place of the
+installed package.
 ```
 
-## Multi-process fits
+## Using multiple cores
 
-A fit uses the cores of the machine less 2, at most 8, unless you give `nprocs` ([ADR 0068](adr/0068-defaults-that-are-tested.md)). Nothing needs to be set or guarded for that (version 0.35, [ADR 0044](adr/0044-worker-guards.md)). Firefly
-sets up its worker processes itself:
-
-1. On macOS and Windows a worker process normally starts by importing the script again, so that a script without
-   `if __name__ == '__main__':` would run the whole pipeline in every worker. Firefly leaves that import out for the life of
-   its pools, so a script of one line is enough.
-2. The BLAS thread variables (`OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS` and `VECLIB_MAXIMUM_THREADS`) are set to 1
-   for the workers, unless the user has set them. An earlier version asked for this before Python was started, because a hang of
-   the workers was once seen without it; that hang has not been reproduced since, and the limit is protective.
+By default, a fit uses two fewer cores than the machine has, up to a maximum of 8. This can be changed with `nprocs`.
 
 ```python
 from firefly import firefly
 
-firefly('wasp43b')               # the cores less 2, at most 8
-firefly('wasp43b', nprocs=4)     # or as many as you say
+firefly('wasp43b')               # two fewer cores than the machine has, up to 8
+firefly('wasp43b', nprocs=4)     # 4 cores
 ```
 
-The one exception is a script that defines its own detrending model: a worker must import the script to find the model, so the guard
-`if __name__ == '__main__':` is still needed there, and Firefly then leaves the import in.
+No further setup is required. In particular, a script does not need to be placed within `if __name__ == '__main__':`, and
+the number of threads used by the numerical libraries (`OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS` and
+`VECLIB_MAXIMUM_THREADS`) is set to 1 for each process, unless the user has already chosen a value.
 
-## Check the installation
+The one exception is a script which defines its own detrending function. Each process must then import the script to find
+the function, so `if __name__ == '__main__':` is still required. The reasons are given in
+[ADR 0044](adr/0044-worker-guards.md).
+
+## Checking the installation
 
 ```python
 import firefly
@@ -68,11 +67,12 @@ print(sorted(MISSIONS))
 ['cheops', 'external', 'hst', 'jwst', 'k2', 'kepler', 'tess']
 ```
 
-The first line is the version this documentation was built for; yours may be newer.
+The first line is the version of Firefly, which may be newer than the one shown here.
 
-## Upgrading from 0.9
+## Upgrading from version 0.9
 
-The old private modules are gone, and a few functions that nothing used, or that did not run, were removed.
+The code was rewritten after version 0.9. The private modules have been replaced, and a small number of functions which
+were unused, or no longer worked, were removed.
 
 | Before | Now |
 |---|---|
@@ -84,5 +84,5 @@ The old private modules are gone, and a few functions that nothing used, or that
 | `main.py`, `run.py`, `runray.py`, `firefly.ipynb` in the top folder | Moved to `legacy/`, which is not supported |
 | `lightkurve`, `pyastronomy` dependencies | No longer needed |
 
-Why the code is organised as it is, and what changed on the way, is in the [design decisions](design-decisions.md) and
-in [what differs from the pre-rewrite code](legacy-differences.md).
+The structure of the new code is explained in the [design decisions](design-decisions.md), and the differences in
+behaviour in [what differs from the pre-rewrite code](legacy-differences.md).
