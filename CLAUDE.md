@@ -267,6 +267,9 @@ mutation check: break the code in a few places and confirm the tests fail.
     wins once per pull request.
   Say the new version and the reason in the pull request description. Do not tag or
   publish a release unless asked.
+- **User-facing pages are written in the owner's style** (owner, 2026-12-23): the README, the `docs/*.md` for users, `docs/guide/`, `docs/reference/`, `examples/README.md`. The sample is the README and the `firefly()` docstring at `00e1885`;
+  `docs/guide/queue.md` is the approved page. A short paragraph on the purpose first, then the detail; full, connected, fairly formal sentences; "the user", "lightcurves", "epochs"; plain lists for steps and options; no bold for
+  emphasis, no version or ADR notes in the middle of a sentence. ADRs and dated reports are records and keep theirs.
 - README style: `#` headings, a prose paragraph, a Python example, then real console
   output. Example output in the README must be real pipeline output.
 - **Plan with the advisor, check each finished class or function with it before writing

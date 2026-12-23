@@ -1,6 +1,8 @@
-# Several planets
+# Fitting a list of planets
 
-`firefly()` fits one planet. A `Queue` fits a list of them, each with its own settings, and can be left alone for a night.
+Fitting a single planet with `firefly()` can take anywhere from twenty minutes to several hours, depending on the
+number of lightcurves available. For this reason, Firefly includes a `Queue`, which takes a list of planets, each with
+its own settings, and fits them in turn without any further input from the user.
 
 ```python
 from firefly import Queue
@@ -11,7 +13,13 @@ q.add('wasp43b', nlive=60, curve_sample=0.03, seed=2, nprocs=3)
 q.run()
 ```
 
-`add()` takes the planet and any argument of [`firefly()`](../reference/firefly.md). A misspelt name or a wrong value is refused at once, not when the planet's turn comes. The script needs no `if __name__ == '__main__':`. Real output (two quick fits to show it: `nlive` is far too small here for values to use; made with `Queue('queue')`, and since 0.57.0 the planets go by their names in the archive, whatever you typed):
+Each call to `add()` takes the name of a planet, followed by any of the arguments of
+[`firefly()`](../reference/firefly.md). As with `firefly()`, targets passed are corrected for basic user input, such that
+'wasp43b' is interpreted as 'WASP-43 b'. The settings are checked as each planet is added, so a mistake is found
+immediately rather than hours into a run.
+
+The output below was produced with two short fits. The number of live points used here is far too low for the values to
+be relied upon, and serves only as an example.
 
 ```
 2 planets to fit, one after another. Logs in firefly/queue/queue.
@@ -28,43 +36,74 @@ q.run()
 All values, zips and logs are in firefly/queue/queue/summary.csv.
 ```
 
-## All TESS planets
+## Fitting every TESS planet
 
-`tess('nasa')` gives the planets of the list that comes with Firefly: 541 that had 120 s light curves in June 2021.
+A list of planets with TESS lightcurves is included with Firefly, and can be accessed with `tess('nasa')`. The list
+was compiled in June 2021 and contains 541 planets with 120 second cadence data. Planets discovered since are not
+included, and must be added by name.
 
 ```python
 from firefly import Queue, tess
 
-planets, _, _ = tess('nasa')          # tess('nasa', survey='WASP') for the WASP planets alone
+planets, _, _ = tess('nasa')          # tess('nasa', survey='WASP') for the WASP planets only
 q = Queue('tess')
-for planet in planets[:3]:            # all of them take weeks: begin with a few
+for planet in planets[:3]:
     q.add(planet)
 q.run()
 ```
 
-Raise the number later and run it again: a queue with a name goes on where it was. `examples/11_tess_queue.py` is the whole script; it also leaves out the names that the archive no longer has, for which `firefly()` would take the closest one, which can be another planet.
+Fitting the full list would take several weeks, so it is best to begin with a small number of planets. As the queue has
+been given a name, the number can be increased later and the script run again, in which case only the planets without a
+result are fitted. The full script is provided in `examples/11_tess_queue.py`, which also removes any planets that have
+since been renamed in the archive.
 
-## What happens to a planet that fails
+## When a planet fails
 
-Each planet runs in a process of its own. One that fails, crashes or is ended by the system for want of memory does not stop the others: the queue says what happened and goes on. What the planet printed is in its log, `firefly/queue/<name>/<number> <planet>.log`.
+Each planet is fitted in a separate process. In instances where a fit fails, or is ended by the system due to a lack of
+memory, the error is reported and the queue continues with the next planet. The full output for each planet is saved to a
+log file within the folder of the queue, named `<number> <planet>.log`.
 
-## Stopping and going on
+## Stopping and resuming
 
-Each queue has a folder of its own, called after its planets and the time, such as `firefly/queue/WASP-100 b and 2 more 23-Dec-2026 15:31:50/` (before 0.57.0 all were called `queue`). What was done is kept there in `queue.json`. **Start the same script again and it goes on where it was, in the same folder:** planets with a result are left out, and those that failed or were cut off are fitted again. That holds for Ctrl-C, for a closed terminal and for a machine that was switched off.
+The progress of a queue is saved as it runs. If it is interrupted for any reason, running the same script again will
+continue from where it stopped. Planets which already have a result are skipped, and those which failed or were
+interrupted are fitted again.
 
-- A result is used again only for the same planet with the same settings, and while its zip is there. You can change the order. If you add planets, the queue gets a new folder and takes over the results it has; the earlier folder stays as it is. With a planet left out or a setting changed it is a new queue, and all of it is fitted.
-- A fit that finished with the verdict `no valid solution` has a result. To fit a planet again all the same, delete its zip.
-- `Queue('hot jupiters')` gives the folder that name, and every queue of that name goes on in it, whatever its planets: a result is used for each planet with the same settings, and the record is written anew. Use a name to fit planets again that an earlier queue has done.
-- **Ctrl-C ends the planets that are running, which can take 20 seconds; the queue says so. A second Ctrl-C kills them at once.** (Before 0.57.0 a second one left them running, and such a planet removed `firefly/<planet>/` under the next queue: `No such file or directory: ... Priors.csv`.)
-- Two queues, or a queue and a `firefly()`, must not fit the same planet in the same folder at the same time: a planet's files are in `firefly/<planet>/`.
+Each queue is given its own folder, named after the planets and the time it was started, for example
+`firefly/queue/WASP-100 b and 2 more 23-Dec-2026 15:31:50/`. Which folder is used depends on what has changed since the
+last run:
 
-## The results
+- If the planets and settings are the same, the queue resumes in the same folder.
+- If planets have been added, a new folder is created and the existing results are carried over.
+- If a planet has been removed, or a setting changed, a new queue is started and every planet is fitted.
+- If the queue was given a name, for example `Queue('hot jupiters')`, the folder of that name is always used. Any planet
+  with the same settings keeps its result.
 
-`run()` prints a table and returns it as a DataFrame; `firefly/queue/<name>/summary.csv` holds it too: the verdict, the median and errors of Rp/R\*, a/R\*, the inclination and b ([what they are](../reading-results.md#the-result-files)), the minutes, the zip and the log of each planet. Rp/R\* is that of the first filter. Each planet's zip is the one that `firefly()` makes.
+To stop a queue, press Ctrl-C once. The planets being fitted are given up to 20 seconds to finish cleanly, and pressing
+Ctrl-C a second time will end them immediately.
 
-## Sharing the cores
+A result is only reused while its zip file exists, so to fit a planet again, delete the zip. This includes fits which
+completed with the verdict `no valid solution`. The same planet should not be fitted by two queues, or by a queue
+and `firefly()`, from the same directory at the same time, as both would write to `firefly/<planet>/`.
 
-A planet with two batches uses two cores, and the others wait. With `share=True` the next planet begins on them:
+## Results
+
+Once all planets are complete, `run()` prints a table of the results and returns it as a pandas DataFrame. The same table
+is saved to `summary.csv` in the folder of the queue, and contains:
+
+- The verdict on each fit.
+- The median and errors of Rp/R\*, a/R\*, the inclination and b, as described in
+  [reading the results](../reading-results.md#the-result-files). For fits with more than one filter, Rp/R\* is that of the
+  first.
+- The time taken in minutes, and the location of the zip and log files.
+
+The zip file for each planet is identical to that produced by `firefly()`.
+
+## Sharing cores between planets
+
+TransitFit divides the lightcurves of a planet into batches, and each batch is fitted using a single core. A planet with
+only two batches will therefore leave most of the machine idle. Setting `share=True` allows the next planet to begin on
+the cores which are not in use.
 
 ```python
 q = Queue(share=True)
@@ -74,21 +113,22 @@ q = Queue(share=True, cores=4, planets=2)      # a small laptop
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `share` | `False` | Whether planets overlap. `False` fits them one after another, each with all the cores |
-| `cores` | the machine's less 2, at most 8 | The most batches that are sampled at once, over all planets. It can be more than 8 on a large machine |
-| `planets` | `3` | How many planets may be open at once when they share. Each holds its light curves and samples in memory: **lower this first if the memory runs out** |
+| `share` | `False` | If True, planets are fitted alongside each other. If False, they are fitted one at a time using all cores |
+| `cores` | Two less than the machine has, up to 8 | The maximum number of batches fitted at once, across all planets. This can be set higher than 8 on larger machines |
+| `planets` | `3` | The maximum number of planets fitted at once. Each holds its lightcurves and samples in memory, so lower this first if memory runs out |
 
-- Each batch asks for a core before it is sampled and gives it back after it, so there are never more at work than `cores`. A fit that crashes gives its cores back.
-- The next planet opens when a core has been free for 15 seconds and every open planet has begun to sample, so that only one planet at a time downloads.
-- The last stage of a planet, which has one batch, takes the cores that are free when it begins, and at least one.
-- A planet's own `nprocs` limits how many batches of that planet run at once.
-- A single planet is not faster this way, and can be a little slower. It needs macOS or Linux.
+The next planet begins once a core has been free for 15 seconds and all other planets have started sampling, which means
+that only one planet downloads data at a time. The final stage of a fit consists of a single batch, and makes use of
+whichever cores are free when it starts. If `nprocs` is given for a planet, it limits the number of batches of that planet
+which can run at once, and is usually best left out.
 
-**It is new and has not been timed on real planets yet**, which is why it is not the default ([ADR 0069](../adr/0069-a-queue-of-planets.md)).
+Sharing makes no improvement for a single planet, and requires macOS or Linux. The time saved has not yet been measured on
+real planets, so the option is disabled by default ([ADR 0069](../adr/0069-a-queue-of-planets.md)).
 
 ## What you see
 
-On a terminal there is a line for the queue and one for each open planet at the bottom, and the planets that begin and end scroll by above them:
+While the queue is running, the bottom of the terminal shows the overall progress, followed by a line for each planet
+being fitted. The example below is taken from a test of the display, rather than from real fits.
 
 ```
     ✦ Queue: 0 of 4 done · 1 waiting · 6 of 6 cores · 0:02
@@ -97,10 +137,12 @@ On a terminal there is a line for the queue and one for each open planet at the 
  ·    GJ 436 b:  Sampling batches: 1 of 3 done, 2 at 44% · 4:04 · about 2:10 left
 ```
 
-(from the test of the display, with stand-ins for the fits). When the output is a file the same lines are written every 10 minutes. Everything a planet prints is in its log.
+If the output is redirected to a file, the same lines are written every 10 minutes.
 
-## What it does not do
+## Limitations
 
-- `edit_priors=True` is refused, since nobody is there to edit them, and so is a detrending model defined in the script itself: put it in a module and import it.
-- If the queue's own process is killed outright (`kill -9`), the planet that is running goes on by itself.
-- It does not keep a laptop awake. On a Mac start the script with `caffeinate -i python run.py`, and leave the lid open.
+- The priors cannot be edited by hand, so `edit_priors=True` is not accepted.
+- Custom detrending functions must be placed in a separate module and imported, rather than defined in the script itself.
+- If the queue is killed with `kill -9`, any planet being fitted will continue to run on its own.
+- The queue does not prevent a laptop from sleeping. On a Mac, run the script with `caffeinate -i python run.py` and leave
+  the lid open.
