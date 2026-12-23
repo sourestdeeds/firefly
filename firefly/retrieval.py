@@ -37,7 +37,7 @@ from .curves import CurveSet
 from . import ephemeris_source
 from .analysis.posterior import read_orbit, read_posterior, write_posterior
 from .console import results_block
-from .analysis import duration, fast_fit, find, preflight, stars, verdict
+from .analysis import duration, fast_fit, find, orbit_check, preflight, stars, verdict
 from .analysis.period_change import CONSTANT, period_change
 from .analysis.ephemeris import GENERIC_LD, data_ephemeris, fit_midtime, shape_from_priors, transit_shape
 from .missions import MISSIONS, FilterSet
@@ -93,6 +93,9 @@ def zip_target(archive_name, exoplanet):
     make_archive(archive_name, format='zip',
                  root_dir=f'{os.getcwd()}/firefly/',
                  base_dir=exoplanet)
+
+
+ORBITS_SEEN = {}         # what velocities() found in this session, by planet (ADR 0071)
 
 
 def timestamp():
@@ -153,6 +156,35 @@ class Retrieval(ABC):
         self.orbit = attrs.get('orbit')
         return repack
 
+    def check_orbit(self):
+        '''
+        With cross_check=True and a planet whose result is converted to the archive's eccentric orbit, compare that orbit with the star's radial velocities (ADR 0071): what `orbit_check.compare`
+        returns, or None. A planet is asked for once, also if its fit is repaired. It changes nothing and never stops a run.
+        '''
+        orbit = getattr(self, 'orbit', None)
+        if not self.config.cross_check:
+            return None
+        if not orbit:
+            say('cross_check=True has no effect for this planet, as its result is not converted to an eccentric orbit.')
+            return None
+        try:
+            if self.exoplanet not in ORBITS_SEEN:
+                from .radial.velocities import velocities
+                ORBITS_SEEN[self.exoplanet] = velocities(self.exoplanet)
+            found = orbit_check.compare(orbit, ORBITS_SEEN[self.exoplanet])
+        except Exception as e:
+            say(f'Unable to compare the eccentricity with the radial velocities ({type(e).__name__}: {e}).')
+            return None
+        if found is None:
+            say('The radial velocities are not sufficient to check the eccentricity in the archive.')
+        elif orbit_check.disagree(*found):
+            print(f'Warning: the eccentricity in the archive changes a/R* by a factor of {found[0]:.3f} +- {found[1]:.3f}, whereas the radial velocities give {found[2]:.3f} +- {found[3]:.3f}. '
+                  'The converted a/R* and inclination should not be relied upon.')
+        else:
+            say(f'The eccentricity in the archive agrees with the radial velocities (a factor of {found[0]:.3f} +- {found[1]:.3f} in a/R*, compared with {found[2]:.3f} +- {found[3]:.3f}). '
+                'Both may be based on the same data.')
+        return found
+
     def read_stars(self):
         '''
         a/R* from the star's mass and radius in each archive (ADR 0071), for the verdict: what `stars.ratios` returns, [] if none can be made. Says so if the archive's own a/R* is far from all of
@@ -206,7 +238,7 @@ class Retrieval(ABC):
             facts = verdict.gather(self.exo_folder, detrending_limit=getattr(self, 'trend_limits', None) or (limits[0][1] if limits else None),
                                    jitter=bool(self.transitfit_options().get('error_scaling')),
                                    out_of_line=getattr(self, 'out_of_line', False), star_prior=self.config.a_prior_width == 'star',
-                                   stars=getattr(self, 'stars', None), orbit=getattr(self, 'orbit', None))
+                                   stars=getattr(self, 'stars', None), orbit=getattr(self, 'orbit', None), orbit_seen=getattr(self, 'orbit_check', None))
             found = verdict.judge(facts)
             with open(f'{self.exo_folder}/verdict.json', 'w') as f:
                 json.dump(finite({**found, 'facts': facts}), f, indent=1)
@@ -863,6 +895,7 @@ class MultiRetrieval(Retrieval):
         stage('Priors')
         repack = self.load_priors(self.archive, self.config.fit_eccentricity, transit_only=self.as_before)
         self.stars = self.read_stars()
+        self.orbit_check = self.check_orbit()
         self.check_priors(repack)
         stage('Light curves')
         curves, filters, labels, owners = self.prepare_curves()

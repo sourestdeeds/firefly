@@ -106,6 +106,8 @@ It is a weak check, and the console says so: the archive's value is often from t
 3. Without `cross_check=True`, and for a planet that is not converted, nothing is asked of any server.
 4. A failure or no velocities is a line, and the fit goes on; mutations are caught.
 
+**Results of step 3.** Criteria 1 and 2: @@ORB71@@ (on made-up velocities that return the archive's g, omega turned by 180 degrees is told apart for all three). Criteria 3 and 4 met: `tests/test_orbit_check.py`, with `velocities` replaced; of 14 mutations 13 were caught at first, and a test of the error of e was added for the last.
+
 ## What would make this wrong
 - Two ways that share a source and agree for that reason. The table above says what is shared; the console must not count such an agreement as support.
 - Too many rows: a user who sees a disagreement in every run stops reading. The archive's inclination would do that for half of all planets, so it is compared through the duration, and against the data, not against the archive's own duration.

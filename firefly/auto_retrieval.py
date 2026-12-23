@@ -89,6 +89,7 @@ def firefly(
         prior_start='archive',
         level_bound=None,
         repair=True,
+        cross_check=False,
         ldtk_uncertainty_multiplier=None,
         error_scaling=None,
         external_curves=None,
@@ -238,6 +239,11 @@ def firefly(
         Currently this applies to fits which use only TESS, and have missed a transit
         which is present in the data. These are repeated with level_bound=0.05, and both
         fits are kept. The default is True. See ADR 0057.
+    cross_check : bool
+        If True, and the result is converted to an eccentric orbit, compare the eccentricity in
+        the archive with that found by velocities(). This downloads 45 MB the first time, and
+        takes around half a minute. The fit itself is not changed. The default is False. See
+        ADR 0071.
     jwst_instruments : list of str, optional
         The JWST instruments to use, for example ['NIRISS']. The default is None, which
         uses all of them.

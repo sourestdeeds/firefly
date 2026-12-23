@@ -4,7 +4,8 @@ A transit provides the radius of a planet, but not its mass. It is also unable t
 different size. Both can be determined from the radial velocity of the star, which is its movement towards and away from us as the planet orbits.
 
 With `velocities()`, Firefly will find the public radial velocities for a planet, remove those which are unsuitable, and fit the orbit. This is
-separate from the transit fit, and has no effect on it.
+separate from the transit fit, and has no effect on it. It can however be used to check the eccentricity in a TESS fit, by setting
+[`cross_check=True`](tess.md#eccentricity).
 
 ```python
 from firefly import velocities

@@ -166,7 +166,7 @@ Not tested: whether another solution fits equally well (a single run cannot show
 | Verdict | Meaning |
 |---|---|
 | `no valid solution` | The fitted orbit does not transit, the depth is not significant, the levels of the lightcurves did not converge, or the batches found different solutions |
-| `questionable solution` | A transit was found, but its values or errors may be unreliable. Reasons include scatter larger than the errors, correlated noise, batches which disagree, a geometry determined mostly by the prior, detrending coefficients at their limits, a filter which is offset in phase, a transit which is longer or shorter than those in the data, or an a/R\* which does not suit the star |
+| `questionable solution` | A transit was found, but its values or errors may be unreliable. Reasons include scatter larger than the errors, correlated noise, batches which disagree, a geometry determined mostly by the prior, detrending coefficients at their limits, a filter which is offset in phase, a transit which is longer or shorter than those in the data, an a/R\* which does not suit the star, or, with `cross_check=True`, an eccentricity which does not agree with the radial velocities |
 | `no inconsistency found` | None of the above were found. This does not guarantee that the values are correct |
 
 One of the reasons deserves further explanation. The value of a/R\* can also be calculated from the mass and radius of the star, using

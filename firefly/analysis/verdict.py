@@ -21,6 +21,7 @@ from ..utils.binning import red_noise_beta
 from ..utils.geometry import impact_parameter
 from .alignment import LEVEL_TOLERANCE
 from .duration import differs, of_geometry
+from .orbit_check import disagree
 from .preflight import MIN_SNR
 from .stars import in_words, questioned
 
@@ -100,7 +101,7 @@ def _duration(before, table, first):
     return {'duration': worst} if worst else {}
 
 
-def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_prior=False, stars=None, orbit=None):
+def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_prior=False, stars=None, orbit=None, orbit_seen=None):
     '''
     The numbers a verdict is made from, a dict, read from the run folder `folder` (`output_parameters/Complete_results.csv`, the priors file,
     the fitted curves, the first-stage batches). `detrending_limit` is the largest coefficient the detrending polynomial could take, or
@@ -108,7 +109,7 @@ def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_
     whether the fit had an error term per curve (`error_scaling`), and `out_of_line` whether a filter was found folded out of line. With a jitter
     term the scatter is not compared with the errors: TransitFit saves the curves with the errors they came with, without the term it fitted.
     `star_prior` says that the prior on a/R* came from the star (ADR 0051). `stars` is a/R* from the star in each archive (`stars.ratios`) and `orbit` the eccentric orbit that the result of a circular
-    fit is converted to, or None (ADR 0066): a/R* is compared with the stars as that of the true orbit. What cannot be read is left out of the dict.
+    fit is converted to, or None (ADR 0066): a/R* is compared with the stars as that of the true orbit. `orbit_seen` is that orbit beside the velocities' (`orbit_check.compare`), or None. What cannot be read is left out of the dict.
     '''
     facts = {'out_of_line': bool(out_of_line), 'star_prior': bool(star_prior)}
     table = read_csv(os.path.join(folder, 'output_parameters', 'Complete_results.csv'))
@@ -124,6 +125,8 @@ def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_
     if stars:
         g = orbit['g'] if orbit and not (math.isfinite(ecc) and ecc > 0) else 1.
         facts['a_orbit'], facts['a_error'], facts['stars'] = a / g, a_err / g, [list(s) for s in stars]
+    if orbit_seen:
+        facts['orbit_seen'] = [float(v) for v in orbit_seen]
     edges = [_number(v) for v in table[table.Parameter.isin(('q0', 'q1'))].Best]
     if edges:
         facts['limb_edge'] = bool(min(edges) < EDGE or max(edges) > 1 - EDGE)          # kept for the record: it is no reason (ADR 0071)
@@ -212,6 +215,9 @@ def judge(facts):
             caution.append(f'The fitted transit lasts {fitted / 60:.2f} h, whereas those in the data last {measured / 60:.2f} +- {error / 60:.2f} h, so the fitted geometry is unlikely to be correct.')
     if facts.get('stars') and not facts.get('star_prior') and questioned(facts['a_orbit'], facts['stars'], facts['a_error'] if math.isfinite(facts['a_error']) else 0.):
         caution.append(f"The fitted a/R* of {facts['a_orbit']:.2f} does not agree with the mass and radius of the star, which give {in_words(facts['stars'])}. Either the fit or the values for the star are wrong.")
+    if facts.get('orbit_seen') and disagree(*facts['orbit_seen']):
+        used, _, seen, _ = facts['orbit_seen']
+        caution.append(f'The eccentricity used to convert a/R* does not agree with the radial velocities, which give a factor of {seen:.3f} rather than {used:.3f}, so the converted a/R* and inclination may be wrong.')
     for key, most in NARROW.items():
         if key == 'a' and facts.get('star_prior'):
             continue                    # meant to come from the star: said below, and not a fault
