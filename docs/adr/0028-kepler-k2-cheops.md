@@ -252,3 +252,12 @@ On a noiseless 30-minute curve a fit came back 0.4% off in Rp/R\* and 2.0% in a/
 5. Mutations of the width, in the model and in the choice of the factor, fail a test.
 
 No fit is repeated: TrES-2 b's Kepler fit (ADR 0028) had a factor chosen so that the model's error was under half a point's noise, so a change is expected to be under its errors; that is not checked here.
+
+**Results (2026-12-23).**
+1. **Met.** Largest error against the integral, before and now, in ppm: at n = 11 63 and 2.3 for Kepler-7 b, 168 and 6.1 for TrES-2 b (27 times smaller); at n = 3 298 and 35, 758 and 99; smaller at every rung.
+2. **Met, and fewer are needed:** for errors of 40, 80 and 300 ppm the factor is 5, 3 and 3 for Kepler-7 b (31, 21 and 7 before) and 7, 5 and 3 for TrES-2 b (81, 41 and 15). The old reference, made in the same way, was itself off, and the rungs were chosen to come near it.
+3. **Met.** The noiseless 30-minute curve comes back with Rp/R\* 0.09% and a/R\* 0.4% from the truth, at n = 15.
+4. **Met:** the code path without a long exposure is not touched.
+5. **Met:** 5 mutations, all caught. One of them is of a second fault found by it: on leaving, `supersampled` put back whatever the module's name `batman` stood for at that moment, so a test's stand-in stayed in TransitFit and later smearing was silently off. Runs were not affected.
+
+**What it means for the fits made before 0.52.1:** the error of the model was kept under half the noise of a point by taking more sub-exposures, except where the ladder ended at 101. TrES-2 b's and Kepler-7 b's fits were not repeated.
