@@ -114,6 +114,6 @@ def test_a_transit_that_is_not_at_the_predicted_time_is_not_read_as_a_longer_one
 
 def test_noise_that_is_correlated_makes_the_error_larger():
     data, truth = curves(0.1, sigma=3e-4)
-    slow = [(t, f * (1 + 4e-4 * np.sin(2 * np.pi * (t - t[0]) * 24 / 0.7 + i)), e) for i, (t, f, e) in enumerate(data)]
+    slow = [(t, f * (1 + 4e-4 * np.sin(2 * np.pi * (t - t[0]) * 24 / 0.7)), e) for t, f, e in data]
     quiet, loud = duration.measure(data, P, T0, truth), duration.measure(slow, P, T0, truth)
     assert loud['error'] > 1.5 * quiet['error'] and abs(loud['duration'] - truth) < 4 * loud['error']
