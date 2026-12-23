@@ -70,11 +70,11 @@ Three things the owner met: planets are shown as typed (`wasp43b`); every queue 
 planets: the old WASP-100 b lived on and removed the folder of the new one when it ended. The last was reproduced with a stand-in; that it is what happened on the owner's machine is inferred from the traceback.
 
 - **A planet is shown under its name in the archive**, found as `firefly()` finds it.
-- **A queue without a name gets a folder of its own**, called after its planets and the time: `firefly/queue/WASP-100 b and 2 more 23-Dec-2026 15:31:50/`. It goes on in the folder of an earlier queue without a name only if every planet of that one, with the same settings, is in this one too, so that a script can still be started again or be given
-  more planets and nothing that was done is dropped. It says so. A queue with a name keeps its folder, as before.
+- **A queue without a name gets a folder of its own**, called after its planets and the time: `firefly/queue/WASP-100 b and 2 more 23-Dec-2026 15:31:50/`. The same queue made again (the same planets and settings) goes on in its folder, so that a script can still be started again. A queue that has
+  all the planets of an earlier one and more takes over its results into a new folder. It says so. No folder is written by a queue of other planets. A queue with a name keeps its folder, as before.
 - **The queue says that it is ending its planets, and a second Ctrl-C kills them at once** instead of leaving them.
 
-Acceptance: (11) all lines, the pinned lines and the table use the archive's name; (12) two queues of different planets leave two folders, both whole; the same script started again, or with a planet added, goes on in the same one, and with a planet left out or a setting changed gets a new one; (13) after two Ctrl-C no process of a planet is alive when the
+Acceptance: (11) all lines, the pinned lines and the table use the archive's name; (12) two queues of different planets leave two folders, both whole; the same script started again goes on in the same one, and with a planet added gets a new one with the results taken over, and with a planet left out or a setting changed a new one without; (13) after two Ctrl-C no process of a planet is alive when the
 queue has ended, and the record says `stopped`.
 
 ## Expected behaviour

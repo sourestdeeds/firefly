@@ -5,11 +5,13 @@ Each planet is fitted by `firefly()` in a process of its own, so that one that c
 queue that was stopped goes on where it was.
 """
 import contextlib
+import glob
 import inspect
 import io
 import json
 import os
 import pickle
+import re
 import signal
 import subprocess
 import sys
@@ -26,10 +28,12 @@ from .auto_retrieval import firefly
 from .config import FitConfig
 from .console import pinned, pinned_status, stage
 from .console import say as say_line
+from .console import waiting as spinner
 from .console.messages import clock
 from .console.sampling import HEARTBEAT
 from .console.telling import STATUS, last_told
 from .console.workers import defined_in_main
+from .retrieval import timestamp
 from .runner import OUTCOME
 from .utils.processes import default_processes
 from .utils.slots import Slots, fcntl
@@ -43,6 +47,8 @@ MOST_OPEN = 3           # planets at once, unless the queue is told otherwise: e
 SETTLED = 15.           # seconds that a core has to stay free before the next planet is opened: the workers of a planet do not all ask at the same moment
 LOOK = 0.5              # seconds between two looks at the planets that are running
 PATIENCE = 20           # seconds that a planet gets to end by itself after Ctrl-C
+HOME = os.path.join('firefly', 'queue')         # below the working directory: a folder for each queue
+UNNAMED = re.compile(r' \d\d-\S+-\d{4} \d\d:\d\d:\d\d$')         # how the folder of a queue without a name ends: timestamp()
 SHOWN = (('Rp/R*', 'rp/r*'), ('a/R*', 'a/r*'), ('inclination', 'inc'), ('b', 'b'))
 
 
@@ -55,8 +61,8 @@ class Queue:
         q.add('HD 3167 b', nlive=2000)
         q.run()
 
-    `name` is the folder below firefly/queue/ that holds the logs and what was done: a queue made again with the same name, in the same working directory, goes on where the last one was, so
-    that a script can simply be started again. Use another name for a queue that has nothing to do with the last.
+    The logs and what was done are in a folder below firefly/queue/, called after the planets and the time. The same queue made again in the same working directory, by starting a script again, goes on where it was. Any
+    other queue gets a new folder; one that has all the planets of an earlier queue and more takes over the results. With a `name` the folder has that name, and every queue of that name goes on in it.
 
     `share=True` lets planets overlap and share the cores: each batch asks for one of `cores` (default: as many as a fit takes by itself, see `nprocs` of `firefly()`) before it is sampled and gives it back after it,
     and the next planet begins when a core is left over. `share=False` fits them one after another, each with all cores.
@@ -65,18 +71,18 @@ class Queue:
     at once when they share. Each open planet holds its light curves and samples in memory, so give fewer planets, or fewer cores, if the memory runs out.
     '''
 
-    def __init__(self, name='queue', share=False, cores=None, planets=MOST_OPEN):
-        if not name or name in ('.', '..') or any(c in str(name) for c in '/\\:'):
+    def __init__(self, name=None, share=False, cores=None, planets=MOST_OPEN):
+        if name is not None and (not name or name in ('.', '..') or any(c in str(name) for c in '/\\:')):
             raise ValueError(f'{name!r} cannot be the name of a queue: it is used as the name of a folder.')
         if share and fcntl is None:
             raise ValueError('share=True needs a system with flock (macOS, Linux).')
         for word, number in (('cores', default_processes() if cores is None else cores), ('planets', planets)):
             if isinstance(number, bool) or not isinstance(number, int) or number < 1:
                 raise ValueError(f'{word} must be a whole number from 1, not {number!r}.')
-        self.name, self.share, self.cores, self.planets = str(name), bool(share), default_processes() if cores is None else cores, planets
+        self.share, self.cores, self.planets = bool(share), default_processes() if cores is None else cores, planets
         self.in_use = 0                         # cores that sample now, for the status line
         self.jobs = []
-        self.folder = os.path.join('firefly', 'queue', self.name)
+        self.folder = os.path.join(HOME, str(name)) if name is not None else None           # without a name it is chosen when the queue runs
 
     def __len__(self):
         return len(self.jobs)
@@ -114,11 +120,17 @@ class Queue:
         if not self.jobs:
             say('The queue is empty: add planets with add().')
             return self.table([])
-        os.makedirs(self.folder, exist_ok=True)
-        entries = self.match(self.load())
-        waiting = [e for e in entries if e['state'] != 'done']
         with pinned_status(), ended_by_signals():
             stage('Queue')
+            with spinner('Reading the exoplanet archives'):
+                names = [resolved(planet) for planet, _ in self.jobs]
+            folder, before = (self.folder, None) if self.folder else self.earlier()
+            self.folder = folder or new_folder(names)
+            os.makedirs(self.folder, exist_ok=True)
+            entries = self.match(self.load() if before is None else before)
+            for e, name in zip(entries, names):
+                e['name'] = name
+            waiting = [e for e in entries if e['state'] != 'done']
             before = f' {plural(len(entries) - len(waiting), "planet")} done before.' if len(waiting) < len(entries) else ''
             how = f'up to {self.planets} at a time, sharing {plural(self.cores, "core")}' if self.share else 'one after another'
             say(f'{plural(len(waiting), "planet")} to fit, {how}.{before} Logs in {self.folder}.')
@@ -129,6 +141,8 @@ class Queue:
             finally:
                 for r in running:
                     r.entry['state'] = 'stopped'
+                if running:
+                    say(f'Ending {plural(len(running), "planet")}, which can take {PATIENCE} s. Ctrl-C again ends {"it" if len(running) == 1 else "them"} at once.')
                 end([r.process for r in running])
                 self.save(entries)
                 table = self.table(entries)
@@ -143,7 +157,7 @@ class Queue:
         if self.share:
             first.insert(2, f'{self.in_use} of {self.cores} cores')
         planets = list(running)
-        width = max((len(r.entry['asked']) for r in planets), default=0) + 1
+        width = max((len(called(r.entry)) for r in planets), default=0) + 1
         return [' · '.join(first)] + [r.text(width) for r in planets]
 
     def fit_all(self, waiting, entries, running):
@@ -151,7 +165,7 @@ class Queue:
         slots = Slots(os.path.join(self.folder, 'cores'), self.cores) if self.share else None
         if slots:
             slots.clear()
-            names = {e['number']: resolved(e['asked']) for e in waiting}
+            names = {e['number']: ''.join(called(e).lower().split()) for e in waiting}
         waiting, since = list(waiting), None
         spoke = began = time.monotonic()
         while waiting or running:
@@ -190,16 +204,42 @@ class Queue:
         '''The file that says what was done.'''
         return os.path.join(self.folder, 'queue.json')
 
-    def load(self):
-        '''The entries of the last run of this queue, [] if there are none or the file cannot be read.'''
+    def load(self, record=None):
+        '''The entries of the last run of this queue (or those in the file `record`), [] if there are none or the file cannot be read.'''
         try:
-            with open(self.record, encoding='utf-8') as f:
+            with open(record or self.record, encoding='utf-8') as f:
                 return json.load(f)
         except FileNotFoundError:
             return []
         except (OSError, ValueError) as e:
             say(f'What this queue did before could not be read ({type(e).__name__}: {e}), so it starts from the beginning.')
             return []
+
+    def earlier(self):
+        '''
+        The folder and the entries of an earlier queue without a name that this one goes on from, (None, []) if there is none. One with the same planets and settings gives both, the newest first. One whose
+        planets are all in this queue, which has more, gives its entries alone, the one with the most planets first: its folder stays as it is.
+        '''
+        jobs, found = [(planet, in_words(settings)) for planet, settings in self.jobs], []
+        for record in glob.glob(os.path.join(HOME, '*', 'queue.json')):
+            before, left = self.load(record) if UNNAMED.search(os.path.dirname(record)) else [], list(jobs)
+            try:
+                for e in before:
+                    left.remove((e['asked'], e['settings']))
+            except ValueError:              # one that is not in this queue
+                continue
+            if before:
+                found.append((len(before), os.path.getmtime(record), os.path.dirname(record), before))
+        if not found:
+            return None, []
+        n, _, folder, before = max(found, key=lambda f: f[:2])
+        if n == len(jobs):
+            say('Going on with the earlier queue of these planets. Give the queue a name to fit them anew.')
+            return folder, before
+        done = sum(e['state'] == 'done' for e in before)
+        if done:
+            say(f'{plural(done, "result")} taken over from {folder}. Give the queue a name to fit {"it" if done == 1 else "them"} anew.')
+        return None, before
 
     def save(self, entries):
         '''Write `entries`, whole or not at all: a queue can be cut off at any moment.'''
@@ -215,7 +255,7 @@ class Queue:
         done = [e for e in before if e.get('state') == 'done' and os.path.exists(e.get('zip') or '')]
         entries = []
         for n, (planet, settings) in enumerate(self.jobs, 1):
-            words = {name: repr(settings[name]) for name in sorted(settings)}
+            words = in_words(settings)
             found = next((e for e in done if e['asked'] == planet and e['settings'] == words), None)
             if found:
                 done.remove(found)
@@ -226,7 +266,7 @@ class Queue:
 
     def start(self, entry, entries, slots=None):
         '''Start the process of one planet and return it as a Running.'''
-        n, place = entry['number'], f"{entry['number']} of {len(entries)}: {entry['asked']}"
+        n, place = entry['number'], f"{entry['number']} of {len(entries)}: {called(entry)}"
         job, told, status, log = (os.path.join(self.folder, f"{n} {entry['asked'].replace(os.sep, '_')}{end}") for end in ('.pkl', '.json', '.status', '.log'))
         planet, settings = self.jobs[n - 1]
         with open(job, 'wb') as f:
@@ -259,7 +299,7 @@ class Queue:
         '''The entries as a DataFrame, one row for each planet.'''
         rows = []
         for e in entries:
-            row = dict(planet=e.get('planet') or e['asked'], state=e['state'], verdict=e.get('verdict'))
+            row = dict(planet=e.get('planet') or called(e), state=e['state'], verdict=e.get('verdict'))
             for name, _ in SHOWN:
                 row[name], row[f'{name} lower'], row[f'{name} upper'] = (e.get('values') or {}).get(name, (None,) * 3)
             rows.append({**row, 'minutes': e.get('minutes'), 'zip': e.get('zip'), 'log': e.get('log'), 'error': e.get('error')})
@@ -296,6 +336,23 @@ def ended_by_signals():
             signal.signal(number, handler)
 
 
+def in_words(settings):
+    '''The settings of a planet as they are written into the record and compared with it.'''
+    return {name: repr(settings[name]) for name in sorted(settings)}
+
+
+def new_folder(names):
+    '''Make the folder of a queue without a name, called after its planets, the list `names`, and the time, and return it.'''
+    more = f' and {len(names) - 1} more' if len(names) > 1 else ''
+    while True:
+        folder = os.path.join(HOME, f"{names[0].replace(os.sep, '_')}{more} {timestamp()}")
+        try:
+            os.makedirs(folder)
+            return folder
+        except FileExistsError:         # another queue of the same second
+            time.sleep(0.2)
+
+
 def say(text):
     '''Print a line at once: a queue is left alone for hours, and its output is often a file.'''
     say_line(text)
@@ -316,17 +373,22 @@ class Running:
 
     def text(self, width=0):
         '''Its pinned line: its name, filled up to `width`, and what its own line would say if it had the terminal.'''
-        return f"{self.entry['asked'] + ':':<{width}} {last_told(self.status) or 'Starting'}"
+        return f"{called(self.entry) + ':':<{width}} {last_told(self.status) or 'Starting'}"
 
 
 def resolved(planet):
-    '''The archive's name of the planet the user meant, so that two ways to write one planet are seen as one; the plain name if the archive cannot be read.'''
+    '''The archive's name of the planet the user meant, 'WASP-43 b' for 'wasp43b'; what the user wrote if the archive cannot be read or does not know it.'''
     try:
         if archive.catalog.nasa is None:
             archive.catalog.load()
         return archive.catalog.search(planet)[0][0]
     except Exception:
-        return ''.join(planet.lower().split())
+        return planet
+
+
+def called(entry):
+    '''How the queue calls the planet of `entry`: by its name in the archive once that is looked up, before it as the user wrote it.'''
+    return entry.get('name') or entry['asked']
 
 
 def last_line(log):
@@ -341,15 +403,19 @@ def last_line(log):
 
 
 def end(processes):
-    '''End the processes of planets and every process they started: asked first, as Ctrl-C would, and killed after PATIENCE seconds.'''
+    '''
+    End the processes of planets and every process they started: asked first, as Ctrl-C would, and killed after PATIENCE seconds, or at once if the user presses Ctrl-C again. None is left: one that lives on would
+    remove its planet's folder when it ends, and that can be the folder of the next queue.
+    '''
     for sent, wait in ((signal.SIGINT, PATIENCE), (signal.SIGKILL, 5)):
-        for process in processes:
-            with contextlib.suppress(ProcessLookupError, PermissionError):
-                os.killpg(process.pid, sent)            # also when the planet has ended: it can have left a worker behind
-        until = time.monotonic() + wait
-        for process in processes:
-            with contextlib.suppress(subprocess.TimeoutExpired):
-                process.wait(max(until - time.monotonic(), 0.1))
+        with contextlib.suppress(KeyboardInterrupt, SystemExit):            # the user's second Ctrl-C, or a closed terminal: go on to the kill
+            for process in processes:
+                with contextlib.suppress(ProcessLookupError, PermissionError):
+                    os.killpg(process.pid, sent)            # also when the planet has ended: it can have left a worker behind
+            until = time.monotonic() + wait
+            for process in processes:
+                with contextlib.suppress(subprocess.TimeoutExpired):
+                    process.wait(max(until - time.monotonic(), 0.1))
 
 
 def outcome(told, code, log):

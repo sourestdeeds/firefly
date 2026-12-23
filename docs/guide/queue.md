@@ -11,14 +11,14 @@ q.add('wasp43b', nlive=60, curve_sample=0.03, seed=2, nprocs=3)
 q.run()
 ```
 
-`add()` takes the planet and any argument of [`firefly()`](../reference/firefly.md). A misspelt name or a wrong value is refused at once, not when the planet's turn comes. The script needs no `if __name__ == '__main__':`. Real output (two quick fits to show it: `nlive` is far too small here for values to use):
+`add()` takes the planet and any argument of [`firefly()`](../reference/firefly.md). A misspelt name or a wrong value is refused at once, not when the planet's turn comes. The script needs no `if __name__ == '__main__':`. Real output (two quick fits to show it: `nlive` is far too small here for values to use; made with `Queue('queue')`, and since 0.57.0 the planets go by their names in the archive, whatever you typed):
 
 ```
 2 planets to fit, one after another. Logs in firefly/queue/queue.
 1 of 2: HAT-P-26 b (nlive=100, nprocs=3)
 1 of 2: HAT-P-26 b done in 3 min: questionable solution.
-2 of 2: wasp43b (curve_sample=0.03, nlive=60, nprocs=3, seed=2)
-2 of 2: wasp43b done in 4 min: no inconsistency found.
+2 of 2: WASP-43 b (curve_sample=0.03, nlive=60, nprocs=3, seed=2)
+2 of 2: WASP-43 b done in 4 min: no inconsistency found.
 +------------+------------------------+------------------------+---------------------+---------------------+-----------+
 | Planet     | Verdict                | Rp/R*                  | a/R*                | b                   | Minutes   |
 |------------+------------------------+------------------------+---------------------+---------------------+-----------|
@@ -34,11 +34,13 @@ Each planet runs in a process of its own. One that fails, crashes or is ended by
 
 ## Stopping and going on
 
-What was done is kept in `firefly/queue/<name>/queue.json`. **Start the same script again and it goes on where it was:** planets with a result are left out, and those that failed or were cut off are fitted again. That holds for Ctrl-C, for a closed terminal and for a machine that was switched off.
+Each queue has a folder of its own, called after its planets and the time, such as `firefly/queue/WASP-100 b and 2 more 23-Dec-2026 15:31:50/` (before 0.57.0 all were called `queue`). What was done is kept there in `queue.json`. **Start the same script again and it goes on where it was, in the same folder:** planets with a result are left out, and those that failed or were cut off are fitted again. That holds for Ctrl-C, for a closed terminal and for a machine that was switched off.
 
-- A result is used again only for the same planet with the same settings, and while its zip is there. You can add planets, change the order or change a setting: only what is new is fitted.
+- A result is used again only for the same planet with the same settings, and while its zip is there. You can change the order. If you add planets, the queue gets a new folder and takes over the results it has; the earlier folder stays as it is. With a planet left out or a setting changed it is a new queue, and all of it is fitted.
 - A fit that finished with the verdict `no valid solution` has a result. To fit a planet again all the same, delete its zip.
-- `Queue('another name')` is a queue of its own. Two queues, or a queue and a `firefly()`, must not fit the same planet in the same folder at the same time: a planet's files are in `firefly/<planet>/`.
+- `Queue('hot jupiters')` gives the folder that name, and every queue of that name goes on in it, whatever its planets: a result is used for each planet with the same settings, and the record is written anew. Use a name to fit planets again that an earlier queue has done.
+- **Ctrl-C ends the planets that are running, which can take 20 seconds; the queue says so. A second Ctrl-C kills them at once.** (Before 0.57.0 a second one left them running, and such a planet removed `firefly/<planet>/` under the next queue: `No such file or directory: ... Priors.csv`.)
+- Two queues, or a queue and a `firefly()`, must not fit the same planet in the same folder at the same time: a planet's files are in `firefly/<planet>/`.
 
 ## The results
 

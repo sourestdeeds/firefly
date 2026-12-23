@@ -195,7 +195,7 @@ def watched(q):
 
 @pytest.mark.slow
 def test_planets_overlap_within_the_cores_and_no_more_than_three_are_open(here):
-    q = Queue(share=True, cores=4)
+    q = Queue('queue', share=True, cores=4)
     for n in range(5):
         q.add(f'P{n} 1 6 0.1')
     began = time.time()
@@ -208,26 +208,26 @@ def test_planets_overlap_within_the_cores_and_no_more_than_three_are_open(here):
 
 
 def test_a_planet_opens_only_when_the_others_have_begun_to_sample(here):
-    Queue(share=True, cores=4).add('A 1 6 1.5').add('B 1 0.2 0').run()
+    Queue('queue', share=True, cores=4).add('A 1 6 1.5').add('B 1 0.2 0').run()
     at = {(p[0], w.split()[0]): t for t, p, w, _ in events()}
     assert at['B', 'open'] - at['A', 'open'] > 1.5 + 1.4 and at['B', 'open'] < at['A', 'end']
 
 
 def test_no_planet_opens_while_another_waits_for_a_core(here):
-    Queue(share=True, cores=2).add('A 4 3 0').add('B 1 0.2 0').run()
+    Queue('queue', share=True, cores=2).add('A 4 3 0').add('B 1 0.2 0').run()
     at = {(p[0], w.split()[0]): t for t, p, w, _ in events()}
     assert at['B', 'open'] - at['A', 'open'] > 6                                           # four batches of 3 s on two cores: no core is left over before
 
 
 def test_the_same_planet_is_never_open_twice_and_another_goes_first(here):
-    Queue(share=True, cores=4).add('Same 1 6 0').add('same 1 0.5 0').add('Other 1 0.2 0').run()
+    Queue('queue', share=True, cores=4).add('Same 1 6 0').add('same 1 0.5 0').add('Other 1 0.2 0').run()
     order = [p.split()[0] for _, p, w, _ in events() if w == 'open']
     at = {(p.split()[0], w.split()[0]): t for t, p, w, _ in events()}
     assert order == ['Same', 'Other', 'same'] and at['same', 'open'] > at['Same', 'end']
 
 
 def test_a_planet_that_is_killed_frees_its_cores_and_the_rest_finish(here):
-    table = Queue(share=True, cores=2).add('Bad 1 0.3 0 dies').add('Good 2 0.3 0').add('Good2 2 0.3 0').run()
+    table = Queue('queue', share=True, cores=2).add('Bad 1 0.3 0 dies').add('Good 2 0.3 0').add('Good2 2 0.3 0').run()
     assert list(table.state) == ['failed', 'done', 'done'] and 'SIGKILL' in table.error[0]
 
 
@@ -235,25 +235,25 @@ def test_two_ways_to_write_a_planet_are_one(monkeypatch):
     monkeypatch.setattr('firefly.archive.catalog', types.SimpleNamespace(nasa=1, search=lambda p: (['WASP-43 b'], [100])))
     assert planet_queue.resolved('wasp43b') == planet_queue.resolved('WASP-43 b') == 'WASP-43 b'
     monkeypatch.setattr('firefly.archive.catalog', types.SimpleNamespace(nasa=None, load=lambda: 1 / 0))
-    assert planet_queue.resolved('WASP-43 b') == 'wasp-43b'
+    assert planet_queue.resolved('WASP-43 b') == 'WASP-43 b' and planet_queue.resolved('wasp43b') == 'wasp43b'
 
 
 def test_wrong_cores_are_refused_and_the_default_is_one_after_another(monkeypatch):
     for cores in (0, -1, 2.5, True):
         with pytest.raises(ValueError, match='cores must be a whole number'):
-            Queue(cores=cores)
+            Queue('queue', cores=cores)
         with pytest.raises(ValueError, match='planets must be a whole number'):
-            Queue(planets=cores)
-    assert Queue().share is False and Queue(cores=3).cores == 3
+            Queue('queue', planets=cores)
+    assert Queue('queue').share is False and Queue('queue', cores=3).cores == 3
     monkeypatch.setattr(planet_queue, 'fcntl', None)
     with pytest.raises(ValueError, match='flock'):
-        Queue(share=True)
-    assert len(Queue().add('WASP-43 b')) == 1
+        Queue('queue', share=True)
+    assert len(Queue('queue').add('WASP-43 b')) == 1
 
 
 def test_the_end_of_the_queue_ends_every_open_planet(here, tmp_path):
     # a shell that starts the tests in the background makes them ignore Ctrl-C, and what they start inherits that
-    script = f"import signal, sys; signal.signal(signal.SIGINT, signal.default_int_handler); sys.path.insert(0, {planet_queue.PACKAGE!r})\nfrom firefly import Queue, planet_queue\nplanet_queue.START, planet_queue.PATIENCE = {STAND_IN!r}, 2\nplanet_queue.resolved, planet_queue.SETTLED = str, 0.5\nQueue(share=True, cores=4).add('A 1 600 0').add('B 1 600 0').run()\n"
+    script = f"import signal, sys; signal.signal(signal.SIGINT, signal.default_int_handler); sys.path.insert(0, {planet_queue.PACKAGE!r})\nfrom firefly import Queue, planet_queue\nplanet_queue.START, planet_queue.PATIENCE = {STAND_IN!r}, 2\nplanet_queue.resolved, planet_queue.SETTLED = str, 0.5\nQueue('queue', share=True, cores=4).add('A 1 600 0').add('B 1 600 0').run()\n"
     (tmp_path / 'user.py').write_text(script)
     p = subprocess.Popen([sys.executable, 'user.py'], stdout=open('user.out', 'w'), stderr=subprocess.STDOUT)
     s, began = Slots(tmp_path / 'firefly' / 'queue' / 'queue' / 'cores', 4), time.time()
@@ -292,7 +292,7 @@ def test_the_lock_is_one_at_a_time(tmp_path):
 
 @pytest.mark.slow
 def test_a_small_machine_can_have_fewer_planets_open_and_a_large_one_more(here):
-    q = Queue(share=True, cores=6, planets=2)
+    q = Queue('queue', share=True, cores=6, planets=2)
     for n in range(4):
         q.add(f'P{n} 1 4 0')
     assert watched(q)[1][1] == 2
@@ -311,7 +311,7 @@ def test_a_core_that_is_free_for_a_moment_does_not_open_a_planet(here, monkeypat
     clock, room = [0.], {0.: False, 2.: True, 6.: False, 8.: True}
     monkeypatch.setattr(planet_queue.time, 'monotonic', lambda: clock[0])
     monkeypatch.setattr(planet_queue.time, 'sleep', lambda s: clock.__setitem__(0, clock[0] + 0.5))
-    q = Queue(share=True, cores=2).add('A').add('B')
+    q = Queue('queue', share=True, cores=2).add('A').add('B')
 
     def start(entry, entries, s):
         opened.append((entry['asked'], clock[0]))
@@ -325,7 +325,7 @@ def test_a_core_that_is_free_for_a_moment_does_not_open_a_planet(here, monkeypat
 
 def test_each_condition_for_another_planet_counts():
     """`room` by itself: one open planet that samples, and one thing at a time that speaks against a second."""
-    q, running = Queue(share=True, cores=4, planets=2), [types.SimpleNamespace(entry=dict(number=1))]
+    q, running = Queue('queue', share=True, cores=4, planets=2), [types.SimpleNamespace(entry=dict(number=1))]
 
     def slots(begun=True, asking=False, free=1):
         return types.SimpleNamespace(begun=lambda job: begun, asking=lambda: asking, free=lambda: free)
