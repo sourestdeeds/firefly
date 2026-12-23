@@ -273,4 +273,10 @@ Their limb darkening for TESS, u0 1.417 and u1 -0.417, is also far from theirs i
 4. **The radius:** Rp/R\* is within 3 combined errors of 0.1186 +- 0.0012 (Bakos et al. 2012) or 0.1192 +- 0.0010 (Wang et al. 2019), both in Sloan i, the nearest band.
 5. **The period** measured from the lightcurves is within 3 combined errors of 1.327346813 +- 0.000000097 d (Kokori et al. 2023).
 
+**Added after a first look at the data, before the full fit (2026-12-23).** The criteria above stand as written; criterion 2 was found to be a poor yardstick:
+- **Its range takes the orbit for a circle.** NASA's archive has e = 0.063 +- 0.021 and w = 51 degrees, and Janiak et al. held these. With them the published solutions give 2.15 to 2.25 h (the archive states 2.232 h) and Janiak et al.'s TESS-only one 2.48 h. The fit is therefore also compared with 2.15 to 2.25 h; both are reported.
+- **The same factor, 1.051, may explain the two groups of published a/R\*** (4.67 with e = 0.063, 4.95 for a circle would be 4.71). That is our inference; the papers were not read for it.
+- **The TESS data have a transit of about 2.2 h.** All 43 transits that Firefly cuts, each divided by a quadratic fitted outside the transit and folded: the flux is back at 1 from 1.15 h after the middle on (+271 +- 206 ppm at 1.15 h, -443 +- 225 at 1.20, +224 +- 226 at 1.25), and -2101 +- 224 ppm at 1.05 h. A transit of 2.48 h or more would still be thousands of ppm deep at 1.15 h.
+- **The fast fit of the folded curve** (ADR 0045, 2 seconds, limb darkening fitted) gives Rp/R\* 0.1219 +- 0.0010 and, for a circle, a/R\* 5.15 +- 0.09 with b near 0, which is 4.90 with the eccentricity. So the depth from TESS agrees with the depths from the ground, and there is no sign of the 18% of foreign light that 0.1080 would need. **Why Janiak et al.'s TESS fit came out as it did is not known**: only its result is published.
+
 The values of the older papers are as Janiak et al. quote them; those papers were not read. How far the fit is from Janiak et al.'s own TESS-only, SPEARNET, VarAstro and combined solutions is reported and not judged.
