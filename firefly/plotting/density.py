@@ -294,7 +294,7 @@ def _annotate(ax, d, theme_ink='k'):
     try:
         _star_planet_inset(ax, d)
     except Exception as e:            # a drawing problem must never lose the plot
-        print(f'The star and planet inset was left out: {e}')
+        print(f'Unable to draw the star and planet: {e}')
 
 
 def _centre(d, *axes):

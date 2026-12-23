@@ -269,7 +269,7 @@ def fine(x):
 
 
 @pytest.mark.skipif('fork' not in multiprocessing.get_all_start_methods(), reason='no fork on this platform')
-@pytest.mark.parametrize('task, said', [(die_on_three, 'exited with code 1'), (killed_on_three, 'killed by signal 9 (the usual sign of running out of memory)')])
+@pytest.mark.parametrize('task, said', [(die_on_three, 'exited with code 1'), (killed_on_three, 'killed by signal 9 (most likely due to a lack of memory)')])
 def test_a_worker_that_dies_ends_the_map_with_an_error_naming_the_folder_instead_of_hanging(tmp_path, watch, task, said):
     proxy = PoolProxy(multiprocessing.get_context('fork'), str(tmp_path / 'worker_logs'), watch)
     pool = proxy.Pool(2)

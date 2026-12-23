@@ -40,7 +40,7 @@ def run(tmp_path, monkeypatch, u=(0.3, 0.2), depth=True, archive_a=7.0, sigma=3e
 def test_the_priors_are_centred_on_the_fit_and_hold_the_truth(tmp_path, monkeypatch, capsys, u):
     r, changed, before, pr = run(tmp_path, monkeypatch, u=u)
     out = ' '.join(capsys.readouterr().out.split())
-    assert changed and 'Priors from a fast fit of the folded curve' in out and 'ADR 0045' in out
+    assert changed and 'Priors from a fast fit of the folded curve' in out
     a, width = pr.loc['a', 'Input_A'] * AU_IN_SOLAR_RADII, pr.loc['a', 'Input_B'] * AU_IN_SOLAR_RADII
     assert abs(a - A) < width < 1.4 and abs(pr.loc['inc', 'Input_A'] - INC) < pr.loc['inc', 'Input_B'] < 17
     kept = pd.read_csv(__import__('io').StringIO(before)).set_index('Parameter')
@@ -53,10 +53,10 @@ def test_the_priors_are_centred_on_the_fit_and_hold_the_truth(tmp_path, monkeypa
 def test_a_fit_that_is_not_to_be_trusted_leaves_the_archives_priors_and_says_why(tmp_path, monkeypatch, capsys, case, words):
     r, changed, before, _ = run(tmp_path, monkeypatch, **case)
     out = ' '.join(capsys.readouterr().out.split())
-    assert not changed and open(r.priors_csv).read() == before and words in out and "archive's priors are kept" in out
+    assert not changed and open(r.priors_csv).read() == before and words in out and "archive priors are kept" in out
 
 
-@pytest.mark.parametrize('settings, says', [(dict(prior_start='archive'), ''), (dict(edit_priors=True), 'for TESS alone'), (dict(mission=['tess', 'jwst']), 'for TESS alone')])
+@pytest.mark.parametrize('settings, says', [(dict(prior_start='archive'), ''), (dict(edit_priors=True), 'only applies to TESS alone'), (dict(mission=['tess', 'jwst']), 'only applies to TESS alone')])
 def test_it_does_nothing_when_off_or_when_the_priors_are_the_users_or_with_another_mission(tmp_path, monkeypatch, capsys, settings, says):
     r, changed, before, _ = run(tmp_path, monkeypatch, **settings)
     out = capsys.readouterr().out
@@ -66,7 +66,7 @@ def test_it_does_nothing_when_off_or_when_the_priors_are_the_users_or_with_anoth
 def test_a_failure_there_never_stops_a_run(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(ff, 'fit_folded', lambda *a: 1 / 0)
     r, changed, before, _ = run(tmp_path, monkeypatch)
-    assert not changed and open(r.priors_csv).read() == before and 'No fast fit for the priors (ZeroDivisionError' in capsys.readouterr().out
+    assert not changed and open(r.priors_csv).read() == before and 'Unable to make a fast fit for the priors (ZeroDivisionError' in capsys.readouterr().out
 
 
 def test_the_setting_is_checked():

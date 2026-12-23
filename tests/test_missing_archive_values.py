@@ -58,7 +58,7 @@ def test_no_inclination_but_a_duration_gives_the_inclination_the_duration_implie
     assert p['a'][1] == pytest.approx(r.pl_orbsmax)                       # the archive's a is kept
     assert p['inc'][0] == 'gaussian' and p['inc'][1] == pytest.approx(duration_inclination(r, r.pl_orbsmax), abs=1e-3)
     assert p['inc'][2] == pytest.approx(3.0)
-    assert 'derived from the stated transit duration' in b.derived[0] and 'ADR 0035' in b.derived[0]
+    assert 'calculated from the transit duration' in b.derived[0]
 
 
 def test_no_inclination_and_no_duration_gives_the_population():
@@ -66,7 +66,7 @@ def test_no_inclination_and_no_duration_gives_the_population():
     assert np.isnan(r.pl_orbincl) and np.isnan(r.pl_trandur)
     b, p = build('HD 90156 b', MISSING)
     assert p['inc'] == ('gaussian', pytest.approx(88.7), pytest.approx(5.0))
-    assert 'population' in b.derived[0] and 'no transit duration' in b.derived[0]
+    assert 'typical of the planets in the archive' in b.derived[0] and 'no transit duration' in b.derived[0]
 
 
 def test_a_duration_too_long_for_any_orbit_gives_the_population_too():
@@ -74,7 +74,7 @@ def test_a_duration_too_long_for_any_orbit_gives_the_population_too():
     r = row('TOI-1823 b')
     assert r.pl_trandur > 0 and np.isnan(r.pl_orbincl)
     assert p['inc'] == ('gaussian', pytest.approx(88.7), pytest.approx(5.0))
-    assert 'population' in b.derived[0] and 'longer than a central transit' in b.derived[0]
+    assert 'typical of the planets in the archive' in b.derived[0] and 'longer than a central transit' in b.derived[0]
 
 
 def test_no_semi_major_axis_gives_keplers_third_law_and_keeps_the_archive_inclination():

@@ -50,7 +50,7 @@ The fit did not find the transit. Fits which use only TESS are repeated automati
 In all other cases, repeat the fit with `level_bound=0.05`. The cause is explained in
 [checking a fit](checking-a-fit.md#a-fit-without-a-transit).
 
-### `Warning: TESS: no transit stands out at the predicted times`
+### `Warning: TESS: no transit can be seen at the predicted times`
 
 Either the transit is too shallow to be seen in the data, or the predicted times are wrong. The fit continues and will still
 produce values, but these should not be relied upon.

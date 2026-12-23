@@ -21,11 +21,11 @@ def test_a_sound_fit_has_no_problem_found_and_is_never_called_right():
 
 
 @pytest.mark.parametrize('change, grade, words', [
-    (dict(b=1.2), FAILED, 'does not transit: b = 1.20 exceeds'), (dict(radii=[(0.1, 0.1 / (DEPTH_ERRORS - .1))]), FAILED, 'times its uncertainty, under the 5 required'), (dict(radii=[(0.1, 0.1 / (DEPTH_ERRORS + .1))]), CLEAR, ''),
-    (dict(wrong_level=3), FAILED, '3 of 8 light curves'), (dict(batches=BATCHES_FAILED * 1.1), FAILED, 'converged to different solutions: reduced chi-squared 110'), (dict(a=float('nan'), b=float('nan')), FAILED, 'not finite'), (dict(radii=[]), FAILED, 'not finite'),
-    (dict(chi2=CHI2 * 1.1), CAUTION, 'exceeds the photometric uncertainties (chi-squared per point 2.2): the uncertainties of the results are underestimated by a factor of about 1.5'), (dict(beta=BETA * 1.1), CAUTION, 'correlated noise: in 10-minute bins they scatter 2.2 times'), (dict(batches=BATCHES * 1.1), CAUTION, 'disagree in the inclination beyond their uncertainties: reduced chi-squared 9'),
-    (dict(inc_width=NARROW['inc'] * 1.1), CAUTION, 'The inclination is weakly constrained'), (dict(a_width=NARROW['a'] * 1.1), CAUTION, 'a/R* is weakly constrained'),
-    (dict(inc_pull=PULL * 1.1), CAUTION, 'The inclination lies 2.2 prior widths from the centre'), (dict(at_limit=AT_LIMIT * 1.1), CAUTION, 'at the bounds of their prior'), (dict(out_of_line=True), CAUTION, 'offset in phase'),
+    (dict(b=1.2), FAILED, 'does not transit, as b = 1.20 is greater than'), (dict(radii=[(0.1, 0.1 / (DEPTH_ERRORS - .1))]), FAILED, 'times its error, below the 5 required'), (dict(radii=[(0.1, 0.1 / (DEPTH_ERRORS + .1))]), CLEAR, ''),
+    (dict(wrong_level=3), FAILED, '3 of 8 lightcurves'), (dict(batches=BATCHES_FAILED * 1.1), FAILED, 'found different solutions. The reduced chi-squared between them is 110'), (dict(a=float('nan'), b=float('nan')), FAILED, 'not finite'), (dict(radii=[]), FAILED, 'not finite'),
+    (dict(chi2=CHI2 * 1.1), CAUTION, 'is larger than its errors (chi-squared per point 2.2), so the errors on the results are too small by a factor of around 1.5'), (dict(beta=BETA * 1.1), CAUTION, 'correlated noise. In 10 minute bins the scatter is 2.2 times'), (dict(batches=BATCHES * 1.1), CAUTION, 'The batches disagree by more than their errors. The reduced chi-squared between them is 9 for the inclination'),
+    (dict(inc_width=NARROW['inc'] * 1.1), CAUTION, 'The inclination is poorly constrained'), (dict(a_width=NARROW['a'] * 1.1), CAUTION, 'a/R* is poorly constrained'),
+    (dict(inc_pull=PULL * 1.1), CAUTION, 'The inclination is 2.2 prior widths from the centre'), (dict(at_limit=AT_LIMIT * 1.1), CAUTION, 'at their limits'), (dict(out_of_line=True), CAUTION, 'does not agree with the ephemeris used to fold it'),
     (dict(chi2=CHI2 * .9, beta=BETA * .9, batches=BATCHES * .9, inc_width=NARROW['inc'] * .9, a_width=NARROW['a'] * .9, a_pull=PULL * .9, at_limit=AT_LIMIT * .9), CLEAR, '')])
 def test_each_rule_gives_its_grade_and_its_sentence(change, grade, words):
     v = judge({**SOUND, **change})
@@ -42,7 +42,7 @@ def test_a_failure_hides_the_cautions_and_one_weak_filter_of_two_is_named():
 def test_what_could_not_be_looked_at_is_said():
     few = {k: v for k, v in SOUND.items() if k not in ('chi2', 'inc_width')}
     v = judge(few)
-    assert v['grade'] == CLEAR and v['unchecked'] == ['the scatter of the curves against their errors', 'how much of the geometry comes from the prior', ALWAYS_UNCHECKED]
+    assert v['grade'] == CLEAR and v['unchecked'] == ['whether the scatter of the data matches its errors', 'how much of the geometry comes from the prior', ALWAYS_UNCHECKED]
 
 
 def test_a_real_run_that_fitted_no_transit_and_a_real_one_that_did():
@@ -82,14 +82,14 @@ def test_a_joint_run_does_not_compare_the_scatter_with_errors_that_lack_its_jitt
     run = run_on(tmp_path, monkeypatch, 'transit', mission=['tess', 'jwst'])
     run.out_of_line = True
     found = run.show_verdict()
-    assert found['grade'] == CAUTION and 'offset in phase' in found['reasons'][0] and found['unchecked'][0].startswith('the scatter')
+    assert found['grade'] == CAUTION and 'does not agree with the ephemeris used to fold it' in found['reasons'][0] and found['unchecked'][0].startswith('whether the scatter')
 
 
 def test_a_verdict_that_cannot_be_made_never_stops_a_run(tmp_path, monkeypatch, capsys):
     run = run_on(tmp_path, monkeypatch, 'transit')
     os.remove(tmp_path / 'firefly' / 'KELT-11 b' / 'output_parameters' / 'Complete_results.csv')
     assert run.show_verdict() is None
-    assert 'Could not make a verdict on the fit (FileNotFoundError' in capsys.readouterr().out
+    assert 'Unable to give a verdict on the fit (FileNotFoundError' in capsys.readouterr().out
 
 
 def test_the_run_gives_its_verdict_after_the_results_and_before_the_zip():
@@ -100,9 +100,9 @@ def test_the_run_gives_its_verdict_after_the_results_and_before_the_zip():
 
 def test_a_prior_from_the_star_is_said_and_is_not_a_fault_but_a_posterior_far_from_it_is():
     v = judge({**SOUND, 'star_prior': True, 'a_width': 0.95})
-    assert v['grade'] == CLEAR and "comes mostly from the star's mass" in v['unchecked'][0]
+    assert v['grade'] == CLEAR and "comes mostly from the mass and radius of the star" in v['unchecked'][0]
     v = judge({**SOUND, 'star_prior': True, 'a_width': 0.95, 'a_pull': 2.5})
-    assert v['grade'] == CAUTION and v['reasons'] == ['a/R* lies 2.5 prior widths from the centre of its prior.']
+    assert v['grade'] == CAUTION and v['reasons'] == ['a/R* is 2.5 prior widths from the centre of its prior.']
     assert judge({**SOUND, 'a_width': 0.95})['grade'] == CAUTION
 
 

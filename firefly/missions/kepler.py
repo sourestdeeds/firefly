@@ -222,9 +222,8 @@ class KeplerMission(_KeplerFamily):
             yield idx, self.save(frame, f'kepler_q{q:02d}_{kind}')
 
 
-K2_WARNING = ("K2 is experimental: this is the Kepler team's PDCSAP product, and Aigrain et al. 2016 (arXiv:1603.09167) report that the PDC "
-              "correction alone is not sufficient for K2 (residual systematics from the 6-hour pointing drift). K2SFF and EVEREST are better "
-              "corrected but are not read yet; check the folded curves and the fitted jitter (ADR 0028).")
+K2_WARNING = ("K2 is experimental. The PDCSAP lightcurves are used, and Aigrain et al. (2016, arXiv:1603.09167) found that these do not fully correct for the 6 hour drift in the pointing "
+              "of the telescope. Check the folded lightcurves and the additional scatter. The corrected lightcurves from K2SFF and EVEREST are not yet supported.")
 
 
 class K2Mission(_KeplerFamily):

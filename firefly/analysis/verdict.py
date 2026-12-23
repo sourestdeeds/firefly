@@ -149,50 +149,50 @@ def judge(facts):
     failed, caution, unchecked = [], [], []
     b, radii = facts['b'], facts['radii']
     if not all(math.isfinite(v) for v in (b, facts['a'], facts['inc'], *[k for k, _ in radii])) or not radii:
-        failed.append('The solution contains a value that is not finite.')
+        failed.append('The solution contains a value which is not finite.')
     else:
         largest = max(k for k, _ in radii)
         if b > 1 + largest:
-            failed.append(f'The fitted orbit does not transit: b = {b:.2f} exceeds 1 + Rp/R* = {1 + largest:.2f}.')
+            failed.append(f'The fitted orbit does not transit, as b = {b:.2f} is greater than 1 + Rp/R* = {1 + largest:.2f}.')
         for i, (k, error) in enumerate(radii):
             if error > 0 and k / error < DEPTH_ERRORS:
                 where = f' of filter {i}' if len(radii) > 1 else ''
-                failed.append(f'The transit depth is not significant: Rp/R*{where} is {k / error:.1f} times its uncertainty, under the {DEPTH_ERRORS:g} required.')
+                failed.append(f'The transit depth is not significant. Rp/R*{where} is {k / error:.1f} times its error, below the {DEPTH_ERRORS:g} required.')
     if facts.get('wrong_level'):
-        failed.append(f"{facts['wrong_level']} of {facts['curves']} light curves have a fitted level more than {LEVEL_TOLERANCE:.0%} from unity: their normalisation did not converge (ADR 0034).")
+        failed.append(f"{facts['wrong_level']} of {facts['curves']} lightcurves have a level more than {LEVEL_TOLERANCE:.0%} from 1, and so did not converge.")
     if failed and 'snr_before' in facts:
         snr = facts['snr_before']
-        failed.append(f'The transit is present in the data (S/N {snr:.0f} at the predicted times), so the failure is of the fit and not of the data.' if snr >= MIN_SNR else
-                      f'No transit was significant in the data before the fit either (S/N {snr:.1f}, under the {MIN_SNR} required).')
+        failed.append(f'The transit is present in the data (S/N {snr:.0f} at the predicted times), so the fault lies with the fit and not the data.' if snr >= MIN_SNR else
+                      f'The transit was also not significant in the data before the fit (S/N {snr:.1f}, below the {MIN_SNR} required).')
 
     if facts.get('batches', 0) > BATCHES_FAILED:
-        failed.append(f"The batches of the first stage converged to different solutions: reduced chi-squared {facts['batches']:.0f} between them in {NAMES[facts['batches_parameter']]}, where 1 is expected.")
+        failed.append(f"The batches found different solutions. The reduced chi-squared between them is {facts['batches']:.0f} for {NAMES[facts['batches_parameter']]}, where 1 is expected.")
 
     if facts.get('chi2', 0) > CHI2:
-        caution.append(f"The residual scatter exceeds the photometric uncertainties (chi-squared per point {facts['chi2']:.1f}): the uncertainties of the results are underestimated by a factor of about {math.sqrt(facts['chi2']):.1f}.")
+        caution.append(f"The scatter of the data is larger than its errors (chi-squared per point {facts['chi2']:.1f}), so the errors on the results are too small by a factor of around {math.sqrt(facts['chi2']):.1f}.")
     if facts.get('beta', 0) > BETA:
-        caution.append(f"The residuals contain correlated noise: in {BIN_MINUTES}-minute bins they scatter {facts['beta']:.1f} times as much as white noise would (beta), so the model leaves something in the light curves unexplained.")
+        caution.append(f"The residuals contain correlated noise. In {BIN_MINUTES} minute bins the scatter is {facts['beta']:.1f} times that expected of random noise (beta), so the model does not describe everything in the lightcurves.")
     if facts.get('batches', 0) > BATCHES:
-        caution.append(f"The batches of the first stage disagree in {NAMES[facts['batches_parameter']]} beyond their uncertainties: reduced chi-squared {facts['batches']:.0f} between them, where 1 is expected.")
+        caution.append(f"The batches disagree by more than their errors. The reduced chi-squared between them is {facts['batches']:.0f} for {NAMES[facts['batches_parameter']]}, where 1 is expected.")
     for key, most in NARROW.items():
         if key == 'a' and facts.get('star_prior'):
             continue                    # meant to come from the star: said below, and not a fault
         if facts.get(f'{key}_width', 0) > most:
             other = 'a/R*' if key == 'inc' else 'the inclination'
-            caution.append(f"{START[key]} is weakly constrained by the data: its uncertainty is {facts[f'{key}_width']:.2f} of the prior's width, "
-                           f'so it and {other} may be one of several degenerate solutions.')
+            caution.append(f"{START[key]} is poorly constrained by the data. Its error is {facts[f'{key}_width']:.2f} of the width of the prior, "
+                           f'so it and {other} may be one of several equally good solutions.')
     for key in ('inc', 'a'):
         if facts.get(f'{key}_pull', 0) > PULL:
-            caution.append(f"{START[key]} lies {facts[f'{key}_pull']:.1f} prior widths from the centre of its prior.")
+            caution.append(f"{START[key]} is {facts[f'{key}_pull']:.1f} prior widths from the centre of its prior.")
     if facts.get('at_limit', 0) > AT_LIMIT:
-        caution.append(f"{facts['at_limit']:.0%} of the detrending coefficients lie at the bounds of their prior.")
+        caution.append(f"{facts['at_limit']:.0%} of the detrending coefficients are at their limits.")
     if facts['out_of_line']:
-        caution.append('One filter is offset in phase from the ephemeris it was folded with; the warning above says which (ADR 0010).')
+        caution.append('One of the filters does not agree with the ephemeris used to fold it, as shown in the warning above.')
 
-    for key, what in (('chi2', 'the scatter of the curves against their errors'), ('inc_width', 'how much of the geometry comes from the prior')):
+    for key, what in ('chi2', 'whether the scatter of the data matches its errors'), ('inc_width', 'how much of the geometry comes from the prior'):
         if key not in facts:
             unchecked.append(what)
     if facts.get('star_prior') and facts.get('a_width', 0) > NARROW['a']:
-        unchecked.append("a/R* against the light curve alone (it comes mostly from the star's mass and radius, ADR 0051)")
+        unchecked.append("whether the lightcurve alone gives the same a/R*, as it comes mostly from the mass and radius of the star")
     unchecked.append(ALWAYS_UNCHECKED)
     return {'grade': FAILED if failed else CAUTION if caution else CLEAR, 'reasons': failed or caution, 'unchecked': unchecked}

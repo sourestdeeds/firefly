@@ -75,10 +75,10 @@ def test_the_report_says_where_the_width_came_from(capsys):
         b.build()
         b.report(b.summary())
         return capsys.readouterr().out
-    assert 'the archive states no error, so the 3 degree floor' in report(np.nan)
-    assert 'is below the 3 degree floor, so the floor' in report(0.7)
+    assert 'the minimum of 3 degrees, as the archive gives no error' in report(np.nan)
+    assert 'the minimum of 3 degrees, as 3 times the archive error of 0.7 is less than this' in report(0.7)
     out = report(2.0)
-    assert 'Inclination prior width 6.00 degrees' in out and '3 x the archive error 2' in out and 'floor' not in out.split('ADR 0026')[-1]
+    assert 'Prior on the inclination with a width of 6.00 degrees: 3 times the archive error of 2.' in out and 'the minimum of' not in out
 
 
 def test_an_unknown_inclination_prior_is_refused_before_any_work():
@@ -159,8 +159,8 @@ def test_the_width_of_the_a_prior_is_a_fraction_of_a(fraction, capsys):
     assert summary['Input B'] == pytest.approx(summary['Input A'] * fraction)
     b.report(b.summary())
     out = capsys.readouterr().out
-    assert ('about' in out and 'stellar density' in out) == (fraction != 0.2)
-    assert ('about %.0f%% on the stellar density' % (300 * fraction) in out) == (fraction != 0.2)
+    assert ('about' in out and 'density of the star' in out) == (fraction != 0.2)
+    assert ('about %.0f%% in the density of the star' % (300 * fraction) in out) == (fraction != 0.2)
 
 
 @pytest.mark.parametrize('bad', [0, -0.1, 1.5, None, 'wide'])

@@ -177,8 +177,8 @@ def test_the_saved_wasp127b_curves_say_which_are_at_the_wrong_level():
     assert levels['epoch'].tolist() == [0, 1, 2, 13]
     assert levels['median'].round(2).tolist() == [1.0, 0.6, 1.0, 1.16]
     lines = wrong_level(levels, ['TESS'])
-    assert len(lines) == 1 and "Filter 'TESS': 2 of 4 curves" in lines[0] and 'epochs 1, 13' in lines[0]
-    assert 'medians 0.60 to 1.16' in lines[0] and 'ADR 0034' in lines[0]
+    assert len(lines) == 1 and "Filter 'TESS': 2 of 4 lightcurves" in lines[0] and 'epochs 1, 13' in lines[0]
+    assert 'medians 0.60 to 1.16' in lines[0] and 'should not be trusted' in lines[0]
 
 
 def test_curves_of_a_fit_that_is_a_transit_do_not_warn():
@@ -198,10 +198,11 @@ def test_the_check_writes_the_levels_and_warns(tmp_path, capsys):
     from firefly.retrieval import Retrieval
     folder = tmp_path / 'firefly' / 'X b'
     shutil.copytree(LEVELS / 'wasp127b', folder)
-    run = SimpleNamespace(exo_folder=str(folder))
-    lines = Retrieval.check_curve_levels(run, ['TESS'])
-    out = capsys.readouterr().out
-    assert len(lines) == 1 and out.count('Warning: Filter') == 1 and 'normalisation constant' in out and 'ADR 0040' in out
+    for bound in (None, 0.05):              # the advice to use it is not given to a fit that did
+        run = SimpleNamespace(exo_folder=str(folder), config=SimpleNamespace(level_bound=bound))
+        lines = Retrieval.check_curve_levels(run, ['TESS'])
+        out = ' '.join(capsys.readouterr().out.split())
+        assert len(lines) == 1 and out.count('Warning: Filter') == 1 and 'to vary widely' in out and ('repeat the fit with level_bound=0.05' in out) is (bound is None)
     assert pd.read_csv(folder / 'curve_levels.csv')['epoch'].tolist() == [0, 1, 2, 13]
 
 
@@ -213,7 +214,7 @@ def test_a_failure_inside_the_check_is_printed_not_raised(tmp_path, monkeypatch,
         raise RuntimeError('unreadable')
     monkeypatch.setattr(retrieval, 'curve_levels', boom)
     assert Retrieval.check_curve_levels(SimpleNamespace(exo_folder=str(tmp_path)), ['TESS']) == []
-    assert 'Could not check the levels' in capsys.readouterr().out
+    assert 'Unable to check the levels' in capsys.readouterr().out
 
 
 def test_a_clean_run_prints_nothing(tmp_path, capsys):

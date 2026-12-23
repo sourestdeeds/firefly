@@ -180,7 +180,7 @@ def test_only_dedicated_transit_visits_are_chosen_automatically(mast):
     short, left_out = dedicated(kept, left)
     assert sorted(v['visit'] for v in short) == ['iccz30', 'iccz31', 'iccz32']
     reasons = dict(left_out)
-    assert '8 orbits, not a dedicated transit visit' in reasons['iccza7'] and 'hst_visits' in reasons['iccza9']
+    assert '8 orbits, so not a dedicated transit visit' in reasons['iccza7'] and 'hst_visits' in reasons['iccza9']
     assert set(reasons) == set(EXPECTED_LEFT_OUT) | {'iccza7', 'iccza9'}
     assert MAX_ORBITS == 5 and dedicated(kept, left, limit=8)[0] == kept       # the limit is the rule
 

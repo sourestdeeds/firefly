@@ -91,13 +91,11 @@ def misaligned(table, labels, threshold=THRESHOLD):
             continue
         name = labels[int(row['filter'])] if int(row['filter']) < len(labels) else row['filter']
         warnings.append(
-            f"Filter '{name}': its own fit puts t0 {row.t0_gap_s:+.0f} s "
-            f'({row.t0_sigma:+.1f} sigma) and the period {row.P_sigma:+.1f} sigma from '
-            'the ephemeris the curves were folded with.'
+            (f"Filter '{name}': when fitted separately, t0 differs by {row.t0_gap_s:+.0f} s ({row.t0_sigma:+.1f} sigma) and the period by {row.P_sigma:+.1f} sigma "
+             'from the ephemeris used to fold the lightcurves.')
             if math.isfinite(row.P_sigma) else
-            f"Filter '{name}': its own fit puts t0 {row.t0_gap_s:+.0f} s "
-            f'({row.t0_sigma:+.1f} sigma) from the ephemeris the curves were folded with '
-            '(the period is fixed).')
+            (f"Filter '{name}': when fitted separately, t0 differs by {row.t0_gap_s:+.0f} s ({row.t0_sigma:+.1f} sigma) from the ephemeris used to fold the lightcurves "
+             '(the period is fixed).'))
     return warnings
 
 
@@ -295,8 +293,6 @@ def wrong_level(levels, labels, tolerance=LEVEL_TOLERANCE):
         if bad.empty:
             continue
         name = labels[int(filter_idx)] if int(filter_idx) < len(labels) else filter_idx
-        out.append(f"Filter '{name}': {len(bad)} of {len(group)} curves have a median normalised flux more than "
-                   f"{tolerance:.0%} from 1 (epochs {ranges(bad['epoch'].tolist())}; medians {bad['median'].min():.2f} to "
-                   f"{bad['median'].max():.2f}): their normalisation did not converge, so the fitted geometry and depth are "
-                   'not to be trusted (ADR 0034).')
+        out.append(f"Filter '{name}': {len(bad)} of {len(group)} lightcurves have a median more than {tolerance:.0%} from 1 (epochs {ranges(bad['epoch'].tolist())}; medians "
+                   f"{bad['median'].min():.2f} to {bad['median'].max():.2f}). Their levels did not converge, so the fitted geometry and depth should not be trusted.")
     return out

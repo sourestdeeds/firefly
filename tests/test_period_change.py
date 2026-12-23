@@ -91,4 +91,4 @@ def test_a_run_keeps_its_times_and_speaks_only_of_a_change(tmp_path, capsys):
 def test_a_failure_there_never_stops_a_run(tmp_path, capsys):
     from firefly.retrieval import MultiRetrieval
     MultiRetrieval.keep_mid_times(SimpleNamespace(exo_folder='/dev/null/x'), SimpleNamespace(rows=[dict(label='a', epoch=1, time=1., error=.1, kept=True, note='')]))
-    assert 'could not be examined' in ' '.join(capsys.readouterr().out.split())
+    assert 'Unable to test the transit times for a changing period' in ' '.join(capsys.readouterr().out.split())

@@ -125,8 +125,8 @@ def candidates(planet, catalog, mode='auto'):
         nasa = None
     now = today()
     if mode == 'auto' and nasa is not None and stale(exo, nasa, now):
-        return nasa, None, (f"Ephemeris from NASA: ExoClock's is uncertain by {measured_error(exo, now):.0f} min today, NASA's by {measured_error(nasa, now):.0f} min "
-                            f"(errors inflated as measured in ADR 0025; ADR 0058).")
+        return nasa, None, (f"Ephemeris from NASA, as the error of ExoClock has grown to {measured_error(exo, now):.0f} min today, compared with {measured_error(nasa, now):.0f} min for NASA "
+                       "(after increasing the errors).")
     note = (f'Ephemeris from ExoClock ({CITATION}): P = {exo.P:.8f} +- {exo.P_err:.1e} d, '
             f'T0 = {exo.t0:.5f} +- {exo.t0_err:.1e}.')
     return exo, (nasa if mode == 'auto' else None), note

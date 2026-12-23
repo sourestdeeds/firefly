@@ -222,7 +222,7 @@ def test_the_pipeline_sets_the_period_width_from_exoclocks_inflated_error(monkey
     run.config.data_ephemeris = False                    # the archive's prior alone
     pr = run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'ExoClock uncertainty x2.05' in out
+    assert 'the ExoClock error increased by a factor of 2.05' in out
     row = pr[pr.Parameter == 'P'].iloc[0]
     assert row.Input_A == d.P and float(row.Input_B) == pytest.approx(max(2.05 * d.P_err, 1e-7))
     assert run._chosen_ephemeris.source == 'ExoClock'
@@ -237,7 +237,7 @@ def test_a_stale_exoclock_is_replaced_by_nasa_when_the_real_curves_say_so(monkey
     run.config.data_ephemeris = False
     run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'differ by' in out and 'The data favour the other archive' in out and 'NASA used' in out
+    assert 'differ by' in out and 'The data favour the other archive' in out and 'NASA is used' in out
     assert run._chosen_ephemeris.source == 'NASA' and run.P == o.P
 
 
@@ -249,7 +249,7 @@ def test_when_the_archives_agree_the_pipeline_keeps_exoclock_without_timing(monk
     monkeypatch.setattr(run, 'guard_timings', lambda *a, **k: called.append(True) or [])
     run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
-    assert not called and 'ExoClock kept' in out and run._chosen_ephemeris.source == 'ExoClock'
+    assert not called and 'ExoClock is used' in out and run._chosen_ephemeris.source == 'ExoClock'
 
 
 def test_a_failure_in_the_guard_keeps_the_default_and_says_so(monkeypatch, tmp_path, capsys):
@@ -262,7 +262,7 @@ def test_a_failure_in_the_guard_keeps_the_default_and_says_so(monkeypatch, tmp_p
     monkeypatch.setattr(run, 'guard_timings', boom)
     run.centre_ephemeris(pr, curves)                      # must not raise
     out = capsys.readouterr().out
-    assert 'Could not compare the ephemerides' in out and 'a curve that cannot be read' in out
+    assert 'Unable to compare the ephemerides' in out and 'a curve that cannot be read' in out
     assert run._chosen_ephemeris.source == 'ExoClock'
 
 
@@ -305,7 +305,7 @@ def test_an_existing_priors_file_is_used_as_it_is_and_says_so(tmp_path, monkeypa
     assert path.exists() and 'already exists' not in b.ephemeris_note             # a new file: nothing to say
     again = PriorBuilder('HAT-P-26 b', archive='nasa', catalog=builder_catalog(), fit_eccentricity=True)
     again.build(save=True)
-    assert 'already exists and is used as it is, with its own period and t0' in again.ephemeris_note
+    assert 'already exists, so it is used with its own period and t0' in again.ephemeris_note
 
 
 @pytest.mark.parametrize('rule, replaced', [('compare', False), ('always', True)])
@@ -315,7 +315,7 @@ def test_the_data_period_rule_is_one_named_constant(monkeypatch, tmp_path, capsy
     run, curves, pr = wasp43_run(monkeypatch, tmp_path, (d, o))
     pr = run.centre_ephemeris(pr, curves)
     out = ' '.join(capsys.readouterr().out.split())
-    assert ('Gaussian priors on P and t0 set at the data ephemeris' in out) is replaced
+    assert ('Priors on P and t0 centred on the ephemeris from the data' in out) is replaced
 
 
 def test_the_guard_does_not_time_the_curves_of_a_mission_that_says_they_cannot_be_timed(monkeypatch, tmp_path):

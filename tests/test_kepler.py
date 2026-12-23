@@ -477,4 +477,4 @@ def test_a_transit_that_cannot_be_set_up_falls_back_and_says_so(tmp_path, capsys
     mission = KeplerMission('Kepler-7 b', str(tmp_path))
     mission.exposure = EXPOSURE
     assert retrieval.smearing_factors([mission], curves)[0] == (EXPOSURE, supersample.FALLBACK)
-    assert 'Could not set up the transit' in capsys.readouterr().out
+    assert 'Unable to choose the number of steps for the long exposures' in capsys.readouterr().out

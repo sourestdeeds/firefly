@@ -63,7 +63,7 @@ def test_the_run_says_where_the_prior_comes_from(monkeypatch, capsys):
     b = built(monkeypatch, rows(pl_orbeccen=0.1), a_prior_width='star')
     b.report(b.summary_table)
     out = ' '.join(capsys.readouterr().out.split())
-    assert "a prior from the star: a = 0.018" in out and "AU +- 11.0%" in out and 'mass 0.864 +- 5.8%, radius 0.871 +- 4.2%; e = 0.1 left out by a circular orbit; ADR 0051' in out
+    assert "Prior on a from the star: 0.018" in out and "AU +- 11.0%" in out and 'mass 0.864 +- 5.8%, radius 0.871 +- 4.2%; e = 0.1 left out by a circular orbit).' in out
 
 
 def test_star_is_accepted_and_other_words_are_not():

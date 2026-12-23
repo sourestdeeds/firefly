@@ -322,8 +322,7 @@ class ExternalMission(Mission):
                              f'supported; use one of {TIME_SYSTEMS}. Convert the times '
                              'to BJD_TDB first: Firefly does not guess the system.')
         if 'systematics' in entry:
-            raise ValueError(f"{where}: `systematics` is no longer an external field: HST WFC3 visits are fitted with "
-                             "mission='hst' (ADR 0032), which finds and reduces them itself.")
+            raise ValueError(f"{where}: `systematics` is no longer accepted. HST WFC3 visits are found, reduced and fitted by mission='hst'.")
         wrong = set(entry.get('columns', {})) - set(COLUMN_KEYS)
         if wrong:
             raise ValueError(f'{where}: unknown `columns` key(s) {sorted(wrong)}; '

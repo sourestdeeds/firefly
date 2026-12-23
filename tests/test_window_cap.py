@@ -85,6 +85,6 @@ def test_the_run_passes_its_setting_to_the_curves_and_says_so(capsys):
     run = types.SimpleNamespace(t0=T0, P=P, t14=T14, config=FitConfig())
     curves = Retrieval.curve_set(run)
     assert curves.window == pytest.approx(3.081, abs=1e-3)
-    assert capsys.readouterr().out.count('Window: +-3.4 h') == 1
+    assert capsys.readouterr().out.count('Window: 3.4 h') == 1
     run.config = FitConfig(window_phase=None)
     assert Retrieval.curve_set(run).window == 12 and capsys.readouterr().out == ''

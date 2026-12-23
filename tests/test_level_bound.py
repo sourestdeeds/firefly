@@ -72,7 +72,7 @@ def test_every_curve_is_at_1_and_the_limits_follow_the_flux_of_the_star(tmp_path
     assert pd.read_csv(curves.paths[1]).Flux_err.iloc[0] == pytest.approx(1e-3, rel=1e-3)
     assert r.config.detrending_limits == [[pytest.approx(-0.025, rel=1e-3), pytest.approx(0.025, rel=1e-3)]] == r.detrending_models()[1]
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'held within 5% of 1, detrending limits +-0.025 of the flux per day (ADR 0055)' in out
+    assert 'kept within 5% of 1, with detrending limits of +-0.025 of the flux per day.' in out
 
 
 def test_limits_the_user_gave_are_kept(tmp_path, monkeypatch, capsys):
@@ -163,7 +163,7 @@ def test_each_filter_of_a_joint_fit_gets_the_limit_of_its_own_curves(tmp_path, m
     options = r.transitfit_options()
     assert options['normalise_limits'] == [0.95, 1.05] and options['error_scaling'] is True and options['ldtk_uncertainty_multiplier'] == 10
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'Levels: the normalisation of each curve is held within 5% of 1; detrending limits, of the flux per day: TESS +-0.01, space +-0.0167, g +-0.5, r +-1 (ADR 0062).' in out
+    assert 'Levels: each lightcurve is kept within 5% of 1, with detrending limits, as a fraction of the flux per day, of TESS +-0.01, space +-0.0167, g +-0.5, r +-1.' in out
     (tmp_path / 'firefly' / 'X b').mkdir(parents=True, exist_ok=True)
     r.write_variables()
     assert "detrending_limits_by_filter={'filter 0, TESS': 0.0" in (tmp_path / 'firefly' / 'X b' / 'variables.txt').read_text().replace('\n', '')
@@ -204,7 +204,7 @@ def test_a_joint_fit_without_it_is_what_it_was(tmp_path, monkeypatch, capsys):
 def test_a_joint_fit_keeps_the_limits_the_user_gave(tmp_path, monkeypatch, capsys):
     r, curves, *_ = joint(tmp_path, monkeypatch, level_bound=0.1, detrending_limits=[[-0.3, 0.3]])
     assert r.detrending_models()[1] == [[-0.3, 0.3], [-1, 1]] and r.transitfit_options()['normalise_limits'] == [0.9, 1.1]
-    assert 'the detrending limits are the ones you gave, +-0.3' in ' '.join(capsys.readouterr().out.split())
+    assert 'with the detrending limits given by the user, +-0.3' in ' '.join(capsys.readouterr().out.split())
 
 
 def test_a_model_of_the_users_own_keeps_todays_limit(tmp_path, monkeypatch):

@@ -236,7 +236,7 @@ def test_a_given_setting_is_kept_and_a_lone_tess_run_says_it_ignores_the_two_opt
     config.resolve()
     assert config.detrending_limits == [[-5, 5]] and config.ldtk_uncertainty_multiplier == 3. and config.error_scaling is False
     FitConfig(ldtk_uncertainty_multiplier=3.).resolve()
-    assert 'only apply to fits that include a mission other than TESS' in ' '.join(capsys.readouterr().out.split())
+    assert 'only apply to fits which include a mission other than TESS' in ' '.join(capsys.readouterr().out.split())
 
 
 def test_the_two_attributes_live_on_the_missions():

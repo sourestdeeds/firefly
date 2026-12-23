@@ -86,8 +86,8 @@ def run(tmp_path, monkeypatch, late=0., depth=1., eph=None, **settings):
 def test_a_run_moves_its_ephemeris_to_the_transit_and_to_the_data(tmp_path, monkeypatch, capsys):
     r, found, pr = run(tmp_path, monkeypatch, late=75.)
     out = ' '.join(capsys.readouterr().out.split())
-    assert found.accepted and 'The ephemeris is uncertain by 89 min at the data' in out
-    assert 'later than predicted' in out and 't0 moved (ADR 0060)' in out
+    assert found.accepted and 'The predicted time of the transit is uncertain by 89 min' in out
+    assert 'later than predicted' in out and 'so t0 has been moved' in out
     away = (r.t0 - T0 - 75 / 1440 + P / 2) % P - P / 2
     assert abs(away) * 1440 < 8 and 2460000 < r.t0 < 2460027                # the epoch is in the data, so that the period's error does not add up to it
     chosen, other = r.ephemerides
@@ -98,7 +98,7 @@ def test_a_run_moves_its_ephemeris_to_the_transit_and_to_the_data(tmp_path, monk
 def test_a_run_that_finds_nothing_keeps_its_ephemeris(tmp_path, monkeypatch, capsys):
     r, found, pr = run(tmp_path, monkeypatch, depth=0.)
     out = ' '.join(capsys.readouterr().out.split())
-    assert not found.accepted and r.t0 == T0 - 1000 * P == float(pr.loc['t0', 'Input_A']) and r.ephemerides[1] is not None and 'the ephemeris is kept (ADR 0060)' in out
+    assert not found.accepted and r.t0 == T0 - 1000 * P == float(pr.loc['t0', 'Input_A']) and r.ephemerides[1] is not None and 'so the ephemeris is unchanged' in out
 
 
 @pytest.mark.parametrize('case', [dict(edit_priors=True), dict(fit_ttv=True), dict(eph=Ephemeris('ExoClock', T0, 1e-3, P, 1e-8)), dict(eph=Ephemeris('NASA', T0, np.nan, P, np.nan))])
@@ -110,4 +110,4 @@ def test_when_nothing_is_searched_nothing_is_said(tmp_path, monkeypatch, capsys,
 def test_a_failure_keeps_the_ephemeris(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(find, 'look', lambda *a: 1 / 0)
     r, found, _ = run(tmp_path, monkeypatch, late=75.)
-    assert found is None and 'Could not look for the transit (ZeroDivisionError' in capsys.readouterr().out and r.t0 == T0 - 1000 * P
+    assert found is None and 'Unable to search for the transit (ZeroDivisionError' in capsys.readouterr().out and r.t0 == T0 - 1000 * P

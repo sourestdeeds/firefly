@@ -33,7 +33,7 @@ def test_the_errors_of_hd_3167_b_today():
 def test_a_stale_exoclock_gives_way_and_the_run_says_why():
     default, other, note = candidates('HD 3167 b', catalog())
     assert default.source == 'NASA' and other is None and default.P == NASA.P
-    assert note.startswith("Ephemeris from NASA: ExoClock's is uncertain by 148 min today, NASA's by 5 min") and 'ADR 0058' in note
+    assert note.startswith("Ephemeris from NASA, as the error of ExoClock has grown to 148 min today, compared with 5 min for NASA")
 
 
 def test_asking_for_one_source_still_gives_it():
@@ -67,7 +67,7 @@ def test_the_priors_and_the_cuts_start_from_the_one_that_was_chosen(monkeypatch)
     c = SimpleNamespace(nasa=rows, eu=rows, org=rows, oec=rows, spearnet=rows, spearnet_uncoupled=rows.iloc[:0], tic=lambda n: 'N/A', ensure_org=lambda: None, exoclock=pd.DataFrame([exo]), exoclock_row=lambda n: exo)
     b = PriorBuilder(SIGNIFICANT, archive='nasa', catalog=c)
     b.build()
-    assert b.t0 == pytest.approx(float(row.pl_tranmid)) and 'ADR 0058' in b.ephemeris_note
+    assert b.t0 == pytest.approx(float(row.pl_tranmid)) and 'the error of ExoClock has grown' in b.ephemeris_note
 
 
 def test_today_is_a_julian_date():

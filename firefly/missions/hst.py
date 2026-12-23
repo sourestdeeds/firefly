@@ -15,7 +15,6 @@ from .external import JD_RANGE
 from .hst_reduction import GRISM, MAX_ORBITS, iraclis_version, read_visits, reduce_visits
 from .hst_systematics import WFC3_LIMITS, WFC3_SHARING, Wfc3Systematics, orbit_index, trim_visit
 
-DOCS = 'docs/adr/0032-hst-as-a-mission.md'
 
 
 class HstMission(Mission):
@@ -94,8 +93,7 @@ class HstMission(Mission):
                                  'BJD_TDB Julian dates.')
             orbits = int(orbit_index(time).max()) + 1
             if orbits > MAX_ORBITS:
-                print(f'{where} has {orbits} orbits: Eq. 29 was validated on four-orbit transit visits ({DOCS}); a '
-                      'phase-curve slope has no term in it.')
+                print(f'{where} has {orbits} orbits, but the model was only tested on visits with four, and does not include the slope of a phase curve.')
             arrays, dropped = trim_visit(self.wfc3, time, data['Flux'].to_numpy(float),
                                          data['Flux_err'].to_numpy(float), data['ScanDirection'].to_numpy(float), where)
             path = os.path.join(out, f"{v['visit']}.csv")

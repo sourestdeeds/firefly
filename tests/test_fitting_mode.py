@@ -20,7 +20,7 @@ def test_folded_is_replaced_when_no_filter_can_measure_the_period(capsys):
     run.choose_fitting_mode(curves)
     assert run.fitting_mode() == 'all'
     out = ' '.join(capsys.readouterr().out.split())    # rich wraps lines
-    assert "fitting_mode='all'" in out and '2 curves in 2 filters' in out
+    assert "fitting_mode='all'" in out and 'All 2 lightcurves will be fitted together' in out
     assert run.config.fitting_mode == 'folded'         # the user's setting is untouched
 
 
@@ -103,7 +103,7 @@ def test_a_large_period_gap_alone_is_reported(tmp_path):
     table = fold_alignment(results_folder(tmp_path, (4.0552804, 2460314.74285),
                                           [(-14.0, 11.9, -0.9, 1e-6), (10.0, 80.0, 3.1, 1e-6)]))
     warnings = misaligned(table, ['TESS', 'NIRISS'])
-    assert len(warnings) == 1 and 'NIRISS' in warnings[0] and 'period +3.1 sigma' in warnings[0]
+    assert len(warnings) == 1 and 'NIRISS' in warnings[0] and 'the period by +3.1 sigma' in warnings[0]
 
 
 def test_missing_or_odd_files_mean_no_check_not_an_error(tmp_path):
@@ -153,7 +153,7 @@ def checked(tmp_path, monkeypatch, filters, mode='folded', labels=('TESS', 'NIRI
 def test_a_misaligned_fold_is_warned_about_and_recorded(tmp_path, monkeypatch, capsys):
     run = checked(tmp_path, monkeypatch, [(226.1, 46.5, 1.1, 3e-6), (-5.0, 40.0, 0.0, 3e-6)])
     out = ' '.join(capsys.readouterr().out.split())
-    assert "Warning: Filter 'TESS'" in out and "fitting_mode='all', 20 curves" in out
+    assert "Warning: Filter 'TESS'" in out and "fit all 20 lightcurves together with fitting_mode='all'" in out
     saved = pd.read_csv(tmp_path / 'run' / 'fold_alignment.csv')
     assert saved['label'].tolist() == ['TESS', 'NIRISS'] and len(saved) == 2
 
@@ -179,7 +179,7 @@ def test_missing_per_filter_files_give_one_line_and_no_error(tmp_path, monkeypat
     run.results_folder = str(tmp_path / 'nothing')
     run.exo_folder = str(tmp_path / 'run')
     run.check_fold(['a', 'b'], 5)
-    assert 'Could not compare' in capsys.readouterr().out
+    assert 'Unable to compare' in capsys.readouterr().out
 
 
 def test_a_duplicated_row_in_a_results_file_cannot_stop_the_run(tmp_path, monkeypatch, capsys):
@@ -189,7 +189,7 @@ def test_a_duplicated_row_in_a_results_file_cannot_stop_the_run(tmp_path, monkey
     d = pd.read_csv(path)
     pd.concat([d, d[d.Parameter == 't0']]).to_csv(path, index=False)      # two t0 rows
     run.check_fold(['TESS', 'NIRISS'], 20)                                  # must not raise
-    assert 'Could not compare' in capsys.readouterr().out
+    assert 'Unable to compare' in capsys.readouterr().out
 
 
 def test_the_mode_used_is_recorded_in_the_run_folder(tmp_path, monkeypatch):

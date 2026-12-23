@@ -119,7 +119,7 @@ def test_a_record_that_cannot_be_read_starts_the_queue_again(capsys):
     with open(q.record, 'w') as f:
         f.write('[{"state": "do')
     q.run()
-    assert len(ran()) == 2 and 'could not be read' in capsys.readouterr().out
+    assert len(ran()) == 2 and 'Unable to read the progress of this queue' in capsys.readouterr().out
 
 
 def test_an_empty_queue_says_so(capsys):
@@ -196,7 +196,7 @@ def test_a_run_says_how_it_ended_only_when_it_is_asked(monkeypatch, tmp_path, ca
 def test_a_place_that_cannot_be_written_does_not_stop_a_run(monkeypatch, capsys):
     monkeypatch.setenv(OUTCOME, '/nowhere/told.json')
     made(monkeypatch, None).run()
-    assert 'Could not tell the queue' in capsys.readouterr().out
+    assert 'Unable to tell the queue' in capsys.readouterr().out
 
 
 def test_the_process_of_a_planet_runs_firefly_with_the_planet_and_its_settings(monkeypatch, tmp_path):
@@ -255,10 +255,10 @@ def test_a_queue_without_a_name_gets_a_folder_of_its_own_and_never_one_that_woul
     assert len(folders()) == 5 and open(f'firefly/queue/{first}/queue.json').read() == record and 'summary.csv' in os.listdir(f'firefly/queue/{first}')
     before = len(ran())
     table = Queue().add('good').add('good9').add('exits', nlive=50).run()       # with a planet more: a new folder, and the result of `good` with it
-    assert len(folders()) == 6 and len(ran()) == before + 2 and list(table.state) == ['done', 'done', 'failed'] and f'1 result taken over from firefly/queue/{first}.' in capsys.readouterr().out
+    assert len(folders()) == 6 and len(ran()) == before + 2 and list(table.state) == ['done', 'done', 'failed'] and f'1 result carried over from firefly/queue/{first}.' in capsys.readouterr().out
     assert open(f'firefly/queue/{first}/queue.json').read() == record
     Queue().add('good').add('good9').add('exits', nlive=50).run()               # started again: only what failed
-    assert len(folders()) == 6 and len(ran()) == before + 3 and 'Going on with the earlier queue' in capsys.readouterr().out
+    assert len(folders()) == 6 and len(ran()) == before + 3 and 'Continuing the earlier queue' in capsys.readouterr().out
     q = Queue().add('good7')
     q.run()
     q.add('good8').run()
@@ -298,5 +298,5 @@ Queue('queue', share={share}).add('A').run()
         p.send_signal(signal.SIGINT)
     p.wait(15)                      # well under PATIENCE
     out = open('user.out').read()
-    assert not alive(int(open('pid').read())) and p.returncode != 0 and 'Ending 1 planet, which can take 20 s. Ctrl-C again ends it at once.' in out
+    assert not alive(int(open('pid').read())) and p.returncode != 0 and 'Ending 1 planet, which can take up to 20 s. Press Ctrl-C again to end it immediately.' in out
     assert json.load(open('firefly/queue/queue/queue.json'))[0]['state'] == 'stopped'

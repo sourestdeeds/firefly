@@ -49,8 +49,8 @@ OEC_URL = ('https://raw.githubusercontent.com/OpenExoplanetCatalogue/'
 ORG_URL = 'http://exoplanets.org/csv-files/exoplanets.csv'
 EXOCLOCK_URL = 'https://www.exoclock.space/database/planets_json'
 K2_URL = _NASA_TAP + '*+from+k2pandc&format=csv'
-ORG_FROZEN = ('exoplanets.org: its file was last changed on 20 June 2019, so its values are frozen. '
-              "It is downloaded only because archive='org' or 'all' asked for it (ADR 0024).")
+ORG_FROZEN = ("exoplanets.org has not been updated since 20 June 2019, so its values are out of date. "
+              "It is only used because archive='org' or 'all' was requested.")
 
 # Column names every loaded archive is mapped to
 EU_COLUMNS = ['pl_name', 'pl_radj', 'pl_orbper', 'pl_orbsmax',
@@ -194,7 +194,7 @@ def archive_summary(outcomes):
     if all(status == 'current' for status, _ in outcomes.values()):
         return ''
     parts = []
-    for status, label in (('downloaded', 'downloaded'), ('updated', 'updated')):
+    for status, label in ('downloaded', 'downloaded'), ('updated', 'updated'):
         names = sorted(n.upper() for n, (st, _) in outcomes.items() if st == status)
         if names:
             parts.append(f"{', '.join(names)} {label}")
@@ -298,7 +298,7 @@ class ArchiveCatalog:
         self._org_ready = True
         os.makedirs('firefly/data', exist_ok=True)
         status, error = self.refresh_one(ORG_URL, 'org')
-        say(ORG_FROZEN + (f' It could not be refreshed ({error}); the cached copy is used.' if error else ''))
+        say(ORG_FROZEN + (f' It could not be downloaded again ({error}), so the saved copy is used.' if error else ''))
         if self.nasa is not None:
             blank = DataFrame(columns=self.nasa.columns.tolist())
             self.org = self._tag(self._read_org('firefly/data/org.csv.gz'), blank, 'ORG')
@@ -581,7 +581,7 @@ class ArchiveCatalog:
             df = read_csv(NASA_FULL_URL)
             print('Download complete.')
         print('Generating product list and transit counts.')
-        print('The process should take no longer than 15 minutes.')
+        print('MAST is searched once for each planet, which can take a long time.')
         df['tic_id'] = df['tic_id'].str.replace('TIC ', '')
         counted = []
         with progress('Counting the TESS light curves on MAST') as tick:

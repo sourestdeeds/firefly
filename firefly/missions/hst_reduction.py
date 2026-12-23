@@ -341,8 +341,7 @@ def dedicated(kept, left_out, limit=MAX_ORBITS):
     each with its reason.
     '''
     short = [v for v in kept if v['orbits'] <= limit]
-    long = [(v['visit'], f"{v['orbits']} orbits, not a dedicated transit visit (Eq. 29 was validated on four); "
-                         'name it in hst_visits to use it') for v in kept if v['orbits'] > limit]
+    long = [(v['visit'], (f"{v['orbits']} orbits, so not a dedicated transit visit. To use it, name it in hst_visits")) for v in kept if v['orbits'] > limit]
     return short, left_out + long
 
 

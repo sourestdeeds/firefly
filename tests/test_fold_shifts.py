@@ -81,7 +81,7 @@ def test_check_fold_still_reports_when_the_per_filter_results_are_missing(tmp_pa
     run._fitting_mode = 'folded'
     run.check_fold(LABELS_26, 19)
     out = ' '.join(capsys.readouterr().out.split())
-    assert 'wrote no per-filter results' in out and out.count("its folded curve is") == 3
+    assert 'did not save separate results for each filter' in out and out.count("its folded curve is") == 3
 
 
 # ---- the folded batches (roadmap action 2, F9 of the review) --------------------------------

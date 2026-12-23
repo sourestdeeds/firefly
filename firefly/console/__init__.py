@@ -603,9 +603,9 @@ class TransitFitOutput:
             self.finish_ldtk()
             if self.watch is not None:
                 self.watch.expect(n)
-                self.target.write(f'Sampling the batches in {n} processes; what they print is in {self.relative(self.watch.folder)}.\n')
+                self.target.write(f'Sampling the batches using {n} processes. Their output is saved in {self.relative(self.watch.folder)}.\n')
             else:
-                self.target.write(f'Sampling the batches in {n} processes (the progress of each is not shown).\n')
+                self.target.write(f'Sampling the batches using {n} processes (the progress of each is not shown).\n')
             return
         elif not line.strip() and self.ldtk.live is not None:
             return          # the blank lines between LDTk's messages
@@ -666,7 +666,7 @@ class TransitFitOutput:
             self.target.write(self.partial)
             self.partial = ''
         if self.chatter:
-            self.target.write(f"TransitFit's own messages ({plural(self.chatter, 'line')}) are in {self.relative(self.chatter_path)}.\n")
+            self.target.write(f"The messages from TransitFit ({plural(self.chatter, 'line')}) are saved in {self.relative(self.chatter_path)}.\n")
             self.chatter = 0
         self.target.flush()
 

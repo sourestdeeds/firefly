@@ -237,7 +237,7 @@ def test_transitfit_boilerplate_and_priors_blocks_are_condensed_and_kept_in_a_fi
     lines = shown.splitlines()
     assert lines[:6] == ['Filter 1 of 9', '', 'Need to download 240 files, approximately 163.44 MB', '',
                          'Running batch 1 of 1', '  21 fitting parameters, 3 epochs.']
-    assert lines[6].startswith("TransitFit's own messages (1 line) are in ") and lines[6].endswith('transitfit.log.') and len(lines) == 7
+    assert lines[6].startswith("The messages from TransitFit (1 line) are saved in ") and lines[6].endswith('transitfit.log.') and len(lines) == 7
     assert (tmp_path / 'transitfit.log').read_text() == 'Running dynesty on 8 cores for this batch.\n'
     kept = (tmp_path / 'priors.txt').read_text()
     assert kept.startswith('Priors:') and 'stdev: 2.3' in kept and 'Total 21 fitting parameters' in kept
@@ -618,7 +618,7 @@ def test_the_scrambled_output_warning_becomes_a_statement_of_what_is_shown(tmp_p
     out = TransitFitOutput(target, str(tmp_path / 'p.txt'))
     out.write('TransitFit is spawning n_procs = 2 processes. Dynesty output might look scrambled!\n')
     out.close()
-    assert target.getvalue() == 'Sampling the batches in 2 processes (the progress of each is not shown).\n'
+    assert target.getvalue() == 'Sampling the batches using 2 processes (the progress of each is not shown).\n'
 
 
 # ---- the pinned status line (ADR 0019) -----------------------------------------------------------------
@@ -742,7 +742,7 @@ def test_a_pool_announced_by_transitfit_is_expected_by_the_watch_and_the_line_is
         out = TransitFitOutput(target, str(tmp_path / 'p.txt'), watch)
         out.write('TransitFit is spawning n_procs = 2 processes. Dynesty output might look scrambled!\n')
         assert not pinned.hidden and watch._expected == 2                # the workers are quiet: nothing to make room for
-        assert 'Sampling the batches in 2 processes; what they print is in ' in target.getvalue()
+        assert 'Sampling the batches using 2 processes. Their output is saved in ' in target.getvalue()
         out.close()
 
 

@@ -284,7 +284,7 @@ def test_an_unusable_g395m_curve_is_made_from_the_spectra(tmp_path, monkeypatch,
     assert list(curve.columns) == ['Time', 'Flux', 'Flux err'] and len(curve) == 69 and curve.Flux.median() == pytest.approx(1) and curve.Time.is_monotonic_increasing
     assert curve.Time.iloc[0] == pytest.approx(real().time[0] + 2400000.5, abs=1e-9)
     said = ' '.join(capsys.readouterr().out.split())
-    assert "o: NRS1 white-light flux summed from the spectra, MAST's own being unusable: 35 channels, 6 left out, 2900 to 5200 nm" in said
+    assert "o: NRS1 white-light flux summed from the spectra, as that of MAST is unusable: 35 channels, 6 left out, 2900 to 5200 nm" in said
     files = [p for p in tmp_path.rglob('*') if p.is_file()]
     assert server.files == {'?uri=mast%3Ao_x1dints.fits'}
     assert len(files) == 1 and files[0].stat().st_size < 10000          # criterion 7: the light curve and nothing of the spectra

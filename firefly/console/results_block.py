@@ -125,6 +125,6 @@ def block(path, archive, source='archive', labels=('TESS',), archive_name='archi
         row('e', fit['ecc'][0][1], fit['ecc'][0][2])
     if posterior:
         lines.append([('Rp/R*, a/R*, inclination and b: the median of the posterior, with its 16th and 84th percentiles.', 'note')])
-    lines.append([('σ: both errors added where the archive gives one (green within 3, amber beyond);', 'note')])
-    lines.append([('otherwise the fit\'s alone, dim. The archive\'s value is one published solution, not the truth.', 'note')])
+    lines.append([('σ: both errors are used where the archive provides one (green within 3, amber beyond),', 'note')])
+    lines.append([('otherwise only that of the fit (dim). The archive gives one published solution, which may be wrong.', 'note')])
     return lines

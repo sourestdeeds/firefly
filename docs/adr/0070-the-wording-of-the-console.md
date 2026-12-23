@@ -19,7 +19,7 @@ None: no number, threshold or decision of a fit changes. No published support is
 | A message that says something could not be done begins with "Unable to" | One form for one meaning, and the console colours it by that |
 | The console's colour patterns change with the words | They match text |
 | The warning on wrong levels now advises `level_bound=0.05` in place of a narrower geometry prior | The one that was named helped one planet of three (ADR 0026), `level_bound` every one it was tried on (ADR 0047) |
-| Docstrings that the site shows are rewritten with it | They are the reference pages |
+| Docstrings that the site shows are rewritten after it, in a pull request of their own | They are the reference pages, but change nothing that a run prints |
 
 ## Acceptance test (before the change)
 1. **Nothing but words changes:** the dry run of the scoreboard's planets gives the same priors, curves and call to TransitFit as 0.59.0, and the end of a finished run leaves the same files with the same numbers (`dry_run.py`, `post_process_compare.py`; the reasons in `verdict.json` are words and may differ).

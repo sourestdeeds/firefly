@@ -40,7 +40,7 @@ class PeriodChange:
         if self.grade == CONSTANT:
             return f'The period is constant within the errors ({rate}).'
         return (f"The period {'is changing' if self.grade == CHANGING else 'may be changing'}: {rate} (Delta BIC {self.delta_bic:.0f}; {self.rescaled:.0f} with the errors "
-                f'scaled by {self.scale:.2f}, {self.robust:.0f} without the time that matters most; ADR 0053).')
+                f'increased by a factor of {self.scale:.2f}, and {self.robust:.0f} without the most important time).')
 
 
 def _fit(x, y, error, order):

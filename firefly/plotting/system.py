@@ -239,7 +239,7 @@ def system_info(exoplanet, filter_idx):
     """The fit and the archive's values for one filter, or None (with a printed line) if the fit's cannot be read."""
     info = read_fit(exoplanet, filter_idx)
     if info is None:
-        print(f'No star and planet inset for {exoplanet}: the fitted values could not be read.')
+        print(f'Unable to draw the star and planet for {exoplanet}, as the fitted values could not be read.')
         return None
     return add_archive(info, archive_row(exoplanet))
 

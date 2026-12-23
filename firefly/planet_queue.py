@@ -49,7 +49,7 @@ LOOK = 0.5              # seconds between two looks at the planets that are runn
 PATIENCE = 20           # seconds that a planet gets to end by itself after Ctrl-C
 HOME = os.path.join('firefly', 'queue')         # below the working directory: a folder for each queue
 UNNAMED = re.compile(r' \d\d-\S+-\d{4} \d\d:\d\d:\d\d$')         # how the folder of a queue without a name ends: timestamp()
-SHOWN = (('Rp/R*', 'rp/r*'), ('a/R*', 'a/r*'), ('inclination', 'inc'), ('b', 'b'))
+SHOWN = ('Rp/R*', 'rp/r*'), ('a/R*', 'a/r*'), ('inclination', 'inc'), ('b', 'b')
 
 
 class Queue:
@@ -118,7 +118,7 @@ class Queue:
         Rp/R*, a/R*, the inclination and b, minutes, zip, log and error.
         '''
         if not self.jobs:
-            say('The queue is empty: add planets with add().')
+            say('The queue is empty. Add planets with add().')
             return self.table([])
         with pinned_status(), ended_by_signals():
             stage('Queue')
@@ -142,7 +142,7 @@ class Queue:
                 for r in running:
                     r.entry['state'] = 'stopped'
                 if running:
-                    say(f'Ending {plural(len(running), "planet")}, which can take {PATIENCE} s. Ctrl-C again ends {"it" if len(running) == 1 else "them"} at once.')
+                    say(f'Ending {plural(len(running), "planet")}, which can take up to {PATIENCE} s. Press Ctrl-C again to end {"it" if len(running) == 1 else "them"} immediately.')
                 end([r.process for r in running])
                 self.save(entries)
                 table = self.table(entries)
@@ -212,7 +212,7 @@ class Queue:
         except FileNotFoundError:
             return []
         except (OSError, ValueError) as e:
-            say(f'What this queue did before could not be read ({type(e).__name__}: {e}), so it starts from the beginning.')
+            say(f'Unable to read the progress of this queue ({type(e).__name__}: {e}), so it will start from the beginning.')
             return []
 
     def earlier(self):
@@ -234,11 +234,11 @@ class Queue:
             return None, []
         n, _, folder, before = max(found, key=lambda f: f[:2])
         if n == len(jobs):
-            say('Going on with the earlier queue of these planets. Give the queue a name to fit them anew.')
+            say('Continuing the earlier queue of these planets. To fit them again, give the queue a name.')
             return folder, before
         done = sum(e['state'] == 'done' for e in before)
         if done:
-            say(f'{plural(done, "result")} taken over from {folder}. Give the queue a name to fit {"it" if done == 1 else "them"} anew.')
+            say(f'{plural(done, "result")} carried over from {folder}. To fit {"it" if done == 1 else "them"} again, give the queue a name.')
         return None, before
 
     def save(self, entries):
@@ -432,7 +432,7 @@ def outcome(told, code, log):
     try:
         said['values'] = read_values(said['zip'])
     except Exception as e:                      # the fit is there: the table is only the poorer for it
-        say(f"The values of {said['planet']} could not be read from its zip ({type(e).__name__}: {e}).")
+        say(f"Unable to read the values of {said['planet']} from its zip file ({type(e).__name__}: {e}).")
     return dict(said, state='done')
 
 

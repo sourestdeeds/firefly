@@ -101,16 +101,16 @@ class FireflyRun:
         os.replace(f'firefly/{archive}.zip', f'firefly/{failed}.zip')
         stage('Fitting again')
         say(why)
-        say(f'The failed fit is kept: firefly/{failed}.zip')
+        say(f'The failed fit has been kept: firefly/{failed}.zip')
         self.config = replace(given, **changes)
         again = self.pipeline()
         again.repaired = dict(failed_fit=f'{failed}.zip', reasons=verdict['reasons'], changed=changes, why=why)
         archive = again.run()
         self.report_success(archive)
         if again.verdict and again.verdict['grade'] != FAILED:
-            say(f"This is a repaired fit: the first one failed, and this one was made with {', '.join(f'{k}={v}' for k, v in changes.items())} (ADR 0057). Its verdict: {again.verdict['grade']}.")
+            say(f"This is a repaired fit. The first fit failed, and was repeated with {', '.join(f'{k}={v}' for k, v in changes.items())}. Its verdict: {again.verdict['grade']}.")
         else:
-            say('The second fit gave no valid solution either: both zips are kept.')
+            say('The second fit also failed to find a valid solution. Both zip files have been kept.')
         self.tell(archive, again.verdict, repaired=True)
 
     def tell(self, archive, verdict=None, **more):
@@ -126,7 +126,7 @@ class FireflyRun:
             with open(path, 'w', encoding='utf-8') as f:
                 json.dump(finite(told), f, indent=2, allow_nan=False)
         except Exception as e:
-            print(f'Could not tell the queue how the run ended ({type(e).__name__}: {e}).')
+            print(f'Unable to tell the queue how the fit ended ({type(e).__name__}: {e}).')
 
     def seed_sampling(self):
         '''

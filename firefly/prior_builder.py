@@ -168,8 +168,7 @@ def inclination_warning(fitted, centre, width):
     if not all(np.isfinite([fitted, centre, width])) or width <= 0:
         return None
     if abs(fitted - centre) > 2 * width:
-        return (f'The fitted inclination {fitted:.2f} is {abs(fitted - centre) / width:.1f} prior widths '
-                f'from the archive value {centre:.2f} (width {width:.2f}): the prior was too narrow for this planet.')
+        return (f'The fitted inclination {fitted:.2f} is {abs(fitted - centre) / width:.1f} prior widths from the archive value {centre:.2f} (width {width:.2f}), so the prior was too narrow for this planet.')
     return None
 
 
@@ -268,8 +267,7 @@ class PriorBuilder:
         try:
             self.choice = exo_archive.loc[[self.exoplanet]]
         except KeyError:
-            sys.exit('The chosen target is either spelt incorrectly, or does not '
-                     f'exist in the {self.archive.upper()} archive.')
+            sys.exit(f'The planet was either misspelt, or does not exist in the {self.archive.upper()} archive.')
         try:
             self.tic = self.catalog.tic(self.exoplanet)
         except (IndexError, KeyError):
@@ -383,8 +381,7 @@ class PriorBuilder:
             return
         if not np.isfinite(self.a) and np.isfinite(self.ms) and self.ms > 0 and np.isfinite(self.P) and self.P > 0:
             self.a = a_from_kepler(self.P, self.ms)
-            self.derived.append(f"a = {self.a:.4g} AU from Kepler's third law (stellar mass {self.ms:.3g} solar masses, "
-                                f'period {self.P:.7g} d; ADR 0035).')
+            self.derived.append(f"a = {self.a:.4g} AU, calculated using Kepler's third law (stellar mass {self.ms:.3g} solar masses, period {self.P:.7g} d).")
         if np.isfinite(self.inc):
             return
         why = 'no transit duration'
@@ -396,15 +393,13 @@ class PriorBuilder:
                 inc = inclination_from_duration(self.P, a_over_rstar, k, self.t14 / 60)
                 if np.isfinite(inc):
                     self.inc, self.inc_source = inc, 'duration'
-                    self.derived.append(f'Inclination {inc:.2f} degrees derived from the stated transit duration '
-                                        f'({self.t14 / 60:.3g} h; Winn 2010, Eq. 14; ADR 0035), prior {INCLINATION_FLOOR:g} degrees wide.')
+                    self.derived.append(f'Inclination {inc:.2f} degrees, calculated from the transit duration of {self.t14 / 60:.3g} h (Winn 2010, Eq. 14), with a prior {INCLINATION_FLOOR:g} degrees wide.')
                     return
-                why = 'a transit duration that is longer than a central transit allows'
+                why = 'its transit duration is longer than a central transit allows'
             else:
-                why = 'too few values (a, the radii, the period) to use the transit duration'
+                why = 'too few values (a, the radii and the period) are given to calculate it from the transit duration'
         self.inc, self.inc_source = INCLINATION_POPULATION[0], 'population'
-        self.derived.append(f'Inclination {self.inc:g} degrees from the population of archived inclinations '
-                            f'({INCLINATION_POPULATION[1]:g} degrees wide; ADR 0035): the archive has no inclination and {why}.')
+        self.derived.append(f'Inclination {self.inc:g} degrees, typical of the planets in the archive (with a prior {INCLINATION_POPULATION[1]:g} degrees wide), as none is given for this one and {why}.')
 
     def choose_orbit(self):
         '''
@@ -422,44 +417,37 @@ class PriorBuilder:
         if self.fit_eccentricity is True or not self.eccentric:
             return                               # as asked, or circular already
         limit = self.archive == 'nasa' and self.ecc_lim in (1, -1)
-        adr = 'ADR 0020'
         if self.fit_eccentricity is None and self.transit_only:
             factor, reason = self.archive_orbit()
             if not reason:
                 self.orbit = dict(ecc=float(e), ecc_err=float(error), w=float(self.w), w_err=float(self.w_err) if self.w_err > 0 else 0., g=float(factor))
                 size = f'{abs(factor - 1):.0%} too {"large" if factor > 1 else "small"}'
-                self.ecc_note = (f"Eccentric orbit: the archive's e = {e:.3g} +- {error:.2g} and w = {self.w:.0f} degrees would make the a/R* of a circle {size}. The circular orbit with the same transit "
-                                 "is fitted, and its a/R* and inclination are converted at the end (ADR 0066). fit_eccentricity=False leaves it a circle.")
+                self.ecc_note = (f"Eccentric orbit: with the archive values of e = {e:.3g} +- {error:.2g} and w = {self.w:.0f} degrees, assuming a circular orbit would make a/R* {size}. A circular orbit with the same "
+                             "transit is fitted, and a/R* and the inclination are converted afterwards. To keep the circular orbit, use fit_eccentricity=False.")
                 self.ecc, self.w, self.w_known = 0, 90, False
                 return
-            adr = 'ADR 0039, 0066'
         elif self.fit_eccentricity is False:
             reason = 'because fit_eccentricity=False'
         elif limit and self.ecc_lim == 1:
-            reason = 'because the archive gives it as an upper limit, so not a detection'
+            reason = 'because the archive only gives an upper limit'
         elif limit:
-            self.ecc_note = (f'Eccentricity fitted: the archive gives e = {e:.3g} as a lower limit (ADR 0024).')
+            self.ecc_note = (f'Eccentricity fitted, as the archive gives e = {e:.3g} as a lower limit.')
             return
         elif self.archive not in ECC_ERROR_ARCHIVES:
-            self.ecc_note = (f"Eccentricity fitted: the '{self.archive}' archive has no measured "
-                             'eccentricity error to test e against (ADR 0020).')
+            self.ecc_note = (f"Eccentricity fitted, as the '{self.archive}' archive does not give a measured error to compare it with.")
             return
         elif not error > 0:                      # missing (NaN) or zero
-            self.ecc_note = (f'Eccentricity fitted: the archive gives e = {e:.3g} with no error to test '
-                             'it against (ADR 0020).')
+            self.ecc_note = (f'Eccentricity fitted, as the archive gives e = {e:.3g} without an error.')
             return
         elif e >= ECC_SIGNIFICANCE * error:
-            self.ecc_note = (f"Eccentricity fitted: the archive's e = {e:.3g} +- {error:.2g} is at least "
-                             f'{ECC_SIGNIFICANCE} times its error (ADR 0020).')
+            self.ecc_note = (f"Eccentricity fitted, as the archive value of e = {e:.3g} +- {error:.2g} is at least {ECC_SIGNIFICANCE} times its error.")
             return
         else:
-            reason = (f"because the archive's e = {e:.3g} +- {error:.2g} is under {ECC_SIGNIFICANCE} "
-                      'times its error, so not a detection')
+            reason = (f"because the archive value of e = {e:.3g} +- {error:.2g} is less than {ECC_SIGNIFICANCE} times its error")
         self.ecc, self.w, self.w_known = 0, 90, False
-        self.ecc_note = (f'Eccentricity fixed at 0 {reason} ({adr}). The uncertainties assume a '
-                         'circular orbit.')
+        self.ecc_note = (f'Eccentricity fixed at 0 {reason}. The errors assume a circular orbit.')
         if self.fit_eccentricity is None:
-            self.ecc_note += ' fit_eccentricity=True fits it.'
+            self.ecc_note += ' To fit it, use fit_eccentricity=True.'
 
     def archive_orbit(self):
         '''
@@ -468,13 +456,13 @@ class PriorBuilder:
         '''
         e, error, w = self.ecc, self.ecc_err, self.w
         g = float(stretch(e, w)) if 0 <= e < 1 else np.nan
-        why = 'because a fit of transits alone cannot measure it'
+        why = 'because it cannot be measured from transits alone'
         if self.archive != 'nasa' or self.ecc_lim in (1, -1) or not error > 0 or not e >= ECC_SIGNIFICANCE * error or not np.isfinite(g):
-            return g, f'{why} and the archive has no significant value'
+            return g, f'{why}, and the archive has no significant value'
         if abs((w - 270 + 180) % 360 - 180) < TIDE_ANGLE and e < TIDE_ECC:
-            return g, f"{why} and the archive's e = {e:.3g} at w = {w:.0f} degrees looks like a tide on the star"
+            return g, f"{why}, and the archive value of e = {e:.3g} at w = {w:.0f} degrees looks like a tide on the star"
         if abs(g - 1) < CIRCLE_COSTS:
-            return g, f"{why} and with the archive's e = {e:.3g} a circle changes a/R* by only {abs(g - 1):.1%}"
+            return g, f"{why}, and the archive value of e = {e:.3g} would only change a/R* by {abs(g - 1):.1%}"
         return g, ''
 
     def _inc_width(self):
@@ -494,11 +482,10 @@ class PriorBuilder:
         '''Where the 'scatter' inclination width came from, as words: no error, the floor or three errors.'''
         error = self.inc_err
         if not (np.isfinite(error) and error > 0):
-            return f'the archive states no error, so the {INCLINATION_FLOOR:g} degree floor'
+            return f'the minimum of {INCLINATION_FLOOR:g} degrees, as the archive gives no error'
         if INCLINATION_ERRORS * error <= INCLINATION_FLOOR:
-            return (f'{INCLINATION_ERRORS:g} x the archive error {error:.3g} is below the {INCLINATION_FLOOR:g} '
-                    'degree floor, so the floor')
-        return f'{INCLINATION_ERRORS:g} x the archive error {error:.3g}'
+            return f'the minimum of {INCLINATION_FLOOR:g} degrees, as {INCLINATION_ERRORS:g} times the archive error of {error:.3g} is less than this'
+        return f'{INCLINATION_ERRORS:g} times the archive error of {error:.3g}'
 
     def _w_width(self):
         '''
@@ -556,13 +543,10 @@ class PriorBuilder:
         # the file exists and the fit reads it as it is
         if self.ephemeris_note.startswith('Ephemeris from ExoClock'):
             # its period and t0 are its own, and the curves are cut on the ephemeris chosen here (ADR 0025)
-            self.ephemeris_note += (f' {path} already exists and is used as it is, with its own period and t0; '
-                                    'delete the file to start from ExoClock.')
+            self.ephemeris_note += (f' {path} already exists, so it is used with its own period and t0. To start from ExoClock, delete this file.')
         if self.fit_eccentricity is not True and self.eccentric:
             self.orbit = None                   # its priors are not known to be those of the circular twin
-            self.ecc_note = (f'{path} already exists and is used as it is, with its own eccentricity: '
-                             'fit_eccentricity and the significance test (ADR 0020) are not applied. '
-                             'Delete the file to have it rebuilt.')
+            self.ecc_note = (f'{path} already exists, so its eccentricity is used without any changes. To create it again, delete this file.')
 
     def summary(self):
         '''
@@ -606,12 +590,12 @@ class PriorBuilder:
             centre, width = self._a_prior(self.a, circular)
             errors = [max(e if np.isfinite(e) else 0., floor) for e, floor in zip(self.host_errors, (MASS_FLOOR, RADIUS_FLOOR))]
             left_out = f'; e = {self.archive_ecc:.3g} left out by a circular orbit' if circular and self.archive_ecc > 0 else ''
-            say(f"a prior from the star: a = {centre:.4g} AU +- {width / centre:.1%} (Kepler's third law; mass {self.ms:.3g} +- {errors[0]:.1%}, "
-                f'radius {self.rs:.3g} +- {errors[1]:.1%}{left_out}; ADR 0051).')
+            say(f"Prior on a from the star: {centre:.4g} AU +- {width / centre:.1%}, using Kepler's third law (mass {self.ms:.3g} +- {errors[0]:.1%}, "
+                f'radius {self.rs:.3g} +- {errors[1]:.1%}{left_out}).')
         elif self.a_prior_width != A_WIDTH:
-            say(f'a prior width {self.a_prior_width:.0%} of its value (default {A_WIDTH:.0%}): about {3 * self.a_prior_width:.0%} on the stellar density.')
+            say(f'Prior on a with a width of {self.a_prior_width:.0%} of its value (default {A_WIDTH:.0%}), which is about {3 * self.a_prior_width:.0%} in the density of the star.')
         if self.inclination_prior == 'scatter':
-            say(f'Inclination prior width {self._inc_width():.2f} degrees (ADR 0026): {self._inc_source()}.')
+            say(f'Prior on the inclination with a width of {self._inc_width():.2f} degrees: {self._inc_source()}.')
 
     def archive_values(self):
         '''
