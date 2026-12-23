@@ -76,7 +76,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0068](0068-defaults-that-are-tested.md) | The defaults are the settings that are tested: `nlive` 800 and as many processes as there is room for | Accepted (the owner's decision; criteria 1 and 3, the runs, were not made) | 2026-12-23 | config, utils/processes |
 | [0069](0069-a-queue-of-planets.md) | `Queue`: several planets, each with its own settings, sharing the cores | Step 1 accepted; step 2 (sharing the cores) built, saved 19% of the time where 20% was asked, so off by default | 2026-12-23 | planet_queue, runner |
 | [0070](0070-the-wording-of-the-console.md) | The wording of the console | Accepted (all criteria met) | 2026-12-23 | console, retrieval, prior_builder, analysis/verdict, missions |
-| [0071](0071-independent-checks.md) | Check the priors and the result by independent ways | Proposed (three steps; the test of the first is written) | 2026-12-23 | analysis/preflight, analysis/verdict, radial, validation/crosscheck |
+| [0071](0071-independent-checks.md) | Check the priors and the result by independent ways | Accepted (0.61.0; three steps; the velocity check gives a false alarm for HAT-P-2 b) | 2026-12-23 | analysis/preflight, analysis/verdict, radial, validation/crosscheck |
 
 ## References used across ADRs
 

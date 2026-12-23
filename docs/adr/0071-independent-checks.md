@@ -1,6 +1,6 @@
 # 0071: Check the priors and the result by independent ways
 
-- Status: Proposed (written before any code; the owner's idea, 2026-12-23, after ADR 0031's reading of Janiak et al. 2026)
+- Status: Accepted (0.61.0; written before any code; the owner's idea, 2026-12-23, after ADR 0031's reading of Janiak et al. 2026). Criterion 1 of step 3 is not met, criterion 2 of step 1 in part
 - Date: 2026-12-23
 
 ## Feature
@@ -59,7 +59,7 @@ The measurement is a trapezoid with a curved floor fitted to the folded curves (
 1. **Met:** of 160 transits put into real TESS curves, 111 have S/N of 20 or more and b under 0.8, and 99.1% of these are within 3% or 3 errors (90% asked), with first ideas 1/1.5, 1 and 1.5 times the truth. Two thirds are within 0.8%. None would be a false alarm.
 2. **Partly met.** Flagged: the HAT-P-26 b fits with every mission (1.21 and 1.25), one of the three WASP-39 b fits with a/R\* under 10.6, and Janiak et al.'s TESS-only solution (1.11, worked out from their numbers). **Not flagged: the other two WASP-39 b fits**, a/R\* 10.27 and 10.28, whose transit is 3.9% too long: 35 errors, but under the 5%. The limit is left where it was written; a wrong geometry can keep nearly the right duration, and then this check is blind.
 3. **Met:** none of the scoreboard's 41 fits near the published values is flagged, nor any of WASP-43 b. Of all 145 saved fits near them 4 are (2.8%), each for the PRISM curve of WASP-39 b, which is known to be bad (ADR 0061).
-4. @@DRY71@@
+4. **Met** (`~/DEV/firefly-runs/dry_1224`, 0.60.0 against 0.61.0): for the 14 planets of the scoreboard, HAT-P-2 b, HD 17156 b and HD 118203 b, two of them again with `fit_eccentricity=False`, and the joint fit of WASP-39 b, the priors, the curves and the call to TransitFit are the same, and the only lines that differ end in the new "lasting X h".
 5. **Met:** 15 mutations, 14 caught at once, and a test added for the other (the error not enlarged by correlated noise). Nothing it raises reaches the run.
 
 **What the saved fits showed that the simulations had not:** the first version held the middle of the transit at the predicted time. For precise JWST curves whose prediction was minutes off it read 318 minutes for 172, and 26 sound fits were flagged. The middle is now fitted.
@@ -89,9 +89,9 @@ With NASA's star alone WASP-12 b was a false alarm (2.77 with its eccentricity t
 
 ### Results of step 2 (2026-12-23, `validation/crosscheck/score_star.py`)
 1. **Met:** all ten bad fits are questioned (the nine of 55 Cnc e and HD 3167 b at 2.80), and none of the 145 near the published values. Three fits that the duration check finds as well are also questioned (HAT-P-26 b twice, KELT-11 b).
-2. @@NEW71@@
+2. **Met so far:** none of 13 fits that finished afterwards is questioned (the twelve of the core-sharing test, HD 3167 b at 4.36 and 4.54 among them, and Kepler-7 b with `level_bound`). The two of HAT-P-36 b and the last of `bound_1222` were still running at the release.
 3. **Met:** none of the fits of the three eccentric planets.
-4. @@DRY72@@ 15 mutations: 12 caught at once, and tests added for the three others, two of which would have let the check be unplugged from the run.
+4. **Met**, the same dry runs. 15 mutations: 12 caught at once, and tests added for the three others, two of which would have let the check be unplugged from the run.
 
 **Caught by neither check** in the saved fits: HAT-P-26 b at a/R\* 9.1 to 11.1 (the star's own error is 12%), and fits of KELT-11 b and KOI-94 d that are far from the published values in the radius or the inclination and not in a/R\*.
 
@@ -106,7 +106,15 @@ It is a weak check, and the console says so: the archive's value is often from t
 3. Without `cross_check=True`, and for a planet that is not converted, nothing is asked of any server.
 4. A failure or no velocities is a line, and the fit goes on; mutations are caught.
 
-**Results of step 3.** Criteria 1 and 2: @@ORB71@@ (on made-up velocities that return the archive's g, omega turned by 180 degrees is told apart for all three). Criteria 3 and 4 met: `tests/test_orbit_check.py`, with `velocities` replaced; of 14 mutations 13 were caught at first, and a test of the error of e was added for the last.
+**Results of step 3 (2026-12-23, `~/DEV/firefly-runs/dry_1224/velocities.py`).**
+
+| Planet | g of the archive's orbit | g of `velocities()` | Archive's omega | Omega turned by 180 degrees |
+|---|---|---|---|---|
+| HAT-P-2 b | 1.084 +- 0.002 | 1.047 +- 0.009 | **disagree** (3.5%, 3.9 errors) | disagree |
+| HD 17156 b | 2.139 +- 0.017 | 2.149 +- 0.013 | agree | disagree |
+| HD 118203 b | 1.190 +- 0.012 | 1.201 +- 0.026 | agree | disagree |
+
+**Criterion 1 not met: HAT-P-2 b is a false alarm.** The archive's value is the more likely one: 95 velocities of HIRES and SOPHIE with a quadratic trend gave 1.086 (`docs/radial-velocity-research.md`), and the converted a/R\* of 9.20 is 0.5 errors from the published value (ADR 0066). `velocities()` also takes 62 older velocities of two instruments, and its omega of HAT-P-2 b was already known to be over 3 errors off (ADR 0067); which of the two causes it was not tested. The thresholds are not changed to fit. Instead the warning no longer says that the archive is at fault, and the guide names this case. **Criterion 2 met.** Criteria 3 and 4 met: `tests/test_orbit_check.py`, with `velocities` replaced; of 14 mutations 13 were caught at first, and a test of the error of e was added for the last.
 
 ## What would make this wrong
 - Two ways that share a source and agree for that reason. The table above says what is shared; the console must not count such an agreement as support.

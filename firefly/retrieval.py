@@ -179,7 +179,7 @@ class Retrieval(ABC):
             say('The radial velocities are not sufficient to check the eccentricity in the archive.')
         elif orbit_check.disagree(*found):
             print(f'Warning: the eccentricity in the archive changes a/R* by a factor of {found[0]:.3f} +- {found[1]:.3f}, whereas the radial velocities give {found[2]:.3f} +- {found[3]:.3f}. '
-                  'The converted a/R* and inclination should not be relied upon.')
+                  'One of the two is likely to be wrong, so the converted a/R* and inclination should be checked.')
         else:
             say(f'The eccentricity in the archive agrees with the radial velocities (a factor of {found[0]:.3f} +- {found[1]:.3f} in a/R*, compared with {found[2]:.3f} +- {found[3]:.3f}). '
                 'Both may be based on the same data.')
