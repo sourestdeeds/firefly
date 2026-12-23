@@ -35,7 +35,7 @@ def test_every_name_the_console_offered_is_still_there():
 
 
 @pytest.mark.parametrize('module, allowed', [('messages', ['..utils.text']), ('styling', []), ('flicker', []), ('results_block', ['..utils.geometry']), ('sampling', []),
-                                             ('workers', ['.messages', '.sampling'])])        # two of the others, never the stateful part (ADR 0048)
+                                             ('workers', ['..utils.slots', '.messages', '.sampling'])])        # two of the others, never the stateful part (ADR 0048)
 def test_the_parts_of_the_console_with_no_state_import_only_utils_and_each_other_at_the_top(module, allowed):
     imports = module_level_firefly_imports(os.path.join(PACKAGE, 'console', f'{module}.py'))
     assert imports == allowed, f'{module} imports {imports}: the pure parts of the console must not depend on the rest of the package'
@@ -67,7 +67,7 @@ def test_utils_imports_nothing_from_firefly_anywhere_and_the_console_only_utils(
     """Step 2 of ADR 0046. An import inside a function counts too for utils: it is the bottom of the package."""
     folder = os.path.join(PACKAGE, 'utils')
     files = sorted(n for n in os.listdir(folder) if n.endswith('.py'))
-    assert files == ['__init__.py', 'binning.py', 'constants.py', 'geometry.py', 'jsonable.py', 'paths.py', 'processes.py', 'rng.py', 'text.py']
+    assert files == ['__init__.py', 'binning.py', 'constants.py', 'geometry.py', 'jsonable.py', 'paths.py', 'processes.py', 'rng.py', 'slots.py', 'text.py']
     for name in files:
         for node in ast.walk(ast.parse(open(os.path.join(folder, name), encoding='utf-8').read())):
             modules = [('.' * node.level) + (node.module or '')] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names] if isinstance(node, ast.Import) else []

@@ -33,6 +33,9 @@ So the time is in cores that wait for the slowest batch, and planets that fill t
 | What was done is kept in `firefly/queue/<name>/queue.json`; `run()` again leaves out what has a result and repeats what failed or was cut off | Fits take hours, and a laptop sleeps | |
 | Step 2: a run **asks for a core** before each batch and gives it back after it; the cores are locks on files (`flock`), which the system frees when a process dies | The number in use can never be more than allowed, and a killed run cannot keep a core | Watching from outside what stage each run is at: guessed from logs, and always late |
 | Step 2: the next planet starts when a core is free that no open planet is waiting for, with at most 3 open at once | Each open planet holds memory | |
+| Step 2 (added before its code): the core is asked for where TransitFit samples (`Retriever._run_dynesty`), in the workers and in the planet's own process | It is the one place that every batch and the last stage go through; preparing and plotting take no slot, and the two cores left free are for them | Around `pool.map`, which the last stage does not use |
+| Step 2 (added before its code): a planet is started only when every open one has begun to sample | Archives, MAST and the limb-darkening cache are used before that, so one planet at a time asks for downloads and writes there | A lock on each of them |
+| Step 2 (added before its code): the summary table `spear.csv` is changed under a lock | It is the one shared file that is written at the end of a run | |
 | Step 2: a single batch (the last stage) takes the cores that are free at that moment, at least one | More cores for one batch do help, only less than more batches | Always 8, as TransitFit does; always 1 |
 
 ## Acceptance test
