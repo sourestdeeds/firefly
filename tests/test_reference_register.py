@@ -21,7 +21,7 @@ def module(name):
 
 def test_every_row_says_where_it_was_read_and_was_read_from_the_raw_text():
     assert REGISTER.tag.eq('raw').all()
-    assert REGISTER.source.str.startswith('arXiv:').all() and REGISTER.location.notna().all()
+    assert REGISTER.source.str.startswith(('arXiv:', 'doi:')).all() and REGISTER.location.notna().all()
     assert REGISTER.index.is_unique
 
 
