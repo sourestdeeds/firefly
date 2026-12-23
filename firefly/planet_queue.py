@@ -38,6 +38,7 @@ SETTINGS = [name for name in inspect.signature(firefly).parameters if name != 't
 START = 'import pickle, sys; sys.path.insert(0, sys.argv[1]); from firefly import firefly; planet, settings = pickle.load(open(sys.argv[2], "rb")); firefly(planet, **settings)'
 PACKAGE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 MOST_OPEN = 3           # planets at once, unless the queue is told otherwise: each holds its curves and samples in memory
+SETTLED = 15.           # seconds that a core has to stay free before the next planet is opened: the workers of a planet do not all ask at the same moment
 LOOK = 0.5              # seconds between two looks at the planets that are running
 PATIENCE = 20           # seconds that a planet gets to end by itself after Ctrl-C
 SHOWN = (('Rp/R*', 'rp/r*'), ('a/R*', 'a/r*'), ('inclination', 'inc'), ('b', 'b'))
@@ -137,17 +138,22 @@ class Queue:
         if slots:
             slots.clear()
             names = {e['number']: resolved(e['asked']) for e in waiting}
-        waiting = list(waiting)
+        waiting, since = list(waiting), None
         while waiting or running:
             for r in [r for r in running if r.process.poll() is not None]:
                 running.remove(r)
                 self.finish(r, entries)
-            if waiting and self.room(slots, running):
+            if not (waiting and self.room(slots, running)):
+                since = None
+            elif since is None:
+                since = time.monotonic()            # there is room from now on
+            if since is not None and (not running or time.monotonic() - since >= SETTLED):
                 open_now = {names[r.entry['number']] for r in running} if slots else ()
                 ready = next((e for e in waiting if not slots or names[e['number']] not in open_now), None)       # two fits of one planet would write in one folder
                 if ready:
                     waiting.remove(ready)
                     running.append(self.start(ready, entries, slots))
+                    since = None
             time.sleep(LOOK)
 
     def room(self, slots, running):

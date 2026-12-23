@@ -52,8 +52,11 @@ def test_one_that_finds_no_slot_waits_is_seen_to_wait_and_gets_the_next(tmp_path
             got.append(n)
     t = threading.Thread(target=wait)
     t.start()
-    time.sleep(0.7)
-    assert not got and s.asking() and not s.begun('a')
+    began = time.time()
+    while not s.asking():
+        assert time.time() - began < 30
+        time.sleep(0.05)
+    assert not got and not s.begun('a')
     p.kill()
     p.wait()
     t.join(10)
@@ -162,6 +165,7 @@ def here(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(planet_queue, 'START', STAND_IN)
     monkeypatch.setattr(planet_queue, 'LOOK', 0.05)
+    monkeypatch.setattr(planet_queue, 'SETTLED', 1.5)
     monkeypatch.setattr(planet_queue, 'resolved', lambda planet: planet.split()[0].lower())
 
 
@@ -191,31 +195,31 @@ def watched(q):
 
 def test_planets_overlap_within_the_cores_and_no_more_than_three_are_open(here):
     q = Queue(share=True, cores=4)
-    for n in range(6):
-        q.add(f'P{n} 2 1.2 0.1')
+    for n in range(5):
+        q.add(f'P{n} 1 6 0.1')
     began = time.time()
     table, (cores, planets) = watched(q)
     took = time.time() - began
-    assert list(table.state) == ['done'] * 6 and cores <= 4 and 2 <= planets <= 3
+    assert list(table.state) == ['done'] * 5 and cores <= 4 and 2 <= planets <= 3
     at = {(p, w.split()[0]): t for t, p, w, _ in events()}
     assert sum(at[p, 'end'] - at[p, 'open'] for p, w in at if w == 'end') > 1.3 * took         # the planets' own times add up to more than the queue took
     assert all(e[3] == 4 for e in events())                                           # each planet may use all the cores
 
 
 def test_a_planet_opens_only_when_the_others_have_begun_to_sample(here):
-    Queue(share=True, cores=4).add('A 1 2 1.5').add('B 1 0.2 0').run()
+    Queue(share=True, cores=4).add('A 1 6 1.5').add('B 1 0.2 0').run()
     at = {(p[0], w.split()[0]): t for t, p, w, _ in events()}
-    assert at['B', 'open'] - at['A', 'open'] > 1.4 and at['B', 'open'] < at['A', 'end']
+    assert at['B', 'open'] - at['A', 'open'] > 1.5 + 1.4 and at['B', 'open'] < at['A', 'end']
 
 
 def test_no_planet_opens_while_another_waits_for_a_core(here):
-    Queue(share=True, cores=2).add('A 4 0.6 0').add('B 1 0.2 0').run()
+    Queue(share=True, cores=2).add('A 4 3 0').add('B 1 0.2 0').run()
     at = {(p[0], w.split()[0]): t for t, p, w, _ in events()}
-    assert at['B', 'open'] - at['A', 'open'] > 1.0                                      # four batches on two cores: the last two run, and then a core is left over
+    assert at['B', 'open'] - at['A', 'open'] > 6                                           # four batches of 3 s on two cores: no core is left over before
 
 
 def test_the_same_planet_is_never_open_twice_and_another_goes_first(here):
-    Queue(share=True, cores=4).add('Same 1 0.8 0').add('same 1 0.8 0').add('Other 1 0.2 0').run()
+    Queue(share=True, cores=4).add('Same 1 6 0').add('same 1 0.5 0').add('Other 1 0.2 0').run()
     order = [p.split()[0] for _, p, w, _ in events() if w == 'open']
     at = {(p.split()[0], w.split()[0]): t for t, p, w, _ in events()}
     assert order == ['Same', 'Other', 'same'] and at['same', 'open'] > at['Same', 'end']
@@ -247,7 +251,7 @@ def test_wrong_cores_are_refused_and_the_default_is_one_after_another(monkeypatc
 
 
 def test_the_end_of_the_queue_ends_every_open_planet(here, tmp_path):
-    script = f"import sys; sys.path.insert(0, {planet_queue.PACKAGE!r})\nfrom firefly import Queue, planet_queue\nplanet_queue.START, planet_queue.PATIENCE = {STAND_IN!r}, 2\nplanet_queue.resolved = str\nQueue(share=True, cores=4).add('A 1 600 0').add('B 1 600 0').run()\n"
+    script = f"import sys; sys.path.insert(0, {planet_queue.PACKAGE!r})\nfrom firefly import Queue, planet_queue\nplanet_queue.START, planet_queue.PATIENCE = {STAND_IN!r}, 2\nplanet_queue.resolved, planet_queue.SETTLED = str, 0.5\nQueue(share=True, cores=4).add('A 1 600 0').add('B 1 600 0').run()\n"
     (tmp_path / 'user.py').write_text(script)
     p = subprocess.Popen([sys.executable, 'user.py'], stdout=open('user.out', 'w'), stderr=subprocess.STDOUT)
     s, began = Slots(tmp_path / 'firefly' / 'queue' / 'queue' / 'cores', 4), time.time()
@@ -278,11 +282,30 @@ def test_the_lock_is_one_at_a_time(tmp_path):
 def test_a_small_machine_can_have_fewer_planets_open_and_a_large_one_more(here):
     q = Queue(share=True, cores=6, planets=2)
     for n in range(4):
-        q.add(f'P{n} 1 0.5 0')
+        q.add(f'P{n} 1 4 0')
     assert watched(q)[1][1] == 2
     os.remove('events.txt')
     q = Queue('large', share=True, cores=12, planets=5)
-    for n in range(6):
-        q.add(f'P{n} 1 1.5 0')
+    for n in range(5):
+        q.add(f'P{n} 1 14 0')
     assert watched(q)[1][1] == 5 and all(e[3] == 12 for e in events())
 
+
+def test_a_core_that_is_free_for_a_moment_does_not_open_a_planet(here, monkeypatch):
+    """The workers of a planet do not all ask at once: the first samples while the others are being started."""
+    monkeypatch.setattr(planet_queue, 'SETTLED', 5.)
+    slots, opened = types.SimpleNamespace(clear=lambda: None, folder='c', cores=2), []
+    monkeypatch.setattr(planet_queue, 'Slots', lambda *a: slots)
+    clock, room = [0.], {2.: True, 6.: False, 8.: True}
+    monkeypatch.setattr(planet_queue.time, 'monotonic', lambda: clock[0])
+    monkeypatch.setattr(planet_queue.time, 'sleep', lambda s: clock.__setitem__(0, clock[0] + 0.5))
+    q = Queue(share=True, cores=2).add('A').add('B')
+
+    def start(entry, entries, s):
+        opened.append((entry['asked'], clock[0]))
+        return types.SimpleNamespace(entry=entry, process=types.SimpleNamespace(poll=lambda: 0 if clock[0] > 20 else None))
+    monkeypatch.setattr(q, 'start', start)
+    monkeypatch.setattr(q, 'finish', lambda r, entries: None)
+    monkeypatch.setattr(q, 'room', lambda s, running: not running or room[max(t for t in room if t <= max(clock[0], 2.))])
+    q.fit_all(q.match([]), [], [])
+    assert opened == [('A', 0.), ('B', 13.)]                              # free from 2 to 6, which is not long enough, and from 8 on

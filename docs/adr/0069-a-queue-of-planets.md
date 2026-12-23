@@ -35,6 +35,7 @@ So the time is in cores that wait for the slowest batch, and planets that fill t
 | Step 2: the next planet starts when a core is free that no open planet is waiting for, with at most 3 open at once | Each open planet holds memory | |
 | Step 2 (added before its code): the core is asked for where TransitFit samples (`Retriever._run_dynesty`), in the workers and in the planet's own process | It is the one place that every batch and the last stage go through; preparing and plotting take no slot, and the two cores left free are for them | Around `pool.map`, which the last stage does not use |
 | Step 2 (added before its code): a planet is started only when every open one has begun to sample | Archives, MAST and the limb-darkening cache are used before that, so one planet at a time asks for downloads and writes there | A lock on each of them |
+| Step 2 (added after a test that failed on a busy machine): a core has to stay free for 15 seconds before the next planet is opened | The workers of a planet do not all ask at the same moment: while the first samples the others are still being started, and a core looks free that they are about to ask for | Opening at once |
 | Step 2 (added before its code): the summary table `spear.csv` is changed under a lock | It is the one shared file that is written at the end of a run | |
 | Step 2: a single batch (the last stage) takes the cores that are free at that moment, at least one | More cores for one batch do help, only less than more batches | Always 8, as TransitFit does; always 1 |
 
