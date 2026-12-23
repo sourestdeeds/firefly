@@ -33,7 +33,7 @@ from shadows the installed package.
 
 ## Multi-process fits
 
-With `nprocs` above 1 nothing needs to be set or guarded (version 0.35, [ADR 0044](adr/0044-worker-guards.md)). Firefly
+A fit uses the cores of the machine less 2, at most 8, unless you give `nprocs` ([ADR 0068](adr/0068-defaults-that-are-tested.md)). Nothing needs to be set or guarded for that (version 0.35, [ADR 0044](adr/0044-worker-guards.md)). Firefly
 sets up its worker processes itself:
 
 1. On macOS and Windows a worker process normally starts by importing the script again, so that a script without
@@ -46,7 +46,8 @@ sets up its worker processes itself:
 ```python
 from firefly import firefly
 
-firefly('wasp43b', nprocs=8)
+firefly('wasp43b')               # the cores less 2, at most 8
+firefly('wasp43b', nprocs=4)     # or as many as you say
 ```
 
 The one exception is a script that defines its own detrending model: a worker must import the script to find the model, so the guard
