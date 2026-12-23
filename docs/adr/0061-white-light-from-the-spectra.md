@@ -82,6 +82,24 @@ The yardstick was poor here and the criterion stands as failed. No PRISM curve o
 Ranges save bytes and memory rather than time. `astropy` reads a table whole whatever the columns asked for, so `fsspec` saves nothing. A PRISM row is so short (60 kB) that ranges would read nearly everything. The 24 G395M observations took 28 to 175 s each (median 64), MAST's own search included; two observations together peaked at 430 MB of memory, and the scoring, which
 holds both detectors of the largest G395H file, at about 800 MB.
 
+## Fits
+
+### WASP-39 b, NIRSpec (2026-12-23, `nlive=800`, 5 curves in 5 filters, 186 min): no evidence for or against NRS1
+`firefly('WASP-39 b', mission='jwst', jwst_instruments=['NIRSPEC'])` gives a/R\* 11.400 +- 0.018 and i 87.748 +- 0.021 (Carter et al., arXiv:2407.13893: 11.39 +- 0.012 and 87.7369 +- 0.0024), and Rp/R\* 0.14685 +- 0.00039 on NRS1 and 0.14704 +- 0.00035 on NRS2. **The numbers look right and the G395H curves are not fitted:**
+both drop by about 0.4 to 0.5% within a few integrations in the middle of the transit, and the model runs between the two levels (residuals of 841 and 736 ppm where neighbouring points scatter by 162 and 240, beta 2.9 and 2.8 in 10-minute bins). It is the mirror tilt that Alderson et al. describe ("a noticeable step in the flux
+time-series", mid-transit). NRS2 is MAST's own curve and has it too, so the sum over the channels did not make it. They corrected it with the positions of the trace, by normalising, or with a step function; Firefly has none of these. The orbit most likely comes from G140H and G235H, whose residuals are flat (beta 1.07 and 1.28), and NRS1
+agreeing with NRS2 says little where both carry the same step. The verdict was "questionable solution", for the correlated noise.
+
+### Two visits with one whole transit each (criteria written before the runs)
+WASP-107 b (G395H, programme 1224: NRS1 beside MAST's NRS2) and HAT-P-12 b (G395M, programme 1281: unreadable without this), `mission='jwst'`, `jwst_instruments=['NIRSPEC']`, `nlive=800`.
+
+- **F1. The curve is fitted:** beta in 10-minute bins of a summed curve is at most 1.5, or at most 1.2 times that of NRS2 in the same visit, and no step or transit shape is seen in its residuals.
+- **F2. The detectors agree:** Rp/R\* of NRS1 is within 2.5% of NRS2's for WASP-107 b (5% in depth, as in criterion 5).
+- **F3. The planet is the published one:** a/R\* and i are within 3 combined errors of the archive's (within 5% where it gives no error), and Rp/R\* of HAT-P-12 b is within 3% of the archive's.
+- **F4. The run is sound:** no traceback, no coefficient beyond 90% of its limit, no curve at a wrong level.
+
+If F1, F2 or F4 fails for a reason that lies in the summed curve, the feature is not released.
+
 ## Decisions
 - **Not for PRISM and MIRI** (`_SUMMED` in `firefly/missions/jwst.py`): the first missed the depth, the second could not be compared. Four MIRI observations of the audit stay unreadable, and a fifth that MAST holds in an older layout. G235M is not in the list either, since no public observation of it was in the audit.
 - **Only where the ready-made curve is unusable**, so the fits that work today keep their data. The files are 0.1 to 1 GB or more.
