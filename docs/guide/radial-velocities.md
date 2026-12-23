@@ -1,9 +1,10 @@
 # Radial velocities
 
-A transit gives the size of a planet and not its mass, and it cannot tell an eccentric orbit from a circular one of another size.
-The velocity of the star does both. `velocities()` finds the public radial velocities of a planet's host, cleans them, fits the orbit
-and says what follows. **It stands by itself: no transit fit uses it or is changed by it**
-([ADR 0067](../adr/0067-velocities.md)).
+A transit provides the radius of a planet, but not its mass. It is also unable to distinguish between an eccentric orbit and a circular one of a
+different size. Both can be determined from the radial velocity of the star, which is its movement towards and away from us as the planet orbits.
+
+With `velocities()`, Firefly will find the public radial velocities for a planet, remove those which are unsuitable, and fit the orbit. This is
+separate from the transit fit, and has no effect on it.
 
 ```python
 from firefly import velocities
@@ -33,54 +34,74 @@ The velocities, the result and a plot are in firefly/velocities/XO-3 b. Please c
 :width: 560px
 ```
 
-The first call downloads 45 MB of HARPS velocities, once. After that a planet takes about half a minute, and up to a few minutes for a
-star with hundreds of velocities.
+The first time it is used, 45 MB of data from HARPS is downloaded. After this, each planet takes around half a minute, or a few minutes for stars
+with hundreds of measurements.
 
-## What the lines mean
+## Understanding the output
 
-- **K** is half the range of the star's velocity. When it is under three times its error the line says that it is not detected and gives a limit.
-- **e and w.** `w` is the argument of periastron **of the star's orbit**, the convention of batman and TransitFit. Some papers give
-  the planet's, 180 degrees away.
-- **"A circular transit fit gives ... times the true a/R\*"** is g = (1 + e sin w)/sqrt(1 - e²). A TESS-only fit that assumes a circle fits an
-  eccentric transit just as well and returns an a/R\* wrong by this factor.
-- **Gravity** needs only K and the transit, not the star. The transit is one paper's, which the line names: check that you believe its a/R\*,
-  because the gravity goes as its square.
-- **Mass and density** rest on the archive's stellar mass and radius, whose errors are not taken as smaller than 5% and 4.2%.
+- `K` is half of the range in the velocity of the star. If this is less than three times its error, it is reported as not detected, and an upper
+  limit is given.
+- `e` and `w` are the eccentricity and the argument of periastron. The latter is that of the star, as used by batman and TransitFit. Some papers
+  give the value for the planet instead, which differs by 180 degrees.
+- `A circular transit fit gives ... times the true a/R*` shows how far a/R\* would be wrong if the orbit were assumed to be circular. The factor is
+  (1 + e sin w)/sqrt(1 − e²). A fit of the transit alone gives no sign of this, as both orbits fit equally well.
+- `Gravity` is the surface gravity of the planet, which depends only on K and the transit, and not on the star. The transit parameters are taken
+  from the paper named in the output. As the gravity depends on the square of a/R\*, it is worth checking this value.
+- `Mass` and `density` depend on the mass and radius of the star in the archive. The errors on these are assumed to be at least 5% and 4.2%.
 
-## Is the orbit eccentric?
+## Deciding whether an orbit is eccentric
 
-A small eccentricity is easily found where there is none, so the orbit is called *eccentric* only if `e` is at least 2.45 times its error, the
-evidence favours it by a factor of 20, and it does not look like the tide the planet raises on its star (w near 270 degrees and e K about the size of the
-tide). It is *circular* if it is not eccentric and `e` is under 0.1 at 95%, *not determined* if the velocities allow more, and *not judged*
-with fewer than 30 velocities or 8 nights, or when the star's other planets cannot be removed.
+Noise in the data will always produce a small eccentricity, even where there is none. To avoid false detections, an orbit is only described as
+eccentric if all of the following are true:
 
-**How far to trust it.** Of 61 planets with a published classification that the rule had not been made on, 19 had enough velocities. None of the 14 circular ones was
-called eccentric; of the 5 eccentric ones four were found and one was not determined. All 19 values of K agree with the published ones within 3 errors.
-**The errors on `e` can be too small:** WASP-14 b came out 4 combined errors from its published value, for a reason that was not found, and w of
-HAT-P-2 b more than 3. Look at the plot, and do not treat a third digit of `e` as known.
+- The eccentricity is at least 2.45 times its error.
+- The evidence favours an eccentric orbit by a factor of 20.
+- It cannot be explained by the tide which the planet raises on the star, which has w close to 270 degrees and a similar size to e × K.
+
+If not, then the orbit is described as:
+
+- Circular, if e is below 0.1 with 95% confidence.
+- Not determined, if the velocities allow a larger value.
+- Not judged, if there are fewer than 30 velocities or 8 nights, or if the other planets in the system could not be removed.
+
+### Reliability
+
+The rule was tested on 61 planets with a published classification, none of which were used to create it. Of these, 19 had enough velocities. None of
+the 14 circular orbits were described as eccentric, and four of the 5 eccentric orbits were found, with the other not determined. All 19 values of
+K agreed with the published values to within 3 errors.
+
+The errors on e can, however, be too small. For WASP-14 b the result differed from the published value by 4 combined errors, for which no reason was
+found, and for HAT-P-2 b w differed by more than 3. It is best to look at the plot, and not to rely on the third digit of e.
 
 ## What is left out, and why
 
-Each of these prints a line:
+Not all velocities are suitable for the fit. The following are removed, with a message printed for each:
 
-- velocities within the transit, where the planet covers part of the turning star;
-- a second set from the same instrument, or the same observations under another name: the largest set is used;
-- an instrument with fewer than three velocities, since each has a zero point and a noise of its own (HARPS before and after June 2015 are two);
-- a set in plain Julian dates, if the missing light-travel time could matter;
-- rows with a filler in place of a velocity.
+- Those measured during a transit, where the planet blocks part of the rotating star and changes the apparent velocity.
+- Repeated data, where the same instrument or observations appear more than once. The largest set is kept.
+- Instruments with fewer than three velocities, as each requires its own zero point and noise. HARPS is treated as two instruments, before and
+  after June 2015.
+- Data given in plain Julian dates, if the missing correction for the travel time of light could make a difference.
+- Rows which contain a placeholder instead of a velocity.
 
-The star's other planets are removed with circular orbits at the archive's periods if the velocities could show them, up to three. **Activity that lasts longer than a
-night is not modelled**: for an active star or a small planet, read the paper that did.
+If the star has other planets which could be seen in the velocities, up to three are removed, assuming circular orbits with the periods in the
+archive.
 
-## Where the velocities come from
+Activity of the star lasting longer than a night is not modelled. For an active star or a small planet, it is best to refer to a dedicated paper.
 
-| Source | What | Terms |
+## Sources
+
+| Source | Data | Terms |
 |---|---|---|
-| [HARPS RVBank](https://github.com/3fon3fonov/HARPS_RVBank), version 2 | HARPS to January 2022 (Trifonov et al. 2020, arXiv:2001.05942) | CC0 |
-| [HIRES](https://cdsarc.cds.unistra.fr/viz-bin/cat/J/AJ/153/208) | Keck to 2014 (Butler et al. 2017, arXiv:1702.03571), through VizieR | VizieR's licence page could not be read when this was written; cite the paper |
-| [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/docs/contributed_data.html) | Files from the literature | Its acknowledgement, and the paper each set is from ([citing](../citing.md)) |
+| [HARPS RVBank](https://github.com/3fon3fonov/HARPS_RVBank), version 2 | HARPS up to January 2022 (Trifonov et al., 2020, arXiv:2001.05942) | CC0 |
+| [HIRES](https://cdsarc.cds.unistra.fr/viz-bin/cat/J/AJ/153/208) | Keck up to 2014 (Butler et al., 2017, arXiv:1702.03571), from VizieR | The licence page of VizieR could not be read at the time of writing. Please cite the paper |
+| [NASA Exoplanet Archive](https://exoplanetarchive.ipac.caltech.edu/docs/contributed_data.html) | Data from individual papers | Please include their acknowledgement, and cite the paper for each set, as described in [citing](../citing.md) |
 
-DACE was out of reach when this was written and is not used. A source that does not answer is a line, and the others are used.
+DACE is not used, as it could not be reached at the time of writing. If one of the sources is unavailable, this is stated in the output and the others
+are used.
 
-`velocities()` returns a dict with every number as (value, error) and writes the same to `firefly/velocities/<planet>/`
-([output files](../reference/outputs.md)). The arguments are on [the functions page](../reference/functions.md#velocities).
+## Results
+
+`velocities()` returns a dictionary in which each value is given along with its error. The same values are saved to `firefly/velocities/<planet>/`, as
+described in [the output files](../reference/outputs.md). The arguments are described in [the functions](../reference/functions.md#velocities), and
+the method in [ADR 0067](../adr/0067-velocities.md).
