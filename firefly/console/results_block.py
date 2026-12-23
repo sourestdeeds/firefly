@@ -90,7 +90,7 @@ def block(path, archive, source='archive', labels=('TESS',), archive_name='archi
     lines = [[(f'{"":16}{"fit":<26}{archive_name:<20}difference', 'dim')]]
 
     def row(name, best, err, unit='', arch=None, decimals=None):
-        parts = [(f'{name:<16}', 'dim'), (f'{value(best, err, unit):<26}', 'bold')]
+        parts = [(f'{name:<16}', 'dim'), (f'{value(best, err, unit) + "  ":<26}', 'bold')]
         if arch is None:
             return lines.append(parts)
         if (arch[1] is None or not arch[1] > 0) and err:

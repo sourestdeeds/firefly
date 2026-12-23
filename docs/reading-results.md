@@ -60,7 +60,11 @@ Real file tree from a WASP-4 b run (126 curves, one filter). Numbers in names (`
 `posterior.csv` is the table to quote Rp/R\*, a/R\*, the inclination and b from. It has the **median of the posterior** and the distances to its 16th and 84th percentiles; the Results block at the end of a run, `spear.csv` and the inset of the density plot show the same numbers. For WASP-4 b (32 of its 126 TESS curves):
 
 ```
-@@WASP4@@
+Parameter,Filter,Median,Lower_error,Upper_error,Best,Below
+a/r*,-,5.400866304879977,0.08031999218274333,0.05966073327628152,5.384336421838222,0.41648397711689183
+inc,-,88.18833088324085,0.8405007571624878,1.0768994312758906,87.95983462022393,0.4016116353457788
+rp/r*,0,0.1517329258878186,0.0006178057196306042,0.0007579545668319199,0.15203867457666204,0.6631450038846043
+b,-,0.17060486061568553,0.1004335821500688,0.07584266475513624,0.1916828027928364,0.5969617533600869
 ```
 
 - `Best` is TransitFit's value, the sample of highest likelihood, and `Below` the share of the posterior under it. That sample leaves the prior out, and where the light curves hardly tell the solutions apart chance decides which one it is: near 0 or 1 it is in the tail.

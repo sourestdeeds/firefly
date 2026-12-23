@@ -95,7 +95,7 @@ What `PriorBuilder` and `FitConfig` do today.
 
 0b. **A prior on a/R\* from the star: done, an option** (ADR 0051, 2026-12-22). It harms none of four planets that were right, does not make HD 3167 b reliable (two of three) and is rejected by the light curve of 55 Cnc e (3.1 widths), so it is not the default.
 
-0d. **Report the middle of the posterior: @@ROADMAP@@ (0.52.0, ADR 0065).** Left open: the verdict still reads `Best`, whose thresholds were chosen on it, and the second stage is detrended with the first's.
+0d. **Report the middle of the posterior: done (0.52.0, ADR 0065).** Left open: the verdict still reads `Best`, whose thresholds were chosen on it, and the second stage is detrended with the first's.
 
 0e. **Eccentric planets (ADR 0064, research done 2026-12-22; the owner to decide).** A TESS-only fit takes every orbit as a circle, which puts a/R\* off by over 3% for 189 planets of the archive and by over 20% for 83, with nothing in the light curve to show it. First step: use the archive's `e` and w where they are significant, which needs no velocities but changes ADR 0039.
    Then a stand-alone fit of the public velocities (K, `e`, w, the planet's gravity and mass), then as an option in the transit fit. The rule for a real eccentricity failed its first test (WASP-19 b) and needs another before that.
