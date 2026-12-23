@@ -1,63 +1,68 @@
 # Output files
 
-[Reading the results](../reading-results.md) walks through a finished run. This page is the complete list of what Firefly
-writes and where, with the working-directory layout.
+This page lists every file created by Firefly. For an explanation of the results themselves, see [reading the results](../reading-results.md). All paths are relative to the
+directory in which the fit was started.
 
-## Under `./firefly/`
+## Main folders
 
-| Path | Written by | Contents |
+| Path | Created by | Contents |
 |---|---|---|
-| `firefly/<planet>/` | every run | The run folder, zipped at the end (see below) and removed with `clean=True` |
-| `firefly/<fitting_mode>/<planet> <archive> <hlsp> <date>.zip` | TESS-only runs | The zip of the run; `firefly/ttv/<fitting_mode>/` with `fit_ttv` |
-| `firefly/<planet> <missions> <date>.zip` | every other run | The zip of the run |
-| `firefly/Exception/` | a run that failed | The archived run folder; the traceback is printed |
-| `firefly/plots/density/`, `densitynoerr/`, `folded/` | every run | Copies of the density plot (with and without error bars) and the folded plot; one file per filter in a multi-mission run (`<planet> filter_N.png`) |
-| `firefly/queue/<planets> <date>/` (`firefly/queue/<name>/` for a queue with a name) | [`Queue`](../guide/queue.md) | `queue.json` (what was done), `summary.csv` (the table), a log for each planet, and `cores/` (the locks of planets that share them) |
+| `firefly/<planet>/` | Every fit | The working files, which are added to the zip and then deleted if `clean=True` |
+| `firefly/<fitting_mode>/<planet> <archive> <hlsp> <date>.zip` | Fits with only TESS | The zip file of the fit. With `fit_ttv`, this is in `firefly/ttv/<fitting_mode>/` |
+| `firefly/<planet> <missions> <date>.zip` | All other fits | The zip file of the fit |
+| `firefly/Exception/` | Fits which failed | The files created before the error occurred |
+| `firefly/plots/density/`, `densitynoerr/`, `folded/` | Every fit | Copies of the density plots, with and without error bars, and the folded plots. With several filters there is one for each (`<planet> filter_N.png`) |
 | `firefly/plots/oc/` | `fit_ttv` | The O-C plots |
-| `firefly/data/spear.csv` | TESS-only runs | One row per fit: the archive values, the fitted limb darkening, the sensitivity numbers and the asymmetric errors; Rp/R\*, a and the inclination are the medians of the posterior since 0.52.0, and the highest-likelihood values in older rows |
-| `firefly/data/spear_ttv.csv` | `fit_ttv` | The same plus the O-C statistics |
-| `firefly/data/*.csv.gz` | every run | The cached archives (`nasa`, `eu`, `org`, `oec`, `exoclock`), re-downloaded after 7 days |
-| `firefly/data/TESS_filter_path.csv`, `firefly/data/cache/`, `firefly/data/ldtk/` | TESS, and the limb-darkening cache | The filter file given to TransitFit, astropy's download cache and the LDTk cache |
-| `firefly/data/hst/<planet>/iraclis-<version>/` | `mission='hst'` | The downloaded visits and their reductions, kept between runs |
-| `firefly/velocities/<planet>/` | `velocities()` | `velocities.csv` (the velocities used, with their instrument and reference), `result.json` (what the function returns) and `<planet> velocities.png` |
-| `firefly/data/velocities/` | `velocities()` | The downloaded velocities (45 MB for HARPS) and, for 7 days, the published transit geometry |
-| `firefly/data/ML_nasa_tess_viable.csv.xz` | `gen_tess()` | The viable-target table |
+| `firefly/queue/<planets> <date>/`, or `firefly/queue/<name>/` if named | [`Queue`](../guide/queue.md) | The progress of the queue (`queue.json`), the table of results (`summary.csv`), a log for each planet, and the files used to share the cores (`cores/`) |
+| `firefly/velocities/<planet>/` | `velocities()` | The velocities used (`velocities.csv`), the results (`result.json`) and a plot (`<planet> velocities.png`) |
 
-## In the run folder (and the zip)
+## Tables and downloaded data
 
-Names and columns are listed in [reading the results](../reading-results.md#inside-the-zip). The files that appear only in some runs:
+| Path | Created by | Contents |
+|---|---|---|
+| `firefly/data/spear.csv` | Fits with only TESS | A row for each fit, containing the archive values, the results and their errors, the limb darkening, and the values from the density plot. Since version 0.52.0, Rp/R\*, a and the inclination are the median of the posterior. In older rows they are the single best sample |
+| `firefly/data/spear_ttv.csv` | `fit_ttv` | The same, along with the statistics from the O-C plots |
+| `firefly/data/*.csv.gz` | Every fit | The exoplanet archives (`nasa`, `eu`, `org`, `oec`, `exoclock`), which are downloaded again after 7 days |
+| `firefly/data/TESS_filter_path.csv`, `firefly/data/cache/`, `firefly/data/ldtk/` | Every fit | The TESS filter, and data saved by astropy and LDTk |
+| `firefly/data/hst/<planet>/iraclis-<version>/` | `mission='hst'` | The HST data before and after reduction, which is used again in later fits |
+| `firefly/data/velocities/` | `velocities()` | The downloaded velocities, of which HARPS is 45 MB, and the published transit parameters, which are kept for 7 days |
+| `firefly/data/ML_nasa_tess_viable.csv.xz` | `gen_tess()` | The list of TESS planets |
 
-| File | Appears when |
+## Files within the zip
+
+The main files and their columns are described in [reading the results](../reading-results.md#inside-the-zip). Some are only created in certain cases:
+
+| File | Created when |
 |---|---|
-| `output_parameters/posterior.csv` | Every fit whose samples could be read |
-| `fold_alignment.csv` | A folded fit with two or more filters |
-| `batch_consistency.csv` | A folded fit whose batches could be compared (several batches, plotting on) |
-| `fast_fit.json` | `prior_start='fit'`: the fast fit of the folded curve, whether it was used and why not |
-| `repair.json` | The second fit of a planet whose first failed (since 0.46.0): the first one's zip, what was changed and why ([a failed fit is repaired](../reading-results.md#a-failed-fit-is-repaired-once)) |
-| `preflight.json` | Every run (since 0.43.0): for each filter the depth of the transit in the data before the fit, in units of the expected, its error and S/N ([is the transit in the data](../reading-results.md#is-the-transit-in-the-data)) |
-| `mid_times.csv` | A run whose curves could be timed (since 0.41.0): the epoch, mid-time and error of each curve, in BJD, before the fit |
-| `verdict.json` | Every run (since 0.38.0): the grade, the reasons and the numbers behind them ([the verdict](../reading-results.md#the-verdict)) |
-| `fitting_mode.json` | Every run (since 0.36.0, TESS alone included): records the mode that was asked for and the one used, so that a switch from `'folded'` to `'all'` shows in the zip |
-| `filters.csv` | Every run (since 0.36.0, TESS alone included): the bandpass of each filter, as TransitFit read it |
-| `filter_labels.csv` | A fit that includes JWST, HST, Kepler, K2, CHEOPS or external curves |
-| `ttv_traceback.txt` | `fit_ttv` when the O-C plots failed |
-| `worker_logs/worker_<pid>.log` | `nprocs` above 1 |
-| `jwst/` | JWST in the fit: the downloaded white-light products and the split curves; a curve summed from the spectra is in a folder of its own, `<observation>_NRS1/` (the spectra are not kept) |
+| `output_parameters/posterior.csv` | The samples from TransitFit could be read |
+| `preflight.json` | Always, since version 0.43.0. For each filter, this contains the depth of the transit measured before the fit as a fraction of that expected, with its error and S/N ([is the transit in the data](../reading-results.md#is-the-transit-in-the-data)) |
+| `mid_times.csv` | The time of each transit could be measured, since version 0.41.0. This contains the epoch, time and error in BJD |
+| `verdict.json` | Always, since version 0.38.0. This contains the verdict, along with the reasons and values behind it ([the verdict](../reading-results.md#the-verdict)) |
+| `fitting_mode.json` | Always, since version 0.36.0. This contains the fitting mode requested, and the one which was used |
+| `filters.csv` | Always, since version 0.36.0. This contains the bandpass of each filter |
+| `filter_labels.csv` | The fit includes a mission other than TESS |
+| `fold_alignment.csv` | Two or more filters were folded |
+| `batch_consistency.csv` | A folded fit used several batches, and `plot=True` |
+| `fast_fit.json` | `prior_start='fit'` was used. This contains the result of the fast fit, and whether it was used |
+| `repair.json` | The fit was repeated after a failure, since version 0.46.0. This contains the name of the first zip, what was changed and why ([repairing a failed fit](../reading-results.md#a-failed-fit-is-repaired-once)) |
+| `ttv_traceback.txt` | `fit_ttv` was used, and the O-C plots could not be created |
+| `worker_logs/worker_<pid>.log` | More than one process was used |
+| `jwst/` | JWST was included. This contains the lightcurves before and after splitting. Any which were created from the spectra are in a separate folder, `<observation>_NRS1/`. The spectra are not kept |
 
 ## The star and planet figure
 
-The inset on the density plot draws the star and the planet to scale ([ADR 0036](../adr/0036-star-and-planet-figure.md)). Every number it uses
-carries its source:
+The density plot includes a drawing of the star and planet to scale. Not every value can be measured from a transit, so these come from several sources:
 
-| From | Numbers |
+| Source | Values |
 |---|---|
-| **The fit** | Rp/R\*, a/R\*, the inclination, the eccentricity and ω, the limb darkening, and from them the impact parameter and the contact times |
-| **The archive** | The host's radius and temperature, and the planet's mass |
-| **Illustrative** | The planet's class and so its appearance (from Chen & Kipping, arXiv:1603.08614, transition masses and mass-radius relation), and the star's colour: estimates, not measurements |
+| The fit | Rp/R\*, a/R\*, the inclination, the eccentricity and ω, the limb darkening, and from these the impact parameter and the start and end of the transit |
+| The archive | The radius and temperature of the star, and the mass of the planet |
+| Estimated | The type of planet, and therefore its appearance, using the mass and radius relation of Chen and Kipping (arXiv:1603.08614), and the colour of the star |
 
-The inset also flags a fitted inclination that is more than 3 combined sigma, and more than 3 degrees, from the archive's.
+A message is included on the figure if the inclination differs from the archive value by more than 3 combined sigma and 3 degrees. The design is described in
+[ADR 0036](../adr/0036-star-and-planet-figure.md).
 
-## Reading them from Python
+## Reading the files with Python
 
-`firefly.results.FitResults` reads a run's `Complete_results.csv`; `read_fitted_lc` reads the fitted light curves of a filter. See
-the [development notes](../development.md) for the module map.
+To read the results of a fit, use `firefly.results.FitResults`, which opens `Complete_results.csv`. The fitted lightcurves of each filter can be read with
+`firefly.results.read_fitted_lc`.

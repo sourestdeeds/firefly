@@ -1,7 +1,7 @@
 # Missions
 
-A **mission** is one source of light curves: it finds the data, downloads it and writes the curves that TransitFit
-reads. `mission=` takes one name or a list. The names are the keys of `firefly.missions.MISSIONS`.
+Each source of lightcurves is known as a mission. A mission finds the data for a planet, downloads it, and saves each lightcurve in the form required by TransitFit. To choose
+one or more, provide `mission` with a name or a list of names. All of the names available are found in `MISSIONS`:
 
 ```python
 from firefly.missions import MISSIONS
@@ -13,33 +13,31 @@ print(sorted(MISSIONS))
 ['cheops', 'external', 'hst', 'jwst', 'k2', 'kepler', 'tess']
 ```
 
-| `mission=` | Class | Data | Filters | Guide |
+| Name | Class | Data | Filters | Guide |
 |---|---|---|---|---|
-| `'tess'` | `TessMission` | SPOC 120 s light curves (PDCSAP) from MAST | one, the TESS transmission curve | [TESS](../guide/tess.md) |
-| `'jwst'` | `JwstMission` | Stage 3 white-light curves from MAST, summed from the stage 3 spectra where they are unusable | one per instrument mode, a boxcar bandpass in nm (NIRSpec G395H: one for each detector where MAST's flux of one is unusable) | [JWST](../guide/jwst.md) |
-| `'hst'` | `HstMission` | WFC3/IR G141 visits from MAST, reduced with Iraclis | one, 1100 to 1650 nm | [Hubble WFC3](../guide/hst.md) |
-| `'kepler'` | `KeplerMission` | PDCSAP light curves from MAST | one, 415 to 890 nm | [Kepler, K2 and CHEOPS](../guide/kepler-k2-cheops.md) |
-| `'k2'` | `K2Mission` | The same product (experimental) | one | [Kepler, K2 and CHEOPS](../guide/kepler-k2-cheops.md) |
-| `'cheops'` | `CheopsMission` | DRP light curves from DACE | one, 365 to 1015 nm | [Kepler, K2 and CHEOPS](../guide/kepler-k2-cheops.md) |
-| `'external'` | `ExternalMission` | Files you supply | as many as you describe | [Your own curves](../guide/own-curves.md) |
+| `'tess'` | `TessMission` | SPOC 120 second lightcurves (PDCSAP) from MAST | One, using the measured transmission | [TESS](../guide/tess.md) |
+| `'jwst'` | `JwstMission` | White-light curves from MAST, or created from the spectra where these are unusable | One for each mode, approximated by a box. For NIRSpec G395H, the two detectors are separate where one is created from the spectra | [JWST](../guide/jwst.md) |
+| `'hst'` | `HstMission` | WFC3 G141 observations from MAST, reduced with Iraclis | One, 1100 to 1650 nm | [Hubble WFC3](../guide/hst.md) |
+| `'kepler'` | `KeplerMission` | PDCSAP lightcurves from MAST | One, 415 to 890 nm | [Kepler, K2 and CHEOPS](../guide/kepler-k2-cheops.md) |
+| `'k2'` | `K2Mission` | As for Kepler. This is experimental | One | [Kepler, K2 and CHEOPS](../guide/kepler-k2-cheops.md) |
+| `'cheops'` | `CheopsMission` | Lightcurves from DACE | One, 365 to 1015 nm | [Kepler, K2 and CHEOPS](../guide/kepler-k2-cheops.md) |
+| `'external'` | `ExternalMission` | Files provided by the user | As described by the user | [Your own lightcurves](../guide/own-curves.md) |
 
-## What a mission decides
+## Attributes of a mission
 
-The defaults that depend on the mission are attributes of its class (ADR 0029, step 4), so that a mix of missions takes
-the rule of the most demanding one:
+Several of the defaults depend on the mission, and are set as attributes of its class. If more than one mission is used, the most cautious value is chosen.
 
 | Attribute | Meaning |
 |---|---|
-| `alone_as_before` | TESS only: when it is the only mission its earlier settings hold: raw flux, ±1000 detrending limits, no jitter term, no LDTk multiplier |
-| `ldtk_multiplier` | 10 for JWST and HST, 1 otherwise; the largest of the fitted missions wins |
-| `timed` | Whether its curves are timed for the data ephemeris (False for HST, whose ramps bias a time) |
-| `exposure` | The exposure the model is integrated over (long-cadence Kepler and K2). Your own curves state theirs for each entry, and `FilterSet.add` keeps it for the filter |
-| `trend_limit` | The detrending limit of a filter when `level_bound` is on: from the star's flux for TESS, from the length of the curves for the others ([ADR 0062](../adr/0062-level-bound-for-every-mission.md)) |
+| `alone_as_before` | Only true for TESS. When used on its own, the flux is not normalised, the detrending limits are ±1000, there is no additional scatter term, and the uncertainty on the limb darkening is unchanged |
+| `ldtk_multiplier` | The factor by which the uncertainty on the limb darkening is increased. This is 10 for JWST and HST, and 1 otherwise. The largest value is used |
+| `timed` | Whether the lightcurves are used to measure the ephemeris. This is false for HST, as the ramps affect the measured times |
+| `exposure` | The length of each exposure, over which the model is averaged. This is set for the long cadence data of Kepler and K2, and by the user for their own lightcurves |
+| `trend_limit` | The detrending limits when `level_bound` is used. These are calculated from the flux of the star for TESS, and from the length of the lightcurves otherwise ([ADR 0062](../adr/0062-level-bound-for-every-mission.md)) |
 
 ## Adding a telescope
 
-Subclass `Mission` (`fetch`, and `from_config` and `density_cadence` if the defaults do not fit) and add it to `MISSIONS`.
-`firefly/missions/jwst.py` is a full example. See [development](../development.md).
+To add a new telescope, create a subclass of `Mission` and add it to `MISSIONS`, as described in [development](../development.md#adding-a-telescope).
 
 ```{eval-rst}
 .. autoclass:: firefly.missions.base.Mission
