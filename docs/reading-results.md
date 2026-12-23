@@ -39,8 +39,9 @@ Real file tree from a WASP-4 b run (126 curves, one filter). Numbers in names (`
 | `fold_alignment.csv` | Folded fits with several filters only: each filter against the ephemeris it was folded with |
 | `filters.csv` | The bandpass of each filter (for TESS, its transmission file), as TransitFit read it |
 | `filter_labels.csv` | Fits that include JWST, HST or your own curves: the label of each filter |
-| `output_parameters/summary_output.csv` | **The result**: `Parameter, Telescope, Filter, Epoch, Best, Error` for a/R\*, a/AU, inclination, Rp/R\*, the limb-darkening `q0` and `q1`, P and t0 |
-| `output_parameters/results_with_asymmetric_errors.csv` | The same with lower and upper errors (`Lower_error, Upper_error`), from the posterior |
+| `output_parameters/posterior.csv` | **The result for Rp/R\*, a/R\*, the inclination and b** (since 0.52.0): `Parameter, Filter, Median, Lower_error, Upper_error, Best, Below`; see [the result files](#the-result-files) |
+| `output_parameters/summary_output.csv` | TransitFit's own table, and the result for P, t0 and the limb-darkening `q0` and `q1`: `Parameter, Telescope, Filter, Epoch, Best, Error` |
+| `output_parameters/results_with_asymmetric_errors.csv` | The same with lower and upper errors (`Lower_error, Upper_error`) round `Best` |
 | `output_parameters/Complete_results.csv` | Every parameter including the fixed ones (eccentricity, ω) |
 | `output_parameters/full_output.csv` | One row per parameter per batch (`Batch` column) |
 | `output_parameters/filter_N_parameters/` | The same tables for filter N alone, and the batch quicksaves until cleaned |
@@ -54,9 +55,23 @@ Real file tree from a WASP-4 b run (126 curves, one filter). Numbers in names (`
 | `mastDownload/`, `jwst/` | The downloaded light curves and the split curves cut from them (removed from the run folder with `clean`) |
 | `worker_logs/` | What each worker process printed (only with `nprocs` above 1) |
 
-### The result file
+### The result files
 
-`summary_output.csv` is the table to quote from. For WASP-4 b:
+`posterior.csv` is the table to quote Rp/R\*, a/R\*, the inclination and b from. It has the **median of the posterior** and the distances to its 16th and 84th percentiles; the Results block at the end of a run, `spear.csv` and the inset of the density plot show the same numbers. For WASP-4 b (32 of its 126 TESS curves):
+
+```
+Parameter,Filter,Median,Lower_error,Upper_error,Best,Below
+a/r*,-,5.400866304879977,0.08031999218274333,0.05966073327628152,5.384336421838222,0.41648397711689183
+inc,-,88.18833088324085,0.8405007571624878,1.0768994312758906,87.95983462022393,0.4016116353457788
+rp/r*,0,0.1517329258878186,0.0006178057196306042,0.0007579545668319199,0.15203867457666204,0.6631450038846043
+b,-,0.17060486061568553,0.1004335821500688,0.07584266475513624,0.1916828027928364,0.5969617533600869
+```
+
+- `Best` is TransitFit's value, the sample of highest likelihood, and `Below` the share of the posterior under it. That sample leaves the prior out, and where the light curves hardly tell the solutions apart chance decides which one it is: near 0 or 1 it is in the tail.
+- The median of each parameter is a summary and not a model: a/R\* and i of this table need not together give the transit that fits best. The fitted curves in `fitted_lightcurves/` are those of `Best`.
+- The file is missing if TransitFit's samples could not be read or the sampler was stopped early; the run then says so and reports `Best`, as every run did before 0.52.0 ([ADR 0065](adr/0065-report-the-middle-of-the-posterior.md)).
+
+`summary_output.csv` is TransitFit's own table and holds the rest. For WASP-4 b:
 
 ```
 Parameter,Telescope,Filter,Epoch,Best,Error
@@ -73,8 +88,7 @@ P,-,-,-,1.3382310048348227,-
   every filter in a folded fit); `rp/r*` and the limb-darkening coefficients belong to a filter.
 - `q0` and `q1` are the limb-darkening parameters TransitFit fits for the quadratic law (`spear.csv` also carries the
   `u0` and `u1` coefficients).
-- The error is a symmetric one; where the posterior is skewed use the lower and upper errors of
-  `results_with_asymmetric_errors.csv`.
+- The error is a symmetric one, round `Best`; `results_with_asymmetric_errors.csv` has a lower and an upper one.
 - The uncertainties of a fit with a fixed circular orbit assume that orbit. The run says so when it fixes the
   eccentricity.
 
