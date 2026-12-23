@@ -34,6 +34,7 @@ from .config import TESS_LIMIT
 from .console.workers import defined_in_main
 from .curves import CurveSet
 from . import ephemeris_source
+from .analysis.posterior import read_posterior, write_posterior
 from .console import results_block
 from .analysis import fast_fit, find, preflight, verdict
 from .analysis.period_change import CONSTANT, period_change
@@ -150,15 +151,25 @@ class Retrieval(ABC):
         self.archive_label = attrs.get('archive_name', 'archive')
         return repack
 
+    def summarise_posterior(self):
+        '''
+        Write the median and the 16th and 84th percentiles of Rp/R*, a/R*, the inclination and b to posterior.csv, from the samples TransitFit left (ADR 0065). They are what
+        the run reports. It never stops a run: without the samples the highest-likelihood values are reported, as before 0.52.0, and the run says so.
+        '''
+        try:
+            write_posterior(self.results_folder)
+        except Exception as e:
+            say(f'The middle of the posterior could not be read ({type(e).__name__}: {e}); the values below are those of the highest-likelihood sample.')
+
     def show_results(self, labels):
         '''
         Print the fit beside the archive's values (ADR 0038): Rp/R*, a/R*, the inclination, b and P with their errors and the difference in
-        sigma, coloured only where the archive gives an error. `labels` names the filters in order. It reads summary_output.csv and never
+        sigma, coloured only where the archive gives an error. `labels` names the filters in order. It reads summary_output.csv and posterior.csv and never
         stops a run: if anything is missing it says so in one line.
         '''
         try:
             for parts in results_block.block(f'{self.results_folder}/summary_output.csv', getattr(self, 'archive_values', {}),
-                                             labels=labels, archive_name=f'archive ({getattr(self, "archive_label", "")})'
+                                             labels=labels, posterior=read_posterior(self.results_folder), archive_name=f'archive ({getattr(self, "archive_label", "")})'
                                              if getattr(self, 'archive_label', '') not in ('', 'archive') else 'archive'):
                 say_parts(parts)
         except Exception as e:
@@ -864,6 +875,7 @@ class MultiRetrieval(Retrieval):
         self.check_fold(labels, len(curves))
         self.check_inclination()
         self.check_curve_levels(labels)
+        self.summarise_posterior()
         self.show_results(labels)
         self.verdict = self.show_verdict()
         return self.post_process(labels, owners, len(curves))

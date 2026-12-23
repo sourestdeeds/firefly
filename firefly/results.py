@@ -10,6 +10,8 @@ from astropy.stats.sigma_clipping import sigma_clip
 from natsort import natsorted
 from pandas import DataFrame, read_csv, Categorical, concat
 
+from .analysis.posterior import read_posterior
+
 
 def append_summary(path, row):
     '''
@@ -69,8 +71,9 @@ def read_asymmetric_errors(path):
 
 class FitResults:
     '''
-    The best values and errors of a single-filter (TESS) fit, read from
-    TransitFit's Complete_results.csv, and its asymmetric errors if written.
+    The values and errors of a single-filter (TESS) fit, read from TransitFit's Complete_results.csv, and its asymmetric errors if written.
+    Rp/R*, a and the inclination are the medians of the posterior where `posterior.csv` is beside it (ADR 0065), with half the width of their
+    central 68% as the error; the rest are TransitFit's highest-likelihood values.
     '''
 
     def __init__(self, path, fit_ttv=False):
@@ -105,10 +108,23 @@ class FitResults:
         self.ar, self.arerr = best['a/r*'], float(error['a/r*'])
         self.rp, self.rperr = best['rp/r*'], float(error['rp/r*'])
         self.inc, self.incerr = best['inc'], float(error['inc'])
+        self.use_middle(read_posterior(os.path.dirname(path)))
         self.ecc = best['ecc']
         self.eccerr = self._float_or_zero(error, 'ecc')
         self.w = best['w']
         self.werr = self._float_or_zero(error, 'w')
+
+    def use_middle(self, posterior):
+        '''Take Rp/R*, a/R* (and a in AU with it) and the inclination from `posterior` (what `read_posterior` returns), with their lower and upper errors. What it lacks stays.'''
+        for key, name, column in ((('a/r*', '-'), 'ar', 'a_rs'), (('rp/r*', '0'), 'rp', 'pl_radj'), (('inc', '-'), 'inc', 'pl_orbincl')):
+            if key not in posterior:
+                continue
+            middle, lower, upper = posterior[key]
+            if name == 'ar':
+                self.a, self.aerr = self.a * middle / self.ar, self.aerr * middle / self.ar          # the same star; its radius is most of the error
+            setattr(self, name, middle)
+            setattr(self, f'{name}err', (lower + upper) / 2)
+            self.asymmetric.update({f'{column}_lower': -lower, f'{column}_upper': upper})
 
     @staticmethod
     def _float_or_zero(error, name):
