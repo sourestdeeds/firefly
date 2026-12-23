@@ -1,57 +1,56 @@
 # Examples
 
-End-to-end runs of each mode and mission. Each script but the last is one call to `firefly()`, with a
-docstring saying what it fits, what it downloads, where the output goes and what a good result
-looks like. Run them from anywhere:
+The `examples` folder contains a script for each mission and type of fit. These are intended as a starting point, and can be copied and changed for other planets. The
+beginning of each script describes what is fitted, what is downloaded, and how to recognise a good result.
 
-    python examples/01_tess.py
+They can be run from any directory:
 
-They work in `~/firefly-examples/<name>/` (set `FIREFLY_EXAMPLES` to change the root) and refuse a
-directory inside this repository, because `firefly()` writes everything to `./firefly/` in the
-current directory. Each script sets the BLAS threads to 1 first, which `nprocs > 1` needs
-(CLAUDE.md, "Multiprocess hang"), and wraps its run in `if __name__ == '__main__':` for the same
-reason. All but the last need the network.
+```bash
+python examples/01_tess.py
+```
 
-| Script | Mode | Data | Output | Measured run time |
-|---|---|---|---|---|
-| `01_tess.py` | `mission='tess'`, a tenth of the curves | TESS SPOC 120 s | `firefly/folded/*.zip` | not timed |
-| `02_tess_ttv.py` | `fit_ttv=True`, then `oc`, `oc_fold` | TESS SPOC 120 s | `firefly/ttv/folded/*.zip` | not timed |
-| `03_jwst.py` | `mission='jwst'` | JWST white-light curves | `firefly/*.zip` | not timed |
-| `04_tess_jwst_joint.py` | `mission=['tess', 'jwst']` (Firefly's own extension for TransitFit; Carter et al., arXiv:2407.13893, did a joint fit with another code) | both | `firefly/*.zip` | not timed |
-| `05_external_ground.py` | `mission='external'` | a ground-based table | `firefly/*.zip` | not timed |
-| `06_hst_wfc3.py` | `mission='hst'` (finds, reduces and caches the visits itself) | HST WFC3/IR G141 | `firefly/*.zip` | 20.8 min to reduce, 21.8 min to fit |
-| `07_every_mission.py` | `mission=['tess', 'jwst', 'external']` with HST visits and ground curves in the external entries (Firefly's own extension, ADR 0014) | TESS, JWST, HST WFC3, ground | `firefly/*.zip` | 167 min for the first full run, which did not converge; the same with eccentricity fixed and 0.17 converged in 78.6 min (one run); this script as shipped, eccentricity free, is not yet run (read its docstring) |
-| `08_kepler.py` | `mission='kepler'`, a tenth of the curves (ADR 0028) | Kepler PDCSAP long cadence | `firefly/*.zip` | not run yet |
-| `09_cheops.py` | `mission='cheops'` (needs `dace-query`) | CHEOPS DRP light curves from DACE | `firefly/*.zip` | not run yet |
-| `10_k2.py` | `mission='k2'`, experimental (ADR 0028) | K2 PDCSAP long cadence | `firefly/*.zip` | not run yet |
-| `11_tess_queue.py` | `Queue`: the TESS planets of the list that comes with Firefly, default settings; `11_tess_queue.py 3` fits the first three | TESS SPOC 120 s | `firefly/folded/*.zip`, `firefly/queue/tess/` | not timed; weeks for all of them |
+The output is saved to `~/firefly-examples/<name>/`. To use a different location, set the environment variable `FIREFLY_EXAMPLES`. All of the scripts download data, and so
+require a network connection.
 
-## Checking a run
+## Scripts
 
-`firefly()` catches exceptions and archives them, so an exit code of 0 proves nothing. Look for
-`Traceback` in the output (`python examples/01_tess.py 2>&1 | tee log.txt`), open the folded plot
-in `firefly/plots/folded/` (the transit centred at phase 0, a flat baseline at 1, residuals with
-no structure) and read the results in the zip's `output_parameters/`. Fits are not seeded
-unless you pass `seed`, so two runs differ by the sampling noise.
+| Script | Description | Data | Time taken |
+|---|---|---|---|
+| `01_tess.py` | TESS, using a tenth of the lightcurves | TESS SPOC 120 s | Not timed |
+| `02_tess_ttv.py` | Transit timing variations with TESS, and the O-C plots | TESS SPOC 120 s | Not timed |
+| `03_jwst.py` | JWST | JWST white-light curves | Not timed |
+| `04_tess_jwst_joint.py` | TESS and JWST together | Both of the above | Not timed |
+| `05_external_ground.py` | Lightcurves provided by the user | A table of ground-based data | Not timed |
+| `06_hst_wfc3.py` | HST, including the reduction of the data | HST WFC3 G141 | 20.8 minutes to reduce and 21.8 to fit |
+| `07_every_mission.py` | TESS, JWST, HST and ground-based data together | All of the above | 167 minutes, but did not converge. With the eccentricity fixed, 78.6 minutes |
+| `08_kepler.py` | Kepler, using a tenth of the lightcurves | Kepler long cadence | Not yet run |
+| `09_cheops.py` | CHEOPS, which requires `dace-query` | CHEOPS lightcurves from DACE | Not yet run |
+| `10_k2.py` | K2, which is experimental | K2 long cadence | Not yet run |
+| `11_tess_queue.py` | Every planet in the TESS list, using a `Queue`. `11_tess_queue.py 3` fits only the first three | TESS SPOC 120 s | Not timed. Several weeks for all of them |
 
-## Which one
+Scripts 04 and 07 combine several missions in a single fit, which goes further than published work with TransitFit. This is explained in [fitting several missions](../docs/guide/joint-fits.md).
 
-- **One mission, a good dataset:** 01 for TESS, 03 for JWST.
-- **A mid-time for each transit:** 02. It is TESS only, because `fit_ttv` is refused with other
-  missions.
-- **Both missions in one fit:** 04. **Every kind of data in one fit** (TESS, JWST, HST, ground): 07. Read the docstrings first.
-- **Many planets, one after another:** 11.
-- **Kepler, CHEOPS or K2:** 08, 09 and 10 (K2 is experimental, see ADR 0028).
-- **Data you reduced yourself:** 05 for the file format, 06 for HST, whose visits need the scan
-  direction and a visit number and are fitted on their own.
+## Which to choose
+
+- To fit a single planet, begin with 01 for TESS or 03 for JWST.
+- To measure the time of each transit, use 02. This is only possible with TESS.
+- To combine missions, use 04. Script 07 combines all of them, but read the notes at the beginning first.
+- To fit a list of planets, use 11.
+- For Kepler, CHEOPS or K2, use 08, 09 or 10.
+- For lightcurves you have reduced yourself, use 05. HST data should be fitted with 06 instead.
+
+## Checking the result
+
+Errors during a fit are saved rather than raised, so a script can finish without having produced a result. Save the output with
+`python examples/01_tess.py 2>&1 | tee log.txt` and search it for `Traceback`. Then look at the folded plot in `firefly/plots/folded/`, which should show the transit centred at
+phase 0, with a flat baseline at 1 and no pattern in the residuals. Further checks are described in [checking a fit](../docs/checking-a-fit.md).
+
+Unless they are given the same `seed`, each run will use different lightcurves. Even with the same `seed`, the results will differ slightly.
 
 ## Data and licence
 
-`data/hatp26b_spearnet_sample.txt` (used by 05) is every 4th row of three (filter, epoch) groups, and
-`data/hatp26b_spearnet_all_epochs_decimated.txt` (07) every 8th row of all 13 groups, of Table 4 of
-A-thano et al., AJ 166, 223 (doi 10.3847/1538-3881/acfeea, arXiv:2303.03610), the SPEARNET HAT-P-26 b
-photometry in the journal's machine-readable format, **CC BY 4.0** (the same files as
-`tests/fixtures/`). It is for trying the file format, not for science.
+Two files of ground-based data are included, both from the SPEARNET observations of HAT-P-26 b (A-thano et al., AJ 166, 223, doi 10.3847/1538-3881/acfeea,
+arXiv:2303.03610, Table 4), which are published under CC BY 4.0. They are intended for testing the file format, and not for scientific use.
 
-Other docs: `README.md` (each mode with real output), `docs/hst-support-notes.md`,
-`docs/adr/` (why each part is built as it is), `docs/wasp43b-report.md`.
+- `data/hatp26b_spearnet_sample.txt`, used by 05, contains every 4th row for three of the lightcurves.
+- `data/hatp26b_spearnet_all_epochs_decimated.txt`, used by 07, contains every 8th row for all 13.

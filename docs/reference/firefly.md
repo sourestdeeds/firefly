@@ -1,23 +1,23 @@
 # The `firefly()` function
 
-This page is generated from the docstring of `firefly()`, which is the one source of the argument reference: every field
-of `firefly.config.FitConfig` has an entry here (a unit test checks it). The defaults are in the signature.
+This page lists every argument of `firefly()`. The only one required is the name of the planet, and the default values are shown in the signature.
 
 ```{eval-rst}
 .. autofunction:: firefly.firefly
 ```
 
-## Defaults that depend on the missions
+## Defaults which depend on the mission
 
-Some defaults are `None` in the signature and resolved from the missions in the fit
-(`FitConfig.resolve()`; the rules are attributes of the mission classes):
+The most suitable value for some arguments depends on the missions being fitted. These are shown as `None` in the signature, and are chosen when the fit begins.
 
-| Argument | TESS alone | Any other mission or mix |
+| Argument | TESS alone | All other fits |
 |---|---|---|
-| `detrending_limits` | `[[-1000, 1000]]` (raw flux in e⁻/s) | `[[-1, 1]]` (curves divided by their median) |
-| `error_scaling` | ignored, with a note | `True`: a fitted jitter per curve, limits `[1e-7, 1e-2]` |
-| `ldtk_uncertainty_multiplier` | 1 | 10 when JWST or HST is in the fit, 1 otherwise |
-| `fit_eccentricity` | circular unless `True` ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)) | circular unless the NASA eccentricity exceeds 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
+| `detrending_limits` | `[[-1000, 1000]]`, as the flux is in electrons per second | `[[-1, 1]]`, as the lightcurves are divided by their median |
+| `error_scaling` | Not used | `True`, which fits an additional scatter term for each lightcurve within `[1e-7, 1e-2]` |
+| `ldtk_uncertainty_multiplier` | 1 | 10 if JWST or HST is included, and 1 otherwise |
+| `fit_eccentricity` | The orbit is circular, unless set to `True` ([ADR 0039](../adr/0039-eccentricity-in-tess-only-fits.md)) | The orbit is circular, unless the NASA eccentricity is more than 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
+
+To see the values which would be used for a particular fit:
 
 ```python
 from firefly.config import FitConfig
@@ -33,10 +33,13 @@ print(config.missions, config.detrending_limits, config.error_scaling)
 
 ## Errors
 
-- An invalid `curve_sample`, an unknown mission or `'external'` without `external_curves` (or the reverse) raises
-  `SystemExit` before anything is archived.
-- An entry of `external_curves` that is not valid raises `ValueError` naming the entry, before any download.
-- **An error while fitting does not raise.** The traceback is printed and the run is zipped to `firefly/Exception/`, so check
-  the output and not the exit code.
-- A worker process that is killed (out of memory, or a signal) raises `WorkerDied`, naming the signal and
-  `firefly/<planet>/worker_logs/`, instead of waiting for ever (0.34.1).
+Mistakes in the arguments are reported before anything is downloaded:
+
+- `SystemExit` is raised if `curve_sample` is out of range, if a mission is not recognised, or if only one of `'external'` and `external_curves` is given.
+- `ValueError` is raised if an entry in `external_curves` is not valid, and names the entry.
+
+Any error which occurs during the fit is not raised. The traceback is printed, and the output is saved to `firefly/Exception/`. It is therefore important to check the output,
+rather than assume that a script which finishes was successful.
+
+If one of the processes is ended by the system, most often because it ran out of memory, then `WorkerDied` is reported. This names the signal received and the location of the
+logs, `firefly/<planet>/worker_logs/`.

@@ -230,7 +230,7 @@ planets a change touches).
 fetched once, `_tic()` working standalone) with no network.
 `tests/test_transitfit_compat.py` checks Firefly's calls against the installed
 TransitFit signatures and runs a small synthetic retrieval to check the output files
-and columns Firefly reads. Run `python -I -m pytest <repo>/tests` from anywhere. The slow tests carry the `slow` marker (two real TransitFit fits in `tests/test_hst.py`, two in `tests/test_transitfit_compat.py`, three in `tests/test_queue_sharing.py` and four in `tests/test_console_acceptance.py`: a real retrieval in a pseudo-terminal fed to pyte, under spawn and fork, once as it should run and once with a worker killed): `-m 'not slow'` is the quick run (about 1.5 minutes, 730 tests) and the full suite (about 10 minutes) runs before every merge. pytest
+and columns Firefly reads. Run `python -I -m pytest <repo>/tests` from anywhere. The slow tests carry the `slow` marker (two real TransitFit fits in `tests/test_hst.py`, two in `tests/test_transitfit_compat.py`, three in `tests/test_queue_sharing.py` and four in `tests/test_console_acceptance.py`: a real retrieval in a pseudo-terminal fed to pyte, under spawn and fork, once as it should run and once with a worker killed): `-m 'not slow'` is the quick run (about 4 minutes, 1,208 tests at 0.58.0) and the full suite (about 15 minutes, 1,221) runs before every merge. pytest
 and pyte are not project dependencies; install both into the venv (without pyte the five terminal tests are skipped, which happened unnoticed in the
 full run before PR #143: read the skipped count). Neither validates a real fit:
 that is done by running fits and reading the plots (see "Running and checking a fit" in the `firefly-verify-fit` skill).
