@@ -1,6 +1,6 @@
 # 0066: A TESS-only fit takes the archive's eccentricity when it is measured and matters
 
-- Status: Proposed (the acceptance test below was written before the code and the runs)
+- Status: Proposed (the first version, which held e in TransitFit, failed criterion 3 and is replaced by the second; each acceptance test was written before its code and runs)
 - Date: 2026-12-22
 
 ## Feature
@@ -57,6 +57,28 @@ Both fits lost the transit at first and were repaired with `level_bound` (ADR 00
 With the mid-time free both orbits give the same Rp/R\* (0.0689 and 0.0689; 0.0690 and 0.0690), the same b (0.39, 0.39; 0.41, 0.41) and an a/R\* 1.080 times larger for the circle, on the curves of either run. In the run with the rule the fixed t0 was 34 +- 15 s off the best one, which moved a/R\* from 9.28 +- 0.11 to 9.52 and made its error 2.5 times too small.
 
 **So the rule is right and holding e in TransitFit is the wrong way to use it.** Decision 2 of ADR 0064 (hold e and w in the transit fit) had not seen this.
+
+## Second version: fit the circular orbit with the same transit, and convert (decided 2026-12-23, before its code and its runs)
+**The rule (who is eccentric) does not change.** What changes is how it is used:
+1. TransitFit fits a **circle**, whose priors are centred on the circular orbit that has the same transit: a/R\* times g with the same relative width, and the inclination that gives the archive's b (`shape_from_priors` has the formula). Nothing in TransitFit, the fold or the checks before the fit meets an eccentric orbit.
+2. The posterior is converted sample by sample when it is summarised (ADR 0065): b and Rp/R\* stay, a/R\* is divided by g, and the inclination follows from b and the new a/R\*. e and w are drawn with the archive's errors for each sample, so **their uncertainty is in the reported errors**, which the first version could only mention.
+3. `posterior.csv`, the Results block, `spear.csv` and the inset hold the converted values and the run says so; TransitFit's own files hold the circle, and `orbit.json` in the zip has e, w, g and both. If the samples cannot be read nothing is converted, and the run says that its a/R\* is that of a circle.
+
+This is route b of ADR 0064, rejected there because the circle would fight a prior centred on the archive's a/R\*; with the prior moved by g it does not.
+
+| Rejected | Why |
+|---|---|
+| Freeing t0 in TransitFit's last stage | A change to the fork that moves every folded fit |
+| Keeping e in the fit and correcting for t0 | Needs the scan of the diagnosis for each run |
+
+**Acceptance test of the second version (before its code):**
+- V1. The priors of the thirteen planets of criterion 1 are unchanged; those of HAT-P-2 b, HD 17156 b, HD 118203 b and K2-25 b have e = 0, w = 90, a times g and the inclination of the same b.
+- V2. Noiseless transits of HAT-P-2 b's, HD 17156 b's, HD 118203 b's and K2-25 b's orbits (b of 0.3), fitted with a circle and converted, give a/R\* within 1.5%, Rp/R\* within 0.3% and b within 0.05 of what was put in. (ADR 0064 measured 0.4 and 1.1% for a/R\* at e = 0.5; e = 0.68 has not been looked at.)
+- V3. The conversion agrees with the diagnosis on real curves: on the samples of a circular fit of HAT-P-2 b's saved curves, a/R\* within one error of 9.21 to 9.28, what a held orbit with a free mid-time gives.
+- V4. One new real fit each of HAT-P-2 b and HD 17156 b, and of HD 118203 b, at most 32 curves, `seed` 1: a/R\* within 3 combined errors of the published value (HAT-P-2 b and HD 118203 b above; HD 17156 b: to be read in its paper and written here before its run), and nearer to it than the circle's a/R\* of the same fit. Rp/R\* needs no pair of runs now: it is the same number.
+- V5. The conversion never turns a finished fit into a failed run, and mutations of g, b, the draws and the moved priors fail a test.
+
+It is wrong if V1 shows any other planet changed or V4 fails for any planet.
 
 ## Expected behaviour
 `Orbit held at the archive's e = 0.517 +- 0.0019 and w = 188 degrees: a circle would make a/R* 8% too large (ADR 0066). Its errors would add 0.2% to that of a/R*. fit_eccentricity=False gives a circle.`
