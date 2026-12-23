@@ -259,3 +259,18 @@ Each test above has its pass criteria; the campaign's own checks are that every 
 - Four weeks is a guess from the baseline's hours; a systematic bug or a slow Kepler fit (41 sub-exposures per point) could double it.
 - Real planets cannot find every bug: a planet whose data are unusual (no TIC, no ephemeris, many sectors) is not in the 14; D covers the failures, not the planets. A second set of planets, chosen after ADR 0023's held-out rule, is the follow-up if A passes.
 - One run each hides the scatter until C exists, so the first verdicts of A are provisional.
+
+## HAT-P-36 b, a planet from outside the campaign (criteria written 2026-12-23, before any fit of it)
+Janiak et al. 2026 (MNRAS, stag2198, a SPEARNET paper that cites Firefly) fit 149 transits of it with TransitFit, 42 of them from TESS sectors 22, 49 and 76, which they cut with Firefly. `firefly('HAT-P-36 b')` therefore starts from the same data, and no setting of Firefly was ever chosen on this planet. The owner proposed it.
+
+**Their TESS-only solution is not used as the reference.** a/R\* 4.35 +- 0.04, i 89.3 +- 1.0 and Rp/R\* 0.1080 +- 0.0007 (Table 5 and 6) give a transit of 2.61 h. The five earlier solutions in their Table 5 and their own from the ground give 2.26 to 2.36 h (first to fourth contact, circular orbit, our arithmetic). They put the difference down to the light of a neighbour, which makes a transit shallower and not longer.
+Their limb darkening for TESS, u0 1.417 and u1 -0.417, is also far from theirs in the bands beside it (0.52 to 0.76 and 0.05 to 0.14), and adds up to 1.000, the edge of what the quadratic law allows.
+
+`firefly('HAT-P-36 b')`, nothing else set, all transits:
+1. **The transit is found:** the verdict is not `no valid solution` (a repaired fit counts, and is said to be one).
+2. **The duration** from the fitted a/R\*, i and Rp/R\* is within 2.26 to 2.36 h, or within three of its errors of that range.
+3. **The geometry:** a/R\* is within 4.63 to 4.99 or within three of its errors of it. (Wang et al. 2019 give 4.665 +- 0.035, Kokori et al. 2023 4.67 +- 0.04, Chakrabarty and Sengupta 2019 4.950 +- 0.042: they disagree with each other by five errors, so there is no single value.)
+4. **The radius:** Rp/R\* is within 3 combined errors of 0.1186 +- 0.0012 (Bakos et al. 2012) or 0.1192 +- 0.0010 (Wang et al. 2019), both in Sloan i, the nearest band.
+5. **The period** measured from the lightcurves is within 3 combined errors of 1.327346813 +- 0.000000097 d (Kokori et al. 2023).
+
+The values of the older papers are as Janiak et al. quote them; those papers were not read. How far the fit is from Janiak et al.'s own TESS-only, SPEARNET, VarAstro and combined solutions is reported and not judged.
