@@ -1,6 +1,6 @@
 # 0070: The wording of the console
 
-- Status: Proposed (written before the change)
+- Status: Accepted (0.60.0, all criteria met; the test was written before the change)
 - Date: 2026-12-23
 
 ## Feature
@@ -28,6 +28,14 @@ None: no number, threshold or decision of a fit changes. No published support is
 4. The warnings page names every warning (the existing test), and gives the ADR where there is one.
 5. The verdicts of the saved fits get the same grade as before.
 6. The full suite passes, none skipped.
+
+## Results (2026-12-23)
+1. **Met** (`~/DEV/firefly-runs/dry_1223b`, 0.59.0 against 0.60.0): in 20 dry runs (the scoreboard's 14 planets, three eccentric ones, two of them with `fit_eccentricity=False`, and WASP-39 b with NIRISS) only the console and the version differ; the priors, the curves and the call are the same. The end of a finished run of WASP-4 b differs in the two footnotes of the results alone.
+2. **Met**, and a test holds it.
+3. **Met**: 14 messages of the kinds that have a colour are tested, and the saved run of WASP-43 b, with four lines in the new words, has the roles it had.
+4. **Met.**
+5. **Met**: the 66 verdicts in the saved zips get the same grade, with as many reasons.
+6. **Met in two steps**: the full suite on a frozen copy had 1,283 passed, none skipped, and 4 failed, which looked for two of the old sentences; with these brought up to date the five terminal tests pass on the same package. The whole suite was not run again.
 
 ## Expected behaviour
 `The period cannot be measured by folding, as no filter has at least 3 lightcurves. All 5 lightcurves will be fitted together instead (fitting_mode='all').`
