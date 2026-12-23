@@ -186,3 +186,18 @@ def test_saving_a_figure_closes_it(tmp_path):
         fig, ax = density._curve_layout()
         density._label_and_save(fig, ax, tmp_path / f'{i}.png', Plain())
     assert plt.get_fignums() == []
+
+
+def test_the_transit_is_in_the_middle_when_the_data_are_mostly_on_one_side(run, monkeypatch):
+    from matplotlib.figure import Figure
+    for path in Path('firefly/WASP-43 b/fitted_lightcurves').glob('*_detrended.csv'):
+        table = pd.read_csv(path)
+        table[table['Phase'] < 0.03].to_csv(path, index=False)
+    x = read_fitted_lc('WASP-43 b', 3)[0]
+    assert abs(x.min()) > 1.5 * x.max()
+    seen = []
+    monkeypatch.setattr(Figure, 'savefig', lambda fig, path, **k: seen.append([ax.get_xlim() for ax in fig.axes if ax.get_xlabel() == 'Phase' or ax.get_ylabel() == 'Normalised Flux']))
+    density_scatter('WASP-43 b', 3, P, 112)
+    assert [len(panels) for panels in seen] == [2, 2, 1, 1]
+    for low, high in (limits for panels in seen for limits in panels):
+        assert low == -high and np.abs(x).max() < high < 1.1 * np.abs(x).max()
