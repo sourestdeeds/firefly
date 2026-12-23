@@ -8,8 +8,10 @@ import inspect
 import os
 import runpy
 import sys
+import types
 from pathlib import Path
 
+import pandas as pd
 import pytest
 
 import firefly
@@ -18,14 +20,15 @@ from firefly.missions.external import ExternalMission
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
 SCRIPTS = sorted(EXAMPLES.glob('[0-9][0-9]_*.py'))
+ONE_FIT = [p for p in SCRIPTS if p.name[:2] != '11']         # 11 is a queue
 CALLED = ('firefly', 'reduce_hst', 'priors', 'mast', 'oc', 'oc_fold')
 
 
 def test_every_example_is_here():
-    assert [p.name[:2] for p in SCRIPTS] == ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10']
+    assert [p.name[:2] for p in SCRIPTS] == ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11']
 
 
-@pytest.mark.parametrize('path', SCRIPTS, ids=lambda p: p.name)
+@pytest.mark.parametrize('path', ONE_FIT, ids=lambda p: p.name)
 def test_the_script_calls_only_arguments_that_exist(path):
     tree = ast.parse(path.read_text())
     calls = [n for n in ast.walk(tree) if isinstance(n, ast.Call)
@@ -64,7 +67,7 @@ def recorded(monkeypatch, tmp_path):
     return calls
 
 
-@pytest.mark.parametrize('path', SCRIPTS, ids=lambda p: p.name)
+@pytest.mark.parametrize('path', ONE_FIT, ids=lambda p: p.name)
 def test_the_script_runs_in_its_own_directory_and_calls_firefly(path, recorded, tmp_path):
     runpy.run_path(str(path), run_name='__main__')
     work = Path(os.getcwd())
@@ -120,3 +123,23 @@ def test_the_all_mission_example_names_hst_and_gives_external_only_the_ground_cu
     cfg.resolve()
     assert cfg.ldtk_uncertainty_multiplier == 10.
     ExternalMission('HAT-P-26 b', 'unused', kwargs['external_curves'])
+
+
+@pytest.mark.parametrize('given, expected', [([], None), (['3'], 3)])
+def test_the_queue_example_adds_the_listed_planets_that_the_archive_still_has_with_no_settings(given, expected, recorded, monkeypatch, tmp_path):
+    from firefly import planet_queue
+    listed = list(firefly.tess('nasa')[0])
+    gone = listed[1]                        # the archive's closest name is that of another planet
+    monkeypatch.setattr(firefly.archive, 'catalog', types.SimpleNamespace(load=lambda: None, search=lambda p: (('2M0437 b', 86) if p == gone else (p, 100), [])))
+    seen = []
+
+    def run(queue):
+        seen.append(queue)
+        return pd.DataFrame(columns=['planet', 'state', 'verdict', 'Rp/R*', 'a/R*', 'minutes'])
+    monkeypatch.setattr(planet_queue.Queue, 'run', run)
+    path = EXAMPLES / '11_tess_queue.py'
+    monkeypatch.setattr(sys, 'argv', [str(path), *given])
+    runpy.run_path(str(path), run_name='__main__')
+    q, = seen
+    assert q.jobs == [(p, {}) for p in listed if p != gone][:expected] and len(q.jobs) == (expected or 540) and not q.share
+    assert q.folder == os.path.join('firefly', 'queue', 'tess') and Path(os.getcwd()) == (tmp_path / 'work' / '11_tess_queue').resolve()

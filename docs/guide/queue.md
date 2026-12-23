@@ -28,6 +28,22 @@ q.run()
 All values, zips and logs are in firefly/queue/queue/summary.csv.
 ```
 
+## All TESS planets
+
+`tess('nasa')` gives the planets of the list that comes with Firefly: 541 that had 120 s light curves in June 2021.
+
+```python
+from firefly import Queue, tess
+
+planets, _, _ = tess('nasa')          # tess('nasa', survey='WASP') for the WASP planets alone
+q = Queue('tess')
+for planet in planets[:3]:            # all of them take weeks: begin with a few
+    q.add(planet)
+q.run()
+```
+
+Raise the number later and run it again: a queue with a name goes on where it was. `examples/11_tess_queue.py` is the whole script; it also leaves out the names that the archive no longer has, for which `firefly()` would take the closest one, which can be another planet.
+
 ## What happens to a planet that fails
 
 Each planet runs in a process of its own. One that fails, crashes or is ended by the system for want of memory does not stop the others: the queue says what happened and goes on. What the planet printed is in its log, `firefly/queue/<name>/<number> <planet>.log`.

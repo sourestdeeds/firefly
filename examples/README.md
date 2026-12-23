@@ -1,6 +1,6 @@
 # Examples
 
-End-to-end runs of each mode and mission. Each script is one call to `firefly()` with a
+End-to-end runs of each mode and mission. Each script but the last is one call to `firefly()`, with a
 docstring saying what it fits, what it downloads, where the output goes and what a good result
 looks like. Run them from anywhere:
 
@@ -24,6 +24,7 @@ reason. All but the last need the network.
 | `08_kepler.py` | `mission='kepler'`, a tenth of the curves (ADR 0028) | Kepler PDCSAP long cadence | `firefly/*.zip` | not run yet |
 | `09_cheops.py` | `mission='cheops'` (needs `dace-query`) | CHEOPS DRP light curves from DACE | `firefly/*.zip` | not run yet |
 | `10_k2.py` | `mission='k2'`, experimental (ADR 0028) | K2 PDCSAP long cadence | `firefly/*.zip` | not run yet |
+| `11_tess_queue.py` | `Queue`: the TESS planets of the list that comes with Firefly, default settings; `11_tess_queue.py 3` fits the first three | TESS SPOC 120 s | `firefly/folded/*.zip`, `firefly/queue/tess/` | not timed; weeks for all of them |
 
 ## Checking a run
 
@@ -39,6 +40,7 @@ unless you pass `seed`, so two runs differ by the sampling noise.
 - **A mid-time for each transit:** 02. It is TESS only, because `fit_ttv` is refused with other
   missions.
 - **Both missions in one fit:** 04. **Every kind of data in one fit** (TESS, JWST, HST, ground): 07. Read the docstrings first.
+- **Many planets, one after another:** 11.
 - **Kepler, CHEOPS or K2:** 08, 09 and 10 (K2 is experimental, see ADR 0028).
 - **Data you reduced yourself:** 05 for the file format, 06 for HST, whose visits need the scan
   direction and a visit number and are fitted on their own.
