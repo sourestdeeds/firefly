@@ -67,7 +67,7 @@ def test_utils_imports_nothing_from_firefly_anywhere_and_the_console_only_utils(
     """Step 2 of ADR 0046. An import inside a function counts too for utils: it is the bottom of the package."""
     folder = os.path.join(PACKAGE, 'utils')
     files = sorted(n for n in os.listdir(folder) if n.endswith('.py'))
-    assert files == ['__init__.py', 'binning.py', 'constants.py', 'geometry.py', 'jsonable.py', 'paths.py', 'processes.py', 'rng.py', 'slots.py', 'text.py']
+    assert files == ['__init__.py', 'binning.py', 'constants.py', 'geometry.py', 'jsonable.py', 'paths.py', 'processes.py', 'rng.py', 'slots.py', 'star.py', 'text.py']
     for name in files:
         for node in ast.walk(ast.parse(open(os.path.join(folder, name), encoding='utf-8').read())):
             modules = [('.' * node.level) + (node.module or '')] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names] if isinstance(node, ast.Import) else []

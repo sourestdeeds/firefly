@@ -87,6 +87,14 @@ With NASA's star alone WASP-12 b was a false alarm (2.77 with its eccentricity t
 3. The three eccentric planets of ADR 0066 are not questioned.
 4. The same priors, curves and call as before, by the dry run; a missing or broken star never stops a run; mutations are caught.
 
+### Results of step 2 (2026-12-23, `validation/crosscheck/score_star.py`)
+1. **Met:** all ten bad fits are questioned (the nine of 55 Cnc e and HD 3167 b at 2.80), and none of the 145 near the published values. Three fits that the duration check finds as well are also questioned (HAT-P-26 b twice, KELT-11 b).
+2. @@NEW71@@
+3. **Met:** none of the fits of the three eccentric planets.
+4. @@DRY72@@ 15 mutations: 12 caught at once, and tests added for the three others, two of which would have let the check be unplugged from the run.
+
+**Caught by neither check** in the saved fits: HAT-P-26 b at a/R\* 9.1 to 11.1 (the star's own error is 12%), and fits of KELT-11 b and KOI-94 d that are far from the published values in the radius or the inclination and not in a/R\*.
+
 ## Step 3: the eccentricity from the velocities (decided 2026-12-23, before its code)
 Only for a planet whose result is converted to the archive's eccentric orbit (ADR 0066), where a wrong eccentricity puts a/R\* off and nothing else shows it, and only with `cross_check=True`, off by default: it needs 45 MB once and half a minute a planet. `velocities()` is run, and the g of its orbit compared with the one that was used. It changes nothing.
 

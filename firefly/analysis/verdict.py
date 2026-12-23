@@ -22,6 +22,7 @@ from ..utils.geometry import impact_parameter
 from .alignment import LEVEL_TOLERANCE
 from .duration import differs, of_geometry
 from .preflight import MIN_SNR
+from .stars import in_words, questioned
 
 FAILED, CAUTION, CLEAR = 'no valid solution', 'questionable solution', 'no inconsistency found'
 BEFORE_050 = {'do not use': FAILED, 'caution': CAUTION, 'no problem found': CLEAR}        # the words in the verdict.json of a run of 0.38 to 0.49
@@ -34,6 +35,7 @@ BATCHES_FAILED = 100.      # and the value above which they did not fit the same
 NARROW = {'inc': 0.15, 'a': 0.6}      # a posterior wider than this share of its prior's width measures little
 PULL = 2.                  # prior widths between the posterior and the prior's centre
 AT_LIMIT = 0.05            # share of the detrending coefficients beyond 90% of their limit
+EDGE = 0.02                # of the limb darkening's q0 and q1, which run from 0 to 1
 BIN_MINUTES = 10
 
 NAMES = {'inc': 'the inclination', 'a': 'a/R*', 'rp/r*': 'Rp/R*', 'a/r*': 'a/R*'}
@@ -98,14 +100,15 @@ def _duration(before, table, first):
     return {'duration': worst} if worst else {}
 
 
-def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_prior=False):
+def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_prior=False, stars=None, orbit=None):
     '''
     The numbers a verdict is made from, a dict, read from the run folder `folder` (`output_parameters/Complete_results.csv`, the priors file,
     the fitted curves, the first-stage batches). `detrending_limit` is the largest coefficient the detrending polynomial could take, or
     {index of the detrending model: that} where the filters have their own (ADR 0062), `jitter`
     whether the fit had an error term per curve (`error_scaling`), and `out_of_line` whether a filter was found folded out of line. With a jitter
     term the scatter is not compared with the errors: TransitFit saves the curves with the errors they came with, without the term it fitted.
-    `star_prior` says that the prior on a/R* came from the star (ADR 0051). What cannot be read is left out of the dict.
+    `star_prior` says that the prior on a/R* came from the star (ADR 0051). `stars` is a/R* from the star in each archive (`stars.ratios`) and `orbit` the eccentric orbit that the result of a circular
+    fit is converted to, or None (ADR 0066): a/R* is compared with the stars as that of the true orbit. What cannot be read is left out of the dict.
     '''
     facts = {'out_of_line': bool(out_of_line), 'star_prior': bool(star_prior)}
     table = read_csv(os.path.join(folder, 'output_parameters', 'Complete_results.csv'))
@@ -113,10 +116,17 @@ def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_
     for row in table.itertuples():
         first.setdefault(row.Parameter, (_number(row.Best), _number(row.Error)))
     radii = [(_number(r.Best), _number(r.Error)) for r in table[table.Parameter == 'rp/r*'].itertuples()]
-    (a, _), (inc, inc_err), (a_au, a_au_err) = (first.get(k, (math.nan, math.nan)) for k in ('a/r*', 'inc', 'a/AU'))
+    (a, a_err), (inc, inc_err), (a_au, a_au_err) = (first.get(k, (math.nan, math.nan)) for k in ('a/r*', 'inc', 'a/AU'))
     ecc, w = (first.get(k, (math.nan,))[0] for k in ('ecc', 'w'))
-    orbit = (ecc, w) if math.isfinite(ecc) and math.isfinite(w) else ()         # circular if the run says nothing of it
-    facts.update(a=a, inc=inc, radii=radii, b=abs(impact_parameter(a, inc, *orbit)))
+    shape = (ecc, w) if math.isfinite(ecc) and math.isfinite(w) else ()         # circular if the run says nothing of it
+    facts.update(a=a, inc=inc, radii=radii, b=abs(impact_parameter(a, inc, *shape)))
+
+    if stars:
+        g = orbit['g'] if orbit and not (math.isfinite(ecc) and ecc > 0) else 1.
+        facts['a_orbit'], facts['a_error'], facts['stars'] = a / g, a_err / g, [list(s) for s in stars]
+    edges = [_number(v) for v in table[table.Parameter.isin(('q0', 'q1'))].Best]
+    if edges:
+        facts['limb_edge'] = bool(min(edges) < EDGE or max(edges) > 1 - EDGE)          # kept for the record: it is no reason (ADR 0071)
 
     try:
         priors = read_csv(glob.glob(os.path.join(glob.escape(folder), '* Priors.csv'))[0]).set_index('Parameter')
@@ -200,6 +210,8 @@ def judge(facts):
         fitted, measured, error = facts['duration']
         if differs(fitted, dict(duration=measured, error=error)):
             caution.append(f'The fitted transit lasts {fitted / 60:.2f} h, whereas those in the data last {measured / 60:.2f} +- {error / 60:.2f} h, so the fitted geometry is unlikely to be correct.')
+    if facts.get('stars') and not facts.get('star_prior') and questioned(facts['a_orbit'], facts['stars'], facts['a_error'] if math.isfinite(facts['a_error']) else 0.):
+        caution.append(f"The fitted a/R* of {facts['a_orbit']:.2f} does not agree with the mass and radius of the star, which give {in_words(facts['stars'])}. Either the fit or the values for the star are wrong.")
     for key, most in NARROW.items():
         if key == 'a' and facts.get('star_prior'):
             continue                    # meant to come from the star: said below, and not a fault

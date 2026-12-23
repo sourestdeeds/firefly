@@ -166,8 +166,14 @@ Not tested: whether another solution fits equally well (a single run cannot show
 | Verdict | Meaning |
 |---|---|
 | `no valid solution` | The fitted orbit does not transit, the depth is not significant, the levels of the lightcurves did not converge, or the batches found different solutions |
-| `questionable solution` | A transit was found, but its values or errors may be unreliable. Reasons include scatter larger than the errors, correlated noise, batches which disagree, a geometry determined mostly by the prior, detrending coefficients at their limits, a filter which is offset in phase, or a transit which is longer or shorter than those in the data |
+| `questionable solution` | A transit was found, but its values or errors may be unreliable. Reasons include scatter larger than the errors, correlated noise, batches which disagree, a geometry determined mostly by the prior, detrending coefficients at their limits, a filter which is offset in phase, a transit which is longer or shorter than those in the data, or an a/R\* which does not suit the star |
 | `no inconsistency found` | None of the above were found. This does not guarantee that the values are correct |
+
+One of the reasons deserves further explanation. The value of a/R\* can also be calculated from the mass and radius of the star, using
+Kepler's third law. As this makes no use of the transit, it provides an independent check on the fit. The mass and radius are taken from
+the NASA, EU and Open Exoplanet Catalogue archives, and the fit is only questioned if it differs from all of them by more than 10% and
+three times the error. In this case, either the fit or the values for the star are wrong. The same check is made on the a/R\* in the
+archive before the fit begins ([ADR 0071](adr/0071-independent-checks.md)).
 
 It is much easier to tell that a fit has failed than that it is biased. Of 29 fits which were far from the published values,
 11 showed no sign of a problem, and in the case of HD 3167 b the correct and incorrect solutions fit the data equally

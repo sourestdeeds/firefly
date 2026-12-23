@@ -30,7 +30,7 @@ unless stated below.
 
 | Message | Meaning |
 |---|---|
-| `Unable to check the levels of the fitted lightcurves`, `Unable to compare each filter ...`, `Unable to compare the filters ...`, `Unable to check whether the transit is in the data`, `Unable to test the transit times ...`, `Unable to measure the duration of the transit`, `Unable to give a verdict on the fit` | One of the checks on the fit was not made |
+| `Unable to check the levels of the fitted lightcurves`, `Unable to compare each filter ...`, `Unable to compare the filters ...`, `Unable to check whether the transit is in the data`, `Unable to test the transit times ...`, `Unable to measure the duration of the transit`, `Unable to compare a/R* with the star`, `Unable to give a verdict on the fit` | One of the checks on the fit was not made |
 | `Unable to create the plots`, `Unable to make the density plot ...`, `Unable to copy the folded plot`, `Unable to draw the star and planet`, `Unable to calculate the short-term O-C` | One of the plots was not made |
 | `Unable to add the fit to the summary table`, `Unable to display the results` | The results are still saved in the zip file |
 | `Unable to read the posterior (...), so the values below are the single best sample` | The samples from TransitFit are missing, or the sampler was stopped too early. The values are less reliable than the median ([ADR 0065](../adr/0065-report-the-middle-of-the-posterior.md)) |
@@ -50,6 +50,7 @@ unless stated below.
 | `The fitted inclination X is N prior widths from the archive value ...` | The prior was too narrow for this planet. This only occurs with `inclination_prior='scatter'` ([ADR 0026](../adr/0026-inclination-prior.md)) |
 | `HST visit <name> has N orbits, but the model was only tested on visits with four` | A long visit was named by the user. It is still fitted, but the slope of the phase curve is not included in the model ([ADR 0032](../adr/0032-hst-as-a-mission.md)) |
 | `The archive gives a duration of X h, which is not that of the transits in the data` | The duration in the archive differs by more than 10% from that [measured from the lightcurves](../reading-results.md#is-the-transit-in-the-data). Its other values for this planet may also be wrong ([ADR 0071](../adr/0071-independent-checks.md)) |
+| `The archive gives an a/R* of X, whereas the mass and radius of the star give ...` | The a/R\* in the archive differs by more than 10% from that calculated from the star, using [every archive available](../reading-results.md#the-verdict). One of the values is likely to be wrong. The priors are not changed, but the prior on a is centred on this value ([ADR 0071](../adr/0071-independent-checks.md)) |
 | `K2 is experimental.` | The movement of the telescope is not fully corrected in the data ([ADR 0028](../adr/0028-kepler-k2-cheops.md)) |
 
 ## Changes made by Firefly

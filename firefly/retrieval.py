@@ -37,7 +37,7 @@ from .curves import CurveSet
 from . import ephemeris_source
 from .analysis.posterior import read_orbit, read_posterior, write_posterior
 from .console import results_block
-from .analysis import duration, fast_fit, find, preflight, verdict
+from .analysis import duration, fast_fit, find, preflight, stars, verdict
 from .analysis.period_change import CONSTANT, period_change
 from .analysis.ephemeris import GENERIC_LD, data_ephemeris, fit_midtime, shape_from_priors, transit_shape
 from .missions import MISSIONS, FilterSet
@@ -153,6 +153,22 @@ class Retrieval(ABC):
         self.orbit = attrs.get('orbit')
         return repack
 
+    def read_stars(self):
+        '''
+        a/R* from the star's mass and radius in each archive (ADR 0071), for the verdict: what `stars.ratios` returns, [] if none can be made. Says so if the archive's own a/R* is far from all of
+        them. The priors are not touched, and it never stops a run.
+        '''
+        try:
+            c = archives.catalog
+            found = stars.ratios(self.exoplanet, float(self.P[0] if np.ndim(self.P) else self.P), {'NASA': c.nasa, 'EU': c.eu, 'OEC': c.oec})
+            given = self.archive_values.get('a/R*', (math.nan,))[0]
+            if self.archive != 'spearnet' and stars.questioned(given, found):
+                say(f"The archive gives an a/R* of {given:.2f}, whereas the mass and radius of the star give {stars.in_words(found)}. One of these values is likely to be wrong.")
+            return found
+        except Exception as e:
+            say(f'Unable to compare a/R* with the star ({type(e).__name__}: {e}).')
+            return []
+
     def summarise_posterior(self):
         '''
         Write the median and the 16th and 84th percentiles of Rp/R*, a/R*, the inclination and b to posterior.csv, from the samples TransitFit left (ADR 0065). They are what
@@ -189,7 +205,8 @@ class Retrieval(ABC):
             limits = self.config.detrending_limits
             facts = verdict.gather(self.exo_folder, detrending_limit=getattr(self, 'trend_limits', None) or (limits[0][1] if limits else None),
                                    jitter=bool(self.transitfit_options().get('error_scaling')),
-                                   out_of_line=getattr(self, 'out_of_line', False), star_prior=self.config.a_prior_width == 'star')
+                                   out_of_line=getattr(self, 'out_of_line', False), star_prior=self.config.a_prior_width == 'star',
+                                   stars=getattr(self, 'stars', None), orbit=getattr(self, 'orbit', None))
             found = verdict.judge(facts)
             with open(f'{self.exo_folder}/verdict.json', 'w') as f:
                 json.dump(finite({**found, 'facts': facts}), f, indent=1)
@@ -845,6 +862,7 @@ class MultiRetrieval(Retrieval):
                 json.dump(self.repaired, f, indent=1)
         stage('Priors')
         repack = self.load_priors(self.archive, self.config.fit_eccentricity, transit_only=self.as_before)
+        self.stars = self.read_stars()
         self.check_priors(repack)
         stage('Light curves')
         curves, filters, labels, owners = self.prepare_curves()
