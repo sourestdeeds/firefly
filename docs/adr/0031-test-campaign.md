@@ -308,3 +308,21 @@ Their limb darkening for TESS, u0 1.417 and u1 -0.417, is also far from theirs i
 **What it suggests for Firefly** (roadmap): the verdict could compare the duration of the fitted transit with that of the archive and of the data, since the duration is what a lightcurve measures best, and could flag limb darkening at the edge of what the law allows. Either would have flagged the TESS-only solution of this paper.
 
 The values of the older papers are as Janiak et al. quote them; those papers were not read. How far the fit is from Janiak et al.'s own TESS-only, SPEARNET, VarAstro and combined solutions is reported and not judged.
+
+## The scoreboard again, on 0.66.0 (criteria written 2026-12-24, before the runs)
+Much has changed since the baseline of 2026-12-13 (0.22.1): the window cap, circular orbits, the archive's eccentricity, the middle of the posterior as the result, a repair, and now the bound on the level. No set of fits has been made with all of them. This is exit criterion A of this campaign, and the project's goal in one table.
+
+**The runs.** `Queue()` with the fourteen planets of ADR 0023 and no setting at all, on a frozen copy of 0.66.0 (`nlive` 800 and 8 processes are now the defaults, as the baseline had). Twice, each in a folder of its own: the first tonight, the second after it. WASP-18 b is in both this time. Read with `validation/scoreboard/reported.py`, against the targets of ADR 0023, by what a run reports: medians since 0.52, and for the baseline its highest-likelihood values, as it reported them.
+
+**The baseline by the same script:** 3 of 14 planets without a transit (55 Cnc e, KELT-11 b, WASP-127 b); of 56 values 39 within 1 sigma and 53 within 2; the middle distances of the three shapes from the target are 1.81% (Rp/R\*), 2.26% (a/R\*) and 0.68% (i).
+
+**Criteria:**
+1. **Every planet has a transit in both runs.**
+2. **At least as many values are close as in the baseline:** 39 within 1 sigma and 53 within 2, of 56.
+3. **The middle distance in percent is smaller for each of Rp/R\*, a/R\* and i.** Sigma rewards wide errors and this does not.
+4. **No planet that had a transit gets worse** in any parameter by more than 1 sigma of its distance and by more than the two runs differ.
+5. **The verdict is right to doubt:** a planet that is over 3 sigma or 10% off in Rp/R\* or a/R\* is not called `no inconsistency found`. Known beforehand: KELT-11 b's Rp/R\* is 10% under the consensus, which rests on data that are not TESS's (`docs/literature-review-2026-12-21.md`).
+6. The two runs of a planet agree within 1 error in Rp/R\*, a/R\* and i. HD 3167 b, which did not, is not among the fourteen.
+
+Each is reported as met or not. The targets are those of 2026-12-11 and are not touched, though some are doubtful.
+
