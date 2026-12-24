@@ -90,7 +90,7 @@ What `PriorBuilder` and `FitConfig` do today.
 
 ## Next, in order
 
-0. **`level_bound=0.05` is the default for TESS alone: done (ADR 0055, 0.66.0, 2026-12-24).** Ten of eleven planets pass, WASP-18 b with all its transits among them; KOI-94 d missed by 1.03 to 1, and the owner chose the default all the same. That settles ADR 0030's convention for TESS. 55 Cnc e's geometry and HD 3167 b's modes are not settled by it. Open: whether 1000 e-/s is too narrow for WASP-18 b, where a tenth of the coefficients are at the limit.
+0. **`level_bound=0.05` is the default for TESS alone: done (ADR 0055, 0.66.0, 2026-12-24).** Ten of eleven planets pass, WASP-18 b with all its transits among them; KOI-94 d missed by 1.03 to 1 and passed when repeated (+0.11), so the result is mixed; the owner chose the default. That settles ADR 0030's convention for TESS. 55 Cnc e's geometry and HD 3167 b's modes are not settled by it. Open: whether 1000 e-/s is too narrow for WASP-18 b, where a tenth of the coefficients are at the limit.
 
 0b. **A prior on a/R\* from the star: done, an option** (ADR 0051, 2026-12-22). It harms none of four planets that were right, does not make HD 3167 b reliable (two of three) and is rejected by the light curve of 55 Cnc e (3.1 widths), so it is not the default.
 
