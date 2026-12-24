@@ -1,0 +1,12 @@
+white noise: 7 of 2000 curves have a jump
+            size  sum
+instrument           
+MIRI          19    5
+NIRCAM         6    1
+NIRISS        63   21
+NIRSPEC      104   21
+      steps  found  others
+want                      
+5.0     576  0.450   0.007
+7.0     576  0.917   0.012
+10.0    576  0.998   0.024
