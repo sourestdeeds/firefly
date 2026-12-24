@@ -90,6 +90,7 @@ def firefly(
         level_bound=None,
         repair=True,
         remove_outliers=False,
+        correlated_noise=False,
         cross_check=False,
         ldtk_uncertainty_multiplier=None,
         error_scaling=None,
@@ -249,6 +250,11 @@ def firefly(
         neighbours, and list them in bad_points.csv. Firefly always reports these points, and
         gives a warning if there are many. In tests this improved some lightcurves and made
         others worse, so the default is False. See ADR 0080.
+    correlated_noise : bool
+        If True, allow for noise in JWST and CHEOPS lightcurves which is correlated in time. Its
+        strength is measured from each lightcurve before the fit. The errors on Rp/R* and the time
+        of the transit are then usually larger, and closer to the truth. The default is False.
+        See ADR 0081.
     cross_check : bool
         If True, and the result is converted to an eccentric orbit, compare the eccentricity in
         the archive with that found by velocities(). This downloads 45 MB the first time, and

@@ -33,6 +33,20 @@ For a curve of length T: sines and cosines of the frequencies j/T, j = 1 to m, u
 
 **If 3 is not met the option is not shipped**, and what was found is recorded.
 
+**Added while it was built, before the runs of 6:** TransitFit's folded stage holds the level and the baseline of the first stage fixed. On a small fit that made the final error of Rp/R\* 0.4 of the first stage's, which the coverage trials cannot see, since they integrate the baseline out. So in that stage the noise term includes a level and a quadratic baseline that are free. **Asked of the fits of 6 as well:** the final errors of Rp/R\* are at least 0.7 of the first stage's.
+
+## First result (2026-12-24)
+`validation/noise/first_rule_2026-12-24.txt`, 60 trials each, the share of the 68% intervals that hold the truth:
+
+| | Rp/R\*, independent points | Rp/R\*, correlated | Mid-time, independent | Mid-time, correlated |
+|---|---|---|---|---|
+| Real noise (3) | 53% | **62%** | 42% | **63%** |
+| Simulated noise (2) | 43% | **53%** | 30% | **52%** |
+
+**3 is met, 2 is not** (56 to 80% was asked). The slow noise was only taken into the fit where it made the curve likelier by 5 in ln L, and 24 of the 60 simulated curves, all of which had some, fell short of that: they held the truth in 50 and 42%, those where it was found in 56 and 58%. Asking for strong evidence is the wrong way round here, since leaving out noise that is there does the harm.
+
+**Changed once, before the next trials: 0.5 in ln L is enough.** 2, 3 and 4 are then run on 60 trials each with other curves and other random numbers, and read as they were written. The present form of 3 has to be met again.
+
 ## Decisions
 | Decision | Why | Rejected |
 |---|---|---|

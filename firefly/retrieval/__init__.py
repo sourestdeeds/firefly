@@ -7,6 +7,7 @@ run() returns the name of the zip written to firefly/.
 """
 import json
 import os
+from contextlib import nullcontext
 
 from pandas import DataFrame
 from rich import print
@@ -17,6 +18,7 @@ from ..prior import ephemeris_source
 from ..console import plural, say, stage, transitfit_figures, transitfit_output
 from ..console.workers import defined_in_main
 from ..prior.builder import priors
+from ..correlated import correlated
 from ..supersample import supersampled
 from ..utils.rng import seeded_random
 from .checks import Checks
@@ -88,6 +90,7 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
         self.repaired = None        # for the second fit of a planet whose first failed: what was changed and why (ADR 0057)
         self.filter_csv = f'{self.exo_folder}/filters.csv'
         self.extra_models = {}      # key -> (index, TransitFit model, limits)
+        self.slow_curves = []       # what measure_noise() found, for the likelihood (ADR 0081)
         self.filter_exposures = {}  # final filter index -> exposure (days) of the filters to smear
         self.own_exposures = []     # the exposure (days) or None of each final filter, for a mission whose filters differ (ADR 0062)
         self.trend_limits = {}      # index of a detrending model -> its limit, where `level_bound` gives each filter its own (ADR 0062)
@@ -128,6 +131,7 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
         self.check_transit(curves, labels)
         self.start_from_fit(curves)
         self.filter_exposures = self.smearing_factors(owners, curves)
+        self.slow_curves = self.measure_noise(curves, labels, owners)
         if self.as_before:
             self.quick_plots(curves)
         os.makedirs(LDTK_CACHE, exist_ok=True)
@@ -258,7 +262,7 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
         '''
         c = self.config
         keep_main = defined_in_main(self.detrending_models()[0])
-        with seeded_random(c.seed), transitfit_figures(), transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt'), keep_main):
+        with correlated(self.slow_curves) if self.slow_curves else nullcontext(), seeded_random(c.seed), transitfit_figures(), transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt'), keep_main):
             run_retrieval(
                 self.data_paths,
                 self.priors_csv,

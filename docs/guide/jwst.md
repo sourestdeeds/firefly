@@ -109,6 +109,34 @@ Kepler-12 b and TOI-3757 b agreed far better without these points, whereas those
 TESS lightcurves are not searched. Of 534,324 points from 22 planets only 201 were found, using a stricter limit, and leaving them out made no difference to the depth. The method and tests are described
 in [ADR 0080](../adr/0080-leave-out-bad-points.md).
 
+## Noise which is correlated in time
+
+By default, a fit treats every point of a lightcurve as independent of the others. This is close to the truth for TESS, whereas the noise of most JWST lightcurves changes slowly over minutes to hours, such that
+neighbouring points tend to be high or low together. The errors of the fit are then too small. To allow for this, use:
+
+```python
+firefly('wasp39b', mission='jwst', correlated_noise=True)
+```
+
+The strength of the noise is measured from each lightcurve before the fit, once the transit and baseline have been accounted for. The slow part is described by a sum of sines and cosines, a method taken from the
+timing of pulsars (van Haasteren and Vallisneri 2014, arXiv:1407.1838), and every form it could take is then included in the fit. The errors on Rp/R\* and the time of the transit are usually larger as a
+result.
+
+To test this, 60 transits of a known shape were added to the noise of real JWST lightcurves. The table shows how often the true value was within the error given by the fit, which should be 68% of the time:
+
+| | Default | `correlated_noise=True` |
+|---|---|---|
+| Rp/R\* | 53% | 62% |
+| Time of the transit | 42% | 63% |
+
+There are some limitations to be aware of:
+
+- When a filter has several lightcurves, they are folded together after the first stage of the fit, and the noise can no longer be described. To include it throughout, use `fitting_mode='all'`.
+- Sudden jumps and [points far from their neighbours](#points-far-from-their-neighbours) are not slow noise, and are not corrected.
+- The default is `False`, as few complete fits have been made with it so far.
+
+It applies to JWST and CHEOPS only. The method and tests are described in [ADR 0081](../adr/0081-correlated-noise.md).
+
 ## Differences from a TESS fit
 
 The JWST data differ from TESS in both precision and units, so several of the defaults change when JWST is included.

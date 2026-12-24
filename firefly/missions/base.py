@@ -96,6 +96,9 @@ class Mission(ABC):
     # Whether its curves are searched for points far from their neighbours (ADR 0080). TESS's hold so few that it gained nothing.
     outliers = False
 
+    # Whether correlated_noise=True applies to its curves (ADR 0081). TESS's noise is close to white.
+    slow_noise = False
+
     def __init__(self, exoplanet, exo_folder):
         '''exo_folder is where downloads for this run belong.'''
         self.exoplanet = exoplanet

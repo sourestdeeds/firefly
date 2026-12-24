@@ -48,6 +48,7 @@ The main files and their columns are described in [reading the results](../readi
 | `jumps.csv` | A fit which includes JWST has a [sudden jump](../guide/jwst.md#systematics) in its residuals, since version 0.65.0. This contains the filter, epoch, time, size and error of each |
 | `atmosphere.json` | Two or more filters were fitted, and the archive has a measured mass and a temperature for the planet, since version 0.69.0. This contains the difference in Rp/R\* of each filter from the one with the smallest error, in scale heights, sigma and as a fraction ([the radii of the filters](../guide/joint-fits.md#the-radii-of-the-filters)) |
 | `bad_points.csv` | `remove_outliers=True` was used, and points were left out of a JWST or CHEOPS lightcurve, since version 0.70.0. This contains the time, flux, error and filter of each |
+| `noise.json` | `correlated_noise=True` was used, since version 0.71.0. This contains the strength of the correlated noise in each JWST or CHEOPS lightcurve in which it was found |
 | `fold_alignment.csv` | Two or more filters were folded |
 | `batch_consistency.csv` | A folded fit used several batches, and `plot=True` |
 | `fast_fit.json` | `prior_start='fit'` was used. This contains the result of the fast fit, and whether it was used |

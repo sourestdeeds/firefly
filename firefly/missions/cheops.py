@@ -203,6 +203,7 @@ class CheopsMission(Mission):
     name = 'cheops'
     label = 'CHEOPS'
     outliers = True
+    slow_noise = True
 
     def __init__(self, exoplanet, exo_folder, ra=None, dec=None):
         '''ra and dec (deg) override the archive position of the planet.'''

@@ -2,6 +2,7 @@
 What TransitFit is given besides the ephemeris: the light curves and filters of the chosen missions, the detrending limits, the fitting mode and the priors on the shape (ADR 0078).
 """
 import json
+import math
 import os
 from contextlib import nullcontext
 
@@ -9,8 +10,8 @@ import numpy as np
 from pandas import read_csv
 from rich import print
 
-from ..analysis import fast_fit
-from ..analysis.ephemeris import GENERIC_LD
+from ..analysis import fast_fit, noise
+from ..analysis.ephemeris import GENERIC_LD, shape_from_priors
 from ..config import TESS_LIMIT
 from ..console import curve_table, progress, say, sector_of, waiting
 from ..curves import CurveSet
@@ -161,6 +162,40 @@ class Inputs:
                 n = FALLBACK
                 say(f'Unable to choose the number of steps for the long exposures ({e!r}), so {n} are used.')
             out[i] = (exposure, n)
+        return out
+
+    def measure_noise(self, curves, labels, owners):
+        '''
+        With correlated_noise=True, the strength of the slow noise in each curve of a mission that can have it (`Mission.slow_noise`), for firefly/correlated.py (ADR 0081): a list with a dict for each
+        curve that has any, which also goes to noise.json. A curve that cannot be measured is fitted with independent points, and the run says so. [] without the option.
+        '''
+        if not self.config.correlated_noise:
+            return []
+        out, said = [], []
+        for i, mission in enumerate(owners):
+            if not getattr(mission, 'slow_noise', False):
+                continue
+            paths = [path for path, f in curves.curves if f == i]
+            for path in paths:
+                try:
+                    pr = read_csv(self.priors_csv)
+                    rp, a, inc = shape_from_priors(pr, self.host_r[0])
+                    P, t0 = (float(pr[pr['Parameter'] == name].iloc[0]['Input_A']) for name in ('P', 't0'))
+                    d = read_csv(path)
+                    amplitude, steepness, white = noise.in_curve(d['Time'], d['Flux'], P, t0, rp, a, a * math.cos(math.radians(inc)))
+                except Exception as e:
+                    say(f'Unable to measure the noise of {os.path.basename(path)}, so its points are taken as independent ({type(e).__name__}: {e}).')
+                    continue
+                if not amplitude:
+                    continue
+                spread = amplitude * math.sqrt((np.unique(noise.waves(d['Time'])[1]) ** -steepness).sum())
+                out.append(dict(filter=i, label=str(labels[i]), start=float(d['Time'].min()), end=float(d['Time'].max()), points=len(d), alone=len(paths) == 1, amplitude=amplitude, steepness=steepness, white=white, spread=spread))
+                said.append(f'{labels[i]} {1e6 * spread:.0f} ppm (beside {1e6 * white:.0f} ppm for each point)')
+        say(f"Correlated noise: {'; '.join(said)}." if said else 'Correlated noise: none was found, so the points are taken as independent.')
+        if any(not c['alone'] for c in out) and self.fitting_mode() == 'folded':
+            say('Filters with several lightcurves are folded, after which their correlated noise can no longer be allowed for. To include it, use fitting_mode=\'all\'.')
+        with open(f'{self.exo_folder}/noise.json', 'w') as f:
+            json.dump(finite(out), f, indent=1)
         return out
 
     def bound_levels(self, curves):
