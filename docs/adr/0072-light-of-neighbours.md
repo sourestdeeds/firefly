@@ -1,6 +1,6 @@
 # 0072: Does the light of neighbouring stars make our radius ratios too small?
 
-- Status: Proposed (the test is written; no data looked at yet)
+- Status: Accepted (2026-12-24: outcome 2, known neighbours are not the main cause; no code)
 - Date: 2026-12-23
 
 ## Feature
@@ -26,7 +26,23 @@ Write x = (1 - C)/C, with C the median `CROWDSAP` over a planet's two-minute SPO
 
 **What follows:** 1 and 5 met, a correction gets its own test on fits. 1 met alone, at most a warning for crowded stars. 2 met, no code, and the documentation says that the paper's offset is not explained by neighbours. Undecided, no code.
 
+## Results of part A (2026-12-24, `validation/neighbours/published_2026-12-24.txt`)
+`CROWDSAP` of 2,196 two-minute SPOC files for 227 planets, all sectors to date; the script was committed before the last of them was read.
+
+| Planets | Number | Median fp |
+|---|---|---|
+| C above 0.98 | 111 | 6.2 +- 0.5% |
+| C from 0.9 to 0.98 | 67 | 5.0 +- 0.7% |
+| C under 0.9 | 49 | 5.2 +- 1.0% |
+
+- **Criterion 2 is met: blending is not the main cause.** The offset is there in full where under 2% of the light is from neighbours, which can change Rp/R\* by 1% at most.
+- Criterion 1 is not met: s is -0.01 +- 0.02. Light left in untouched (k = 1) would give 0.5. Criterion 4 is met.
+- Beside the criteria: the 137 planets whose published values used SPOC alone give s = -0.07 +- 0.03, so if anything the offset falls with crowding.
+- **What the offset is, this does not say.** It can lie in the TGLC light curves or their fits, in the published values, or in companions too close for any catalogue. Han et al.'s Kepler and TESS-free samples argue against the first, with 30 and 29 planets.
+- **Part B was not run.** With outcome 2 it could not have led to code. Whether Firefly's own Rp/R\* from TESS is low against values that do not use TESS is a question of its own, and open.
+
 ## Decisions
+- **Nothing is built:** no correction and no warning for crowded stars (outcome 2).
 - The test comes first, since each part needs no fit and the third may show that there is nothing to build.
 - `CROWDSAP` rather than our own sum over Gaia stars: it is what the flux was corrected with. Gaia would be needed only for a correction, or for companions that SPOC's catalogue lacks.
 

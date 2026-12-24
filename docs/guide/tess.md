@@ -100,9 +100,11 @@ compare it with the public [radial velocities](radial-velocities.md) of the star
 firefly('HAT-P-2 b', cross_check=True)
 ```
 
-A warning is printed if the two disagree, and is repeated in the verdict. The fit itself is not changed. This is not a
-completely independent check, as the value in the archive is often based on the same velocities. It is most useful for finding
-an error in ω. The first time it is used 45 MB is downloaded, after which it takes around half a minute for each planet.
+A warning is printed if the two disagree, and is repeated in the verdict. The fit itself is not changed. Either of the two may
+be at fault. Of the three planets above, HD 17156 b and HD 118203 b agree, whereas a warning is printed for HAT-P-2 b, where it
+is most likely our fit to the velocities which is wrong. This is also not a completely independent check, as the value in the
+archive is often based on the same velocities. It is most useful for finding an error of 180 degrees in ω, which was detected
+for all three. The first time it is used 45 MB is downloaded, after which it takes around half a minute for each planet.
 
 To keep the circular orbit, set `fit_eccentricity=False`. To fit the eccentricity using the archive value as a prior, set
 `fit_eccentricity=True`.

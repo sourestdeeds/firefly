@@ -122,8 +122,13 @@ that only one planet downloads data at a time. The final stage of a fit consists
 whichever cores are free when it starts. If `nprocs` is given for a planet, it limits the number of batches of that planet
 which can run at once, and is usually best left out.
 
-Sharing makes no improvement for a single planet, and requires macOS or Linux. The time saved has not yet been measured on
-real planets, so the option is disabled by default ([ADR 0069](../adr/0069-a-queue-of-planets.md)).
+To test this, six planets were fitted both ways using 8 cores. Sharing the cores took 112 minutes, compared with 139 minutes
+when fitted one at a time, and the results agreed to within their errors. Up to 16 GB of memory was in use. This is a saving of
+19%, which is slightly less than the 20% we required to make it the default
+([ADR 0069](../adr/0069-a-queue-of-planets.md)). It is likely to be of most use for a long queue of planets with few batches.
+
+Only the number of batches is limited. The other stages of a fit, such as the plots, can briefly use further cores, so the
+machine may be slower to respond. Sharing makes no improvement for a single planet, and requires macOS or Linux.
 
 ## What you see
 
