@@ -29,7 +29,7 @@ As the data from each mission differ in units and precision, several defaults ch
 | `ldtk_uncertainty_multiplier` | 10 if JWST or HST is included | The TransitFit paper uses this for all five of its systems. Applying it only with JWST or HST is a choice made by Firefly |
 | Eccentricity | Fixed at 0, unless the archive value is at least 2.45 times its error | It cannot be measured from transits ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
 | `curve_sample` | Applied to each filter separately, keeping at least one lightcurve in each | Ensures that no filter is lost |
-| Plots | One density plot for each filter | The scatter and cadence can differ by a factor of 10 |
+| Plots | One density plot for each filter, and two of [every filter together](../reading-results.md#every-filter-in-one-plot) | The scatter and cadence can differ by a factor of 10 |
 
 ## Holding the levels
 

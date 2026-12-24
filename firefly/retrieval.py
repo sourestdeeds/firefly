@@ -27,6 +27,7 @@ from transitfit.plotting import quick_plot
 
 from . import archive as archives
 from .plotting import oc_fold, density_scatter
+from .plotting.combined import combined_plots, percent, read_filter
 from .console import (curve_table, pinned_paused, plural, progress, say, say_parts, sector_of, stage, transitfit_figures, waiting,
                       transitfit_output)
 from .analysis.alignment import (batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts,
@@ -1383,6 +1384,7 @@ class MultiRetrieval(Retrieval):
         DataFrame({'filter_idx': range(len(labels)), 'label': labels}
                   ).to_csv(f'{self.exo_folder}/filter_labels.csv', index=False)
         self.density_plots(owners)
+        self.combined_plot(labels, owners)
         self.collect_folded_plots(len(labels))
 
     def make_plots_as_before(self, transits):
@@ -1543,6 +1545,29 @@ class MultiRetrieval(Retrieval):
                      f'firefly/plots/densitynoerr/{exoplanet} filter_{i}.png')
             except Exception as e:
                 print(f'Unable to make the density plot for filter {i}: {e}')
+
+    def combined_plot(self, labels, owners):
+        '''
+        For two or more filters, all of them in one plot, once coloured by density and once by mission, and how well one orbit fits them together (ADR 0076). `labels` and `owners` are the names and
+        the Missions of the filters. It never stops a run. Returns nothing.
+        '''
+        if len(owners) < 2:
+            return
+        exoplanet, filters = self.exoplanet, []
+        try:
+            for i, (label, mission) in enumerate(zip(labels, owners)):
+                epochs = sorted(int(re.search(r'_e(\d+)_detrended', f).group(1)) for f in glob.glob(f'{self.lightcurve_folder}/t0_f{i}_e*_detrended.csv'))
+                if epochs:
+                    filters.append(read_filter(exoplanet, i, epochs, label, mission.name.upper()))
+            d = combined_plots(exoplanet, filters, self.fitted_period()) if filters else None
+            if d is None:
+                return
+            for kind in ('combined', 'missions'):
+                copy(f'{self.exo_folder}/{exoplanet} density {kind}.png', f'firefly/plots/density/{exoplanet} {kind}.png')
+            say(f'All {len(d.filters)} filters together: the residuals scatter by {1e6 * d.madbin:.0f} ppm in {d.bin_minutes} minute bins, {d.ratio:.2f} times that expected. '
+                'Weight: ' + ', '.join(f'{m} {percent(s)}' for m, (s, _) in d.missions().items()) + '.')
+        except Exception as e:
+            print(f'Unable to make the plot of every filter ({type(e).__name__}: {e}). The fit itself is not affected.')
 
     def collect_folded_plots(self, n_filters):
         '''

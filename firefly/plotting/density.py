@@ -167,7 +167,7 @@ def _finish(fig, ax, cb_ax, res_ax, hist_ax, path, d):
                         labelleft=False, labelbottom=False,
                         right=False, top=False)
     res_ax.set_xlabel('Phase')
-    ax.set_ylabel('Normalised Flux')
+    ax.set_ylabel(getattr(d, 'flux_label', 'Normalised Flux'))
     res_ax.set_ylabel('Residual')
     if d.legend:
         cb_ax.axis('on')
@@ -272,7 +272,8 @@ def _star_planet_inset(ax, d):
     if np.isfinite(i.teff):
         arch.append(f'{i.teff:.0f} K')
     rows.append(('Archive', '   '.join(arch) if arch else 'no values'))
-    rows.append(('Fit', f'$R_p/R_\\star = {pm(k, i.k_err, True)}$   $b = {pm(b, b_err, True)}$'))
+    first = f'$a/R_\\star = {pm(i.a, i.a_err, True)}$' if i.shared_only else f'$R_p/R_\\star = {pm(k, i.k_err, True)}$'
+    rows.append(('Fit', f'{first}   $b = {pm(b, b_err, True)}$'))
     for n, (name, value) in enumerate(rows):
         yy = y0 + 0.032 * n * ss
         ax.text(tx, yy + 0.004 * ss, name, **{**text, 'fontsize': 7 * ss, 'color': '#999999'})

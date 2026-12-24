@@ -256,7 +256,37 @@ are packed, with the binned data and the fitted model drawn on top.
   [the output files](reference/outputs.md#the-star-and-planet-figure).
 
 When several telescopes are fitted together, each filter is given its own plot, as the scatter and cadence can differ by a
-factor of 10.
+factor of 10. Two further plots then show [every filter together](#every-filter-in-one-plot).
+
+## Every filter in one plot
+
+A joint fit assumes that a single orbit suits all of the data. To see whether this is the case, we can fold every filter on to the same
+plot. As each filter has a different depth and limb darkening, these cannot be combined directly. Instead, the transit of each is first scaled
+to a common depth, and the average is then weighted by the noise of each filter.
+
+![Nine filters of HAT-P-26 b from TESS, JWST, HST and the ground, scaled to one depth, with their average](images/combined_hatp26b.webp)
+
+The first plot, `density combined.png`, shows all of the data, with the average of every filter in white. Points with little weight are drawn
+faintly. The second, `density missions.png`, gives each mission its own colour, along with a panel for its residuals.
+
+![The same data by mission, with the residuals of each in a panel of its own](images/missions_hatp26b.webp)
+
+In both, the scatter of the averaged residuals is compared with that expected from the noise. A value close to 1 means that the model explains
+the data. If larger, then something remains which the model does not describe, such as noise from the instrument or star, or a filter which is offset in
+time. This is also printed at the end of the fit:
+
+```
+All 9 filters together: the residuals scatter by 53 ppm in 10 minute bins, 1.05 times that expected. Weight: JWST 72%, HST 26%, TESS 1%, EXTERNAL <1%.
+```
+
+There are three things to keep in mind when reading these plots:
+
+- The depth has no meaning of its own, as each filter was scaled. For Rp/R\*, use the values for each filter.
+- The average is often determined by one mission. In the example above, almost all of the weight belongs to JWST and HST, and so a problem with TESS would
+  not be seen in the first plot, only in the second.
+- The verdict does not make use of these values, as no threshold has been tested ([ADR 0076](adr/0076-every-filter-in-one-plot.md)).
+
+The averaged curve is saved to `combined_curve.csv`, and the noise, scale and share of the weight for each filter to `combined_filters.csv`.
 
 ## The spear.csv table
 
