@@ -1,6 +1,6 @@
 # 0081: Noise that is correlated in time, as part of the fit
 
-- Status: Proposed (the test is written before the code)
+- Status: **Not shipped** (2026-12-24): criterion 3, the one that counts, was met by the first 60 trials and not by the 60 fresh ones. The code is complete on the branch `feat/correlated-noise`
 - Date: 2026-12-24
 
 ## Feature
@@ -46,6 +46,23 @@ For a curve of length T: sines and cosines of the frequencies j/T, j = 1 to m, u
 **3 is met, 2 is not** (56 to 80% was asked). The slow noise was only taken into the fit where it made the curve likelier by 5 in ln L, and 24 of the 60 simulated curves, all of which had some, fell short of that: they held the truth in 50 and 42%, those where it was found in 56 and 58%. Asking for strong evidence is the wrong way round here, since leaving out noise that is there does the harm.
 
 **Changed once, before the next trials: 0.5 in ln L is enough.** 2, 3 and 4 are then run on 60 trials each with other curves and other random numbers, and read as they were written. The present form of 3 has to be met again.
+
+## Second result (2026-12-24)
+`validation/noise/second_rule_2026-12-24.txt`, 60 fresh trials of each kind, the share of the 68% intervals that hold the truth:
+
+| | Rp/R\*, independent points | Rp/R\*, correlated | Mid-time, independent | Mid-time, correlated |
+|---|---|---|---|---|
+| **Real noise (3)** | 42% | **50%** | 40% | **63%** |
+| Simulated noise (2) | 45% | 67% | 33% | 68% |
+| White noise (4) | 70% | 70% | 57% | 57% |
+
+- **2 and 4 are met.** On white noise the errors grow by nothing in the median.
+- **3 is not met:** 50% for Rp/R\*, where at least 56% was asked. The mid-time is met again. Both sets of real trials together give 56% for Rp/R\* and 63% for the mid-time, against 48 and 41% with independent points, but the first set was fitted with the earlier rule and had already been read.
+- **By the rule above it is not shipped,** and 6 was not run.
+
+**What it says:** on noise that follows the model the method is right (2). Real noise does not follow it well enough: single jumps, noise that is stronger in one part of the visit, and residuals from which a fitted transit and baseline had been taken out are not of one power law over the whole curve. **The errors of today are worse in every row of real noise,** and the mid-times gain most: held in 41% of the trials, and in 63% with the noise term.
+
+**What could be tried,** each with its own test: a term for the mid-times alone, where it was met twice; noise whose strength may change along the curve; the amplitude sampled and not held.
 
 ## Decisions
 | Decision | Why | Rejected |

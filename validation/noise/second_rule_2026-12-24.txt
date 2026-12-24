@@ -1,0 +1,25 @@
+The second rule: slow noise where ln L is better by 0.5; trials 60 to 119, other curves and random numbers
+== real
+60 trials, 60 curves; slow noise found in 54
+  Rp/R*     | independent: 68% interval holds  42%, |z| < 2 in  75%, median z +0.27, spread 1.90 | correlated: 68% interval holds  50%, |z| < 2 in  92%, median z +0.22, spread 1.38 | error x 1.22, distance from the truth x 1.11
+  mid-time  | independent: 68% interval holds  40%, |z| < 2 in  72%, median z +0.13, spread 1.86 | correlated: 68% interval holds  63%, |z| < 2 in  87%, median z +0.08, spread 1.16 | error x 1.46, distance from the truth x 1.18
+  a/R*      | independent: 68% interval holds  42%, |z| < 2 in  83%, median z -0.11, spread 1.58 | correlated: 68% interval holds  55%, |z| < 2 in  88%, median z +0.10, spread 1.23 | error x 1.07, distance from the truth x 1.17
+  b         | independent: 68% interval holds  48%, |z| < 2 in  85%, median z +0.06, spread 1.54 | correlated: 68% interval holds  48%, |z| < 2 in  88%, median z -0.03, spread 1.56 | error x 1.06, distance from the truth x 1.49
+== simulated
+60 trials, 60 curves; slow noise found in 54
+  Rp/R*     | independent: 68% interval holds  45%, |z| < 2 in  77%, median z +0.23, spread 1.59 | correlated: 68% interval holds  67%, |z| < 2 in  97%, median z -0.02, spread 1.14 | error x 1.36, distance from the truth x 1.08
+  mid-time  | independent: 68% interval holds  33%, |z| < 2 in  53%, median z -0.17, spread 2.56 | correlated: 68% interval holds  68%, |z| < 2 in  88%, median z -0.12, spread 0.93 | error x 1.37, distance from the truth x 0.38
+  a/R*      | independent: 68% interval holds  70%, |z| < 2 in  98%, median z -0.06, spread 0.74 | correlated: 68% interval holds  75%, |z| < 2 in  97%, median z -0.13, spread 0.64 | error x 1.00, distance from the truth x 0.96
+  b         | independent: 68% interval holds  68%, |z| < 2 in  97%, median z +0.01, spread 1.01 | correlated: 68% interval holds  75%, |z| < 2 in  97%, median z -0.05, spread 0.79 | error x 1.00, distance from the truth x 0.91
+== white
+60 trials, 60 curves; slow noise found in 17
+  Rp/R*     | independent: 68% interval holds  70%, |z| < 2 in  98%, median z -0.04, spread 0.91 | correlated: 68% interval holds  70%, |z| < 2 in  97%, median z -0.04, spread 0.89 | error x 1.00, distance from the truth x 0.96
+  mid-time  | independent: 68% interval holds  57%, |z| < 2 in  92%, median z -0.06, spread 1.29 | correlated: 68% interval holds  57%, |z| < 2 in  92%, median z -0.05, spread 1.21 | error x 1.00, distance from the truth x 1.00
+  a/R*      | independent: 68% interval holds  75%, |z| < 2 in  98%, median z -0.07, spread 0.66 | correlated: 68% interval holds  73%, |z| < 2 in  98%, median z -0.06, spread 0.64 | error x 1.00, distance from the truth x 0.99
+  b         | independent: 68% interval holds  77%, |z| < 2 in  98%, median z -0.13, spread 0.70 | correlated: 68% interval holds  75%, |z| < 2 in  98%, median z -0.16, spread 0.71 | error x 1.00, distance from the truth x 1.01
+== real, both sets of trials (the first with the first rule)
+120 trials, 120 curves; slow noise found in 95
+  Rp/R*     | independent: 68% interval holds  48%, |z| < 2 in  81%, median z +0.03, spread 1.54 | correlated: 68% interval holds  56%, |z| < 2 in  91%, median z -0.00, spread 1.22 | error x 1.24, distance from the truth x 1.09
+  mid-time  | independent: 68% interval holds  41%, |z| < 2 in  68%, median z +0.32, spread 1.95 | correlated: 68% interval holds  63%, |z| < 2 in  86%, median z +0.19, spread 1.04 | error x 1.37, distance from the truth x 0.83
+  a/R*      | independent: 68% interval holds  54%, |z| < 2 in  86%, median z -0.21, spread 1.37 | correlated: 68% interval holds  62%, |z| < 2 in  89%, median z +0.09, spread 1.15 | error x 1.03, distance from the truth x 1.10
+  b         | independent: 68% interval holds  57%, |z| < 2 in  89%, median z +0.22, spread 1.22 | correlated: 68% interval holds  58%, |z| < 2 in  89%, median z -0.14, spread 1.20 | error x 1.02, distance from the truth x 1.05

@@ -86,7 +86,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0078](0078-split-the-retrieval.md) | `retrieval.py` split by job, a `prior/` folder, and no `legacy/` | Accepted (0.67.0, 0.68.0) | 2026-12-24 | retrieval, prior |
 | [0079](0079-radii-no-atmosphere-can-explain.md) | Radii that no atmosphere can explain | Accepted as a warning on trial (first test not met) | 2026-12-24 | analysis/atmosphere, retrieval/checks, validation/atmosphere |
 | [0080](0080-leave-out-bad-points.md) | Leave out the bad points of JWST and CHEOPS curves | Accepted in part: reported, left out only on request (test not met) | 2026-12-24 | analysis/outliers, retrieval/checks, validation/outliers |
-| [0081](0081-correlated-noise.md) | Noise that is correlated in time, as part of the fit | Proposed (the test is written) | 2026-12-24 | analysis/noise, retrieval |
+| [0081](0081-correlated-noise.md) | Noise that is correlated in time, as part of the fit | Not shipped (test not met; on a branch) | 2026-12-24 | validation/noise |
 
 ## References used across ADRs
 
