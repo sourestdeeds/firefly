@@ -34,6 +34,7 @@ unless stated below.
 | `Unable to create the plots`, `Unable to make the density plot ...`, `Unable to copy the folded plot`, `Unable to draw the star and planet`, `Unable to calculate the short-term O-C` | One of the plots was not made |
 | `Unable to add the fit to the summary table`, `Unable to display the results` | The results are still saved in the zip file |
 | `Unable to read the posterior (...), so the values below are the single best sample` | The samples from TransitFit are missing, or the sampler was stopped too early. The values are less reliable than the median ([ADR 0065](../adr/0065-report-the-middle-of-the-posterior.md)) |
+| `Unable to save the posterior samples (...)` | The samples of the fit could not be added to the zip file, for the reason given. The results are not affected ([ADR 0075](../adr/0075-save-the-posteriors.md)) |
 | `Unable to compare the ephemerides (...)`, `Unable to search for the transit (...)` | The ephemeris is used as given by the archive |
 | `Unable to make a fast fit for the priors (...)` | The archive priors are used ([ADR 0045](../adr/0045-a-fast-fit-sets-the-prior.md)) |
 | `The batches were not compared with each other, as their results are only saved when plot=True.` | Set `plot=True` to include this check |

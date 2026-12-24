@@ -35,7 +35,7 @@ from .config import TESS_LIMIT
 from .console.workers import defined_in_main
 from .curves import CurveSet
 from . import ephemeris_source
-from .analysis.posterior import read_orbit, read_posterior, write_posterior
+from .analysis.posterior import drop_batch_plots, read_orbit, read_posterior, save_samples, write_posterior
 from .console import results_block
 from .analysis import duration, fast_fit, find, orbit_check, preflight, stars, verdict
 from .analysis.period_change import CONSTANT, period_change
@@ -278,6 +278,7 @@ class Retrieval(ABC):
             made = None
         now = timestamp()
         group, name = self.archive_name(now)
+        self.keep_posteriors()
         self.clear_quicksaves()
         try:
             self.summarise(made, transits, now)
@@ -297,6 +298,18 @@ class Retrieval(ABC):
     def archive_name(self, now):
         '''(group, name): the folder below firefly/ the zip goes in ('' for none) and its file name without the extension.'''
         raise NotImplementedError
+
+    def keep_posteriors(self):
+        '''
+        Keep the samples of the final fit. If the run was asked to `clean`, the corner plots of the batches, most of a zip, are deleted; if not, the samples of every batch are kept too
+        (ADR 0075). It never stops a run.
+        '''
+        try:
+            save_samples(self.results_folder, every=not self.config.clean)
+            if self.config.clean:
+                drop_batch_plots(self.plot_folder)
+        except Exception as e:
+            say(f'Unable to save the posterior samples ({type(e).__name__}: {e}). The fit itself is not affected.')
 
     def clear_quicksaves(self):
         '''Delete TransitFit's quicksave folders if the run was asked to `clean`.'''
