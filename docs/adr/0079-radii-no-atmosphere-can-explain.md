@@ -1,6 +1,6 @@
 # 0079: Radii that no atmosphere can explain
 
-- Status: Proposed, **its test is not met and by its own rule it is not built** (2026-12-24). Whether a narrower form is built is the owner's decision
+- Status: Accepted as **a warning on trial** (the owner, 2026-12-24), after its first test was not met. The second version and its test are below, written before its code
 - Date: 2026-12-24
 
 ## Feature
@@ -50,6 +50,32 @@ Read as `docs/literature.md` says:
 **A second look, made after the data were seen, so it is no test.** With bands of which the points cover at least a tenth, 52 planets and 209 compared bands are left. At 5 to 15 scale heights none of the 124 of the first half and 2 of the 85 of the second (2.4%) are named. At 5 to 8 none of our 82 good filters is named, and all four PRISM curves and both HAT-P-36 b pairs are.
 
 **What it would be good for.** It finds a bad curve in a fit that is otherwise right. It does not find a wrong geometry: that moves all the radii together, and moves them apart by less than the limit in four fits of five. The PRISM curve is a case that was known before, so it shows that the check speaks, not that it finds new faults.
+
+## Second version (2026-12-24): a warning, watched over time
+The owner asked for a review against the papers and for the check as a warning, to see over time whether it helps.
+
+**What the papers changed**
+| | Was | Is |
+|---|---|---|
+| Timing | Our short form: half the shift of one contact, by the slope of the path at the limb | Murphy et al. 2024, Eqs. for the two contacts and their mean, and the compensation that a fit of a round planet adds. With their Table 1 it gives 23.7 s for WASP-39 b and 5 H; the relation they print, (0.00496 H/km - 0.13) N, gives 25.2 s. **The 20 s of criterion 5 was our rough reading and not their number**; the criterion stays failed |
+| A wrong geometry | Meant to be found (criterion 3) | **Not claimed.** Alexoudi et al. 2020 make it a slope that is strongest in the blue, of about one scale height for a usual error of b, and found only one planet (HAT-P-12 b) where it explains a published discrepancy. In our fits of HAT-P-26 b the blue filter g is 2.1 to 3.4 H above JWST where the geometry is right and 2.9 to 11 where it is wrong, so a test of the slope was not built either |
+| Other causes | A bad curve | The warning's page names those of Alexoudi et al. as well: spots, the light of another star, and the way a curve was detrended |
+
+**The limit is 6 scale heights.** No paper gives one. It lies between the largest difference in our good fits (4.3) and the smallest of PRISM (8.4), and with single lines left out it names none of the first half of the published bands and 2 of 85 of the second. It was chosen with those numbers in view, so they are no evidence for it; the trial is.
+
+**Which filter is named.** If more than half of the others are far from the best measured one, and there are at least two, the best measured one is named instead: PRISM would otherwise accuse all the others if its errors were the smallest.
+
+**Test, written before the code**
+- A. For the four planets of Table 1 of Murphy et al. and 5 H, the formula is within 10% of the relation they print.
+- B. The best measured filter is named, once, when it is the one that differs.
+- C. No measured mass, no temperature, a table from before this version, one filter or a failure: at most one line, and the run goes on.
+- D. The dry run and the end of a run are the same as those of the release before, but for the new file and warning. The verdict does not read it.
+- E. Mutations of the limit, the errors, the share, the reference and the mass are caught.
+
+**The trial.** `validation/atmosphere/monitor.py <folders>` reads `atmosphere.json` and the verdict of every finished run and lists what was named. The limit is not changed during the trial. It ends at 30 new fits of two filters or more, of at least 5 planets, made with this version or a later one:
+- **Kept** if at least half of the named filters turn out to have a fault that something else shows (the plot, a published radius, the same filter fitted alone), and at least one of them had no other warning.
+- **Taken out** if fewer have.
+- If nothing is named in 30 fits, it does no harm and has not helped, and the owner decides.
 
 ## Expected behaviour
 For a joint fit with such a filter, a warning that names both filters, the difference in percent and in scale heights. `atmosphere.json` holds the numbers for every filter.
