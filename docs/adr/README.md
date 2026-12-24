@@ -79,7 +79,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0071](0071-independent-checks.md) | Check the priors and the result by independent ways | Accepted (0.61.0; three steps; the velocity check gives a false alarm for HAT-P-2 b) | 2026-12-23 | analysis/preflight, analysis/verdict, radial, validation/crosscheck |
 | [0072](0072-light-of-neighbours.md) | Does the light of neighbouring stars make our radius ratios too small? | Accepted: no, the offset found by Han et al. does not follow the light of the neighbours; nothing built | 2026-12-24 | validation/neighbours |
 | [0073](0073-are-our-tess-radii-low.md) | Are Firefly's own radius ratios from TESS too small? | Accepted: no, -0.7 +- 0.6% for 21 planets; nothing built | 2026-12-24 | validation/tessradii |
-| [0074](0074-the-star-from-gaia.md) | Is a/R\* from a uniform catalogue of stars closer to the published values? | Proposed (the test is written) | 2026-12-24 | validation/stars |
+| [0074](0074-the-star-from-gaia.md) | Is a/R\* from a uniform catalogue of stars closer to the published values? | Accepted: no, 7.7 and 7.8% off where the archive is 5.5%; nothing built | 2026-12-24 | validation/stars |
 
 ## References used across ADRs
 

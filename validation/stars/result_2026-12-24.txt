@@ -1,0 +1,13 @@
+979 planets with a target
+
+TIC v8: 940 planets
+  archive's default    median   5.4%  68%  10.7%  over 20% off 17.1%  ratio 0.998
+  TIC v8               median   7.7%  68%  12.4%  over 20% off 17.8%  ratio 0.967  closer by -2.3 +- 0.3 points
+  mean of the two      median   6.0%  68%  10.4%  over 20% off 16.4%  ratio 0.980  closer by -0.6 +- 0.3 points
+  archive over 20% off: 161 planets, of which within 10% here: 9%
+
+Gaia FLAME: 655 planets
+  archive's default    median   5.6%  68%  10.9%  over 20% off 18.0%  ratio 0.994
+  Gaia FLAME           median   7.8%  68%  12.3%  over 20% off 19.2%  ratio 0.948  closer by -2.1 +- 0.4 points
+  mean of the two      median   6.2%  68%  10.9%  over 20% off 17.7%  ratio 0.972  closer by -0.5 +- 0.3 points
+  archive over 20% off: 118 planets, of which within 10% here: 1%

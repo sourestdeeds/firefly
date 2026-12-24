@@ -1,6 +1,7 @@
 """ADR 0074: the masses and radii of the planet hosts in TIC v8 and Gaia DR3 (FLAME).    python -I fetch.py <out.csv>"""
 import io
 import sys
+import time
 
 import pandas as pd
 import requests
@@ -24,7 +25,11 @@ if __name__ == '__main__':
     found, names = [], hosts.gaia.dropna().unique()
     for i in range(0, len(names), 500):
         q = f"select source_id,mass_flame,radius_flame,radius_flame_lower,radius_flame_upper from gaiadr3.astrophysical_parameters where source_id in ({','.join(names[i:i + 500])})"
-        r = requests.post(GAIA, data=dict(REQUEST='doQuery', LANG='ADQL', FORMAT='csv', QUERY=q), timeout=300)
+        for wait in (0, 10, 30, 90, 180):               # it answered 503 now and then on 2026-12-24
+            time.sleep(wait)
+            r = requests.post(GAIA, data=dict(REQUEST='doQuery', LANG='ADQL', FORMAT='csv', QUERY=q), timeout=300)
+            if r.ok:
+                break
         r.raise_for_status()
         found.append(pd.read_csv(io.StringIO(r.text), dtype={'source_id': str}))
     gaia = pd.concat(found).rename(columns={'source_id': 'gaia'})
