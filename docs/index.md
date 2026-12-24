@@ -96,6 +96,7 @@ guide/priors
 guide/sampler
 guide/console
 guide/queue
+guide/by-hand
 guide/target-lists
 checking-a-fit
 troubleshooting
