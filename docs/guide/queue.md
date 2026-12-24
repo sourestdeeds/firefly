@@ -2,7 +2,7 @@
 
 Fitting a single planet with `firefly()` can take anywhere from twenty minutes to several hours, depending on the
 number of lightcurves available. For this reason, Firefly includes a `Queue`, which takes a list of planets, each with
-its own settings, and fits them in turn without any further input from the user.
+its own settings, and fits them without any further input from the user.
 
 ```python
 from firefly import Queue
@@ -19,21 +19,23 @@ Each call to `add()` takes the name of a planet, followed by any of the argument
 immediately rather than hours into a run.
 
 The output below was produced with two short fits. The number of live points used here is far too low for the values to
-be relied upon, and serves only as an example.
+be relied upon, and serves only as an example. The second planet begins while the first is still being fitted, as described in
+[sharing cores between planets](#sharing-cores-between-planets).
 
 ```
-2 planets to fit, one after another. Logs in firefly/queue/queue.
+Archives: EU, EXOCLOCK, KEP, NASA, OEC downloaded.
+2 planets to fit, up to 3 at a time, sharing 8 cores. Logs in firefly/queue/HAT-P-26 b and 1 more 24-Dec-2026 00:14:19.
 1 of 2: HAT-P-26 b (nlive=100, nprocs=3)
-1 of 2: HAT-P-26 b done in 3 min: questionable solution.
 2 of 2: WASP-43 b (curve_sample=0.03, nlive=60, nprocs=3, seed=2)
-2 of 2: WASP-43 b done in 4 min: no inconsistency found.
+1 of 2: HAT-P-26 b done in 8 min: questionable solution.
+2 of 2: WASP-43 b done in 5 min: no inconsistency found.
 +------------+------------------------+------------------------+---------------------+---------------------+-----------+
 | Planet     | Verdict                | Rp/R*                  | a/R*                | b                   | Minutes   |
 |------------+------------------------+------------------------+---------------------+---------------------+-----------|
-| HAT-P-26 b | questionable solution  | 0.0731 +0.0023 −0.0024 | 12.3 +1.7 −1.4      | 0.53 +0.14 −0.25    | 3         |
-| WASP-43 b  | no inconsistency found | 0.1582 +0.0011 −0.0014 | 4.898 +0.099 −0.095 | 0.662 +0.017 −0.021 | 4         |
+| HAT-P-26 b | questionable solution  | 0.0721 +0.0023 −0.0019 | 12.8 +1.4 −1.7      | 0.49 +0.16 −0.24    | 8         |
+| WASP-43 b  | no inconsistency found | 0.1585 +0.0011 −0.0013 | 4.892 +0.112 −0.099 | 0.663 +0.018 −0.024 | 5         |
 +------------+------------------------+------------------------+---------------------+---------------------+-----------+
-All values, zips and logs are in firefly/queue/queue/summary.csv.
+All values, zips and logs are in firefly/queue/HAT-P-26 b and 1 more 24-Dec-2026 00:14:19/summary.csv.
 ```
 
 ## Fitting every TESS planet
