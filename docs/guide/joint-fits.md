@@ -64,6 +64,28 @@ cases:
 In addition, if no filter has at least three lightcurves, then `fitting_mode='all'` is used in place of `'folded'`. Folding is not
 reliable in this case, as shown by a fit of NIRISS and G235H, which gave an a/R\* of 11.02 when folded and 11.41 when fitted together.
 
+## The radii of the filters
+
+Rp/R\* is fitted separately for each filter, as the atmosphere of a planet absorbs more light at some wavelengths than others. The difference this makes is limited by the size of the atmosphere, which
+can be estimated from the scale height (the distance over which the pressure falls by a factor of e). For this reason, a filter whose radius differs from the others by much more than this is more
+likely to have a problem in its data than to have found something in the atmosphere.
+
+After a fit with two or more filters, Firefly compares the Rp/R\* of each filter with that of the filter with the smallest error. A warning is given where the difference is above all three of the following:
+
+- 6 scale heights of the planet
+- 3 times the error of the difference
+- 3% of the radius
+
+The scale height is calculated for an atmosphere of hydrogen and helium, using the mass of the planet in the archive. In instances where the archive has no measured mass, the check is not made. The
+result of the fit is never changed.
+
+It should be noted that no published limit exists for this comparison. The value of 6 was chosen from our own fits and published spectra, and the check is on trial while more fits are collected. It
+can find a filter with poor data, yet it does not reliably show that the geometry of the fit is wrong, since all of the filters are then affected together. The method is described in
+[ADR 0079](../adr/0079-radii-no-atmosphere-can-explain.md).
+
+An atmosphere which is larger on one side of the planet can also move the time of a transit by a few seconds (Murphy et al. 2024). When a filter disagrees with the ephemeris used to fold it, the
+largest shift which could be caused in this way is given below the warning. Any difference beyond this is likely to have another cause.
+
 ## A single ephemeris
 
 A single period and t0 are used for all of the data, which may have been taken years apart. The TransitFit paper warns that this is

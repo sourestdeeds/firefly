@@ -139,6 +139,7 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
         self.check_inclination()
         self.check_curve_levels(labels)
         self.check_jumps(labels, owners)
+        self.check_radii(labels)
         self.summarise_posterior()
         self.show_results(labels)
         self.verdict = self.show_verdict()

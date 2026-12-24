@@ -12,7 +12,7 @@ from pandas import read_csv
 from rich import print
 
 from ..prior import archive as archives
-from ..analysis import duration, jumps, orbit_check, preflight, stars, verdict
+from ..analysis import atmosphere, duration, jumps, orbit_check, preflight, stars, verdict
 from ..analysis.alignment import batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts, late_filters, misaligned, wrong_level
 from ..analysis.ephemeris import shape_from_priors, transit_shape
 from ..console import pinned_paused, plural, say, say_parts
@@ -195,6 +195,7 @@ class Checks:
                 print(f'Warning: {line}')
             if warnings:
                 print(f"These filters were not aligned when they were folded. To avoid folding, fit all {n_curves} lightcurves together with fitting_mode='all'.")
+                self.say_uneven(labels)
             batches = folded_batches(self.exo_folder)
             if not batches and not self.config.plot:
                 print('The batches were not compared with each other, as their results are only saved when plot=True.')
@@ -278,6 +279,57 @@ class Checks:
                     print(f'Warning: {labels[i]} does not follow the model at the start or end of the transit ({where(edge)} from the middle). The fitted time or shape is likely to be wrong for this filter.')
         except Exception as e:
             say(f'Unable to look for jumps in the lightcurves ({type(e).__name__}: {e}).')
+
+    def fitted_radii(self, labels):
+        '''
+        What the checks of the atmosphere need of a finished fit: {label: (Rp/R*, error)} for each filter, a/R*, the inclination and the scale height in units of the star's radius, NaN if the archive
+        lacks a number for it.
+        '''
+        table = read_csv(f'{self.results_folder}/Complete_results.csv', dtype=str)
+        shared = {name: float(table.loc[table['Parameter'] == name, 'Best'].iloc[0]) for name in ('a/r*', 'inc')}
+        rows = table[(table['Parameter'] == 'rp/r*') & table['Filter'].astype(str).str.isdigit()]
+        labels = [label if labels.count(label) == 1 else f'{label} (filter {i})' for i, label in enumerate(labels)]
+        radii = {labels[int(f)]: (float(best), float(error)) for f, best, error in zip(rows['Filter'], rows['Best'], rows['Error']) if error not in ('-', '', None)}
+        nasa = archives.catalog.nasa
+        planet = nasa[nasa['pl_name'] == self.exoplanet] if nasa is not None else []
+        return radii, shared['a/r*'], shared['inc'], atmosphere.of_planet(planet.iloc[0], shared['a/r*']) if len(planet) else math.nan
+
+    def say_uneven(self, labels):
+        '''After a warning about the time of a filter: how far an atmosphere that is larger on one side could move it (ADR 0079). Silent if the archive has no mass or temperature for it.'''
+        try:
+            radii, a, inc, height = self.fitted_radii(labels)
+            late = atmosphere.late_by(height, self.fitted_period(), a, a * math.cos(math.radians(inc)), float(np.median([v for v, _ in radii.values()])))
+        except Exception:                       # it only adds to a warning
+            return
+        if math.isfinite(late):
+            say(f'An atmosphere which is larger on one side of the planet can also move the time of a transit, but by no more than about {late:.1f} s for this planet.')
+
+    def check_radii(self, labels):
+        '''
+        For a fit of two filters or more, warn of a filter whose Rp/R* differs from that of the best measured one by more than an atmosphere can explain, and write the numbers to atmosphere.json
+        (ADR 0079, on trial). `labels` is the name of each filter. It changes no result, the verdict does not read it, and it never stops a run.
+        '''
+        if len(labels) < 2:
+            return
+        try:
+            radii, _, _, height = self.fitted_radii(labels)
+            found = atmosphere.compare(radii, height)
+            if not found:
+                return
+            odd = atmosphere.odd_one(found)
+            with open(f'{self.exo_folder}/atmosphere.json', 'w') as f:
+                json.dump(finite(dict(scale_height=height, limit=atmosphere.MOST, named=[odd] if odd else [c['filter'] for c in found if c['far']], filters=found)), f, indent=1)
+            why = 'An atmosphere cannot explain this, so the lightcurves of this filter should be checked.'
+            if odd:
+                gaps = [abs(c['heights']) for c in found if c['far']]
+                print(f'Warning: the Rp/R* of {odd} differs from that of {len(gaps)} of the {len(found)} other filters by {min(gaps):.0f} scale heights or more. {why}')
+                return
+            for c in found:
+                if c['far']:
+                    print(f"Warning: the Rp/R* of {c['filter']} is {abs(c['share']):.1%} {'larger' if c['share'] > 0 else 'smaller'} than that of {c['with']}, which is {abs(c['heights']):.0f} scale heights. {why}"
+                          + (' With two filters, it may also be the other one that is wrong.' if len(found) == 1 else ''))
+        except Exception as e:
+            say(f'Unable to compare the radii of the filters ({type(e).__name__}: {e}).')
 
     def show_verdict(self):
         '''

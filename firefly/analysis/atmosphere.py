@@ -10,7 +10,7 @@ from ..utils.constants import R_JUP, R_SUN
 
 GRAVITY, BOLTZMANN, DALTON, M_JUP = 6.6743e-11, 1.380649e-23, 1.66054e-27, 1.89813e27          # SI
 MU = 2.3                # mean weight of a molecule of hydrogen and helium: anything heavier has a thinner atmosphere
-MOST = 12.              # scale heights by which a broad band may differ from another
+MOST = 6.               # scale heights by which a broad band may differ from another: no paper gives a limit; ours is between the good filters and the bad one of our own fits, and is on trial
 SIGMA, SHARE = 3., 0.03         # and the errors and the share of the radius that a difference has to pass as well
 UNEVEN = 5.             # scale heights by which one side of a planet may be larger than the other: the most that Murphy et al. 2024 consider
 
@@ -62,12 +62,23 @@ def compare(radii, height, most=MOST):
     return out
 
 
-def late_by(height, P, a, b, heights=UNEVEN):
+def odd_one(found):
     '''
-    How many seconds the mid-time of a transit moves if one side of the planet is larger than the other by `heights` scale heights of `height` (in units of the star's radius): half of what the contact on
-    that side moves by. `P` in days; the path is taken as straight.
+    The best measured filter, if it is the one that differs: more than half of the others, and at least two, are far from it in what `compare` returned. None otherwise.
     '''
-    if not all(math.isfinite(v) for v in (height, P, a, b)) or abs(b) >= 1:
+    far = sum(c['far'] for c in found)
+    return found[0]['with'] if far >= 2 and 2 * far > len(found) else None
+
+
+def late_by(height, P, a, b, k, heights=UNEVEN):
+    '''
+    How many seconds the fitted mid-time moves if one side of the planet is larger than the other by `heights` scale heights of `height` (in units of the star's radius), as Murphy et al. 2024
+    (arXiv:2407.17564) derive it: the mean shift of the first and the last contact against a round planet of the same area, and what the fit of a round planet adds to it. `P` in days, `k` is Rp/R*.
+    '''
+    large, small = k + heights * height / 2, k - heights * height / 2
+    if not all(math.isfinite(v) for v in (height, P, a, b, k)) or P <= 0 or a <= 0 or small <= 0 or large >= 1 or abs(b) >= 1 + small:
         return math.nan
+    even = math.sqrt((large ** 2 + small ** 2) / 2)
+    contact = lambda r: math.sqrt((1 + r) ** 2 - b ** 2)                    # the distance of the planet from the middle of its path at a contact
     speed = 2 * math.pi * a / (P * 86400)
-    return 0.5 * heights * height / speed / math.sqrt(1 - b ** 2)
+    return ((contact(large) - contact(small)) + (math.sqrt(1 - even ** 2) - math.sqrt(1 - large ** 2))) / (2 * speed)

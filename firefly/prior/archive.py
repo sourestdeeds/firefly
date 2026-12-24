@@ -40,7 +40,7 @@ NASA_URL = (
     'st_tefferr1,st_raderr1,st_raderr2,st_masserr1,st_masserr2,st_meterr1,st_loggerr1,'
     'pl_orbincl,pl_orblper,ra,dec,sy_pmra,sy_pmdec,glat,glon,sy_dist,sy_plx,sy_tmag,'
     'pl_orbpererr1,pl_tranmiderr1,pl_orbsmaxerr1,pl_radjerr1,pl_orbinclerr1,'
-    'pl_orblpererr1,pl_orbeccenerr1,pl_orbeccenerr2,pl_orbeccenlim'
+    'pl_orblpererr1,pl_orbeccenerr1,pl_orbeccenerr2,pl_orbeccenlim,pl_bmassjerr2,pl_bmassprov'
     '+from+pscomppars&format=csv')
 NASA_FULL_URL = _NASA_TAP + '*+from+ps&format=csv'
 EU_URL = 'http://exoplanet.eu/catalog/csv'
