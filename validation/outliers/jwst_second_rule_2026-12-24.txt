@@ -1,0 +1,59 @@
+333 curves of 123 planets; 62169 points left out of 269 curves
+1. white noise: 48 and 160 (2% deep, 100 ppm) of 3020700 points left out (0.0016%, 0.0053%); on the slopes 3 of 403060 (0.0007%)
+B. 221 curves in which no bad point has weight: moved by over 1 error 2 (0.9%) ['WD 1856+534 b', 'GJ 1214 b']
+3. put into 61 curves: found 1049 of 1058 (99.1%); depth back within 1 error in 60 (98.4%)
+4. 47 curves with many, 44 with a depth known to 20%: nearer to the archive 27, further 17
+                                                  obs  points  cadence  bad  depth_all  error_all  depth_kept  error_kept
+jw02358-o030_t003_nirspec_clear-prism-s1600a1-sub2048     240  30.6895    0     1.4131     0.0784      1.4131      0.0784
+ jw09033-o003_t001_nirspec_clear-prism-s1600a1-sub512     310  23.9931    3     0.7303     0.0873      0.6427      0.0792
+ jw09033-o004_t001_nirspec_clear-prism-s1600a1-sub512     310  23.9930    2     0.7416     0.0865      0.6876      0.0768
+C, D, E. the same planet and mode more than once: the scatter of the depths over their errors from all points
+   AU Mic b         NIRCAM/GRISM F322W2;GRISMR            2 curves,   735 points out: 1.775 -> 1.391 (-21.6%), mean depth moved by -0.51 errors
+   AU Mic b         NIRCAM/GRISM F444W;GRISMR             2 curves,   362 points out: 11.016 -> 9.857 (-10.5%), mean depth moved by -0.03 errors
+   GJ 1132 b        NIRSPEC/SLIT F290LP;G395H             2 curves,     8 points out: 0.408 -> 0.543 (+33.2%), mean depth moved by +0.16 errors
+   GJ 1214 b        NIRSPEC/SLIT F290LP;G395H             2 curves,    13 points out: 0.274 -> 0.573 (+109.3%), mean depth moved by -1.07 errors
+   GJ 3090 b        NIRSPEC/SLIT F290LP;G395H             2 curves,     6 points out: 4.644 -> 4.530 (-2.5%), mean depth moved by -0.28 errors
+   GJ 486 b         NIRSPEC/SLIT F290LP;G395H             2 curves,    17 points out: 1.892 -> 2.453 (+29.7%), mean depth moved by -0.55 errors
+   GJ 9827 d        NIRSPEC/SLIT F290LP;G395H             2 curves,    98 points out: 3.484 -> 3.868 (+11.0%), mean depth moved by +0.49 errors
+   HAT-P-11 b       NIRSPEC/SLIT F290LP;G395H             2 curves,    10 points out: 7.731 -> 7.558 (-2.2%), mean depth moved by -0.01 errors
+   HAT-P-65 b       NIRSPEC/SLIT CLEAR;PRISM              2 curves,    53 points out: 11.341 -> 10.696 (-5.7%), mean depth moved by +0.49 errors
+   HATS-6 b         NIRSPEC/SLIT CLEAR;PRISM              2 curves,    20 points out: 0.534 -> 0.727 (+36.2%), mean depth moved by +0.22 errors
+   HATS-75 b        NIRSPEC/SLIT CLEAR;PRISM              3 curves,    17 points out: 1.798 -> 1.924 (+7.0%), mean depth moved by +0.08 errors
+   K2-18 b          NIRSPEC/SLIT F170LP;G235H             2 curves,    27 points out: 1.450 -> 1.621 (+11.8%), mean depth moved by -0.25 errors
+   K2-18 b          NIRSPEC/SLIT F290LP;G395H             5 curves,    38 points out: 0.905 -> 0.924 (+2.1%), mean depth moved by +0.05 errors
+   Kepler-12 b      NIRSPEC/SLIT CLEAR;PRISM              2 curves,   151 points out: 1.546 -> 0.098 (-93.6%), mean depth moved by -2.04 errors
+   L 168-9 b        NIRSPEC/SLIT F290LP;G395H             3 curves,    13 points out: 2.404 -> 1.346 (-44.0%), mean depth moved by -0.63 errors
+   L 98-59 b        NIRSPEC/SLIT F290LP;G395H             4 curves,     9 points out: 2.473 -> 2.372 (-4.1%), mean depth moved by -0.26 errors
+   L 98-59 c        NIRSPEC/SLIT F290LP;G395H             2 curves,     9 points out: 1.930 -> 1.663 (-13.8%), mean depth moved by +0.09 errors
+   L 98-59 d        NIRSPEC/SLIT F290LP;G395H             2 curves,    11 points out: 2.526 -> 2.538 (+0.4%), mean depth moved by -0.03 errors
+   LHS 1140 b       NIRISS/SOSS CLEAR;GR700XD             4 curves,     1 points out: 11.216 -> 11.212 (-0.0%), mean depth moved by +0.02 errors
+   LP 890-9 b       NIRSPEC/SLIT CLEAR;PRISM              9 curves,    81 points out: 13.492 -> 13.551 (+0.4%), mean depth moved by -0.57 errors
+   LP 890-9 c       NIRSPEC/SLIT CLEAR;PRISM             17 curves,   124 points out: 22.321 -> 22.404 (+0.4%), mean depth moved by -0.46 errors
+   LTT 1445 A b     NIRISS/SOSS CLEAR;GR700XD             2 curves,     1 points out: 0.796 -> 0.832 (+4.5%), mean depth moved by +0.04 errors
+   LTT 1445 A b     NIRSPEC/SLIT F290LP;G395H             2 curves,    22 points out: 0.054 -> 0.022 (-58.6%), mean depth moved by -0.08 errors
+   LTT 1445 A c     NIRSPEC/SLIT F290LP;G395H             2 curves,    13 points out: 6.847 -> 6.948 (+1.5%), mean depth moved by +0.22 errors
+   TOI-1685 b       NIRISS/SOSS CLEAR;GR700XD             2 curves,     2 points out: 0.624 -> 0.701 (+12.4%), mean depth moved by -0.11 errors
+   TOI-1685 b       NIRSPEC/SLIT F290LP;G395H             5 curves,    30 points out: 0.713 -> 0.830 (+16.5%), mean depth moved by -0.27 errors
+   TOI-260 b        NIRSPEC/SLIT F290LP;G395H             2 curves,    13 points out: 1.922 -> 2.146 (+11.7%), mean depth moved by -0.02 errors
+   TOI-270 d        NIRSPEC/SLIT F290LP;G395H             2 curves,    12 points out: 16.700 -> 16.603 (-0.6%), mean depth moved by +0.22 errors
+   TOI-3714 b       NIRSPEC/SLIT CLEAR;PRISM              3 curves,    60 points out: 0.554 -> 0.423 (-23.7%), mean depth moved by +0.47 errors
+   TOI-3757 b       NIRSPEC/SLIT CLEAR;PRISM              2 curves,   241 points out: 1.303 -> 0.023 (-98.2%), mean depth moved by -2.03 errors
+   TOI-3884 b       NIRISS/SOSS CLEAR;GR700XD             4 curves,    10 points out: 1.343 -> 1.052 (-21.7%), mean depth moved by -0.30 errors
+   TOI-3984 A b     NIRSPEC/SLIT CLEAR;PRISM              3 curves,    71 points out: 3.424 -> 3.494 (+2.0%), mean depth moved by +0.11 errors
+   TOI-4010 b       NIRSPEC/SLIT CLEAR;PRISM              2 curves,  3578 points out: 3.255 -> 4.916 (+51.0%), mean depth moved by -4.28 errors
+   TOI-5205 b       NIRSPEC/SLIT CLEAR;PRISM              3 curves,    28 points out: 7.507 -> 7.637 (+1.7%), mean depth moved by -0.01 errors
+   TOI-5293 A b     NIRSPEC/SLIT CLEAR;PRISM              2 curves,    11 points out: 2.715 -> 2.623 (-3.4%), mean depth moved by -0.04 errors
+   TOI-776 b        NIRSPEC/SLIT F290LP;G395H             2 curves,    11 points out: 0.128 -> 0.370 (+190.2%), mean depth moved by -0.37 errors
+   TOI-776 c        NIRSPEC/SLIT F290LP;G395H             2 curves,    16 points out: 0.413 -> 1.264 (+205.9%), mean depth moved by -0.15 errors
+   TOI-836 b        NIRSPEC/SLIT F290LP;G395H             2 curves,     4 points out: 0.872 -> 0.943 (+8.2%), mean depth moved by -0.06 errors
+   TRAPPIST-1 b     NIRISS/SOSS CLEAR;GR700XD             2 curves,     2 points out: 0.108 -> 0.112 (+3.8%), mean depth moved by -0.01 errors
+   TRAPPIST-1 b     NIRSPEC/SLIT CLEAR;PRISM             17 curves, 10985 points out: 20.671 -> 21.469 (+3.9%), mean depth moved by +2.25 errors
+   TRAPPIST-1 c     NIRISS/SOSS CLEAR;GR700XD             2 curves,    11 points out: 0.489 -> 0.332 (-32.3%), mean depth moved by -0.00 errors
+   TRAPPIST-1 c     NIRSPEC/SLIT CLEAR;PRISM              5 curves,  1714 points out: 19.325 -> 20.326 (+5.2%), mean depth moved by -0.12 errors
+   TRAPPIST-1 d     NIRSPEC/SLIT CLEAR;PRISM              3 curves,   823 points out: 14.864 -> 15.114 (+1.7%), mean depth moved by +0.46 errors
+   TRAPPIST-1 e     NIRSPEC/SLIT CLEAR;PRISM             12 curves,  8719 points out: 22.752 -> 23.615 (+3.8%), mean depth moved by -0.34 errors
+   TRAPPIST-1 f     NIRISS/SOSS CLEAR;GR700XD             5 curves,    28 points out: 6.068 -> 6.011 (-0.9%), mean depth moved by -0.18 errors
+   V1298 Tau d      NIRISS/SOSS CLEAR;GR700XD             2 curves,     1 points out: 15.273 -> 15.274 (+0.0%), mean depth moved by -0.00 errors
+   WASP-17 b        NIRISS/SOSS CLEAR;GR700XD             2 curves,     1 points out: 6.325 -> 6.324 (-0.0%), mean depth moved by -0.01 errors
+   WD 1856+534 b    NIRSPEC/SLIT CLEAR;PRISM              3 curves,     5 points out: 3.926 -> 4.340 (+10.6%), mean depth moved by -0.90 errors
+   better by over 2%: 15, worse: 22, the same: 11

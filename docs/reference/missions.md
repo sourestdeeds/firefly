@@ -34,6 +34,7 @@ Several of the defaults depend on the mission, and are set as attributes of its 
 | `timed` | Whether the lightcurves are used to measure the ephemeris. This is false for HST, as the ramps affect the measured times |
 | `exposure` | The length of each exposure, over which the model is averaged. This is set for the long cadence data of Kepler and K2, and by the user for their own lightcurves |
 | `jumps` | Whether the residuals are searched for sudden jumps. This is only true for JWST ([ADR 0077](../adr/0077-sudden-jumps.md)) |
+| `outliers` | Whether the lightcurves are searched for points which are far from their neighbours. This is only true for JWST and CHEOPS ([ADR 0080](../adr/0080-leave-out-bad-points.md)) |
 | `trend_limit` | The detrending limits when `level_bound` is used. These are calculated from the flux of the star for TESS, and from the length of the lightcurves otherwise ([ADR 0062](../adr/0062-level-bound-for-every-mission.md)) |
 
 ## Adding a telescope

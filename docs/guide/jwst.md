@@ -91,6 +91,24 @@ fold the lightcurves, as described in [fitting several missions](joint-fits.md#c
 `questionable solution`, despite the geometry being close to that published. The second is a sudden jump in the NIRISS data, the
 cause of which is not known.
 
+## Points far from their neighbours
+
+Some JWST and CHEOPS lightcurves contain points which are far from those around them, caused by cosmic rays or by the detector. As the scatter of each lightcurve is fitted along with the transit, a few
+of these are enough to increase the error on the depth, and may also change its value.
+
+Before the fit, Firefly compares each point with the median of the lightcurve over the surrounding 3 minutes, and reports any which differ by more than 8 times the scatter. A warning is given if these
+make up more than 2% of the points, in which case the depth should not be relied upon. To leave them out of the fit, use:
+
+```python
+firefly('wasp39b', mission='jwst', remove_outliers=True)
+```
+
+The points are then listed in `bad_points.csv`. The default is `False`, as we found that leaving them out does not always help. In a test using planets with repeated observations, the depths of
+Kepler-12 b and TOI-3757 b agreed far better without these points, whereas those of TOI-4010 b agreed less well. We recommend making the fit both ways and comparing the results.
+
+TESS lightcurves are not searched. Of 534,324 points from 22 planets only 201 were found, using a stricter limit, and leaving them out made no difference to the depth. The method and tests are described
+in [ADR 0080](../adr/0080-leave-out-bad-points.md).
+
 ## Differences from a TESS fit
 
 The JWST data differ from TESS in both precision and units, so several of the defaults change when JWST is included.

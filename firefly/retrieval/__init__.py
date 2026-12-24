@@ -117,6 +117,7 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
         self.check_priors(repack)
         stage('Light curves')
         curves, filters, labels, owners = self.prepare_curves()
+        self.check_points(curves, labels, owners)
         self.check_placement(curves)
         self.choose_fitting_mode(curves)
         self.write_fitting_mode()

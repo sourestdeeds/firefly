@@ -89,6 +89,7 @@ def firefly(
         prior_start='archive',
         level_bound=None,
         repair=True,
+        remove_outliers=False,
         cross_check=False,
         ldtk_uncertainty_multiplier=None,
         error_scaling=None,
@@ -287,6 +288,11 @@ def firefly(
         Currently this applies to fits which use only TESS with level_bound=False, and have
         missed a transit which is present in the data. These are repeated with
         level_bound=0.05, and both fits are kept. The default is True. See ADR 0057.
+    remove_outliers : bool
+        If True, leave out the points of JWST and CHEOPS lightcurves which are far from their
+        neighbours, and list them in bad_points.csv. Firefly always reports these points, and
+        gives a warning if there are many. In tests this improved some lightcurves and made
+        others worse, so the default is False. See ADR 0080.
     cross_check : bool
         If True, and the result is converted to an eccentric orbit, compare the eccentricity in
         the archive with that found by velocities(). This downloads 45 MB the first time, and

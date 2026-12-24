@@ -93,6 +93,9 @@ class Mission(ABC):
     # Whether the telescope can shift the flux suddenly, so that the residuals are searched for jumps (ADR 0077): a mirror segment of JWST that moves.
     jumps = False
 
+    # Whether its curves are searched for points far from their neighbours (ADR 0080). TESS's hold so few that it gained nothing.
+    outliers = False
+
     def __init__(self, exoplanet, exo_folder):
         '''exo_folder is where downloads for this run belong.'''
         self.exoplanet = exoplanet

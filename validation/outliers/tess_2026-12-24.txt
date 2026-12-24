@@ -1,0 +1,26 @@
+1576 curves of 22 planets; 201 points left out of 158 curves
+1. white noise: 40 and 2220 (2% deep, 100 ppm) of 534324 points left out (0.0075%, 0.4155%); on the slopes 12 of 75374 (0.0159%)
+B. 1549 curves in which no bad point has weight: moved by over 1 error 0 (0.0%) []
+3. put into 1397 curves: found 4777 of 4819 (99.1%); depth back within 1 error in 1373 (98.3%)
+4. 2 curves with many, 2 with a depth known to 20%: nearer to the archive 1, further 1
+C, D, E. the same planet and mode more than once: the scatter of the depths over their errors from all points
+   55 Cnc e         TESS                                122 curves,    14 points out: 1.124 -> 1.123 (-0.1%), mean depth moved by +0.08 errors
+   GJ 3470 b        TESS                                 33 curves,     5 points out: 0.972 -> 0.970 (-0.2%), mean depth moved by +0.04 errors
+   GJ 436 b         TESS                                 14 curves,    17 points out: 1.024 -> 0.988 (-3.6%), mean depth moved by -0.10 errors
+   HAT-P-2 b        TESS                                 24 curves,     9 points out: 2.062 -> 2.060 (-0.1%), mean depth moved by +0.01 errors
+   HAT-P-36 b       TESS                                 43 curves,     3 points out: 1.308 -> 1.308 (-0.0%), mean depth moved by +0.02 errors
+   HD 118203 b      TESS                                 18 curves,    15 points out: 3.603 -> 3.559 (-1.2%), mean depth moved by -0.06 errors
+   HD 3167 b        TESS                                 20 curves,     2 points out: 0.835 -> 0.834 (-0.2%), mean depth moved by +0.01 errors
+   KELT-11 b        TESS                                 21 curves,    10 points out: 2.100 -> 2.130 (+1.4%), mean depth moved by -0.03 errors
+   KOI-94 d         TESS                                  9 curves,     5 points out: 1.509 -> 1.510 (+0.1%), mean depth moved by -0.00 errors
+   Kepler-7 b       TESS                                 39 curves,     3 points out: 1.139 -> 1.142 (+0.2%), mean depth moved by +0.01 errors
+   TrES-2 b         TESS                                 95 curves,    12 points out: 1.643 -> 1.642 (-0.0%), mean depth moved by -0.01 errors
+   TrES-3 b         TESS                                129 curves,     8 points out: 1.036 -> 1.038 (+0.2%), mean depth moved by -0.01 errors
+   WASP-12 b        TESS                                121 curves,     5 points out: 1.057 -> 1.057 (-0.1%), mean depth moved by -0.12 errors
+   WASP-121 b       TESS                                126 curves,     8 points out: 1.245 -> 1.252 (+0.6%), mean depth moved by -0.05 errors
+   WASP-127 b       TESS                                 30 curves,     4 points out: 3.077 -> 3.077 (-0.0%), mean depth moved by +0.03 errors
+   WASP-18 b        TESS                                223 curves,    29 points out: 0.922 -> 0.927 (+0.5%), mean depth moved by -0.13 errors
+   WASP-19 b        TESS                                209 curves,     7 points out: 1.270 -> 1.273 (+0.2%), mean depth moved by -0.01 errors
+   WASP-4 b         TESS                                125 curves,     4 points out: 1.096 -> 1.094 (-0.2%), mean depth moved by +0.03 errors
+   WASP-43 b        TESS                                138 curves,    41 points out: 1.115 -> 1.116 (+0.1%), mean depth moved by -0.25 errors
+   better by over 2%: 1, worse: 0, the same: 18
