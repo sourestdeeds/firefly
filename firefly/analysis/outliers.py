@@ -6,8 +6,8 @@ from scipy.ndimage import median_filter
 
 MINUTES, POINTS = 3., 11        # the running median is over this time, and at least this many points
 PART, FEWEST = 0.25, 7          # but never over more than this part of the transit, which it would cut, nor over fewer points than this
-SIGMA = 5.                      # robust scatters from it at which a point is bad
-MANY = 0.02                     # the share of bad points above which a curve is not to be trusted
+SIGMA = 8.                      # robust scatters from it at which a point is bad
+MANY = 0.02                     # the share of bad points above which the depth of a curve is not to be trusted
 
 
 def bad_points(time, flux, duration, sigma=SIGMA):
@@ -27,7 +27,7 @@ def bad_points(time, flux, duration, sigma=SIGMA):
     wide -= 1 - wide % 2                          # odd, so that a point is in the middle
     if wide < FEWEST:
         return bad
-    away = flux[order] - median_filter(flux[order], wide, mode='nearest')
+    away = flux[order] - median_filter(flux[order], wide, mode='reflect')           # 'nearest' would repeat a bad first or last point until it is the median
     scatter = 1.4826 * np.median(np.abs(away))
     bad[order] = np.abs(away) > sigma * scatter if scatter > 0 else False
     return bad

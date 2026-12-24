@@ -305,6 +305,7 @@ class JwstMission(Mission):
     name = 'jwst'
     ldtk_multiplier = 10.0
     jumps = True
+    outliers = True
 
     def __init__(self, exoplanet, exo_folder, instruments=None):
         '''instruments optionally limits the fit, e.g. ["NIRISS"].'''

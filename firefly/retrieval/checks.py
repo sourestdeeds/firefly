@@ -8,11 +8,11 @@ import os
 import sys
 
 import numpy as np
-from pandas import read_csv
+from pandas import concat, read_csv
 from rich import print
 
 from ..prior import archive as archives
-from ..analysis import atmosphere, duration, jumps, orbit_check, preflight, stars, verdict
+from ..analysis import atmosphere, duration, jumps, outliers, orbit_check, preflight, stars, verdict
 from ..analysis.alignment import batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts, late_filters, misaligned, wrong_level
 from ..analysis.ephemeris import shape_from_priors, transit_shape
 from ..console import pinned_paused, plural, say, say_parts
@@ -99,6 +99,39 @@ class Checks:
             say(f'The eccentricity in the archive agrees with the radial velocities (a factor of {found[0]:.3f} +- {found[1]:.3f} in a/R*, compared with {found[2]:.3f} +- {found[3]:.3f}). '
                 'Both may be based on the same data.')
         return found
+
+    def check_points(self, curves, labels, owners):
+        '''
+        Look for points far from their neighbours in the curves of missions that can have them (`Mission.outliers`), say how many each filter has and warn if they are many (ADR 0080). With
+        remove_outliers=True they are taken out of the curves' files and listed in bad_points.csv. `curves` is the CurveSet, `labels` and `owners` the names and the Missions of the filters. It never
+        stops a run, and a curve that cannot be read is left whole.
+        '''
+        remove, listed = self.config.remove_outliers, []
+        for i, mission in enumerate(owners):
+            if not getattr(mission, 'outliers', False):
+                continue
+            total = found = 0
+            for path in (path for path, f in curves.curves if f == i):
+                try:
+                    d = read_csv(path)
+                    bad = outliers.bad_points(d['Time'], d['Flux'], self.t14)
+                    if remove and bad.any():
+                        d[~bad].to_csv(path, index=False)
+                        listed.append(d[bad].assign(filter=labels[i]))
+                except Exception as e:
+                    say(f'Unable to look for bad points in {os.path.basename(path)} ({type(e).__name__}: {e}).')
+                    continue
+                total, found = total + len(d), found + int(bad.sum())
+            if not found:
+                continue
+            done = 'They have been left out.' if remove else 'They can be left out with remove_outliers=True.'
+            if found > outliers.MANY * total:
+                print(f'Warning: {labels[i]} has {found} points far from their neighbours, which is {found / total:.0%} of the lightcurve. Its depth should not be relied upon. {done}')
+            else:
+                say(f'{labels[i]} has {plural(found, "point")} of {total} far from {"its" if found == 1 else "their"} neighbours. ' + (done if found > 1 else done.replace('They have', 'It has').replace('They', 'It')))
+        if listed:
+            os.makedirs(self.exo_folder, exist_ok=True)
+            concat(listed).to_csv(f'{self.exo_folder}/bad_points.csv', index=False)
 
     def check_placement(self, curves):
         '''

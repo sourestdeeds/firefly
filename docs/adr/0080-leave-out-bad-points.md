@@ -1,6 +1,6 @@
 # 0080: Leave out the bad points of JWST and CHEOPS curves
 
-- Status: Proposed (the test is written before the code)
+- Status: Accepted in part (2026-12-24, 0.70.0): the points are reported and many are a warning, **but none is left out unless `remove_outliers=True`**, since three tests did not show that it helps in general. TESS was tested at the owner's wish and is left as it is
 - Date: 2026-12-24
 
 ## Feature
@@ -53,12 +53,19 @@ The JWST curves are the same ones, so A and B are not independent of the change;
 
 **A third and last step, written before it was run.** Points just beyond 5 scatters do no harm and cutting them gains nothing, so the limit is raised. The planets of the audits are sorted by name and dealt into two halves. Of 5, 8, 12, 20 and 30 scatters the one is taken that is best in the first half, where a planet's visits count by ln((1 + b^2)/(1 + a^2)), a and b their spread in errors before and after, so that changes well within the errors count for little. The fewest points of the running median become 7. **It passes if the sum over the second half is below zero, and B holds in it.** If it does not, no point is left out by default, and only the warning about curves with many is on.
 
+## Third result (2026-12-24): not met
+`validation/outliers/limit_edges_2026-12-24.txt`. In the first half 8 scatters is the best limit (-2.51). **In the second half it gives +1.58, where below zero was asked**; every other limit fails there as well (+0.58 to +1.89). B holds (2 of 129). The sum is largely that of TOI-4010 b, whose two PRISM curves have a tenth of bad points and disagree more without them; in the first half it is largely that of Kepler-12 b and TOI-3757 b, which agree far better.
+
+So as the last step says, no point is left out by default. The limit of 8 is kept for the report, the warning and the option. With it (`jwst_final_2026-12-24.txt`) 245 of the 333 curves have at least one such point and 19 have over 2%, 17 of them PRISM's; no point of white noise is found; and of points put in at 8 to 100 scatters 96.6% are. (After the first two results a bad first or last point was found to be compared with itself. The two halves were run before and after that was mended, with the same outcome.)
+
+**What was learned:** a few points far off can spoil a depth, and leaving them out then mends it; a curve with a tenth of bad points is not mended by it. What decides between them was not found.
+
 ## Decisions
 | Decision | Why | Rejected |
 |---|---|---|
 | Left out, not given larger errors | TransitFit fits one noise term for each curve | A mixture likelihood, for now |
 | Before the cut into epochs is normalised, on each split curve | The check of the transit, the ephemeris from the data and the fit then all see the same points | Leaving them out in the fit alone |
-| JWST and CHEOPS only | In TESS's curves at most 0.3% of the points are over 4 sigma and no depth moved | Every mission |
+| JWST and CHEOPS only | TESS was tested (D and E above) and gained nothing | Every mission |
 | The points are written to `bad_points.csv` | So that the user can see what was left out | |
 
 ## What would make this wrong

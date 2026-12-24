@@ -85,7 +85,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0077](0077-sudden-jumps.md) | Sudden jumps in a JWST light curve | Accepted: a warning; nothing is corrected | 2026-12-24 | analysis/jumps, validation/jwst |
 | [0078](0078-split-the-retrieval.md) | `retrieval.py` split by job, a `prior/` folder, and no `legacy/` | Accepted (0.67.0, 0.68.0) | 2026-12-24 | retrieval, prior |
 | [0079](0079-radii-no-atmosphere-can-explain.md) | Radii that no atmosphere can explain | Accepted as a warning on trial (first test not met) | 2026-12-24 | analysis/atmosphere, retrieval/checks, validation/atmosphere |
-| [0080](0080-leave-out-bad-points.md) | Leave out the bad points of JWST and CHEOPS curves | Proposed (the test is written) | 2026-12-24 | analysis/outliers, retrieval/inputs |
+| [0080](0080-leave-out-bad-points.md) | Leave out the bad points of JWST and CHEOPS curves | Accepted in part: reported, left out only on request (test not met) | 2026-12-24 | analysis/outliers, retrieval/checks, validation/outliers |
 
 ## References used across ADRs
 

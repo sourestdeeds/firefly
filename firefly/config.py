@@ -73,6 +73,7 @@ class FitConfig:
     prior_start: str = 'archive'
     level_bound: float = None
     repair: bool = True
+    remove_outliers: bool = False
     cross_check: bool = False
     ldtk_uncertainty_multiplier: float = None
     error_scaling: bool = None
@@ -128,6 +129,8 @@ class FitConfig:
             raise ValueError(f"a_prior_width must be 'star' or a fraction of a in (0, 1], not {self.a_prior_width!r}.")
         if self.prior_start not in ('archive', 'fit'):
             raise ValueError(f"prior_start must be 'archive' or 'fit', not {self.prior_start!r}.")
+        if not isinstance(self.remove_outliers, bool):
+            raise ValueError(f'remove_outliers must be True or False, not {self.remove_outliers!r}.')
         if not isinstance(self.cross_check, bool):
             raise ValueError(f'cross_check must be True or False, not {self.cross_check!r}.')
         fraction = isinstance(self.level_bound, (int, float)) and not isinstance(self.level_bound, bool) and 0 < self.level_bound < 1
