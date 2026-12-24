@@ -89,7 +89,7 @@ With NASA's star alone WASP-12 b was a false alarm (2.77 with its eccentricity t
 
 ### Results of step 2 (2026-12-23, `validation/crosscheck/score_star.py`)
 1. **Met:** all ten bad fits are questioned (the nine of 55 Cnc e and HD 3167 b at 2.80), and none of the 145 near the published values. Three fits that the duration check finds as well are also questioned (HAT-P-26 b twice, KELT-11 b).
-2. **Met so far:** none of 13 fits that finished afterwards is questioned (the twelve of the core-sharing test, HD 3167 b at 4.36 and 4.54 among them, and Kepler-7 b with `level_bound`). The two of HAT-P-36 b and the last of `bound_1222` were still running at the release.
+2. **Met so far:** none of 13 fits that finished afterwards is questioned (the twelve of the core-sharing test, HD 3167 b at 4.36 and 4.54 among them, and Kepler-7 b with `level_bound`). The two of HAT-P-36 b finished on 2026-12-24 and are not questioned either (a/R\* 4.87, the star 4.93 and 4.67; their transit lasts 2.23 h, in the data 2.225 +- 0.007 h). The last of `bound_1222` are still running.
 3. **Met:** none of the fits of the three eccentric planets.
 4. **Met**, the same dry runs. 15 mutations: 12 caught at once, and tests added for the three others, two of which would have let the check be unplugged from the run.
 
@@ -114,7 +114,7 @@ It is a weak check, and the console says so: the archive's value is often from t
 | HD 17156 b | 2.139 +- 0.017 | 2.149 +- 0.013 | agree | disagree |
 | HD 118203 b | 1.190 +- 0.012 | 1.201 +- 0.026 | agree | disagree |
 
-**Criterion 1 not met: HAT-P-2 b is a false alarm.** The archive's value is the more likely one: 95 velocities of HIRES and SOPHIE with a quadratic trend gave 1.086 (`docs/radial-velocity-research.md`), and the converted a/R\* of 9.20 is 0.5 errors from the published value (ADR 0066). `velocities()` also takes 62 older velocities of two instruments, and its omega of HAT-P-2 b was already known to be over 3 errors off (ADR 0067); which of the two causes it was not tested. The thresholds are not changed to fit. Instead the warning no longer says that the archive is at fault, and the guide names this case. **Criterion 2 met.** Criteria 3 and 4 met: `tests/test_orbit_check.py`, with `velocities` replaced; of 14 mutations 13 were caught at first, and a test of the error of e was added for the last.
+**Criterion 1 not met: HAT-P-2 b is a false alarm.** The archive's value is the more likely one: 95 velocities of HIRES and SOPHIE with a quadratic trend gave 1.086 (`docs/radial-velocity-research.md`), and the converted a/R\* of 9.20 is 0.5 errors from the published value (ADR 0066). The cause was already known (ADR 0067; corrected here on 2026-12-24, the first version of this text guessed at two older instruments): the offset that `velocities()` allows each night, which keeps noise from passing for an eccentricity, moves omega of HAT-P-2 b from 187.3 to 191.5 degrees, against a published 187.0. The thresholds are not changed to fit. Instead the warning no longer says that the archive is at fault, and the guide names this case. **Criterion 2 met.** Criteria 3 and 4 met: `tests/test_orbit_check.py`, with `velocities` replaced; of 14 mutations 13 were caught at first, and a test of the error of e was added for the last.
 
 ## What would make this wrong
 - Two ways that share a source and agree for that reason. The table above says what is shared; the console must not count such an agreement as support.

@@ -288,6 +288,23 @@ Their limb darkening for TESS, u0 1.417 and u1 -0.417, is also far from theirs i
 - **Radii of neighbouring bands differ by far more than their errors** (Sloan r 0.1180 +- 0.0001, Johnson R 0.1271 +- 0.0003), and the atmosphere model needs the errors 17 times larger. TransitFit's errors of Rp/R\* for each filter are not to be read as the uncertainty between filters, in Firefly's joint fits of ground curves either.
 - The manuscript is the unedited one, and some numbers differ between abstract and text (the amplitude 2.40 and 1.75 min, the molecular weight 2.22 and 2.19).
 
+**Results (2026-12-24, 0.60.0, `~/DEV/firefly-runs/hatp36_1223`): two whole fits of `firefly('HAT-P-36 b')`, 50 minutes each, 43 transits. Four of the five criteria are met; criterion 2 is not, as written.**
+
+| | Run one | Run two | Published |
+|---|---|---|---|
+| Rp/R\* | 0.12176 +0.00038 -0.00034 | 0.12171 +0.00037 -0.00034 | 0.1186 +- 0.0012, 0.1192 +- 0.0010; Janiak et al. from TESS 0.1080 +- 0.0007 |
+| a/R\* (converted, e 0.063) | 4.87 +0.11 -0.12 | 4.87 +0.11 -0.12 | 4.665 to 4.950; Janiak et al. from TESS 4.35 +- 0.04 |
+| i | 88.93 +0.74 -0.98 | 88.88 +0.76 -0.99 | |
+| Duration | 2.233 h | 2.233 h | 2.225 +- 0.007 h in the data; 2.48 to 2.61 h from Janiak et al.'s TESS fit |
+
+1. **Met:** `no inconsistency found` in both, neither repaired. The folded plot was looked at: flat residuals, beta 0.98.
+2. **Not met as written:** 2.233 h is 0.027 h under the range of 2.26 to 2.36, about four of its errors (0.007 h, from the data's own duration). It is inside the 2.15 to 2.25 h that the same papers give with the eccentricity, as added before the fit, and within 0.4% of what the data show.
+3. **Met:** 4.87 is within the range; 1.6 combined errors from Wang et al. and Kokori et al., 0.6 from Chakrabarty and Sengupta.
+4. **Met:** 2.5 combined errors above Bakos et al. and 2.4 above Wang et al. Both runs lie on the same side of both papers, so a small real difference is not excluded.
+5. **Met:** the period of the lightcurves, 1.32734722 +- 0.00000019 d, is 1.9 combined errors from Kokori et al.'s. The fit's own, 1.32734698 +- 0.00000009, is 1.3 away, but its prior is ExoClock's and it is no separate evidence.
+
+**What it shows:** on a planet no setting was chosen on, from the TESS data Janiak et al. used, the defaults give the published depth and geometry where their TESS-only fit does not. The two runs agree within 0.2 of their errors. The errors of a/R\* and i are wide because b is near 0; the eccentricity's error is in a/R\*.
+
 **What it suggests for Firefly** (roadmap): the verdict could compare the duration of the fitted transit with that of the archive and of the data, since the duration is what a lightcurve measures best, and could flag limb darkening at the edge of what the law allows. Either would have flagged the TESS-only solution of this paper.
 
 The values of the older papers are as Janiak et al. quote them; those papers were not read. How far the fit is from Janiak et al.'s own TESS-only, SPEARNET, VarAstro and combined solutions is reported and not judged.
