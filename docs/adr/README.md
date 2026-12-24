@@ -78,6 +78,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0070](0070-the-wording-of-the-console.md) | The wording of the console | Accepted (all criteria met) | 2026-12-23 | console, retrieval, prior_builder, analysis/verdict, missions |
 | [0071](0071-independent-checks.md) | Check the priors and the result by independent ways | Accepted (0.61.0; three steps; the velocity check gives a false alarm for HAT-P-2 b) | 2026-12-23 | analysis/preflight, analysis/verdict, radial, validation/crosscheck |
 | [0072](0072-light-of-neighbours.md) | Does the light of neighbouring stars make our radius ratios too small? | Accepted: no, the offset found by Han et al. does not follow the light of the neighbours; nothing built | 2026-12-24 | validation/neighbours |
+| [0073](0073-are-our-tess-radii-low.md) | Are Firefly's own radius ratios from TESS too small? | Proposed (the test is written) | 2026-12-24 | validation/tessradii |
 
 ## References used across ADRs
 
@@ -127,4 +128,4 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [1706.02532](https://arxiv.org/abs/1706.02532) | Gandolfi et al., "The transiting multi-planet system HD3167: a 5.7 MEarth Super-Earth and a 8.3 MEarth mini-Neptune" | no | 2026-12-22 | 0064, 0067 |
 | [2212.06966](https://arxiv.org/abs/2212.06966) | Householder & Weiss, "The Inconsistent use of ω in the RV Equation" | no | 2026-12-22 | 0064, 0066, 0067 |
 | [2001.05942](https://arxiv.org/abs/2001.05942) | Trifonov et al., "A public HARPS radial velocity database corrected for systematic errors" | no | 2026-12-22 | 0067 |
-| [2506.19985](https://arxiv.org/abs/2506.19985) | Han et al., "Hundreds of TESS exoplanets might be larger than we thought" | no | 2026-12-23 | 0072 |
+| [2506.19985](https://arxiv.org/abs/2506.19985) | Han et al., "Hundreds of TESS exoplanets might be larger than we thought" | no | 2026-12-23 | 0072, 0073 |
