@@ -35,6 +35,8 @@ unless stated below.
 | `Unable to add the fit to the summary table`, `Unable to display the results` | The results are still saved in the zip file |
 | `Unable to read the posterior (...), so the values below are the single best sample` | The samples from TransitFit are missing, or the sampler was stopped too early. The values are less reliable than the median ([ADR 0065](../adr/0065-report-the-middle-of-the-posterior.md)) |
 | `Unable to save the posterior samples (...)` | The samples of the fit could not be added to the zip file, for the reason given. The results are not affected ([ADR 0075](../adr/0075-save-the-posteriors.md)) |
+| `All N filters together: the residuals scatter by X ppm ...` | How well a single orbit suits every filter of the fit, where 1 is expected ([every filter in one plot](../reading-results.md#every-filter-in-one-plot)) |
+| `Unable to make the plot of every filter (...)` | The plots which combine the filters could not be created, for the reason given. The fit is not affected ([ADR 0076](../adr/0076-every-filter-in-one-plot.md)) |
 | `Unable to compare the ephemerides (...)`, `Unable to search for the transit (...)` | The ephemeris is used as given by the archive |
 | `Unable to make a fast fit for the priors (...)` | The archive priors are used ([ADR 0045](../adr/0045-a-fast-fit-sets-the-prior.md)) |
 | `The batches were not compared with each other, as their results are only saved when plot=True.` | Set `plot=True` to include this check |

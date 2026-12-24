@@ -111,7 +111,7 @@ def test_many_points_keep_the_density_colours_and_pair_errors_with_points(run, m
     import firefly.plotting.density as density
     monkeypatch.setattr(density, 'DENSITY_MIN_POINTS', 10)
     d = DensityData('WASP-43 b', 3, P, 112)
-    assert d.colour_by == 'density' and d.legend == [] and d.colour['c'] is d.z
+    assert d.colour_by == 'density' and d.legend == [] and d.colour['c'] is d.z and d.colour['alpha'] is d.fade
     # sorted by density, so the errors must have been sorted with the points: rebuild the
     # pairing from the data
     x, y, yerr, *_ = read_fitted_lc('WASP-43 b', 3)
@@ -201,3 +201,31 @@ def test_the_transit_is_in_the_middle_when_the_data_are_mostly_on_one_side(run, 
     assert [len(panels) for panels in seen] == [2, 2, 1, 1]
     for low, high in (limits for panels in seen for limits in panels):
         assert low == -high and np.abs(x).max() < high < 1.1 * np.abs(x).max()
+
+
+# ---- points fade away from the dense ones (ADR 0013, amended 2026-12-24)
+
+def test_a_point_is_as_opaque_as_it_is_dense_and_its_error_bar_fades_with_it(run, monkeypatch):
+    import firefly.plotting.density as density
+    from matplotlib import pyplot as plt
+    monkeypatch.setattr(density, 'DENSITY_MIN_POINTS', 10)
+    d = DensityData('WASP-43 b', 3, P, 112)
+    share = d.z / d.z.max()
+    assert d.fade.max() == 1 and d.fade.min() >= density.FAINTEST == 0.05 and np.allclose(d.fade[share > 0.05], share[share > 0.05])
+    _, ax = plt.subplots()
+    density._error_bars(ax, d, d.diff)
+    bars, = ax.collections
+    assert np.allclose(bars.get_colors()[:, 3], density.BAR * d.fade)
+    ends = np.array([s[:, 1] for s in bars.get_segments()])
+    assert np.allclose(ends[:, 0], d.diff - d.yerr) and np.allclose(ends[:, 1], d.diff + d.yerr)
+    plt.close('all')
+
+
+def test_a_few_points_do_not_fade(run, tmp_path):
+    from firefly.plotting import density
+    d = DensityData('WASP-43 b', 3, P, 112)
+    assert 'alpha' not in d.colour and len(set(d.fade)) == 1
+    for draw in (density._with_errorbars, density._without_errorbars, density._without_residuals, density._without_residuals_or_errorbars):
+        draw(d, tmp_path / 'x.png')
+        assert (tmp_path / 'x.png').stat().st_size > 20000
+        (tmp_path / 'x.png').unlink()

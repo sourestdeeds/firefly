@@ -53,3 +53,9 @@ output that quote the old binned scatter were not regenerated.
 
 Not verified: a multi-filter or `all`-mode fit, where the model line is expected to fall back
 for filters whose parameters are not in `summary_output.csv`.
+
+## Amendment, 2026-12-24 (0.64.0): points fade away from the dense ones (the owner)
+Where the points are coloured by density, a point is as opaque as its density is a share of the largest (at least 5%), and its error bar fades with it, without caps. The owner asked for it on seeing the plot of every filter (ADR 0076) and chose it from four drawings of one fit.
+- **Checked on six planets** of 8 to 224 transits: the middle point is drawn at 20 to 39% and the densest twentieth at 43 to 67%, so one rule suits them.
+- **Points coloured by epoch do not fade:** they are few, and each counts.
+- **What it costs:** an outlier is harder to see. The histogram, the scatter and beta still hold every point.
