@@ -132,7 +132,7 @@ def test_the_plot_setting_is_not_overwritten_by_quick_plots(run_folder, monkeypa
     monkeypatch.setattr(retrieval, 'run_retrieval', lambda *a, **k: seen.update(k))
     monkeypatch.setattr(retrieval, 'quick_plot', lambda *a, **k: None)
     pd.DataFrame({'Time': [1.0], 'Flux': [1.0], 'Flux_err': [0.1]}).to_csv('c.csv')
-    config = FitConfig(plot=True)
+    config = FitConfig(plot=True, level_bound=False)
     config.resolve()
     run = MultiRetrieval('WASP-39 b', config)
     run.host_T = run.host_logg = run.host_z = run.host_r = (1, 1)

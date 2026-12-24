@@ -14,7 +14,7 @@ LOST = dict(b=1.72, radii=[(0.0326, 0.0147)], wrong_level=20, curves=21, snr_bef
 
 
 def ask(facts=LOST, grade=FAILED, priors_edited=False, **settings):
-    given = FitConfig(**settings)
+    given = FitConfig(**dict(dict(level_bound=False), **settings))          # without the bound, which is TESS's default since 0.63
     config = replace(given)
     config.resolve()
     return remedy(dict(grade=grade, reasons=[], facts=facts), config, given, priors_edited)
@@ -29,7 +29,7 @@ def test_a_transit_that_was_lost_though_it_is_in_the_data_gets_the_bound():
 @pytest.mark.parametrize('case', [
     dict(facts={**LOST, 'snr_before': 7.0}), dict(facts={k: v for k, v in LOST.items() if k != 'snr_before'}), dict(facts={**LOST, 'b': 0.4, 'wrong_level': 0}),
     dict(grade=CAUTION), dict(grade=CLEAR), dict(repair=False), dict(edit_priors=True), dict(priors_edited=True), dict(fit_ttv=True), dict(detrending_limits=[[-500, 500]]), dict(normalise=False),
-    dict(level_bound=0.1), dict(mission=['tess', 'jwst']), dict(mission='jwst')])
+    dict(level_bound=0.1), dict(level_bound=None), dict(mission=['tess', 'jwst']), dict(mission='jwst')])
 def test_nothing_else_does(case):
     assert ask(**case) is None
 
@@ -65,7 +65,7 @@ def play(tmp_path, monkeypatch, *script, **settings):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(runner, 'MultiRetrieval', Fit)
     Fit.script, Fit.made = list(script), []
-    runner.FireflyRun('X b', FitConfig(**settings)).run()
+    runner.FireflyRun('X b', FitConfig(**dict(dict(level_bound=False), **settings))).run()
     return sorted(str(p.relative_to(tmp_path / 'firefly')) for p in (tmp_path / 'firefly').rglob('*.zip'))
 
 
@@ -74,7 +74,7 @@ def test_a_failed_fit_is_made_again_and_both_are_kept(tmp_path, monkeypatch, cap
     out = ' '.join(capsys.readouterr().out.split())
     assert zips == ['folded/X b 1 failed.zip', 'folded/X b 2.zip'] and (tmp_path / 'firefly' / 'folded' / 'X b 1 failed.zip').read_text() == '1'
     first, second = Fit.made
-    assert first.config.level_bound is None and first.config.detrending_limits == [[-1000, 1000]] and first.repaired is None
+    assert first.config.level_bound is False and first.config.detrending_limits == [[-1000, 1000]] and first.repaired is None
     assert second.config.level_bound == 0.05 and second.config.detrending_limits is None and second.config.nlive == 300          # the limits follow the star: the first fit's are not handed on
     assert second.repaired == dict(failed_fit='folded/X b 1 failed.zip', reasons=['No transit was fitted.'], changed={'level_bound': 0.05}, why=second.repaired['why'])
     assert out.index('It will be repeated with level_bound=0.05') < out.index('X b 2.zip') < out.index('This is a repaired fit') and 'verdict: no inconsistency found' in out
@@ -92,7 +92,7 @@ def test_a_second_fit_that_crashes_leaves_the_first(tmp_path, monkeypatch, capsy
     assert zips[-1] == 'folded/X b 1 failed.zip' and len(zips) == 2 and zips[0].startswith('Exception/X b') and 'RuntimeError: no memory' in capsys.readouterr().out
 
 
-@pytest.mark.parametrize('grade, settings', [(CLEAR, {}), (CAUTION, {}), (FAILED, dict(repair=False))])
+@pytest.mark.parametrize('grade, settings', [(CLEAR, {}), (CAUTION, {}), (FAILED, dict(repair=False)), (FAILED, dict(level_bound=None))])
 def test_any_other_run_is_as_it_was(tmp_path, monkeypatch, capsys, grade, settings):
     assert play(tmp_path, monkeypatch, grade, CLEAR, **settings) == ['folded/X b 1.zip'] and len(Fit.made) == 1
     out = ' '.join(capsys.readouterr().out.split())

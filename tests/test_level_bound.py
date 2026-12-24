@@ -23,10 +23,27 @@ def curve(folder, name, level, n=50):
     return str(path)
 
 
-def test_it_is_off_unless_asked_for():
+def test_it_is_the_default_for_tess_alone():
     config = resolved()
-    assert config.level_bound is None and config.detrending_limits == [[-1000, 1000]] and TESS_LIMIT == 1000
+    assert config.level_bound == 0.05 and config.detrending_limits is None and TESS_LIMIT == 1000          # the limits follow the curves, once those are cut
+    assert MultiRetrieval('X b', config).transitfit_options()['normalise_limits'] == [0.95, 1.05]
+    config.resolve()                                                                 # again: nothing moves
+    assert config.level_bound == 0.05 and config.detrending_limits is None
+
+
+@pytest.mark.parametrize('settings, limits', [
+    (dict(level_bound=False), [[-1000, 1000]]), (dict(fit_ttv=True), [[-1000, 1000]]), (dict(normalise=False), [[-1000, 1000]]), (dict(detrending_limits=[[-500, 500]]), [[-500, 500]]),
+    (dict(detrending_list=[['custom', np.polyval]]), [[-1000, 1000]]), (dict(mission='jwst'), [[-1, 1]]), (dict(mission=['tess', 'jwst']), [[-1, 1]])])
+def test_it_is_off_where_it_was_turned_off_or_was_not_tested(settings, limits):
+    config = resolved(**settings)
+    assert config.level_bound is False and config.detrending_limits == limits
     assert 'normalise_limits' not in MultiRetrieval('X b', config).transitfit_options()
+    again = resolved(**{k: v for k, v in config.record() if k in ('mission', 'level_bound', 'detrending_limits', 'fit_ttv', 'normalise', 'detrending_list')})         # from what variables.txt holds
+    assert again.level_bound is False and again.detrending_limits == limits
+
+
+def test_a_bound_that_is_asked_for_is_used_in_a_timing_fit():
+    assert resolved(fit_ttv=True, level_bound=0.05).level_bound == 0.05
 
 
 @pytest.mark.parametrize('bound', [0.05, 0.1])
@@ -81,7 +98,7 @@ def test_limits_the_user_gave_are_kept(tmp_path, monkeypatch, capsys):
 
 
 def test_without_it_the_curves_stay_in_raw_flux_and_nothing_is_said(tmp_path, monkeypatch, capsys):
-    r, curves = run(tmp_path, monkeypatch, [2e4, 1e5])
+    r, curves = run(tmp_path, monkeypatch, [2e4, 1e5], level_bound=False)
     assert [pd.read_csv(p).Flux.median() for p in curves.paths] == pytest.approx([2e4, 1e5], rel=1e-3)
     assert r.config.detrending_limits == [[-1000, 1000]] and 'Levels:' not in capsys.readouterr().out and np.isnan(curves.median_level())
 

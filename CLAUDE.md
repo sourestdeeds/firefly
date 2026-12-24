@@ -159,9 +159,9 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
   JWST white-light curves, six NGTS curves, one TESS light curve and radial velocities in
   one dynesty run (found 2026-12-15). State both wherever the joint mode is described.
 - **Detrending limits.** `firefly(detrending_limits=None)` resolves to
-  `[[-1000, 1000]]` for TESS alone (raw flux in e-/s) and `[[-1, 1]]` otherwise (curves divided by their median).
-  The wide limits let the polynomial run away on flux normalised to 1, giving a steep line. Whether TESS should use
-  normalised curves and +-1 is ADR 0030's open question (arm B, being run).
+  `[[-1, 1]]` for several missions or any but TESS (curves divided by their median). TESS alone uses `level_bound=0.05` since 0.63.0: curves divided by their median, limits
+  1000 e-/s as a share of the star's flux. `level_bound=False` gives raw flux and `[[-1000, 1000]]`, as do `fit_ttv`, `normalise=False` and a baseline that is no polynomial.
+  The wide limits let the polynomial run away on flux normalised to 1, giving a steep line.
 - **Period prior.** Both pipelines move the t0 prior to the transit epoch nearest the
   data and narrow P to the archive uncertainty (fixed if there is none)
   (`Retrieval.centre_ephemeris`, ADR 0004). The TESS-style prior (sigma = P x 1e-3,
@@ -177,7 +177,7 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
   1.5/min of its flux, and a flat model (a planet that misses the star) scores a constant 1e7 in chi-squared; for precise
   photometry a transit model with a wrong constant scores worse than that, so the sampler sits on the plateau and returns
   wrong-level curves and b above 1 + Rp/R\*. Bounding the constant to +-5% removed the failure on all three (the owner prefers
-  +-5% as the default, 2026-12-19; the per-curve version is being verified before it is built). **The per-curve version is `level_bound` (0.44.0, ADR 0055, TESS alone, off by default until its pairs of runs are read): curves divided by their median, the constant within 5% of 1, detrending limits 1000 e-/s as a share of the star's flux. With limits of +-1 (B5) it failed on two planets; the limits were the cause (ADR 0047).** For other missions it is an option since 0.51.0 (ADR 0062): each filter has limits that follow the length of its curves (`Mission.trend_limit`; TESS keeps its own rule), and no fit has been made with it yet. An entry of `external_curves` takes `exposure` in minutes. `normalise_limits` is **one pair
+  +-5% as the default, 2026-12-19; the per-curve version is being verified before it is built). **The per-curve version is `level_bound` (0.44.0, ADR 0055; **the default for TESS alone since 0.63.0, the owner's choice although KOI-94 d missed criterion 4 by 1.03 to 1**): curves divided by their median, the constant within 5% of 1, detrending limits 1000 e-/s as a share of the star's flux. With limits of +-1 (B5) it failed on two planets; the limits were the cause (ADR 0047).** For other missions it is an option since 0.51.0 (ADR 0062): each filter has limits that follow the length of its curves (`Mission.trend_limit`; TESS keeps its own rule), and no fit has been made with it yet. An entry of `external_curves` takes `exposure` in minutes. `normalise_limits` is **one pair
   for the whole retrieval**: set round the median of all curves it breaks when sectors differ by more than the bound
   (it did at +-1%), so a shipped bound needs curves divided by their own median first.
 - **Window cap (ADR 0037, 0.32.0).** `window_phase=0.15` limits each transit window to 0.15 of the period either side (never

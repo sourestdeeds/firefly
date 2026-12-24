@@ -68,7 +68,7 @@ The JWST data differ from TESS in both precision and units, so several of the de
 | Setting | With JWST |
 |---|---|
 | Lightcurves | The white-light curve from MAST, divided by its median. Where this is unusable, one is [created from the spectra](#curves-summed-from-the-spectra) |
-| Detrending limits | `[[-1, 1]]`, as the lightcurves are normalised to 1. For TESS alone these are `[[-1000, 1000]]` |
+| Detrending limits | `[[-1, 1]]`, as the lightcurves are normalised to 1. For TESS alone these are calculated from the flux of the star |
 | `error_scaling` | Enabled. An additional scatter term is fitted for each lightcurve, within the limits `[1e-7, 1e-2]` |
 | `ldtk_uncertainty_multiplier` | 10, which increases the uncertainty on the limb darkening. The TransitFit paper uses this value for all five of its systems, whereas Firefly only applies it to fits with JWST or HST |
 | Eccentricity | Fixed at 0 if the archive value is less than 2.45 times its error ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)). This can be changed with `fit_eccentricity` |
