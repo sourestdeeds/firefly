@@ -27,7 +27,7 @@ oc_fold, period_change, velocities and Queue. docs/adr/ records why the code is 
 """
 
 name = 'firefly'
-__version__ = '0.64.0'
+__version__ = '0.66.0'
 
 from .auto_retrieval import firefly
 from .planet_queue import Queue

@@ -82,7 +82,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0074](0074-the-star-from-gaia.md) | Is a/R\* from a uniform catalogue of stars closer to the published values? | Accepted: no, 7.7 and 7.8% off where the archive is 5.5%; nothing built | 2026-12-24 | validation/stars |
 | [0075](0075-save-the-posteriors.md) | Keep the posterior samples, and the corner plots of the batches when asked for | Accepted (0.63.0) | 2026-12-24 | analysis/posterior, retrieval |
 | [0076](0076-every-filter-in-one-plot.md) | Every filter of a joint fit in one density plot | Accepted (0.64.0) | 2026-12-24 | plotting/combined |
-| [0077](0077-sudden-jumps.md) | Sudden jumps in a JWST light curve | Proposed (the test is written) | 2026-12-24 | analysis/jumps, validation/jwst |
+| [0077](0077-sudden-jumps.md) | Sudden jumps in a JWST light curve | Accepted: a warning; nothing is corrected | 2026-12-24 | analysis/jumps, validation/jwst |
 
 ## References used across ADRs
 

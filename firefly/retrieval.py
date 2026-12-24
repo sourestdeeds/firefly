@@ -38,7 +38,7 @@ from .curves import CurveSet
 from . import ephemeris_source
 from .analysis.posterior import drop_batch_plots, read_orbit, read_posterior, save_samples, write_posterior
 from .console import results_block
-from .analysis import duration, fast_fit, find, orbit_check, preflight, stars, verdict
+from .analysis import duration, fast_fit, find, jumps, orbit_check, preflight, stars, verdict
 from .analysis.period_change import CONSTANT, period_change
 from .analysis.ephemeris import GENERIC_LD, data_ephemeris, fit_midtime, shape_from_priors, transit_shape
 from .missions import MISSIONS, FilterSet
@@ -355,6 +355,31 @@ class Retrieval(ABC):
             extra.append(r)
         concat([pr, DataFrame(extra)], ignore_index=True
                ).to_csv(self.priors_csv, index=False)
+
+    def check_jumps(self, labels, owners):
+        '''
+        Look for sudden jumps in what the fit leaves of the curves of missions that can have them (`Mission.jumps`), warn of each filter that has any and write jumps.csv (ADR 0077). `labels` and
+        `owners` are the names and the Missions of the filters. It changes no result and never stops a run.
+        '''
+        searched = [i for i, mission in enumerate(owners) if getattr(mission, 'jumps', False)]
+        if not searched:
+            return
+        try:
+            found = jumps.in_fit(self.exo_folder, searched, self.fitted_period())
+            if found.empty:
+                return
+            found.to_csv(f'{self.exo_folder}/jumps.csv', index=False)
+            def where(rows):
+                return ', '.join(f'{1e6 * size:+.0f} ppm at {hours:+.2f} h' for size, hours in zip(rows['size'], rows['hours']))
+            for i, rows in found.groupby('filter'):
+                inside, edge = rows[~rows.edge], rows[rows.edge]
+                if len(inside):
+                    print(f'Warning: {labels[i]} has {plural(len(inside), "sudden jump")} in its residuals ({where(inside)} from the middle of the transit). The baseline cannot follow a jump, '
+                          'so the depth of this filter may be wrong. The cause may be the telescope, a spot on the star or a flare. Look at its density plot.')
+                if len(edge):
+                    print(f'Warning: {labels[i]} does not follow the model at the start or end of the transit ({where(edge)} from the middle). The fitted time or shape is likely to be wrong for this filter.')
+        except Exception as e:
+            say(f'Unable to look for jumps in the lightcurves ({type(e).__name__}: {e}).')
 
     def check_curve_levels(self, labels):
         '''
@@ -934,6 +959,7 @@ class MultiRetrieval(Retrieval):
         self.check_fold(labels, len(curves))
         self.check_inclination()
         self.check_curve_levels(labels)
+        self.check_jumps(labels, owners)
         self.summarise_posterior()
         self.show_results(labels)
         self.verdict = self.show_verdict()

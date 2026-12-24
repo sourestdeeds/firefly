@@ -193,7 +193,7 @@ checked: fit TESS and JWST separately and compare the mid-times with the linear 
 paper does; JWST systematics (trim the first integrations, a tilt or step term, order chosen by BIC, or build the
 curve from `_x1dints`); each mode's throughput curve in place of the boxcars; JWST targets other than WASP-39 b
 (WASP-96 b, NIRCam, NIRSpec, MIRI); and a warning when `nlive` is below about 10 per free parameter. **The step term has a case now (2026-12-23):** WASP-39 b's G395H
-visit of programme 1366 has the mirror tilt that Alderson et al. (arXiv:2211.10488) correct, and Firefly's model runs through the middle of it (ADR 0061). First a warning that names a step in the residuals, then a term for it.
+visit of programme 1366 has the mirror tilt that Alderson et al. (arXiv:2211.10488) correct, and Firefly's model runs through the middle of it (ADR 0061). **The warning is built (ADR 0077, 2026-12-24)**, and a quarter of 192 public transit curves have a jump of some kind. Next: a step term in the fit for the filters that have one, at the time found.
 
 Lower priority, from the removed `docs/future-work.md`: test what `weighted_uncertainties` does to a batched TESS fit
 before choosing a default; UltraNest as an optional cross-check sampler (not a dependency today); Python 3.12 and later
