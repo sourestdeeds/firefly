@@ -81,7 +81,7 @@ were unused, or no longer worked, were removed.
 | `from firefly._plot import oc, oc_fold` | `from firefly import oc, oc_fold` |
 | `from firefly._utils import _fits` (manual MAST download) | `from firefly.missions import TessMission`, then `TessMission(...).download()` |
 | `discover`, `plot_epoch`, `mw`, `lc_plot`, `clip`, `spearnet_archive_ld_params` | Removed. `discover` always raised `NameError` and `plot_epoch` failed under pandas 3 |
-| `main.py`, `run.py`, `runray.py`, `firefly.ipynb` in the top folder | Moved to `legacy/`, which is not supported |
+| `main.py`, `run.py`, `runray.py`, `firefly.ipynb` in the top folder | Removed. They can be found in the git history |
 | `lightkurve`, `pyastronomy` dependencies | No longer needed |
 
 The structure of the new code is explained in the [design decisions](design-decisions.md), and the differences in

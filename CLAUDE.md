@@ -120,7 +120,6 @@ matches their description; the rules below do not depend on them.
 | `firefly/prior_builder.py` | `PriorBuilder` and `priors()`. |
 | `firefly/plotting/` | `density.py` (with the t1/t4 lines and the star and planet inset, ADR 0036), `system.py` (what the inset shows and where each number comes from: fit, archive or illustrative), `orbit.py` (the orbit as Earth sees it, for the inset), `textures.py` (the procedural pictures of the star, planet and Earth), `timing.py` (O-C), `style.py`. |
 | `firefly/discovery.py` | `mast`. |
-| `legacy/` | The pre-rewrite driver scripts (`main.py`, `run.py`, `runray.py`, a notebook). Not supported. The archived pre-rewrite package and the parity harness were removed on 2026-12-13; they are in git history (`docs/legacy-differences.md`). |
 | `docs/adr/` | Architecture decision records and their index. |
 | `docs/conf.py`, `docs/index.md`, `docs/guide/`, `docs/reference/`, `docs/_static/` | The documentation site (ADR 0043): Sphinx, `myst_parser`, the Read the Docs theme with a firefly colour scheme; the pages of the user guide and reference, with the ADRs and notes rendered where they are. Built by `.github/workflows/docs.yml` (`-W`, so a warning fails the pull request) and deployed to GitHub Pages; `.readthedocs.yaml` builds the same sources. `tests/test_docs.py` keeps the argument, mission, environment-variable and warning references in step with the code. |
 | `docs/jwst-fitting-research.md` | Literature check, verdict per choice, limitations (its next steps live in the roadmap). |
