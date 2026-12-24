@@ -42,7 +42,7 @@ def test_no_verdict_is_no_reason():
 
 
 class Fit:
-    '''Stands in for MultiRetrieval: each fit writes a zip and gives the next verdict of `script`.'''
+    '''Stands in for Retrieval: each fit writes a zip and gives the next verdict of `script`.'''
     script, made = [], []
 
     def __init__(self, exoplanet, config):
@@ -63,7 +63,7 @@ class Fit:
 
 def play(tmp_path, monkeypatch, *script, **settings):
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(runner, 'MultiRetrieval', Fit)
+    monkeypatch.setattr(runner, 'Retrieval', Fit)
     Fit.script, Fit.made = list(script), []
     runner.FireflyRun('X b', FitConfig(**dict(dict(level_bound=False), **settings))).run()
     return sorted(str(p.relative_to(tmp_path / 'firefly')) for p in (tmp_path / 'firefly').rglob('*.zip'))
@@ -100,11 +100,11 @@ def test_any_other_run_is_as_it_was(tmp_path, monkeypatch, capsys, grade, settin
 
 
 def test_the_second_fit_says_in_its_folder_what_it_is(tmp_path, monkeypatch):
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
     config = FitConfig(level_bound=0.05)
     config.resolve()
-    r = MultiRetrieval('X b', config)
+    r = Retrieval('X b', config)
     assert r.repaired is None and r.verdict is None
     r.repaired = dict(failed_fit='a failed.zip', reasons=['x'], changed={'level_bound': 0.05}, why='y')
     monkeypatch.setattr(r, 'load_priors', lambda *a, **k: 1 / 0)               # stop there

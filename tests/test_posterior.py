@@ -121,8 +121,8 @@ def test_the_side_towards_the_archive_counts():
 
 
 def test_without_samples_the_run_goes_on_and_says_what_it_reports(tmp_path, capsys):
-    from firefly.retrieval import MultiRetrieval
-    run = MultiRetrieval.__new__(MultiRetrieval)
+    from firefly.retrieval import Retrieval
+    run = Retrieval.__new__(Retrieval)
     run.exo_folder = str(tmp_path)
     (tmp_path / 'output_parameters').mkdir()
     type(run).results_folder.fget if isinstance(getattr(type(run), 'results_folder', None), property) else setattr(run, 'results_folder', str(tmp_path / 'output_parameters'))
@@ -157,8 +157,8 @@ def test_a_fit_that_was_stopped_early_reports_no_false_error(tmp_path):
 def test_a_run_makes_the_medians_before_it_shows_them(tmp_path, capsys):
     import inspect
 
-    from firefly.retrieval import MultiRetrieval
-    run = MultiRetrieval.__new__(MultiRetrieval)
+    from firefly.retrieval import Retrieval
+    run = Retrieval.__new__(Retrieval)
     folder = leave(tmp_path / 'output_parameters', valley())
     if not isinstance(getattr(type(run), 'results_folder', None), property):
         run.results_folder = folder
@@ -168,5 +168,5 @@ def test_a_run_makes_the_medians_before_it_shows_them(tmp_path, capsys):
     shown = capsys.readouterr().out
     assert '4.30 ±' in shown or '4.30 +' in shown
     assert 'median of the posterior' in ' '.join(shown.split())
-    steps = inspect.getsource(MultiRetrieval.run)
+    steps = inspect.getsource(Retrieval.run)
     assert steps.index('self.fit(') < steps.index('self.summarise_posterior()') < steps.index('self.show_results(') < steps.index('self.post_process(')

@@ -68,7 +68,7 @@ class Mission(ABC):
        the median time step of the data is not the right cadence;
     4. add the class to firefly.missions.MISSIONS.
 
-    Every choice of missions runs through MultiRetrieval (ADR 0029).
+    Every choice of missions runs through Retrieval (ADR 0029).
     '''
 
     name = None     # as given in firefly(mission=...)

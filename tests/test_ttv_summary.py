@@ -13,7 +13,7 @@ import pytest
 
 from firefly import retrieval
 from firefly.config import FitConfig
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 
 P, T0, PLANET, N = 3.0, 2458000.0, 'TTV b', 40
 AMPLITUDE_D, PERIOD_EPOCHS = 2e-3, 7          # an O-C of 2.9 minutes repeating every seven epochs
@@ -23,7 +23,7 @@ AMPLITUDE_D, PERIOD_EPOCHS = 2e-3, 7          # an O-C of 2.9 minutes repeating 
 def ttv_run(tmp_path, monkeypatch):
     """A TESS-only TTV run folder: per-epoch t0 rows with an injected sinusoid, the curves' own times, and a SPEARNET row for the planet."""
     monkeypatch.chdir(tmp_path)
-    run = MultiRetrieval(PLANET, FitConfig(fit_ttv=True))
+    run = Retrieval(PLANET, FitConfig(fit_ttv=True))
     folder = Path(run.exo_folder)
     folder.mkdir(parents=True)
     epochs = np.arange(N)
@@ -37,7 +37,7 @@ def ttv_run(tmp_path, monkeypatch):
     data = tmp_path / 'package_data'
     data.mkdir()
     pd.DataFrame({'pl_name': [PLANET], 'pl_tranmid': [T0], 'pl_tranmiderr1': [1e-4]}).to_csv(data / 'spear.csv', index=False)
-    monkeypatch.setattr(retrieval, 'DATA_DIR', str(data))
+    monkeypatch.setattr(retrieval.output, 'DATA_DIR', str(data))
     Path('firefly/plots/oc').mkdir(parents=True)
     Path('firefly/data').mkdir(exist_ok=True)
     results = type('Results', (), dict(P=P))()
@@ -62,7 +62,7 @@ def test_it_writes_both_figures_and_one_row_with_the_o_c_numbers(ttv_run):
 
 def test_a_planet_missing_from_the_spearnet_table_is_written_to_a_file_not_raised(ttv_run):
     run, results = ttv_run
-    pd.DataFrame({'pl_name': ['Other b'], 'pl_tranmid': [T0], 'pl_tranmiderr1': [1e-4]}).to_csv(Path(retrieval.DATA_DIR) / 'spear.csv', index=False)
+    pd.DataFrame({'pl_name': ['Other b'], 'pl_tranmid': [T0], 'pl_tranmiderr1': [1e-4]}).to_csv(Path(retrieval.output.DATA_DIR) / 'spear.csv', index=False)
     run.summarise_ttv(results, {})
     assert 'KeyError' in Path(run.exo_folder, 'ttv_traceback.txt').read_text() or 'TTV b' in Path(run.exo_folder, 'ttv_traceback.txt').read_text()
     assert not Path('firefly/data/spear_ttv.csv').exists()

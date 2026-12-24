@@ -16,7 +16,7 @@ from firefly.config import FitConfig
 from firefly.curves import CurveSet
 from firefly.prior_builder import PriorBuilder
 from firefly.results import FitResults
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 from firefly.runner import FireflyRun
 
 FIXTURES = Path(__file__).parent / 'fixtures' / 'archives'
@@ -93,8 +93,8 @@ def test_short_term_oc_failure_still_writes_the_ttv_summary(run_folder, monkeypa
         Path('firefly/WASP-18 b/WASP-18 b o-c longterm.jpg').write_bytes(b'x')
         return 1, 2, 3, 4, 5
 
-    monkeypatch.setattr(retrieval, 'oc_fold', fake_oc_fold)
-    run = MultiRetrieval('WASP-18 b', FitConfig(fit_ttv=True))
+    monkeypatch.setattr(retrieval.output, 'oc_fold', fake_oc_fold)
+    run = Retrieval('WASP-18 b', FitConfig(fit_ttv=True))
     Path(run.exo_folder).mkdir()
     Path('firefly/plots/oc').mkdir(parents=True)
     results = type('R', (), dict(P=1, Perr=0, t0=2, t0err=0, a=1, aerr=0, rp=1,
@@ -112,7 +112,7 @@ def test_a_period_without_uncertainty_is_fixed(run_folder):
     archive.catalog.nasa['pl_orbpererr1'] = np.nan
     pr = pd.DataFrame({'Parameter': ['P', 't0'], 'Distribution': ['gaussian'] * 2,
                        'Input_A': [4.0, 1.0], 'Input_B': [0.004, 0.007]})
-    MultiRetrieval('WASP-39 b', FitConfig(mission='jwst'))._constrain_period(pr)
+    Retrieval('WASP-39 b', FitConfig(mission='jwst'))._constrain_period(pr)
     assert pr.Distribution[0] == 'fixed' and pr.Input_B[0] == ''
     assert pr.Input_B[1] == 0.007
 
@@ -120,7 +120,7 @@ def test_a_period_without_uncertainty_is_fixed(run_folder):
 def test_no_transits_stops_before_the_fit(run_folder, monkeypatch):
     from firefly.missions import TessMission
     monkeypatch.setattr(TessMission, 'download', lambda self: ([], []))
-    run = MultiRetrieval('WASP-39 b', FitConfig())
+    run = Retrieval('WASP-39 b', FitConfig())
     run.t0, run.P, run.t14 = 1.0, 1.0, 1.0
     with pytest.raises(RuntimeError, match='No transits'):
         run.prepare_curves()
@@ -130,11 +130,11 @@ def test_the_plot_setting_is_not_overwritten_by_quick_plots(run_folder, monkeypa
     from firefly import retrieval
     seen = {}
     monkeypatch.setattr(retrieval, 'run_retrieval', lambda *a, **k: seen.update(k))
-    monkeypatch.setattr(retrieval, 'quick_plot', lambda *a, **k: None)
+    monkeypatch.setattr(retrieval.output, 'quick_plot', lambda *a, **k: None)
     pd.DataFrame({'Time': [1.0], 'Flux': [1.0], 'Flux_err': [0.1]}).to_csv('c.csv')
     config = FitConfig(plot=True, level_bound=False)
     config.resolve()
-    run = MultiRetrieval('WASP-39 b', config)
+    run = Retrieval('WASP-39 b', config)
     run.host_T = run.host_logg = run.host_z = run.host_r = (1, 1)
     curves = CurveSet(1, 1, 1, 1, 1)
     curves.curves = [('c.csv', 0)]
@@ -217,8 +217,8 @@ def test_a_planet_without_a_tic_id_still_gets_priors(run_folder):
 
 
 def _tess_run_with_curves(config, tmp_curve_time):
-    """A MultiRetrieval with priors written and one curve at the given time."""
-    run = MultiRetrieval('WASP-18 b', config)
+    """A Retrieval with priors written and one curve at the given time."""
+    run = Retrieval('WASP-18 b', config)
     Path(run.exo_folder).mkdir(parents=True, exist_ok=True)
     run.load_priors(run.archive)
     curve = Path(run.exo_folder) / 'c.csv'

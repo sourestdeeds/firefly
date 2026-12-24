@@ -9,7 +9,7 @@ from firefly import retrieval
 from firefly.analysis import orbit_check, verdict
 from firefly.config import FitConfig
 from firefly.radial import velocities as radial
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 from firefly.utils.geometry import stretch
 
 HATP2 = dict(ecc=.517, ecc_err=.0019, w=188., w_err=.6, g=float(stretch(.517, 188.)))            # the orbit of ADR 0066, NASA's
@@ -53,10 +53,10 @@ def run(monkeypatch, result, orbit=HATP2, **settings):
             raise result
         return result
     monkeypatch.setattr(radial, 'velocities', ask)
-    monkeypatch.setattr(retrieval, 'ORBITS_SEEN', {})
+    monkeypatch.setattr(retrieval.checks, 'ORBITS_SEEN', {})
     config = FitConfig(**settings)
     config.resolve()
-    r = MultiRetrieval('HAT-P-2 b', config)
+    r = Retrieval('HAT-P-2 b', config)
     r.orbit = orbit
     return r.check_orbit(), r.check_orbit(), asked
 
@@ -89,7 +89,7 @@ def test_the_verdict_names_both_factors(tmp_path, monkeypatch):
 
 def test_the_run_checks_the_orbit_after_the_priors_and_before_the_fit_and_the_option_is_a_bool():
     import inspect
-    source = inspect.getsource(MultiRetrieval.run)
+    source = inspect.getsource(Retrieval.run)
     assert source.index('self.load_priors(') < source.index('self.orbit_check = self.check_orbit()') < source.index('self.fit(')
     assert FitConfig().cross_check is False
     with pytest.raises(ValueError, match='cross_check'):

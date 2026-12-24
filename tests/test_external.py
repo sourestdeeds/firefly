@@ -9,7 +9,7 @@ import pytest
 from firefly.config import FitConfig
 from firefly.curves import CurveSet
 from firefly.missions import MISSIONS, ExternalMission, FilterSet
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 from firefly.runner import FireflyRun
 
 SAMPLE = str(Path(__file__).parent / 'fixtures' / 'hatp26b_spearnet_sample.txt')
@@ -120,7 +120,7 @@ def test_curves_and_mission_must_agree(tmp_path):
     with pytest.raises(SystemExit, match='no external_curves'):
         run_with(mission=['tess', 'external']).pipeline()
     assert isinstance(run_with(mission=['tess', 'external'],
-                               external_curves=[entry()]).pipeline(), MultiRetrieval)
+                               external_curves=[entry()]).pipeline(), Retrieval)
 
 
 def test_limb_darkening_is_inflated_only_with_jwst():
@@ -138,7 +138,7 @@ def test_limb_darkening_is_inflated_only_with_jwst():
 
 def multi(tmp_path, monkeypatch, **kw):
     monkeypatch.chdir(tmp_path)
-    run = MultiRetrieval('HAT-P-26 b', FitConfig(mission='external', external_curves=[entry()], **kw))
+    run = Retrieval('HAT-P-26 b', FitConfig(mission='external', external_curves=[entry()], **kw))
     run.config.resolve()
     run.t0, run.P, run.t14 = 2455000.0, 4.2345, 110.0
     return run
@@ -249,7 +249,7 @@ def test_a_bad_entry_is_raised_before_the_run_starts_not_archived():
 def test_the_resolved_entries_are_written_to_the_run_folder(tmp_path, monkeypatch):
     import json
     monkeypatch.chdir(tmp_path)
-    run = MultiRetrieval('HAT-P-26 b', FitConfig(mission='external', external_curves=[entry()]))
+    run = Retrieval('HAT-P-26 b', FitConfig(mission='external', external_curves=[entry()]))
     run.config.resolve()
     run.t0, run.P, run.t14 = 2455000.0, 4.2345, 110.0
     run.curve_set = lambda: CurveSet(run.t0, run.P, run.t14, 0.25, 12)
@@ -318,7 +318,7 @@ def test_the_run_smears_the_filter_that_states_an_exposure_under_its_final_numbe
     table.assign(Time=table.Time + 1.2).to_csv(away['path'], index=False)
     away['filter'] = [400, 500]
     entries = [away, {**long_cadence(tmp_path, 'b'), 'exposure': 30}, long_cadence(tmp_path, 'c', 5)]
-    run = MultiRetrieval('X b', FitConfig(mission='external', external_curves=entries, level_bound=0.05))
+    run = Retrieval('X b', FitConfig(mission='external', external_curves=entries, level_bound=0.05))
     run.config.resolve()
     run.t0, run.P, run.t14, run.host_r = 2457000.0, 2.5, 144.0, (1., 0.01)
     curves, rows, labels, owners = run.prepare_curves()

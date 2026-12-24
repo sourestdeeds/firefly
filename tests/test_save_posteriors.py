@@ -6,7 +6,7 @@ from test_posterior import NAMES, leave, valley
 
 from firefly.analysis import posterior
 from firefly.config import FitConfig
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 
 BATCH = [['a', None, None, None], ['inc', None, None, None], ['rp', None, 0, None], ['norm', 0, 0, 3]]
 
@@ -16,7 +16,7 @@ def finished(tmp_path, monkeypatch, folded=True, **settings):
     monkeypatch.chdir(tmp_path)
     config = FitConfig(**settings)
     config.resolve()
-    r = MultiRetrieval('X b', config)
+    r = Retrieval('X b', config)
     out = tmp_path / 'firefly' / 'X b'
     leave(out / 'output_parameters', valley(1, 20000), valley(2, 20000))
     if folded:
@@ -69,7 +69,7 @@ def test_the_file_gives_the_values_that_the_run_reports(tmp_path):
 
 def test_a_failure_is_one_line_and_no_samples_are_none(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    r = MultiRetrieval('X b', FitConfig())
+    r = Retrieval('X b', FitConfig())
     r.keep_posteriors()                                     # a fit that left nothing
     assert capsys.readouterr().out == ''
     folder = tmp_path / 'firefly' / 'X b' / 'output_parameters' / 'quicksaves'

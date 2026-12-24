@@ -169,7 +169,7 @@ def test_the_real_visits_coefficients_fit_inside_the_limits_and_the_ramps_go():
 @pytest.mark.parametrize('mode, n_visits', [('folded', 3)])
 def test_transitfit_fits_injected_visits_each_with_its_own_coefficients(
         tmp_path, monkeypatch, mode, n_visits):
-    """A real run_retrieval with the (models, limits) pair that MultiRetrieval builds from
+    """A real run_retrieval with the (models, limits) pair that Retrieval builds from
     the 'wfc3' model, on synthetic visits with different ramps, with two processes (so the
     callable is pickled for the workers). Checks the plumbing: the shared pair of limits
     is accepted, each visit gets its own five coefficients, and the transit depth is recovered. Plotting is on, as Firefly runs it: TransitFit's
@@ -372,14 +372,14 @@ def test_the_external_mission_alone_does_not_inflate_it(tmp_path):
 
 
 def drift_run(tmp_path, monkeypatch, with_wfc3, sigma_P):
-    """A MultiRetrieval with two curves 3000 epochs apart (about 6.7 years at P = 0.81 d)."""
+    """A Retrieval with two curves 3000 epochs apart (about 6.7 years at P = 0.81 d)."""
     from types import SimpleNamespace
 
     from firefly.config import FitConfig
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
     # the archive's period prior alone is under test, so the data ephemeris is off
-    run = MultiRetrieval('WASP-43 b', FitConfig(mission='hst' if with_wfc3 else 'tess', data_ephemeris=False))
+    run = Retrieval('WASP-43 b', FitConfig(mission='hst' if with_wfc3 else 'tess', data_ephemeris=False))
     run.t0, run.P, run.t14 = 2455000.0, 0.8134, 130.0
     paths = []
     for k, epoch in enumerate((0, 3000)):
@@ -412,11 +412,11 @@ def test_the_warning_is_not_printed_for_a_tess_only_fit(tmp_path, monkeypatch, c
 def test_the_run_gives_transitfit_the_custom_model_with_its_shared_limits(tmp_path, monkeypatch):
     from firefly.config import FitConfig
     from firefly.missions import FilterSet, HstMission
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
     fake_reduction(tmp_path, monkeypatch, visits=(0, 1, 2))
     cfg = FitConfig(mission='hst')
-    run = MultiRetrieval('WASP-43 b', cfg)
+    run = Retrieval('WASP-43 b', cfg)
     run.config.resolve()
     m = HstMission.from_config('WASP-43 b', str(tmp_path / 'run'), cfg)
     for _, path in m.presplit(FilterSet()):
@@ -431,10 +431,10 @@ def test_the_pipeline_keeps_every_time_findable_and_marks_each_visit(tmp_path, m
     """prepare_curves median-normalises and rewrites each csv, and the data-paths file is
     what TransitFit reads. The model it is given must be the one the reader filled."""
     from firefly.config import FitConfig
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
     fake_reduction(tmp_path, monkeypatch, visits=(0, 1, 2))
-    run = MultiRetrieval('WASP-43 b', FitConfig(mission='hst'))
+    run = Retrieval('WASP-43 b', FitConfig(mission='hst'))
     run.config.resolve()
     run.t0, run.P, run.t14 = 2457423.44976, 0.81347406, 69.0
     curves, rows, labels, owners = run.prepare_curves()
@@ -454,7 +454,7 @@ def test_the_pipeline_keeps_every_time_findable_and_marks_each_visit(tmp_path, m
 @pytest.mark.slow
 def test_transitfit_fits_wfc3_visits_beside_polynomial_and_detrended_curves(tmp_path, monkeypatch):
     """ADR 0014: the three kinds of detrending a joint fit has, in one real run_retrieval with
-    the models and limits MultiRetrieval builds: two WFC3 visits (the custom model, one set of
+    the models and limits Retrieval builds: two WFC3 visits (the custom model, one set of
     five coefficients each), two curves with a linear trend (nth order, one set each) and one
     already detrended curve (off), each in a filter of its own with its own depth."""
     batman = pytest.importorskip('batman')

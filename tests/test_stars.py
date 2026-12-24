@@ -107,5 +107,5 @@ def test_the_verdict_of_a_real_run_has_the_stars_that_were_read(value, questione
 
 def test_a_run_reads_the_stars_after_its_priors_and_before_the_fit():
     import inspect
-    source = inspect.getsource(retrieval.MultiRetrieval.run)
+    source = inspect.getsource(retrieval.Retrieval.run)
     assert source.index('self.load_priors(') < source.index('self.stars = self.read_stars()') < source.index('self.fit(')

@@ -43,7 +43,7 @@ def _firefly_calls():
 
 def _pipeline_options():
     """Keyword names each pipeline adds to run_retrieval via transitfit_options()."""
-    tree = ast.parse((Path(firefly.__file__).parent / 'retrieval.py').read_text())
+    tree = ast.parse((Path(firefly.__file__).parent / 'retrieval' / '__init__.py').read_text())
     return [[k.arg for call in ast.walk(f) if isinstance(call, ast.Call)
              and getattr(call.func, 'id', '') == 'dict' for k in call.keywords]
             for f in ast.walk(tree)
@@ -96,7 +96,7 @@ def _write_inputs(root, detrending=(0, 0)):
     pd.DataFrame(paths, columns=['Path', 'Telescope', 'Filter', 'Epochs',
                                  'Detrending']
                  ).to_csv(root / 'data.csv', index=False)
-    # Same layout as PriorBuilder and MultiRetrieval.adapt_priors write
+    # Same layout as PriorBuilder and Retrieval.adapt_priors write
     pd.DataFrame([
         ['P', 'fixed', TRUE['P'], '', ''],
         ['t0', 'gaussian', TRUE['t0'], 7e-3, ''],

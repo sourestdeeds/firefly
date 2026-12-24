@@ -4,12 +4,12 @@ import pytest
 from firefly import retrieval
 from firefly.config import FitConfig
 from firefly.curves import CurveSet
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 
 
 def run_with(counts, **kw):
-    """A MultiRetrieval whose curves are `counts` per filter."""
-    run = MultiRetrieval('WASP-39 b', FitConfig(mission='jwst', **kw))
+    """A Retrieval whose curves are `counts` per filter."""
+    run = Retrieval('WASP-39 b', FitConfig(mission='jwst', **kw))
     curves = CurveSet(2455000, 4, 100, 0.25, 12)
     curves.curves = [(f'c{f}_{i}.csv', f) for f, n in enumerate(counts) for i in range(n)]
     return run, curves
@@ -142,7 +142,7 @@ def test_filters_are_listed_in_numerical_order(tmp_path):
 
 def checked(tmp_path, monkeypatch, filters, mode='folded', labels=('TESS', 'NIRISS')):
     monkeypatch.chdir(tmp_path)
-    run = MultiRetrieval('WASP-39 b', FitConfig(mission='jwst', fitting_mode=mode))
+    run = Retrieval('WASP-39 b', FitConfig(mission='jwst', fitting_mode=mode))
     run.results_folder = results_folder(tmp_path, (4.0552933, 2460497.23089), filters)
     run.exo_folder = str(tmp_path / 'run')
     run._fitting_mode = mode
@@ -175,7 +175,7 @@ def test_no_check_for_one_filter_or_another_mode(tmp_path, monkeypatch, capsys):
 
 def test_missing_per_filter_files_give_one_line_and_no_error(tmp_path, monkeypatch, capsys):
     monkeypatch.chdir(tmp_path)
-    run = MultiRetrieval('WASP-39 b', FitConfig(mission='jwst'))
+    run = Retrieval('WASP-39 b', FitConfig(mission='jwst'))
     run.results_folder = str(tmp_path / 'nothing')
     run.exo_folder = str(tmp_path / 'run')
     run.check_fold(['a', 'b'], 5)

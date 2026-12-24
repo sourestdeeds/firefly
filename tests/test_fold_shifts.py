@@ -53,16 +53,16 @@ def test_a_missing_file_or_a_law_that_is_not_quadratic_gives_none(tmp_path):
 
 def test_check_fold_reports_the_late_filters_and_writes_the_shifts(tmp_path, monkeypatch, capsys):
     from firefly.config import FitConfig
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     import firefly.retrieval as retrieval
     monkeypatch.chdir(tmp_path)
     shutil.copytree(RUNS / 'hatp26b_all_missions', tmp_path / 'firefly' / 'HAT-P-26 b')
-    run = MultiRetrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst', 'external']))
+    run = Retrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst', 'external']))
     run._fitting_mode = 'folded'
     # the per-filter comparison of ADR 0010 passes everything, as it did on the real run
     table = pd.DataFrame(dict(filter=range(9), t0_gap_s=0., t0_err_s=100., t0_sigma=0.5,
                               P_sigma=0.5))
-    monkeypatch.setattr(retrieval, 'fold_alignment', lambda folder: table.copy())
+    monkeypatch.setattr(retrieval.checks, 'fold_alignment', lambda folder: table.copy())
     run.check_fold(LABELS_26, 19)
     out = ' '.join(capsys.readouterr().out.split())
     assert out.count("its folded curve is") == 3         # the three late filters (the batches add three more)
@@ -74,10 +74,10 @@ def test_check_fold_reports_the_late_filters_and_writes_the_shifts(tmp_path, mon
 
 def test_check_fold_still_reports_when_the_per_filter_results_are_missing(tmp_path, monkeypatch, capsys):
     from firefly.config import FitConfig
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
     shutil.copytree(RUNS / 'hatp26b_all_missions', tmp_path / 'firefly' / 'HAT-P-26 b')
-    run = MultiRetrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst', 'external']))
+    run = Retrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst', 'external']))
     run._fitting_mode = 'folded'
     run.check_fold(LABELS_26, 19)
     out = ' '.join(capsys.readouterr().out.split())
@@ -131,10 +131,10 @@ def test_a_single_batch_or_none_gives_nothing():
 
 def test_check_fold_flags_the_disagreeing_batches_and_writes_them(tmp_path, monkeypatch, capsys):
     from firefly.config import FitConfig
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
     shutil.copytree(RUNS / 'hatp26b_all_missions', tmp_path / 'firefly' / 'HAT-P-26 b')
-    run = MultiRetrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst', 'external']))
+    run = Retrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst', 'external']))
     run._fitting_mode = 'folded'
     run.check_fold(LABELS_26, 19)
     out = ' '.join(capsys.readouterr().out.split())
@@ -145,10 +145,10 @@ def test_check_fold_flags_the_disagreeing_batches_and_writes_them(tmp_path, monk
 
 def test_a_run_without_batch_files_is_not_disturbed(tmp_path, monkeypatch, capsys):
     from firefly.config import FitConfig
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
     shutil.copytree(RUNS / 'wasp39b_tess_niriss', tmp_path / 'firefly' / 'WASP-39 b')
-    run = MultiRetrieval('WASP-39 b', FitConfig(mission=['tess', 'jwst']))
+    run = Retrieval('WASP-39 b', FitConfig(mission=['tess', 'jwst']))
     run._fitting_mode = 'folded'
     run.check_fold(['TESS', 'JWST NIRISS/SOSS'], 9)
     assert 'disagree' not in capsys.readouterr().out
@@ -158,12 +158,12 @@ def test_a_run_without_batch_files_is_not_disturbed(tmp_path, monkeypatch, capsy
 def test_without_plots_there_are_no_batch_tables_and_it_says_so(tmp_path, monkeypatch, capsys):
     """TransitFit writes the batch tables only when plotting; the check must not be silent about that."""
     from firefly.config import FitConfig
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
     shutil.copytree(RUNS / 'wasp39b_tess_niriss', tmp_path / 'firefly' / 'WASP-39 b')
     shutil.rmtree(tmp_path / 'firefly' / 'WASP-39 b' / 'plots')
     for plot, said in ((False, True), (True, False)):
-        run = MultiRetrieval('WASP-39 b', FitConfig(mission=['tess', 'jwst'], plot=plot))
+        run = Retrieval('WASP-39 b', FitConfig(mission=['tess', 'jwst'], plot=plot))
         run._fitting_mode = 'folded'
         run.check_fold(['TESS', 'JWST NIRISS/SOSS'], 9)
         out = ' '.join(capsys.readouterr().out.split())

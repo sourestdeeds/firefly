@@ -13,7 +13,8 @@ from firefly.analysis.fast_fit import transit_flux
 from firefly.analysis.preflight import MIN_SNR, contacts, curve_depth, judge, measure, read_curves
 from firefly.analysis.ephemeris import transit_shape
 from firefly.config import FitConfig
-from firefly.retrieval import AU_IN_SOLAR_RADII, MultiRetrieval
+from firefly.retrieval import Retrieval
+from firefly.utils.constants import AU_IN_SOLAR_RADII
 
 FIXTURES = os.path.join(os.path.dirname(__file__), 'fixtures')
 WASP43 = dict(rp=0.1595, a=4.83, inc=82.03)          # A-thano et al., arXiv:2604.05907, as tests/test_ephemeris.py uses them
@@ -97,7 +98,7 @@ def run(tmp_path, monkeypatch, sets, meta=None, **settings):
     monkeypatch.chdir(tmp_path)
     config = FitConfig(**settings)
     config.resolve()
-    r = MultiRetrieval('X b', config)
+    r = Retrieval('X b', config)
     r.host_r = (1.0, 0.05)
     (tmp_path / r.exo_folder).mkdir(parents=True)
     a = A / AU_IN_SOLAR_RADII

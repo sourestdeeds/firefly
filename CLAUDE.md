@@ -86,7 +86,7 @@ matches their description; the rules below do not depend on them.
 | `firefly/planet_queue.py` | `Queue` (ADR 0069): several planets, each in a process of its own that runs `firefly()`; `queue.json` says what was done, and a run tells the queue how it ended through the file named by `FIREFLY_OUTCOME` (`FireflyRun.tell`). One after another by default; with `share=True` they overlap: `utils/slots.py` holds the cores as `flock` locks, `share_the_sampler` makes TransitFit's `_run_dynesty` ask for one, and the queue opens a planet when a core stays free. `console/telling.py` hands each fit's status text to the queue, which pins a line for each. |
 | `firefly/config.py` | `FitConfig`: every `firefly()` argument except the target, and the mission-dependent defaults. A unit test keeps it in step with the signature. |
 | `firefly/runner.py` | `FireflyRun`: picks the pipeline and zips the output however the run ends. |
-| `firefly/retrieval.py` | `Retrieval` base (with the one `post_process` shell and its hooks, ADR 0029 step 3) and `MultiRetrieval`, the one pipeline for every mission choice, TESS alone included (it keeps the earlier TESS-only settings and output where `self.as_before` says so; ADR 0029 step 5). `run_retrieval` is called here. |
+| `firefly/retrieval/` | `Retrieval`, the one pipeline for every mission choice (ADR 0029, 0078; `MultiRetrieval` before 0.67.0; TESS alone keeps its earlier settings and output where `self.as_before` says so). `__init__.py`: the run from start to end and the call to `run_retrieval`, which the harness replaces there. Its parts are mixins that share `self` and never import each other: `inputs.py` (curves, filters, detrending limits, fitting mode), `ephemeris.py` (P and t0), `checks.py` (what says something and changes nothing, and the verdict), `output.py` (results, plots, tables, `post_process` and the zip). **A new step goes into one of the four; a test keeps every file under 800 lines.** A test that patches a name patches it in the part that uses it (`retrieval.output.density_scatter`). |
 | `firefly/curves.py` | `CurveSet`: split, normalise, sample and renumber filters; `capped_window` stops a transit window from reaching past 0.15 of the period (ADR 0037). |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, summary csv tables. |
 | `firefly/ephemeris_source.py` | Whose ephemeris the priors start from (ADR 0025): ExoClock's where it has the planet, NASA's otherwise, and the guard that lets NASA replace it when both disagree and the planet's own timings favour NASA. `firefly(ephemeris_source=...)`. The ExoClock download and cache are in `archive.py`. |
@@ -134,7 +134,7 @@ matches their description; the rules below do not depend on them.
 To add a telescope: subclass `Mission` (`fetch`, and `from_config` /
 `density_cadence` if the defaults do not fit) and add it to `MISSIONS`.
 
-`mission='tess'` (the default) goes through `MultiRetrieval` like every mission choice (ADR 0029 step 5; `TessRetrieval` was deleted).
+`mission='tess'` (the default) goes through `Retrieval` like every mission choice (ADR 0029 step 5; `TessRetrieval` was deleted).
 Where TESS alone keeps the settings and the output of the earlier TESS-only pipeline (raw flux and +-1000 limits, the priors file the user may
 edit, a quick plot of every split curve, the sensitivity numbers, the `spear.csv` row, the zip under `firefly/<fitting mode>/`, the TTV fit) the
 class asks `self.as_before`, which the missions answer (`Mission.alone_as_before`). **Parity with the old TESS-only pipeline is not a
@@ -211,7 +211,7 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
   (archive 0.0447) put its a/R* and i outside the published ranges; circular, both are inside. The evidence is offline MAP fits and real fits of WASP-12 b and WASP-4 b. **Except (ADR 0066): where NASA has an `e` of 2.45 errors or more that is no tide (w within 30 degrees of 270 and e under 0.1) and that moves a/R\* by 3% or more, the circular orbit with the same transit is fitted and the posterior converted** (`PriorBuilder.archive_orbit`, `utils/geometry.circular_twin`, `posterior.convert`; `orbit.json`). **Never hold a non-zero `e` in a folded TransitFit fit:** its last stage fixes t0, and for an eccentric orbit t0, b and a/R\* are tied.
 - **The width of the a/R\* prior (ADR 0051, an option, off by default).** `a_prior_width='star'` takes centre and width from the host (Kepler's third law; floors of 5% in mass and 4.2% in radius), as the published fits of 55 Cnc e and HD 3167 b do. A
   tight prior makes a/R\* look right by itself: judge it by Rp/R\*, b and the pull of the posterior, never by a/R\*. The default stays 20%: its acceptance runs (2026-12-22) did not meet criteria 1 and 2.
-- **Curve sampling.** In `MultiRetrieval`, `curve_sample` samples within each filter
+- **Curve sampling.** `curve_sample` samples within each filter
   (at least one curve per filter) so a filter can never be dropped.
 - **Density plots** are per filter (`read_fitted_lc` and `density_scatter` take
   `filter_idx`, `epochs`, `suffix`; defaults reproduce the TESS behaviour). Missions are

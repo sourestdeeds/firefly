@@ -72,9 +72,9 @@ def test_a_real_omega_is_unchanged():
 # --- the prompt for missing priors names them, and does not die of an EOFError ---------------------------------------
 
 def fake_run(edit_priors=False):
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     run = SimpleNamespace(config=SimpleNamespace(edit_priors=edit_priors), exo_folder='firefly/X b', priors_edited=False)
-    return run, lambda repack: MultiRetrieval.check_priors(run, repack)
+    return run, lambda repack: Retrieval.check_priors(run, repack)
 
 
 def priors_table(inc_missing):
@@ -212,7 +212,7 @@ def test_a_failure_inside_the_check_is_printed_not_raised(tmp_path, monkeypatch,
 
     def boom(folder):
         raise RuntimeError('unreadable')
-    monkeypatch.setattr(retrieval, 'curve_levels', boom)
+    monkeypatch.setattr(retrieval.checks, 'curve_levels', boom)
     assert Retrieval.check_curve_levels(SimpleNamespace(exo_folder=str(tmp_path)), ['TESS']) == []
     assert 'Unable to check the levels' in capsys.readouterr().out
 
@@ -229,7 +229,7 @@ def test_a_clean_run_prints_nothing(tmp_path, capsys):
 def test_the_pipeline_runs_the_level_check_after_the_fit():
     """The run method is too heavy to execute here: check that it calls it, after the fit and before post_process."""
     import inspect
-    from firefly.retrieval import MultiRetrieval
-    source = inspect.getsource(MultiRetrieval.run)
+    from firefly.retrieval import Retrieval
+    source = inspect.getsource(Retrieval.run)
     assert 'self.check_curve_levels(' in source
     assert source.index('self.fit(') < source.index('self.check_curve_levels(') < source.index('self.post_process(')
