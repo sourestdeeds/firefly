@@ -50,7 +50,7 @@ one difference is where the console wraps a line that holds a longer folder name
 | WASP-18 b, all 224 | 0.09751, 0.09749 | 3.4910, 3.4911 | 84.15, 84.16 | +0.25 |
 
 - **Criterion 4 is not met:** KOI-94 d's a/R\* moved away by 1.03, where 1 is the limit. The ten others pass, and so does WASP-18 b in full. No planet lost its transit.
-- **Criterion 5:** the repeat of KOI-94 d in both arms was still running when this was released. By this criterion the option would stay off; the owner decided otherwise (see Decisions).
+- **Criterion 5: mixed.** The repeat of KOI-94 d passes: a/R\* 24.48 with the bound and 24.78 without, Rp/R\* 0.0718 and 0.0717, i 88.91 and 88.98, the most moved away +0.11. So the planet is undecided and the result mixed, and by this criterion the option would stay off; the owner had decided otherwise before the repeat was read (see Decisions). The two runs without the bound differ by 1.49 in a/R\* from each other, about half of the 2.92 between the arms in the pair that failed.
 - **Criterion 6 is met:** 6.7 hours of sampling against 7.7, a ratio of 0.87.
 
 **Seen on the way:** all four fits of WASP-18 b have 9 to 14% of their detrending coefficients at the limit, with the bound and without. 1000 e-/s may be too narrow for this star. Not looked into.
