@@ -58,6 +58,8 @@ The JWST curves are the same ones, so A and B are not independent of the change;
 
 So as the last step says, no point is left out by default. The limit of 8 is kept for the report, the warning and the option. With it (`jwst_final_2026-12-24.txt`) 245 of the 333 curves have at least one such point and 19 have over 2%, 17 of them PRISM's; no point of white noise is found; and of points put in at 8 to 100 scatters 96.6% are. (After the first two results a bad first or last point was found to be compared with itself. The two halves were run before and after that was mended, with the same outcome.)
 
+**Criterion 5 is still open:** the four fits (KELT-11 b with CHEOPS and WASP-39 b with NIRSPEC, with the points and without) were running when this was released. They decide nothing about the default, which stays off; they are to be added here.
+
 **What was learned:** a few points far off can spoil a depth, and leaving them out then mends it; a curve with a tenth of bad points is not mended by it. What decides between them was not found.
 
 ## Decisions
