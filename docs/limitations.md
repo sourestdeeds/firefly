@@ -60,6 +60,14 @@ short time, will be missed.
 
 The limit set by `window_phase` has been shown to improve one planet, WASP-18 b. Four others showed neither an improvement nor any harm.
 
+### The radius from TESS
+
+Han et al. (2025, arXiv:2506.19985) found that published values of Rp/R\* which make use of TESS are 6% too small on average. To
+see whether this applies to Firefly, we compared its fits of 21 planets with papers published in or before 2018, prior to the first data
+from TESS. The median difference was −0.7 ± 0.6%, and so there is no sign of the same problem
+([ADR 0073](adr/0073-are-our-tess-radii-low.md)). Only KELT-11 b differed by more than 5%, and is 10% smaller. These are bright and well
+studied planets, however, so this may not hold for those discovered by TESS.
+
 ### The depth shown before the fit
 
 The value given by `Transit in the data` is a check, and not a measurement. It is too small for transits close to the edge of the star
