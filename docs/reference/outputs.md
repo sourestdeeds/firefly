@@ -45,7 +45,7 @@ The main files and their columns are described in [reading the results](../readi
 | `filters.csv` | Always, since version 0.36.0. This contains the bandpass of each filter |
 | `filter_labels.csv` | The fit includes a mission other than TESS |
 | `<planet> density combined.png`, `<planet> density missions.png`, `combined_curve.csv` and `combined_filters.csv` | Two or more filters were fitted, since version 0.64.0. See [every filter in one plot](../reading-results.md#every-filter-in-one-plot) |
-| `jumps.csv` | A fit which includes JWST has a [sudden jump](../guide/jwst.md#systematics) in its residuals, since version 0.66.0. This contains the filter, epoch, time, size and error of each |
+| `jumps.csv` | A fit which includes JWST has a [sudden jump](../guide/jwst.md#systematics) in its residuals, since version 0.65.0. This contains the filter, epoch, time, size and error of each |
 | `fold_alignment.csv` | Two or more filters were folded |
 | `batch_consistency.csv` | A folded fit used several batches, and `plot=True` |
 | `fast_fit.json` | `prior_start='fit'` was used. This contains the result of the fast fit, and whether it was used |
