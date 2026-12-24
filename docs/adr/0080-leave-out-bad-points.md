@@ -25,6 +25,24 @@ The curves are those of the audits of ADR 0061 that hold a transit (some 340), l
 
 **It is on by default if 1 to 3 and 6 are met.** If 4 fails, points are only left out of curves that have few and the others get the warning alone. 5 is reported, and a miss goes to the owner.
 
+## First result, and what it changed (2026-12-24)
+333 curves of 123 planets (`validation/outliers/audit_first_rule_2026-12-24.txt`).
+1. **Met:** 0.005% of the points of white noise, 0.006% on the slopes.
+2. **Not met:** 15 of 279 curves (5.4%) moved by over 1 error, where 5% was allowed. **The yardstick was poor:** most of the 15 were no good curves but had a few points so far off that the error of the depth falls by a factor of 2 to 10 without them. **But two of them show a real fault:** in WD 1856+534 b, whose transit lasts some 8 minutes, the rule cut the transit itself.
+3. **Met:** 99.6% found, and the depth is back in all 69.
+4. **Met:** nearer to the archive in 25 of 40 curves, further in 15.
+
+**The rule as amended, before it was run again:** the running median is over 3 minutes and at least 11 points as before, **but never over a quarter of the transit's duration; where that leaves fewer than 5 points nothing is looked for.** The owner also asked for TESS to be tested. Its 11 points span 22 minutes, so the same limit matters there.
+
+**Second test, written before it was run**
+- A. Criteria 1, 3 and 4 again with the amended rule, and the two curves of WD 1856+534 b move by under 1 error.
+- B. In place of 2: of the curves whose error does not shrink by over 10% (so that no bad point had weight in them), at most 2% move by more than 1 error.
+- C. Planets seen more than once in the same mode: the depths of the visits agree better in more of them than they agree worse.
+- D. **TESS** (some 1,590 saved curves of 23 planets, as cut by Firefly): criteria 1 and 3, and B; no planet's mean depth moves by over 1 of its errors.
+- E. **TESS is included only if it gains something:** the scatter of the depths between the transits of a planet, over their errors from all points, falls by over 2% in more planets than it rises by as much, and in at least 3. If not it stays as it is, since a step that does nothing is not worth its risk.
+
+The JWST curves are the same ones, so A and B are not independent of the change; C and the TESS curves are new.
+
 ## Decisions
 | Decision | Why | Rejected |
 |---|---|---|
