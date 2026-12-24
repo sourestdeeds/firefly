@@ -7,7 +7,7 @@ import pytest
 
 from firefly.analysis.verdict import (ALWAYS_UNCHECKED, AT_LIMIT, BATCHES, BATCHES_FAILED, BETA, CAUTION, CHI2, CLEAR, DEPTH_ERRORS, FAILED,
                                       NARROW, PULL, gather, judge)
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 
 FIXTURES = os.path.join(os.path.dirname(__file__), 'fixtures', 'verdict')
 SOUND = dict(a=11.4, inc=87.8, b=0.44, radii=[(0.145, 0.0002)], chi2=0.95, beta=1.05, batches=1.2, batches_parameter='inc', inc_width=0.02, inc_pull=0.1,
@@ -66,7 +66,7 @@ def run_on(tmp_path, monkeypatch, name, **settings):
     from firefly.config import FitConfig
     config = FitConfig(**settings)
     config.resolve()
-    return MultiRetrieval('KELT-11 b', config)
+    return Retrieval('KELT-11 b', config)
 
 
 def test_a_run_says_its_verdict_and_keeps_it_in_the_zip_folder(tmp_path, monkeypatch, capsys):
@@ -94,7 +94,7 @@ def test_a_verdict_that_cannot_be_made_never_stops_a_run(tmp_path, monkeypatch, 
 
 def test_the_run_gives_its_verdict_after_the_results_and_before_the_zip():
     import inspect
-    source = inspect.getsource(MultiRetrieval.run)
+    source = inspect.getsource(Retrieval.run)
     assert source.index('self.show_results(') < source.index('self.show_verdict(') < source.index('self.post_process(')
 
 

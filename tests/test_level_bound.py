@@ -8,7 +8,7 @@ import pytest
 from firefly.config import TESS_LIMIT, TREND_SHARE, FitConfig
 from firefly.curves import CurveSet
 from firefly.missions import MISSIONS, Mission, TessMission
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 
 
 def resolved(**settings):
@@ -26,7 +26,7 @@ def curve(folder, name, level, n=50):
 def test_it_is_the_default_for_tess_alone():
     config = resolved()
     assert config.level_bound == 0.05 and config.detrending_limits is None and TESS_LIMIT == 1000          # the limits follow the curves, once those are cut
-    assert MultiRetrieval('X b', config).transitfit_options()['normalise_limits'] == [0.95, 1.05]
+    assert Retrieval('X b', config).transitfit_options()['normalise_limits'] == [0.95, 1.05]
     config.resolve()                                                                 # again: nothing moves
     assert config.level_bound == 0.05 and config.detrending_limits is None
 
@@ -37,7 +37,7 @@ def test_it_is_the_default_for_tess_alone():
 def test_it_is_off_where_it_was_turned_off_or_was_not_tested(settings, limits):
     config = resolved(**settings)
     assert config.level_bound is False and config.detrending_limits == limits
-    assert 'normalise_limits' not in MultiRetrieval('X b', config).transitfit_options()
+    assert 'normalise_limits' not in Retrieval('X b', config).transitfit_options()
     again = resolved(**{k: v for k, v in config.record() if k in ('mission', 'level_bound', 'detrending_limits', 'fit_ttv', 'normalise', 'detrending_list')})         # from what variables.txt holds
     assert again.level_bound is False and again.detrending_limits == limits
 
@@ -49,7 +49,7 @@ def test_a_bound_that_is_asked_for_is_used_in_a_timing_fit():
 @pytest.mark.parametrize('bound', [0.05, 0.1])
 def test_the_bound_reaches_transitfit_under_a_name_it_has(bound):
     from transitfit import run_retrieval
-    options = MultiRetrieval('X b', resolved(level_bound=bound)).transitfit_options()
+    options = Retrieval('X b', resolved(level_bound=bound)).transitfit_options()
     assert options == dict(allow_ttv=False, normalise_limits=[pytest.approx(1 - bound), pytest.approx(1 + bound)])
     assert 'normalise_limits' in inspect.signature(run_retrieval).parameters
     from transitfit.lightcurve import LightCurve
@@ -66,7 +66,7 @@ def test_a_bound_that_is_not_a_fraction_is_refused(bad):
 def run(tmp_path, monkeypatch, levels, **settings):
     '''prepare_curves of a TESS run whose sectors have the median fluxes `levels`: (run, CurveSet).'''
     monkeypatch.chdir(tmp_path)
-    r = MultiRetrieval('X b', resolved(**settings))
+    r = Retrieval('X b', resolved(**settings))
     paths = [curve(tmp_path, f'c{i}', level) for i, level in enumerate(levels)]
 
     class Mission:
@@ -160,7 +160,7 @@ def joint(tmp_path, monkeypatch, **settings):
     clean.made = [('clean', visit(tmp_path, 'k', 3., 0.1, 5.))]
     space.made = [('space', visit(tmp_path, f's{i}', 7., 1.2, 2.5 * i)) for i in range(3)]
     ground.made = [('g', visit(tmp_path, 'g', 1., 0.2, 7.5)), ('r', visit(tmp_path, 'r', 1., 0.1, 7.5))]
-    r = MultiRetrieval('X b', resolved(mission=['tess', 'jwst'], **settings))
+    r = Retrieval('X b', resolved(mission=['tess', 'jwst'], **settings))
     monkeypatch.setattr(r, 'chosen_missions', lambda: [tess, clean, space, ground])
     monkeypatch.setattr(r, 'curve_set', lambda: CurveSet(0., 2.5, 60., .25, 12, seed=1))
     return r, *r.prepare_curves()
@@ -234,7 +234,7 @@ def test_a_model_of_the_users_own_keeps_todays_limit(tmp_path, monkeypatch):
 def test_a_visit_of_hst_keeps_its_own_model_and_limits():
     from firefly.missions.hst_systematics import WFC3_LIMITS
     config = resolved(level_bound=0.05, mission=['hst'])
-    r = MultiRetrieval('X b', config)
+    r = Retrieval('X b', config)
     curves = CurveSet(0., 1., 60., .25, 12)
     curves.curves, curves.meta = [('v.csv', 0)], {'v.csv': dict(detrending=1, level=1.)}
     r.extra_models['wfc3'] = (1, ['custom', len], WFC3_LIMITS)
@@ -264,7 +264,7 @@ def test_a_run_judges_its_fit_by_the_limits_of_each_filter(tmp_path, monkeypatch
     from firefly import retrieval
     r, *_ = joint(tmp_path, monkeypatch, level_bound=0.05)
     seen = []
-    monkeypatch.setattr(retrieval.verdict, 'gather', lambda folder, detrending_limit=None, **rest: seen.append(detrending_limit) or 1 / 0)
+    monkeypatch.setattr(retrieval.checks.verdict, 'gather', lambda folder, detrending_limit=None, **rest: seen.append(detrending_limit) or 1 / 0)
     assert r.show_verdict() is None and seen == [r.trend_limits]
     assert seen[0] == {k: limits[1] for k, limits in enumerate(r.detrending_models()[1]) if k > 1} and len(seen[0]) == 4
     plain, *_ = joint(tmp_path, monkeypatch)

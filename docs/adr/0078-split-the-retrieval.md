@@ -19,7 +19,7 @@ None: no number changes, and that is what is checked.
 | `firefly/prior/` with `builder.py` (`prior_builder.py`), `archive.py` and `ephemeris_source.py` | They are what is known before a fit | `firefly/priors/`: `firefly.priors` is the public function `priors()`, and a package of that name would hide it or be hidden by it, by the order of imports |
 | `firefly.archive` and `firefly.prior_builder` are gone, with no module left in their place | The project's rule: no legacy shims. What is documented, `firefly.priors`, `tess` and the others, is imported from `firefly` | |
 | `legacy/` is deleted | It is in git history | |
-| Three pull requests: `legacy/`, `retrieval/`, `prior/`; each `refactor:` or `chore:`, with no version bump | One change can be looked at by itself | |
+| Three pull requests: `legacy/`, `retrieval/`, `prior/`; the last two raise the minor version | One change can be looked at by itself. `MultiRetrieval`, `firefly.archive` and `firefly.prior_builder` are named in the development page as what to build on, so that their going is a breaking change by the project's own rule | No bump, as this ADR first had it |
 
 ## Checks (written before the move)
 Against a frozen copy of 0.66.0:

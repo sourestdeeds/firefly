@@ -177,9 +177,9 @@ def test_an_orbit_the_user_wrote_in_the_priors_is_not_converted_again(tmp_path):
 
 
 def test_the_run_says_that_the_result_was_converted_or_that_it_was_not(tmp_path, capsys):
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     for name, made in (('o', True), ('empty', False)):
-        run = MultiRetrieval.__new__(MultiRetrieval)
+        run = Retrieval.__new__(Retrieval)
         run.exo_folder, run.orbit = str(tmp_path / name), ORBIT
         where = tmp_path / name / 'output_parameters'
         leave(where, valley()) if made else where.mkdir(parents=True)
@@ -191,11 +191,11 @@ def test_the_run_says_that_the_result_was_converted_or_that_it_was_not(tmp_path,
 
 
 def test_the_orbit_reaches_the_run(monkeypatch, tmp_path):
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     builder, _ = build('HAT-P-2 b', None, rows=ROWS, transit_only=True)
     summary = builder.build()
     monkeypatch.setattr('firefly.retrieval.priors', lambda *a, **k: ((6000, 1), (0, 1), (1, .1), (4, 1), 0., 1., 100., summary))
-    run = MultiRetrieval.__new__(MultiRetrieval)
+    run = Retrieval.__new__(Retrieval)
     from types import SimpleNamespace
     run.exoplanet, run.config = 'HAT-P-2 b', SimpleNamespace(fit_ttv=True, ephemeris_source='auto', inclination_prior='wide', a_prior_width=0.2)
     run.load_priors('nasa', None, transit_only=True)

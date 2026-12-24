@@ -8,7 +8,7 @@ import pytest
 
 from firefly import retrieval
 from firefly.config import FitConfig
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 
 FOLDER = Path(__file__).parent / 'fixtures' / 'verdict' / 'transit' / 'KELT-11 b'
 
@@ -20,7 +20,7 @@ def finish(tmp_path, monkeypatch, **settings):
     (tmp_path / 'firefly' / 'data').mkdir()
     config = FitConfig(**settings)
     config.resolve()
-    archive = MultiRetrieval('KELT-11 b', config).post_process(['TESS'], [None], 2)
+    archive = Retrieval('KELT-11 b', config).post_process(['TESS'], [None], 2)
     names = zipfile.ZipFile(tmp_path / 'firefly' / f'{archive}.zip').namelist()
     table = tmp_path / 'firefly' / 'data' / 'spear.csv'
     return names, pd.read_csv(table) if table.exists() else None
@@ -31,7 +31,7 @@ def results_are_in(names):
 
 
 def test_a_density_plot_that_fails_costs_only_its_numbers(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(retrieval, 'density_scatter', lambda **k: 1 / 0)
+    monkeypatch.setattr(retrieval.output, 'density_scatter', lambda **k: 1 / 0)
     names, rows = finish(tmp_path, monkeypatch)
     assert results_are_in(names) and not (tmp_path / 'firefly' / 'KELT-11 b').exists()
     assert len(rows) == 1 and rows.pl_name[0] == 'KELT-11 b' and rows.isna()['Unbinned Sigma'][0] and rows['Transit Depth'][0] == pytest.approx(0.046348 ** 2, rel=1e-3)
@@ -40,26 +40,26 @@ def test_a_density_plot_that_fails_costs_only_its_numbers(tmp_path, monkeypatch,
 
 def test_results_the_table_cannot_hold_cost_only_the_row(tmp_path, monkeypatch, capsys):
     """A linear limb-darkening law has no u1: reading it for the table fails after a good fit."""
-    monkeypatch.setattr(retrieval, 'FitResults', lambda *a: (_ for _ in ()).throw(KeyError('u1')))
+    monkeypatch.setattr(retrieval.output, 'FitResults', lambda *a: (_ for _ in ()).throw(KeyError('u1')))
     names, rows = finish(tmp_path, monkeypatch)
     out = ' '.join(capsys.readouterr().out.split())
     assert results_are_in(names) and rows is None and "Unable to create the plots (KeyError: 'u1')" in out and 'Unable to add' not in out          # said once
 
 
 def test_a_table_that_cannot_be_written_costs_only_the_row(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(retrieval, 'density_scatter', lambda **k: 1 / 0)
-    monkeypatch.setattr(retrieval, 'append_summary', lambda *a: (_ for _ in ()).throw(PermissionError('spear.csv is open in a spreadsheet')))
+    monkeypatch.setattr(retrieval.output, 'density_scatter', lambda **k: 1 / 0)
+    monkeypatch.setattr(retrieval.output, 'append_summary', lambda *a: (_ for _ in ()).throw(PermissionError('spear.csv is open in a spreadsheet')))
     names, rows = finish(tmp_path, monkeypatch)
     assert results_are_in(names) and rows is None and 'Unable to add the fit to the summary table (PermissionError' in ' '.join(capsys.readouterr().out.split())
 
 
 def test_a_keyboard_interrupt_is_not_swallowed(tmp_path, monkeypatch):
-    monkeypatch.setattr(retrieval, 'density_scatter', lambda **k: (_ for _ in ()).throw(KeyboardInterrupt()))
+    monkeypatch.setattr(retrieval.output, 'density_scatter', lambda **k: (_ for _ in ()).throw(KeyboardInterrupt()))
     with pytest.raises(KeyboardInterrupt):
         finish(tmp_path, monkeypatch)
 
 
 def test_other_missions_are_guarded_too(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(MultiRetrieval, 'density_plots', lambda self, owners: 1 / 0)
+    monkeypatch.setattr(Retrieval, 'density_plots', lambda self, owners: 1 / 0)
     names, rows = finish(tmp_path, monkeypatch, mission='jwst')
     assert results_are_in(names) and rows is None and 'Unable to create the plots (ZeroDivisionError' in ' '.join(capsys.readouterr().out.split())

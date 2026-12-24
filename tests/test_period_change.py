@@ -74,10 +74,10 @@ def test_what_cannot_be_answered_is_refused(bad):
 
 
 def run(tmp_path, rate, n=40):
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     e, t, s = orbit(n=n, rate=rate)
     rows = [dict(label=f'c{i}', epoch=int(a), time=b, error=c, kept=True, note='') for i, (a, b, c) in enumerate(zip(e, t, s))] + [dict(label='x', epoch=None, time=None, error=None, kept=False, note='gap')]
-    MultiRetrieval.keep_mid_times(SimpleNamespace(exo_folder=str(tmp_path / 'X b')), SimpleNamespace(rows=rows))
+    Retrieval.keep_mid_times(SimpleNamespace(exo_folder=str(tmp_path / 'X b')), SimpleNamespace(rows=rows))
     return pd.read_csv(tmp_path / 'X b' / 'mid_times.csv')
 
 
@@ -89,6 +89,6 @@ def test_a_run_keeps_its_times_and_speaks_only_of_a_change(tmp_path, capsys):
 
 
 def test_a_failure_there_never_stops_a_run(tmp_path, capsys):
-    from firefly.retrieval import MultiRetrieval
-    MultiRetrieval.keep_mid_times(SimpleNamespace(exo_folder='/dev/null/x'), SimpleNamespace(rows=[dict(label='a', epoch=1, time=1., error=.1, kept=True, note='')]))
+    from firefly.retrieval import Retrieval
+    Retrieval.keep_mid_times(SimpleNamespace(exo_folder='/dev/null/x'), SimpleNamespace(rows=[dict(label='a', epoch=1, time=1., error=.1, kept=True, note='')]))
     assert 'Unable to test the transit times for a changing period' in ' '.join(capsys.readouterr().out.split())

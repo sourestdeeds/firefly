@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 from firefly.config import FitConfig
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 from firefly.runner import FireflyRun
 
 
@@ -48,13 +48,13 @@ def test_a_finished_multi_mission_run_writes_variables_before_it_zips(tmp_path, 
     monkeypatch.chdir(tmp_path)
     cfg = FitConfig(mission=['tess', 'jwst'], jwst_instruments=['NIRISS'], nprocs=4)
     cfg.resolve()
-    run = MultiRetrieval('WASP-39 b', cfg)
+    run = Retrieval('WASP-39 b', cfg)
     Path(run.exo_folder).mkdir(parents=True)
     seen = {}
     from firefly import retrieval
     monkeypatch.setattr(run, 'density_plots', lambda owners: None)
     monkeypatch.setattr(run, 'collect_folded_plots', lambda n: None)
-    monkeypatch.setattr(retrieval, 'zip_target', lambda name, planet: seen.update(
+    monkeypatch.setattr(retrieval.output, 'zip_target', lambda name, planet: seen.update(
         text=Path(run.exo_folder, 'variables.txt').read_text()))
     run.post_process(['TESS', 'JWST NIRISS'], [], 2)
     v = parse(seen['text'])
@@ -64,7 +64,7 @@ def test_a_finished_multi_mission_run_writes_variables_before_it_zips(tmp_path, 
 
 def test_a_tess_only_run_records_every_setting_too(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    run = MultiRetrieval('WASP-43 b', FitConfig(nprocs=2))
+    run = Retrieval('WASP-43 b', FitConfig(nprocs=2))
     Path(run.exo_folder).mkdir(parents=True)
     run.write_variables()
     v = parse(Path(run.exo_folder, 'variables.txt').read_text())

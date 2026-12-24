@@ -14,8 +14,8 @@ from .analysis.repair import remedy
 from .analysis.verdict import FAILED
 from .console import say, stage
 from .missions import MISSIONS, ExternalMission
-from .retrieval import (MultiRetrieval, timestamp,
-                        write_variables, zip_target)
+from .retrieval import Retrieval
+from .retrieval.output import timestamp, write_variables, zip_target
 from .utils.jsonable import finite
 
 # Where a run writes, as JSON, how it ended: set by a Queue for the process it starts (ADR 0069)
@@ -33,7 +33,7 @@ class FireflyRun:
 
     def pipeline(self):
         '''
-        Returns the Retrieval for the chosen missions: always a MultiRetrieval (ADR 0029; TESS alone is the one-mission
+        Returns the Retrieval for the chosen missions: always the one class (ADR 0029; TESS alone is the one-mission
         case and keeps the earlier TESS-only settings through `Mission.alone_as_before`). Also resolves the config's defaults.
 
         Raises
@@ -61,7 +61,7 @@ class FireflyRun:
             # check the entries now, so that a mistake is raised before any download
             ExternalMission('', '', self.config.external_curves)
         self.config.resolve()
-        return MultiRetrieval(self.exoplanet, self.config)
+        return Retrieval(self.exoplanet, self.config)
 
     def run(self):
         '''

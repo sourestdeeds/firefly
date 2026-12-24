@@ -8,7 +8,7 @@ import pytest
 from firefly.analysis import jumps
 from firefly.config import FitConfig
 from firefly.missions import MISSIONS
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 
 MINUTE = 1 / 1440
 
@@ -83,7 +83,7 @@ def fitted(tmp_path, monkeypatch, names=('tess', 'jwst'), step=5e-4, wrong=False
         pd.DataFrame({'Time': t, 'Phase': phase, 'Normalised flux': 1 if wrong else model + r, 'Flux uncertainty': 1e-4, ('x' if wrong else 'Best fit curve'): model}).to_csv(folder / f't0_f{i}_e{i + 4}_detrended.csv', index=False)
     config = FitConfig(mission=list(names))
     config.resolve()
-    r = MultiRetrieval('X b', config)
+    r = Retrieval('X b', config)
     monkeypatch.setattr(r, 'fitted_period', lambda: 4.)
     r.check_jumps([f'{n.upper()} label' for n in names], [types.SimpleNamespace(jumps=MISSIONS[n].jumps) for n in names])
     return tmp_path / 'firefly' / 'X b' / 'jumps.csv'
@@ -121,5 +121,5 @@ def test_nothing_is_said_without_a_jump_or_without_jwst_and_a_failure_is_a_line(
 def test_only_jwst_is_searched_and_after_every_fit():
     import inspect
     assert [n for n, m in MISSIONS.items() if m.jumps] == ['jwst']
-    source = inspect.getsource(MultiRetrieval.run)
+    source = inspect.getsource(Retrieval.run)
     assert source.index('self.fit(') < source.index('self.check_jumps(labels, owners)') < source.index('self.post_process(')

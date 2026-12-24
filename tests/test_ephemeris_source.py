@@ -16,7 +16,7 @@ import firefly.archive as A
 from firefly import ephemeris_source as E
 from firefly.config import FitConfig
 from firefly.prior_builder import PriorBuilder
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 
 FIX = Path(__file__).parent / 'fixtures'
 EXO = json.load(open(FIX / 'exoclock_planets_excerpt.json'))
@@ -196,7 +196,7 @@ def wasp43_run(monkeypatch, tmp_path, ephemerides, mode='auto'):
     t = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(t)
     monkeypatch.chdir(tmp_path)
-    run = MultiRetrieval('x', FitConfig(mission='tess', ephemeris_source=mode))
+    run = Retrieval('x', FitConfig(mission='tess', ephemeris_source=mode))
     default = ephemerides[0]
     run.t0, run.P, run.t14, run.host_r = default.t0, default.P, t.WASP43['t14'], (t.WASP43['host_r'], 0.05)
     run.ephemerides, run._chosen_ephemeris = ephemerides, None
@@ -327,12 +327,12 @@ def test_the_guard_does_not_time_the_curves_of_a_mission_that_says_they_cannot_b
     skipped = curves.paths[0]
     curves.meta[skipped] = {'timed': False, 'detrending': 0}          # detrending 0 is the run's own model, not the HST one
     seen = []
-    real = retrieval.fit_midtime
+    real = retrieval.ephemeris.fit_midtime
 
     def spy(t, f, e, *args, **kwargs):
         seen.append(float(np.mean(t)))
         return real(t, f, e, *args, **kwargs)
-    monkeypatch.setattr(retrieval, 'fit_midtime', spy)
+    monkeypatch.setattr(retrieval.ephemeris, 'fit_midtime', spy)
     run.guard_timings(pr, curves, d, o)
     from pandas import read_csv
     assert float(read_csv(skipped).Time.median()) not in [round(x, 12) for x in seen] and seen          # others were timed

@@ -10,7 +10,7 @@ tested. The full set of working rules is found in `CLAUDE.md`, at the root of th
 | `firefly/auto_retrieval.py` | `firefly()`, the public entry point. Builds a `FitConfig` and a `FireflyRun` |
 | `firefly/config.py` | `FitConfig`: every argument of `firefly()` except the target, along with the defaults which depend on the mission |
 | `firefly/runner.py` | `FireflyRun`: picks the pipeline and zips the output however the run ends |
-| `firefly/retrieval.py` | `Retrieval`, the base class, and `MultiRetrieval`, the pipeline used for every mission. TransitFit is called from here |
+| `firefly/retrieval/` | `Retrieval`, the pipeline used for every mission. `__init__.py` contains the run from start to finish, and calls TransitFit. The rest is divided between `inputs.py` (the lightcurves and settings), `ephemeris.py` (the period and mid-time), `checks.py` (the checks and the verdict) and `output.py` (the plots, tables and zip file) ([ADR 0078](adr/0078-split-the-retrieval.md)) |
 | `firefly/planet_queue.py` | `Queue`, which fits a list of planets |
 | `firefly/curves.py` | `CurveSet`, which splits, normalises and samples the lightcurves, and `capped_window`, which limits the data kept around each transit |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, the summary tables |
@@ -34,7 +34,7 @@ When building on Firefly, the most useful classes are as follows:
 | `Mission`, `TessMission`, `JwstMission`, `HstMission`, `KeplerMission`, `K2Mission`, `CheopsMission`, `ExternalMission`, `MISSIONS` | `firefly.missions` | A telescope, which finds, downloads and saves its lightcurves. `MISSIONS` gives the class for each name used in `mission` |
 | `PriorBuilder` | `firefly.prior_builder` | The priors for a planet, as used by `priors()` |
 | `ArchiveCatalog` | `firefly.archive` (shared as `firefly.archive.catalog`) | Downloads and loads the exoplanet archives |
-| `MultiRetrieval` | `firefly.retrieval` | The pipeline. `as_before` marks where TESS alone keeps different settings |
+| `Retrieval` (`MultiRetrieval` before version 0.67.0) | `firefly.retrieval` | The pipeline. `as_before` marks where TESS alone keeps different settings |
 | `FireflyRun` | `firefly.runner` | Runs the pipeline and saves the result, including when it fails |
 
 The same pipeline is used for every mission, with TESS on its own being the simplest case ([ADR 0029](adr/0029-one-pipeline.md)).

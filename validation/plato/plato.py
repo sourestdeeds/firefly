@@ -68,7 +68,7 @@ def run(code, store, out, arm, i):
 
     import firefly
     import firefly.archive as archive
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     from firefly.utils.constants import AU, R_JUP, R_SUN
     assert firefly.__file__.startswith(code), firefly.__file__
     truth = json.load(open(os.path.join(store, f'{i}.json')))
@@ -91,8 +91,8 @@ def run(code, store, out, arm, i):
     settings = {}
     if arm == 'B':
         settings['detrending_limits'] = [[-LIMIT_B, LIMIT_B]]
-        options = MultiRetrieval.transitfit_options
-        MultiRetrieval.transitfit_options = lambda self: {**options(self), 'normalise_limits': [1 - BOUND_B, 1 + BOUND_B]}
+        options = Retrieval.transitfit_options
+        Retrieval.transitfit_options = lambda self: {**options(self), 'normalise_limits': [1 - BOUND_B, 1 + BOUND_B]}
     began = time.time()
     firefly.firefly(STAND_IN, mission='external', ephemeris_source='nasa', nlive=int(os.environ.get('NLIVE', 400)), nprocs=int(os.environ.get('NPROCS', 4)),
                     external_curves=[dict(path=os.path.join(store, f'{i}.csv'), format='csv', time_system='BJD_TDB', filter=BAND, name='PLATO')], **settings)

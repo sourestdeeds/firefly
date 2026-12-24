@@ -9,7 +9,8 @@ import pytest
 
 from firefly.analysis import fast_fit as ff
 from firefly.config import FitConfig
-from firefly.retrieval import AU_IN_SOLAR_RADII, MultiRetrieval
+from firefly.retrieval import Retrieval
+from firefly.utils.constants import AU_IN_SOLAR_RADII
 
 P, T0, A, INC, RP = 3.0, 2458000.0, 8.0, 88.0, 0.08
 
@@ -18,7 +19,7 @@ def run(tmp_path, monkeypatch, u=(0.3, 0.2), depth=True, archive_a=7.0, sigma=3e
     monkeypatch.chdir(tmp_path)
     config = FitConfig(**{'prior_start': 'fit', **settings})
     config.resolve()
-    r = MultiRetrieval('X b', config)
+    r = Retrieval('X b', config)
     r.host_r = (1.0, 0.05)
     (tmp_path / r.exo_folder).mkdir(parents=True)
     rng, paths = np.random.default_rng(4), []

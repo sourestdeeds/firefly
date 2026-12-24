@@ -33,7 +33,7 @@ from .console.messages import clock
 from .console.sampling import HEARTBEAT
 from .console.telling import STATUS, last_told
 from .console.workers import defined_in_main
-from .retrieval import timestamp
+from .retrieval.output import timestamp
 from .runner import OUTCOME
 from .utils.processes import default_processes
 from .utils.slots import Slots, fcntl

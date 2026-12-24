@@ -24,7 +24,7 @@ from firefly.config import FitConfig
 from firefly.curves import CurveSet
 from firefly.missions import ExternalMission, FilterSet
 from firefly.results import FitResults, read_asymmetric_errors
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 
 FIX = Path(__file__).parent / 'fixtures'
 OUT = FIX / 'transitfit_output'
@@ -57,7 +57,7 @@ ENTRY = dict(path=HATP26, format='mrt', time_system='BJD_TDB', detrended=True,
 
 
 def run_for_hatp26(period):
-    run = MultiRetrieval('HAT-P-26 b', FitConfig(mission='external', external_curves=[ENTRY]))
+    run = Retrieval('HAT-P-26 b', FitConfig(mission='external', external_curves=[ENTRY]))
     run.t0, run.P, run.t14 = EPHEMERIS[0], period, 130.0     # t14: a round figure, only a margin here
     mission = ExternalMission('HAT-P-26 b', 'unused', [ENTRY])
     return run, mission
@@ -108,7 +108,7 @@ def test_folded_is_kept_for_the_real_spearnet_curves_and_replaced_for_the_two_jw
     curves = spearnet_curves(tmp_path, run, mission)
     run.choose_fitting_mode(curves)
     assert max(curves.curves_per_filter().values()) == 4 and run.fitting_mode() == 'folded'   # R has 4 curves
-    jwst = MultiRetrieval('WASP-39 b', FitConfig(mission='jwst'))
+    jwst = Retrieval('WASP-39 b', FitConfig(mission='jwst'))
     pair = CurveSet(2455342.97, 4.0552941, 168, 0.25, 12)
     for filter_idx, name in enumerate(JWST):
         pair.add(str(FIX / 'wasp39b_jwst' / f'{name}.csv'), filter_idx)

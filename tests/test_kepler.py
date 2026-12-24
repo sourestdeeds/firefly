@@ -355,7 +355,7 @@ def test_kepler_cadence_reaches_the_mission_and_a_bad_value_stops_the_run_early(
 
 
 def test_kepler_fits_take_the_normalised_flux_defaults():
-    # Kepler and K2 go through MultiRetrieval: flux is divided by its median per curve, so the +-1 detrending
+    # Kepler and K2 go through Retrieval: flux is divided by its median per curve, so the +-1 detrending
     # limits of the multi-mission path are right (the +-1000 of TESS in e-/s would let the polynomial run away),
     # and a noise term per curve is on, since the pipeline errors are photon noise only.
     from firefly.config import FitConfig
@@ -442,11 +442,11 @@ def test_the_settings_travel_with_the_factor(monkeypatch):
 def retrieval_with_priors(tmp_path, a_au=0.06067, k_low=0.0424, k_high=0.1272, inc=85.161):
     from types import SimpleNamespace
     from firefly.config import FitConfig
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     rows = [['P', 'gaussian', 4.8854892, 0.0049, None], ['t0', 'gaussian', 2454967.2769, 0.007, None],
             ['a', 'gaussian', a_au, a_au * 0.2, None], ['inc', 'gaussian', inc, 17.0, None], ['rp', 'uniform', k_low, k_high, 0]]
     pd.DataFrame(rows, columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']).to_csv(tmp_path / 'priors.csv', index=False)
-    retrieval = MultiRetrieval('Kepler-7 b', FitConfig(mission='kepler'))
+    retrieval = Retrieval('Kepler-7 b', FitConfig(mission='kepler'))
     retrieval.priors_csv = str(tmp_path / 'priors.csv')
     retrieval.host_r = (1.966, 0.1)
     with fits.open(FIX / KEPLER7B['file']) as hdul:

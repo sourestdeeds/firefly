@@ -10,7 +10,7 @@ from firefly import retrieval
 from firefly.config import FitConfig
 from firefly.plotting import combined
 from firefly.plotting.combined import CombinedData, OneFilter, average, times_expected
-from firefly.retrieval import MultiRetrieval
+from firefly.retrieval import Retrieval
 
 P = 4.
 
@@ -103,11 +103,11 @@ def run(tmp_path, monkeypatch, filters):
         if isinstance(filters[i], Exception):
             raise filters[i]
         return filters[i]
-    monkeypatch.setattr(retrieval, 'read_filter', read)
+    monkeypatch.setattr(retrieval.output, 'read_filter', read)
     monkeypatch.setattr(combined, 'system_info', lambda *a: None)
     config = FitConfig(mission=['tess', 'jwst'])
     config.resolve()
-    r = MultiRetrieval('X b', config)
+    r = Retrieval('X b', config)
     monkeypatch.setattr(r, 'fitted_period', lambda: P)
     r.combined_plot([f'label {i}' for i in range(len(filters))], [types.SimpleNamespace(name=n) for n in ('tess', 'jwst', 'jwst')[:len(filters)]])
     return tmp_path / 'firefly', asked
@@ -127,7 +127,7 @@ def test_a_joint_fit_gets_both_plots_both_tables_and_a_line(tmp_path, monkeypatc
 
 def test_a_run_of_several_missions_makes_it_after_the_plots_of_each_filter():
     import inspect
-    source = inspect.getsource(MultiRetrieval.make_plots)
+    source = inspect.getsource(Retrieval.make_plots)
     assert source.index('self.density_plots(owners)') < source.index('self.combined_plot(labels, owners)') < source.index('self.collect_folded_plots(')
 
 

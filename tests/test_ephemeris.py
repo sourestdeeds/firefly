@@ -240,9 +240,9 @@ def pipeline(monkeypatch, tmp_path, planet, folder, pattern, mission, hst_filter
     from types import SimpleNamespace
 
     from firefly.config import FitConfig
-    from firefly.retrieval import MultiRetrieval
+    from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
-    run = MultiRetrieval('x', FitConfig(mission=mission, **config))
+    run = Retrieval('x', FitConfig(mission=mission, **config))
     run.t0, run.P, run.t14, run.host_r = planet['t0'], planet['P'], planet['t14'], (planet['host_r'], 0.05)
 
     def constrain(pr):                                     # the archive's width, as the real one sets it
@@ -356,7 +356,7 @@ def test_a_failure_inside_the_new_step_falls_back_to_the_archive_priors(
 
     def explode(*args, **kwargs):
         raise np.linalg.LinAlgError('singular matrix')
-    monkeypatch.setattr(retrieval, 'data_ephemeris', explode)
+    monkeypatch.setattr(retrieval.ephemeris, 'data_ephemeris', explode)
     pr = run.centre_ephemeris(pr, curves)            # must not raise
     out = ' '.join(capsys.readouterr().out.split())
     assert 'No data ephemeris' in out and 'singular matrix' in out

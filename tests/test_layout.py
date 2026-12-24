@@ -88,3 +88,33 @@ def test_analysis_imports_only_utils_and_its_own_files_from_firefly():
 def test_the_data_folder_is_still_the_one_shipped_with_the_package():
     from firefly.utils.paths import DATA_DIR
     assert os.path.samefile(DATA_DIR, os.path.join(PACKAGE, 'data')) and os.path.exists(os.path.join(DATA_DIR, 'Filters', 'TESS_filter.csv'))
+
+
+def test_the_parts_of_the_retrieval_do_not_import_each_other():
+    """ADR 0078: they meet in the class, through `self`, and nowhere else."""
+    folder = os.path.join(PACKAGE, 'retrieval')
+    parts = {'inputs', 'ephemeris', 'checks', 'output'}
+    assert {n[:-3] for n in os.listdir(folder) if n.endswith('.py')} == parts | {'__init__'}
+    for part in parts:
+        found = [n.module or '' for n in ast.walk(ast.parse(open(os.path.join(folder, f'{part}.py')).read())) if isinstance(n, ast.ImportFrom)]
+        assert all(n.level == 2 for n in ast.walk(ast.parse(open(os.path.join(folder, f'{part}.py')).read())) if isinstance(n, ast.ImportFrom) and n.level), part
+        assert not any(m.split('.')[0] == 'retrieval' for m in found), part
+
+
+def test_no_method_of_the_retrieval_is_defined_twice():
+    from firefly.retrieval import Retrieval
+    seen = {}
+    for c in Retrieval.__mro__[:-1]:
+        for name, value in vars(c).items():
+            if callable(value):
+                assert name not in seen, f'{name} is in {seen.get(name)} and {c.__name__}'
+                seen[name] = c.__name__
+    assert len(seen) > 55
+
+
+def test_no_file_of_the_package_is_too_long():
+    """800 lines: the one that had 1,609 grew with every feature."""
+    for folder, _, names in os.walk(PACKAGE):
+        for n in names:
+            if n.endswith('.py'):
+                assert sum(1 for _ in open(os.path.join(folder, n), encoding='utf-8')) <= 800, n

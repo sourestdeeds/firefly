@@ -12,7 +12,8 @@ from firefly.analysis.find import look
 from firefly.analysis.preflight import contacts
 from firefly.config import FitConfig
 from firefly.ephemeris_source import Ephemeris
-from firefly.retrieval import AU_IN_SOLAR_RADII, MultiRetrieval
+from firefly.retrieval import Retrieval
+from firefly.utils.constants import AU_IN_SOLAR_RADII
 
 P, T0, A, INC, RP = 3.0, 2460000.7, 10.0, 88.5, 0.02                 # 400 ppm: no single transit stands out against 600 ppm of scatter
 T14 = contacts(transit_shape(P, RP, A, INC))
@@ -70,7 +71,7 @@ def run(tmp_path, monkeypatch, late=0., depth=1., eph=None, **settings):
     monkeypatch.chdir(tmp_path)
     config = FitConfig(**settings)
     config.resolve()
-    r = MultiRetrieval('X b', config)
+    r = Retrieval('X b', config)
     r.host_r, r.P = (1.0, 0.05), P
     r.ephemerides = (eph or Ephemeris('ExoClock', T0 - 1000 * P, 1e-3, P, 3e-5), Ephemeris('NASA', T0, 1e-3, P, 1e-3))
     r.t0 = r.ephemerides[0].t0
