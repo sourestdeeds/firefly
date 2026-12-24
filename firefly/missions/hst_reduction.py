@@ -183,7 +183,7 @@ def find_visits(exoplanet, archive='nasa', visits=None):
     from astroquery.mast import Observations
     from rich import print
 
-    from ..prior_builder import PriorBuilder
+    from ..prior.builder import PriorBuilder
 
     builder = PriorBuilder(exoplanet, archive=archive)
     builder.match_name()

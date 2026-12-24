@@ -187,7 +187,10 @@ def child(args):
     '''Run in the planet's folder: the pipeline up to TransitFit, then dry.json.'''
     sys.path.insert(0, str(Path(args.code).expanduser()))
     import firefly
-    import firefly.archive as archive
+    try:
+        import firefly.prior.archive as archive
+    except ImportError:                   # before 0.68.0 (ADR 0078): the code under --code can be older than this tool
+        import firefly.archive as archive
     from firefly.config import FitConfig
     from firefly.retrieval import Retrieval
     from firefly.runner import FireflyRun

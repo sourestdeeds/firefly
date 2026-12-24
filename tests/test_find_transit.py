@@ -11,7 +11,7 @@ from firefly.analysis.fast_fit import transit_flux
 from firefly.analysis.find import look
 from firefly.analysis.preflight import contacts
 from firefly.config import FitConfig
-from firefly.ephemeris_source import Ephemeris
+from firefly.prior.ephemeris_source import Ephemeris
 from firefly.retrieval import Retrieval
 from firefly.utils.constants import AU_IN_SOLAR_RADII
 

@@ -28,5 +28,5 @@ The following are set while a fit is running, and restored or removed afterwards
 
 ## Related settings
 
-- The first time an archive is downloaded, Firefly will wait up to 1800 seconds for it. This can be changed with `firefly.archive.ARCHIVE_FIRST_TIMEOUT`.
+- The first time an archive is downloaded, Firefly will wait up to 1800 seconds for it. This can be changed with `firefly.prior.archive.ARCHIVE_FIRST_TIMEOUT`, which was `firefly.archive.ARCHIVE_FIRST_TIMEOUT` before version 0.68.0.
 - The version of TransitFit is set in `pyproject.toml`, and not by an environment variable.

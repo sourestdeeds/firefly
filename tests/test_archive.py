@@ -6,7 +6,7 @@ recorder, so they only check which archive name each URL is paired with.
 """
 import pandas as pd
 
-import firefly.archive as A
+import firefly.prior.archive as A
 
 
 def _record(monkeypatch):

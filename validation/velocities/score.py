@@ -21,7 +21,8 @@ def main(folder, planets):
     sys.path.insert(0, os.path.join(HERE, '..', '..'))
     os.makedirs(folder, exist_ok=True)
     os.chdir(folder)
-    from firefly import archive, velocities
+    from firefly import velocities
+    from firefly.prior import archive
     table = pd.read_csv(os.path.join(HERE, 'bonomo_2017_table8.csv'))
     table = table[table['flag'].isin(['E', 'C']) & ~table['planet'].isin(USED)]
     archive.catalog.load()

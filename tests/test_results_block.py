@@ -116,7 +116,7 @@ def test_a_run_prints_the_block_and_survives_a_missing_file(tmp_path, capsys):
 
 def test_the_builder_gives_the_archive_values_the_priors_were_built_from_and_not_derived_ones():
     import numpy as np
-    from firefly.prior_builder import PriorBuilder
+    from firefly.prior.builder import PriorBuilder
     b = PriorBuilder.__new__(PriorBuilder)
     b.a, b.rs, b.inc, b.inc_err, b.rp, b.derived, b.inc_source = 0.0142, 0.6, 82.6, 1.3, 0.1594, [], 'archive'
     b.archive = 'nasa'
@@ -137,8 +137,8 @@ def test_the_builder_gives_the_archive_values_the_priors_were_built_from_and_not
 def archives(tmp_path, monkeypatch):
     """The small archive fixtures (real NASA rows of WASP-18 b, WASP-39 b, WASP-43 b ...) as the cache of a fresh folder; nothing downloaded."""
     import shutil
-    from firefly import archive
-    from firefly.archive import ArchiveCatalog
+    from firefly.prior import archive
+    from firefly.prior.archive import ArchiveCatalog
     monkeypatch.chdir(tmp_path)
     shutil.copytree(os.path.join(os.path.dirname(__file__), 'fixtures', 'archives'), tmp_path / 'firefly/data', copy_function=shutil.copyfile)
     monkeypatch.setattr(archive, 'catalog', ArchiveCatalog())

@@ -12,10 +12,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-import firefly.archive as A
-from firefly import ephemeris_source as E
+import firefly.prior.archive as A
+from firefly.prior import ephemeris_source as E
 from firefly.config import FitConfig
-from firefly.prior_builder import PriorBuilder
+from firefly.prior.builder import PriorBuilder
 from firefly.retrieval import Retrieval
 
 FIX = Path(__file__).parent / 'fixtures'

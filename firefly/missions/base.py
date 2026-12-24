@@ -175,7 +175,7 @@ def archive_position(exoplanet, ra=None, dec=None):
     '''
     if ra is not None and dec is not None:
         return float(ra), float(dec)
-    from .. import archive
+    from ..prior import archive
     if archive.catalog.nasa is None:
         archive.catalog.load()
     rows = archive.catalog.nasa[archive.catalog.nasa['pl_name'] == exoplanet].dropna(subset=['ra', 'dec'])

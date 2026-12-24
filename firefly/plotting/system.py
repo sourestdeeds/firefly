@@ -226,7 +226,7 @@ def chromaticity(teff):
 def archive_row(exoplanet):
     """The NASA archive's row of `exoplanet` (the loaded catalogue, else the copy in this folder's firefly/data), or None."""
     try:
-        from ..archive import catalog
+        from ..prior.archive import catalog
         table = catalog.nasa
         if table is None:
             table = read_csv('firefly/data/nasa.csv.gz', low_memory=False)

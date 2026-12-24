@@ -14,7 +14,7 @@ from urllib.parse import urlencode
 import numpy as np
 import pandas as pd
 
-from .. import archive
+from ..prior import archive
 from ..console import say, waiting
 from ..missions.targets import plain
 from ..utils.paths import DATA_DIR

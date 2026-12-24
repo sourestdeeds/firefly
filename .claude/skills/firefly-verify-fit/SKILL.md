@@ -49,7 +49,7 @@ second. Read the second as the result, and use `repair=False` in an experiment t
    is the fairer test). Archive values are often one source: do not treat them as truth.
 
 exoplanet.eu streams at about 7 KB/s. Without a cached `eu.csv.gz` the first archive
-refresh waits for it, so test drivers set `firefly.archive.ARCHIVE_FIRST_TIMEOUT = 5`.
+refresh waits for it, so test drivers set `firefly.prior.archive.ARCHIVE_FIRST_TIMEOUT = 5` (`firefly.archive` before 0.68.0).
 
 ## Scope and limits of the JWST mode
 

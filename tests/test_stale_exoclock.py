@@ -5,8 +5,8 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly import ephemeris_source as es
-from firefly.ephemeris_source import Ephemeris, candidates, measured_error, stale
+from firefly.prior import ephemeris_source as es
+from firefly.prior.ephemeris_source import Ephemeris, candidates, measured_error, stale
 
 NOW = 2461396.7                                   # 2026-12-22
 EXO = Ephemeris('ExoClock', 2457394.3745, 4.0e-4, 0.959641, 1.2e-5)
@@ -59,7 +59,7 @@ def test_nasa_without_errors_never_replaces_exoclock():
 
 
 def test_the_priors_and_the_cuts_start_from_the_one_that_was_chosen(monkeypatch):
-    from firefly.prior_builder import PriorBuilder
+    from firefly.prior.builder import PriorBuilder
     from test_review_round3 import ROWS, SIGNIFICANT
     row = ROWS[ROWS.pl_name == SIGNIFICANT].iloc[0]
     exo = dict(t0=float(row.pl_tranmid) - 1000 * float(row.pl_orbper) - 0.2, t0_err=0.1, P=float(row.pl_orbper), P_err=1e-3, ref='x')

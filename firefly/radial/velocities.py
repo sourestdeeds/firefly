@@ -15,13 +15,13 @@ from urllib.parse import quote
 import numpy as np
 import pandas as pd
 
-from .. import archive
+from ..prior import archive
 from ..console import quiet, say, stage, waiting
 from ..console.messages import match_line
 from ..console.results_block import value
-from ..ephemeris_source import candidates, measured_error
+from ..prior.ephemeris_source import candidates, measured_error
 from ..missions.targets import host_name, host_star
-from ..prior_builder import MASS_FLOOR, RADIUS_FLOOR
+from ..utils.star import MASS_FLOOR, RADIUS_FLOOR
 from ..utils.constants import AU, R_JUP, R_SUN
 from ..utils.jsonable import finite
 from ..utils.text import plural

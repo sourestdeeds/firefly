@@ -16,10 +16,10 @@ from transitfit import calculate_logg
 
 from . import archive as archives
 from . import ephemeris_source
-from .console import quiet, say
-from .utils.constants import AU, R_JUP, R_SUN
-from .utils.geometry import circular_twin, stretch
-from .utils.star import A_WIDTH, MASS_FLOOR, RADIUS_FLOOR, a_from_kepler, star_width
+from ..console import quiet, say
+from ..utils.constants import AU, R_JUP, R_SUN
+from ..utils.geometry import circular_twin, stretch
+from ..utils.star import A_WIDTH, MASS_FLOOR, RADIUS_FLOOR, a_from_kepler, star_width
 
 # An eccentricity under this many of its errors is not a detection (Lucy and Sweeney 1971, as quoted by
 # Bonomo et al., arXiv:1704.00373, Sec. 3; ADR 0020).

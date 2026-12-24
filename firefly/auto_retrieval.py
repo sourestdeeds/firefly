@@ -9,7 +9,7 @@ Automated version of retrieval.
 from .config import FitConfig
 from .console import say, match_line, pinned_status, quiet_known_warnings, stage, waiting
 from .runner import FireflyRun
-from . import archive as archives
+from .prior import archive as archives
 
 import sys
 

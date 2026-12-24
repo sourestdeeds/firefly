@@ -213,7 +213,7 @@ def test_a_named_visit_is_not_tested_against_the_orbit_limit(monkeypatch):
 
     monkeypatch.setitem(sys.modules, 'astroquery.mast', types.SimpleNamespace(
         Observations=types.SimpleNamespace(query_criteria=lambda **k: Result())))
-    monkeypatch.setattr('firefly.prior_builder.PriorBuilder', Builder)
+    monkeypatch.setattr('firefly.prior.builder.PriorBuilder', Builder)
     monkeypatch.setattr(hst_reduction, 'host_star', lambda name: Star('WASP-43'))          # by name: the fixture has no positions
     _, auto, _ = hst_reduction.find_visits('wasp43b')
     _, named, _ = hst_reduction.find_visits('wasp43b', visits=['iccza7', 'iccz30'])

@@ -117,7 +117,7 @@ def test_the_filters_do_not_outlive_the_block():
 
 def test_a_run_does_not_print_the_exact_match_warning_twice(monkeypatch, capsys):
     """The closest-match notice is printed once (it was also raised as a UserWarning)."""
-    import firefly.archive as archive
+    import firefly.prior.archive as archive
     import firefly.auto_retrieval as auto
     from types import SimpleNamespace
     monkeypatch.setattr(archive, 'catalog', SimpleNamespace(
@@ -164,7 +164,7 @@ def test_the_standalone_helpers_are_quiet_and_keep_their_signature():
 def test_the_a_prior_is_also_given_in_stellar_radii_as_transitfit_prints_it():
     """Run C's log: TransitFit's prior for HAT-P-26 b has a mean of 11.735 for a = 0.04748 AU and host_r = 0.87."""
     from pandas import DataFrame
-    from firefly.prior_builder import a_in_stellar_radii
+    from firefly.prior.builder import a_in_stellar_radii
     table = DataFrame({'Parameter': ['P', 'a', 'host_r'], 'Input A': [4.23452, 0.04748, 0.87]})
     assert a_in_stellar_radii(table) == 'a = 0.04748 AU is a/R* = 11.74 for a host radius of 0.87 solar radii.'
     assert abs(float(a_in_stellar_radii(table).split('a/R* = ')[1].split()[0]) - 11.735) < 0.01
@@ -276,7 +276,7 @@ def test_stdout_is_restored_even_if_the_block_fails(tmp_path):
 
 
 def test_prior_values_keep_the_digits_that_matter():
-    from firefly.prior_builder import prior_value
+    from firefly.prior.builder import prior_value
     assert prior_value(2455304.6521) == '2455304.6521'     # 6 digits would give 2.4553e+06 or the day
     assert prior_value(0.0371667071745) == '0.037166707'
     assert prior_value(4.234502) == '4.234502' and prior_value(147.312) == '147.312'
@@ -433,7 +433,7 @@ def test_an_error_inside_the_block_restores_stdout(terminal):
 
 def test_the_rule_with_the_planet_comes_before_the_line_that_says_how_it_was_matched(terminal, monkeypatch):
     """'---- WASP 43 b ----' first, then 'Target: WASP-43 b, the closest match to ...' under it."""
-    import firefly.archive as archive
+    import firefly.prior.archive as archive
     import firefly.auto_retrieval as auto
     from types import SimpleNamespace
     ratios = [('WASP-43 b', 88), ('WASP-3 b', 80)]

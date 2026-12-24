@@ -8,11 +8,12 @@ import numpy as np
 from pandas import concat, DataFrame, read_csv
 from rich import print
 
-from .. import archive as archives, ephemeris_source
+from ..prior import archive as archives
 from ..analysis import find, preflight
 from ..analysis.ephemeris import data_ephemeris, fit_midtime, shape_from_priors, transit_shape
 from ..analysis.period_change import CONSTANT, period_change
 from ..console import say, waiting
+from ..prior import ephemeris_source
 
 
 class Ephemeris:

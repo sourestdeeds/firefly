@@ -67,7 +67,7 @@ def transit(t, t0, P, truth, u):
 def one(number, code, store_folder, out, stars=None, **settings):
     '''Injection `number`: run firefly() on it in <out>/<number> and write truth.json there. Returns nothing.'''
     import firefly
-    import firefly.archive as archive
+    import firefly.prior.archive as archive
     from firefly.missions.tess import TessMission
     import pandas as pd
     names = stars or list(STARS)

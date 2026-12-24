@@ -16,7 +16,7 @@ from pandas import DataFrame, read_csv, Categorical, concat
 from rich import print
 from tabulate import tabulate
 
-from .. import archive
+from ..prior import archive
 from ..config import TESS_LIMIT
 from ..console import progress, quiet_progress_bars, quality_mask_line, say, sector_of, tess_found_line, waiting
 from ..utils.paths import DATA_DIR

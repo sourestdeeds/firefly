@@ -94,7 +94,7 @@ def fit_script(ecc_fixed, data_ephemeris):
     if ecc_fixed:
         prep = """
     import pandas as pd
-    from firefly.prior_builder import priors
+    from firefly.prior.builder import priors
     import os
     os.makedirs('firefly/HAT-P-26 b', exist_ok=True)
     priors('HAT-P-26 b', archive='nasa', save=True, user=False)
@@ -106,7 +106,7 @@ def fit_script(ecc_fixed, data_ephemeris):
 """
     return f'''import sys, time
 sys.path.insert(0, {str(NIGHT)!r})
-import firefly, firefly.archive as A
+import firefly, firefly.prior.archive as A
 from firefly.missions.external import load_entries
 DATA = {str(NIGHT / 'examples' / 'data' / 'hatp26b_spearnet_all_epochs_decimated.txt')!r}
 BANDS = {{c: [400 + 100 * i, 500 + 100 * i] for i, c in enumerate('grizRI')}}
@@ -157,7 +157,7 @@ if __name__ == '__main__':
         d = setup('generate_tess', link_cache=False)
         (d / 'run.py').write_text(f"""import sys
 sys.path.insert(0, {str(NIGHT)!r})
-import firefly.archive as A
+import firefly.prior.archive as A
 if __name__ == '__main__':
     A.catalog.generate_tess('nasa', 120)
 """)

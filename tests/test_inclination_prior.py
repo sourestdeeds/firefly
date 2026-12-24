@@ -9,9 +9,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly import archive, priors
+from firefly import priors
+from firefly.prior import archive
 from firefly.config import FitConfig
-from firefly.prior_builder import (INCLINATION_ERRORS, INCLINATION_FLOOR, PriorBuilder, inclination_warning,
+from firefly.prior.builder import (INCLINATION_ERRORS, INCLINATION_FLOOR, PriorBuilder, inclination_warning,
                                    inclination_width)
 
 FIX = Path(__file__).parent / 'fixtures'

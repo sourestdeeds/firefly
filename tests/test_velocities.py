@@ -15,7 +15,7 @@ import pytest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 sys.path.insert(0, ROOT)
 
-from firefly import archive  # noqa: E402
+from firefly.prior import archive  # noqa: E402
 from firefly.missions.targets import Star  # noqa: E402
 from firefly.radial import orbit, sources  # noqa: E402
 import firefly.radial.velocities  # noqa: E402

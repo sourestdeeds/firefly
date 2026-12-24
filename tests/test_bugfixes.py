@@ -10,11 +10,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly import archive, oc_fold, priors
-from firefly.archive import ArchiveCatalog
+from firefly import oc_fold, priors
+from firefly.prior import archive
+from firefly.prior.archive import ArchiveCatalog
 from firefly.config import FitConfig
 from firefly.curves import CurveSet
-from firefly.prior_builder import PriorBuilder
+from firefly.prior.builder import PriorBuilder
 from firefly.results import FitResults
 from firefly.retrieval import Retrieval
 from firefly.runner import FireflyRun

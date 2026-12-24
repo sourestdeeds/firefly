@@ -20,11 +20,11 @@ from astroquery.mast import Observations as obs
 from natsort import natsorted
 from pandas import DataFrame, read_csv, Categorical, concat
 
-from .console import progress, say, waiting
+from ..console import progress, say, waiting
 from rich import print
 from thefuzz import process
 
-from .utils.paths import DATA_DIR
+from ..utils.paths import DATA_DIR
 
 
 ARCHIVE_TIMEOUT = 60         # total seconds per refresh when a cached copy exists
