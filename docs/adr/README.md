@@ -86,6 +86,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0078](0078-split-the-retrieval.md) | `retrieval.py` split by job, a `prior/` folder, and no `legacy/` | Accepted (0.67.0, 0.68.0) | 2026-12-24 | retrieval, prior |
 | [0079](0079-radii-no-atmosphere-can-explain.md) | Radii that no atmosphere can explain | Accepted as a warning on trial (first test not met) | 2026-12-24 | analysis/atmosphere, retrieval/checks, validation/atmosphere |
 | [0080](0080-leave-out-bad-points.md) | Leave out the bad points of JWST and CHEOPS curves | Accepted in part: reported, left out only on request (test not met) | 2026-12-24 | analysis/outliers, retrieval/checks, validation/outliers |
+| [0081](0081-correlated-noise.md) | Noise that is correlated in time, as part of the fit | Proposed (the test is written) | 2026-12-24 | analysis/noise, retrieval |
 
 ## References used across ADRs
 
@@ -147,3 +148,6 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [2407.17564](https://arxiv.org/abs/2407.17564) | Murphy et al., "An Analytic Characterization of the Limb Asymmetry -- Transit Time Degeneracy" | no | 2026-12-24 | 0079 |
 | [1609.02144](https://arxiv.org/abs/1609.02144) | Vallisneri & van Haasteren, "Taming outliers in pulsar-timing datasets with hierarchical likelihoods and Hamiltonian sampling" | no | 2026-12-24 | 0080 |
 | [1002.1957](https://arxiv.org/abs/1002.1957) | Offringa et al., "Post-correlation radio frequency interference classification methods" | no | 2026-12-24 | 0080 |
+| [1202.5932](https://arxiv.org/abs/1202.5932) | van Haasteren & Levin, "Understanding and analysing time-correlated stochastic signals in pulsar timing" | no | 2026-12-24 | 0081 |
+| [1407.1838](https://arxiv.org/abs/1407.1838) | van Haasteren & Vallisneri, "New advances in the Gaussian-process approach to pulsar-timing data analysis" | no | 2026-12-24 | 0081 |
+| [1505.07540](https://arxiv.org/abs/1505.07540) | Arzoumanian et al., "The NANOGrav Nine-year Data Set: Observations, Arrival Time Measurements, and Analysis of 37 Millisecond Pulsars" | no | 2026-12-24 | 0081 |
