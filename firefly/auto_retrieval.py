@@ -132,8 +132,10 @@ def firefly(
         does not accept a seed, so the results of two fits will still differ slightly.
         The default is None.
     clean : bool
-        If True, delete the working files once the zip has been created. The default
-        is True.
+        If True, delete the working files at the end of the fit. The posterior samples and
+        corner plot of the final fit are always kept. If False, those of every batch are kept
+        as well, which makes the zip file several times larger. The default is True. See
+        ADR 0075.
     cache : bool
         If True, keep the downloaded FITS files for later use. The default is True.
     edit_priors : bool

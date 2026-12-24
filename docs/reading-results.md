@@ -61,7 +61,8 @@ The files below are from a fit of WASP-4 b, using 126 lightcurves and one filter
 | `WASP-4 b density.png` and its `noerr`, `noresid` and `noresiderr` variants | The density plot, with and without error bars and residuals. For fits with several filters there is one set for each (`density filter_0.png`) |
 | `plots/folded_curves/` | The folded fit of each filter, with and without error bars, and a simple phase plot |
 | `plots/individual_curves/` | A plot of each lightcurve, with and without error bars |
-| `plots/posteriors/` | Corner plots of the posterior for each batch, along with the asymmetric errors |
+| `output_parameters/samples/` | The posterior samples, as described in [using the posterior](#using-the-posterior) |
+| `plots/posteriors/` | The corner plot of the final fit, along with the asymmetric errors for every batch. The corner plots of the batches are included with `clean=False` |
 | `quick_plots/` | A plot of each lightcurve before fitting, used to check the transit window |
 | `mastDownload/`, `jwst/` | The downloaded data, and the lightcurves split from them |
 | `worker_logs/` | The output of each process, if `nprocs` is greater than 1 |
@@ -112,6 +113,38 @@ P,-,-,-,1.3382310048348227,-
   coefficients `u0` and `u1` are included in `spear.csv`.
 - The error in this table is symmetric. Separate lower and upper errors are given in `results_with_asymmetric_errors.csv`.
 - If the eccentricity is fixed at 0, the errors assume that the orbit is circular. This is stated in the output.
+
+## Using the posterior
+
+The table of results gives only the median and errors of each parameter. To plot the full posterior, or to use it in further
+calculations, the samples of the final fit are saved to `output_parameters/samples/final_batch_0.csv.gz`. This can be opened directly
+with pandas:
+
+```python
+import corner
+import pandas as pd
+
+samples = pd.read_csv('output_parameters/samples/final_batch_0.csv.gz')
+parameters = samples.drop(columns=['weight', 'loglike'])
+corner.corner(parameters, weights=samples.weight)
+```
+
+Each row is a sample, and each column a parameter, named in the same way as in TransitFit. For example, `a` is a/R\*, `rp_f0` is Rp/R\* for the
+first filter, and `norm_t0_f0_e3` is the level of the lightcurve from epoch 3. The samples from a nested sampler are not equally
+likely, and so the `weight` of each must always be used. Samples with a negligible weight are left out to reduce the size of the file.
+
+By default, a fit is made in two stages, where the lightcurves are first fitted in batches, and then folded and fitted together. The
+samples and corner plots of the batches are not included, as the corner plots alone can account for most of the size of the zip file. To
+include these, set:
+
+```python
+firefly('WASP-43 b', clean=False)
+```
+
+This keeps all of the working files, including those which TransitFit uses to save its progress.
+
+If the result was converted to [an eccentric orbit](guide/tess.md#eccentricity), the samples and the corner plot remain those of the circular
+orbit which was fitted.
 
 ## Is the transit in the data?
 
@@ -214,7 +247,8 @@ A fit is not repeated if `repair=False`, `edit_priors=True` or `fit_ttv` is used
 
 A single transit is often hidden by noise. To bring out the signal, we can fold every transit on to the same phase, such
 that the noise averages out and the shape of the transit becomes clear. The colour of each point shows how densely the data
-are packed, with the binned data and the fitted model drawn on top.
+are packed, with the binned data and the fitted model drawn on top. Points further from the densest regions are more transparent, along with
+their error bars. An outlier may therefore be difficult to see, but is still included in the histogram and the values shown.
 
 - The middle of the transit is always at the centre of the plot, even if there is more data on one side.
 - The dotted lines, t1 and t4, mark where the transit begins and ends.
@@ -224,7 +258,37 @@ are packed, with the binned data and the fitted model drawn on top.
   [the output files](reference/outputs.md#the-star-and-planet-figure).
 
 When several telescopes are fitted together, each filter is given its own plot, as the scatter and cadence can differ by a
-factor of 10.
+factor of 10. Two further plots then show [every filter together](#every-filter-in-one-plot).
+
+## Every filter in one plot
+
+A joint fit assumes that a single orbit suits all of the data. To see whether this is the case, we can fold every filter on to the same
+plot. As each filter has a different depth and limb darkening, these cannot be combined directly. Instead, the transit of each is first scaled
+to a common depth, and the average is then weighted by the noise of each filter.
+
+![Nine filters of HAT-P-26 b from TESS, JWST, HST and the ground, scaled to one depth, with their average](images/combined_hatp26b.webp)
+
+The first plot, `density combined.png`, shows all of the data, with the average of every filter in white. Points with little weight are drawn
+faintly. The second, `density missions.png`, gives each mission its own colour, along with a panel for its residuals.
+
+![The same data by mission, with the residuals of each in a panel of its own](images/missions_hatp26b.webp)
+
+In both, the scatter of the averaged residuals is compared with that expected from the noise. A value close to 1 means that the model explains
+the data. If larger, then something remains which the model does not describe, such as noise from the instrument or star, or a filter which is offset in
+time. This is also printed at the end of the fit:
+
+```
+All 9 filters together: the residuals scatter by 53 ppm in 10 minute bins, 1.05 times that expected. Weight: JWST 72%, HST 26%, TESS 1%, EXTERNAL <1%.
+```
+
+There are three things to keep in mind when reading these plots:
+
+- The depth has no meaning of its own, as each filter was scaled. For Rp/R\*, use the values for each filter.
+- The average is often determined by one mission. In the example above, almost all of the weight belongs to JWST and HST, and so a problem with TESS would
+  not be seen in the first plot, only in the second.
+- The verdict does not make use of these values, as no threshold has been tested ([ADR 0076](adr/0076-every-filter-in-one-plot.md)).
+
+The averaged curve is saved to `combined_curve.csv`, and the noise, scale and share of the weight for each filter to `combined_filters.csv`.
 
 ## The spear.csv table
 

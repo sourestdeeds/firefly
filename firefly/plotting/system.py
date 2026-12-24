@@ -52,6 +52,7 @@ class SystemInfo:
     inc_archive: float = np.nan     # archive inclination (folded to 90 or less) and its error
     inc_archive_err: float = np.nan
     notes: list = field(default_factory=list)
+    shared_only: bool = False       # for a plot of several filters: give a/R* and not the Rp/R* of one of them (ADR 0076)
 
     @property
     def b(self):

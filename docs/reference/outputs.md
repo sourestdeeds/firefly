@@ -35,6 +35,8 @@ The main files and their columns are described in [reading the results](../readi
 | File | Created when |
 |---|---|
 | `output_parameters/posterior.csv` | The samples from TransitFit could be read |
+| `output_parameters/samples/final_batch_<n>.csv.gz` | The samples from TransitFit could be read, since version 0.63.0. These are the [posterior samples](../reading-results.md#using-the-posterior) of the final fit |
+| `output_parameters/samples/filter_<n>_batch_<n>.csv.gz`, and the corner plots in `plots/posteriors/filter_<n>_plots/` | `clean=False`. Before version 0.63.0 the corner plots were always included |
 | `output_parameters/orbit.json` | The result of a TESS fit was [converted to an eccentric orbit](../guide/tess.md#eccentricity). This contains the eccentricity, ω and their errors, and the values of the circular orbit which was fitted. The files created by TransitFit contain the circular orbit |
 | `preflight.json` | Always, since version 0.43.0. For each filter, this contains the depth of the transit measured before the fit as a fraction of that expected, with its error and S/N, and the duration in minutes with its error ([is the transit in the data](../reading-results.md#is-the-transit-in-the-data)) |
 | `mid_times.csv` | The time of each transit could be measured, since version 0.41.0. This contains the epoch, time and error in BJD |
@@ -42,6 +44,7 @@ The main files and their columns are described in [reading the results](../readi
 | `fitting_mode.json` | Always, since version 0.36.0. This contains the fitting mode requested, and the one which was used |
 | `filters.csv` | Always, since version 0.36.0. This contains the bandpass of each filter |
 | `filter_labels.csv` | The fit includes a mission other than TESS |
+| `<planet> density combined.png`, `<planet> density missions.png`, `combined_curve.csv` and `combined_filters.csv` | Two or more filters were fitted, since version 0.64.0. See [every filter in one plot](../reading-results.md#every-filter-in-one-plot) |
 | `fold_alignment.csv` | Two or more filters were folded |
 | `batch_consistency.csv` | A folded fit used several batches, and `plot=True` |
 | `fast_fit.json` | `prior_start='fit'` was used. This contains the result of the fast fit, and whether it was used |
