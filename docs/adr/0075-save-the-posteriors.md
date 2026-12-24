@@ -1,6 +1,6 @@
 # 0075: Keep the posterior samples, and the corner plots of the batches only when asked for
 
-- Status: Proposed (written before the code)
+- Status: Accepted (0.63.0; written before the code). Criterion 6 is not met on the planet it was tried on
 - Date: 2026-12-24
 
 ## Feature
@@ -30,6 +30,12 @@ None is needed: nothing is computed that TransitFit has not computed. The sample
 4. A failure to save never stops a run or changes a value: it is one line.
 5. Mutations are caught.
 6. One real fit each way; the sizes of the zips are reported. The zip with `clean=True` is under half of what it was for a planet with several batches.
+
+## Results (2026-12-24)
+1. **Met** on two real fits of WASP-43 b (12 curves, 3 batches, `nlive` 100): a/R\*, i and Rp/R\* from the saved samples are within 0.0003 errors of `posterior.csv`, and so are the errors.
+2. and 3. **Met** by the tests and by those fits, one with `clean=True` and one with `clean=False`.
+4. and 5. **Met:** 16 mutations, all caught, two of them after a test was added or a needless line removed.
+6. **Not met as written:** 18.8 MB, where the same zip with the corner plots of its three batches would have 34.2 (55%, and under half was asked). The share grows with the number of batches: of HAT-P-36 b's 131 MB, with eleven, the plots are 93. With `clean=False` the zip has 105.9 MB, 71 of them TransitFit's pickled priors, which Firefly does not use.
 
 ## Expected behaviour
 No new line in the console for a run that works. The files and what `clean` does are in the reference.
