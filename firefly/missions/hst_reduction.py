@@ -16,6 +16,7 @@ import pickle
 
 import numpy as np
 
+from ..utils.retry import asked
 from .hst_systematics import orbit_index
 from .reduction import Reduction
 from .targets import host_star, observations_of
@@ -222,9 +223,9 @@ def download_visit(workdir, visit, proposal):
 
     raw = os.path.join(workdir, f'visit_{visit}', 'raw_data')
     os.makedirs(raw, exist_ok=True)
-    found = Observations.query_criteria(obs_collection='HST', proposal_id=proposal,
-                                        instrument_name='WFC3/IR', obs_id=f'{visit}*')
-    products = Observations.get_product_list(found)
+    found = asked(Observations.query_criteria, obs_collection='HST', proposal_id=proposal,
+                  instrument_name='WFC3/IR', obs_id=f'{visit}*')
+    products = asked(Observations.get_product_list, found)
     names = [str(n) for n in products['productFilename']]
     wanted = products[[n.endswith(('_flt.fits', '_raw.fits')) for n in names]]
     got = Observations.download_products(wanted, download_dir=os.path.join(workdir, 'mast', visit),
