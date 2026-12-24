@@ -10,6 +10,7 @@ TransitFit's own files are not touched: a median of each parameter by itself is 
 import json
 import os
 import pickle
+import re
 from glob import glob
 
 import numpy as np
@@ -25,6 +26,8 @@ NAMES = {'rp': 'rp/r*', 'rp/r*': 'rp/r*', 'a': 'a/r*', 'a/r*': 'a/r*', 'inc': 'i
 QUANTILES = (0.16, 0.5, 0.84)
 # Fewer effective samples than this, 1 / sum(weight^2), and the posterior was not sampled: a fit that `maxiter` stopped early has all its weight on one sample, and its errors would be tiny
 ENOUGH = 100
+# Where the samples are kept (ADR 0075), and the share of the largest weight under which one is left out: most of nested samples weigh nothing
+SAMPLES, NEGLIGIBLE = 'samples', 1e-6
 
 
 def quantiles(values, weights, q=QUANTILES):
@@ -163,3 +166,42 @@ def read_posterior(folder):
         return {}
     table = read_csv(path, dtype={'Filter': str})
     return {(r.Parameter, r.Filter): (float(r.Median), float(r.Lower_error), float(r.Upper_error)) for r in table.itertuples()}
+
+
+def sample_table(path):
+    '''
+    The samples in one of TransitFit's results pickles as a DataFrame: `weight` (they add up to 1), `loglike`, and a column for each parameter, called as TransitFit does with the telescope, filter and epoch
+    it belongs to (`a`, `rp_f0`, `norm_t0_f0_e3`). Samples of negligible weight are left out.
+    '''
+    with open(path, 'rb') as f:
+        results = pickle.load(f)
+    names = [p[0] + ''.join(f'_{letter}{int(i)}' for letter, i in zip('tfe', p[1:]) if i is not None) for p in results.fitting_params]
+    weights = np.exp(results.logwt - np.max(results.logwt))
+    kept = weights > NEGLIGIBLE
+    table = DataFrame(np.asarray(results.samples, float)[kept], columns=names)
+    table.insert(0, 'loglike', np.asarray(results.logl, float)[kept])
+    table.insert(0, 'weight', weights[kept] / weights[kept].sum())
+    return table
+
+
+def save_samples(folder, every=False):
+    '''
+    Write the samples of the final fit below `folder` (TransitFit's `output_parameters`) to samples/final_batch_<n>.csv.gz, and with `every` those of the batches before it to
+    samples/filter_<i>_batch_<n>.csv.gz. Returns the paths, an empty list if TransitFit left no samples.
+    '''
+    jobs = [(path, 'final') for path in sorted(glob(os.path.join(folder, 'quicksaves', '*results.pkl')))]
+    if every:
+        jobs += [(path, re.sub(r'_parameters$', '', path.split(os.sep)[-3])) for path in sorted(glob(os.path.join(folder, 'filter_*_parameters', 'quicksaves', '*results.pkl')))]
+    out = []
+    for path, stage in jobs:
+        batch = re.search(r'batch_(\d+)', os.path.basename(path))
+        out.append(os.path.join(folder, SAMPLES, f'{stage}_batch_{batch.group(1) if batch else 0}.csv.gz'))
+        os.makedirs(os.path.dirname(out[-1]), exist_ok=True)
+        sample_table(path).to_csv(out[-1], index=False, float_format='%.10g')
+    return out
+
+
+def drop_batch_plots(plots):
+    '''Delete the corner plots of the batches below `plots`, a run's plot folder, that were followed by a final fit; those of a fit of one stage are in another folder. The tables beside them stay.'''
+    for path in glob(os.path.join(plots, 'posteriors', 'filter_*_plots', 'unfolded', '*_samples.png')):
+        os.remove(path)
