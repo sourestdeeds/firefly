@@ -325,4 +325,3 @@ Much has changed since the baseline of 2026-12-13 (0.22.1): the window cap, circ
 6. The two runs of a planet agree within 1 error in Rp/R\*, a/R\* and i. HD 3167 b, which did not, is not among the fourteen.
 
 Each is reported as met or not. The targets are those of 2026-12-11 and are not touched, though some are doubtful.
-
