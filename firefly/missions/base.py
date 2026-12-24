@@ -90,6 +90,9 @@ class Mission(ABC):
     # (the theoretical profiles of JWST and HST are not instrument specific, the TransitFit paper's reason for 10).
     ldtk_multiplier = 1.0
 
+    # Whether the telescope can shift the flux suddenly, so that the residuals are searched for jumps (ADR 0077): a mirror segment of JWST that moves.
+    jumps = False
+
     def __init__(self, exoplanet, exo_folder):
         '''exo_folder is where downloads for this run belong.'''
         self.exoplanet = exoplanet

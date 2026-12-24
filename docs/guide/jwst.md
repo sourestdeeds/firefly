@@ -195,8 +195,17 @@ for movement of the spectrum on the detector.
 In particular, a small movement of one of the mirrors during an observation causes a sudden step in the flux, which a polynomial
 is unable to follow. The G395H observation of WASP-39 b (programme 1366) has such a step in the middle of the transit, of 0.4 to
 0.5%. This is corrected in the published analysis (Alderson et al., 2022), but not by Firefly, so the G395H depths from that
-observation should not be used. The verdict only reports this as correlated noise, thus it is important to look at the plot of
-each filter.
+observation should not be used.
+
+These movements are not unusual. We searched 192 public observations of transits, and found at least one jump in 48 of them. Some of these
+were caused by the star instead, such as a planet crossing a starspot, but many show a clear step. For this reason, the residuals are searched after each
+fit, and a warning is given with the size and time of any which are found:
+
+- If the jump is outside the transit, its effect on the depth is likely to be small.
+- If it is inside, or close to the start or end, then the depth of that filter should not be relied upon.
+
+A jump smaller than 4.5 times the error is not reported, and neither are those within 10 minutes of the start or end of the data. It is therefore still
+important to look at the plot of each filter. The method is described in [ADR 0077](../adr/0077-sudden-jumps.md).
 
 ### Uncertainties
 
