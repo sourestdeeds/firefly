@@ -27,39 +27,69 @@ names. The data for WASP-76, for example, is listed as BD+01-316 ([ADR 0056](../
 
 ## Example output
 
-The output below is from the last of the three examples above, which fits TESS and NIRISS together. It was produced by an
-earlier version of Firefly, and a current fit also prints the ephemeris lines shown in [a first fit](../first-fit.md).
+The output below is from the last of the three examples above, which fits TESS and NIRISS together. Some of the lines are left out,
+and are shown in [a first fit](../first-fit.md).
 
 ```
-Target search chose WASP-39 b.
+Target: WASP-39 b, the closest match to 'wasp39b' (88%); also close: WASP-139 b (82%), WASP-3 b (80%), WASP-13 b (75%).
+...
+MAST: 2 TESS light curves for WASP-39 b (TIC 181949561), 120 s cadence, SPOC, sectors 51, 91.
+Quality mask 'default': removed 12038 of 37487 cadences (32.1%) in 2 files (from 25.8% in sector 91 to 39.1% in sector 51).
+...
+MAST: 1 JWST product for WASP-39 b: NIRISS/SOSS CLEAR;GR700XD, proposal 1366.
 
-Priors generated from the NASA Archive for WASP-39 b (TIC 181949561).
+JWST observations used in the fit (point-to-point scatter):
+  jw01366-o001_t001_niriss_clear-gr700xd-substrip256: 2.2e-04
+Cut 12 epochs from 3 files: kept 9, discarded 3 with no data within 0.25 x T14 of a predicted transit (sector 51: epochs 0-1, 6).
+Light curves: 9 in 2 filters.
+  TESS                             8 curves    5824 points
+  JWST NIRISS/SOSS CLEAR;GR700XD    1 curve     537 points
+NASA predicts the transit 23.8 min from ExoClock at the time of the data (0.8 sigma, after increasing the errors). ExoClock is used.
+Ephemeris priors: P sigma 2.87e-07 d (the ExoClock error increased by a factor of 2.05); t0 moved by 161 epochs, from 2459661.8431 to 2460314.7432, to the transit closest to the data.
+Ephemeris from the data (8 of 9 curves): P = 4.05527775 +- 1.9e-06 d (archive 4.05528028), T0 = 2459953.82284 +- 1.8e-04.
+The period measured from the data is no more precise than that of the archive,
+so the archive is used.
+Transit in the data: TESS, depth 1.07 +- 0.014 of the expected, S/N 78 from 7 curves, lasting 2.85 h.
+Transit in the data: JWST NIRISS/SOSS CLEAR;GR700XD, depth 1.07 +- 0.0037 of the expected, S/N 291 from 1 curve, lasting 2.87 h.
+Passing 9 curves in 2 filters to TransitFit: nlive 800, 8 processes.
+...
+Folding lightcurves...
+P and t0 combined jointly from 4 fits
+Folding light curves with these parameters:
+P = 4.05528001 ± 2.5e-07
+t0 = 2460314.74299 ± 3.8e-05
+...
+Warning: Filter 'TESS': when fitted separately, t0 differs by -40 s (-3.6 sigma)
+and the period by +3.8 sigma from the ephemeris used to fold the lightcurves.
+These filters were not aligned when they were folded. To avoid folding, fit all
+9 lightcurves together with fitting_mode='all'.
+Warning: JWST NIRISS/SOSS CLEAR;GR700XD has 1 sudden jump in its residuals (-411
+ppm at +1.59 h from the middle of the transit). The baseline cannot follow a
+jump, so the depth of this filter may be wrong. The cause may be the telescope,
+a spot on the star or a flare. Look at its density plot.
+                fit                       archive (NASA)      difference
+Rp/R* (TESS)    0.14305 ± 0.00045         0.13997             +6.8 σ
+Rp/R* (JWST NIRISS/SOSS CLEAR;GR700XD)
+                0.14499 ± 0.00020
+a/R*            11.443 ± 0.033            11.056              +11.9 σ
+inclination     87.780 +0.040 −0.038 °    87.32 ± 0.17 °      +2.6 σ
+b               0.4433 +0.0064 −0.0067
+P               4.05528 d
+Rp/R*, a/R*, inclination and b: the median of the posterior, with its 16th and 84th percentiles.
+σ: both errors are used where the archive provides one (green within 3, amber beyond),
+otherwise only that of the fit (dim). The archive gives one published solution, which may be wrong.
 
-Searching MAST for WASP-39 b (TIC 181949561).
-
-Query from MAST returned 2 data products for WASP-39 b (TIC 181949561).
-
-+-------------------------------------------------+-----------+-----------+--------+-----------+
-| Product                                         |    TIC ID |   Cadence | HLSP   | Mission   |
-|-------------------------------------------------+-----------+-----------+--------+-----------|
-| tess2022112184951-s0051-0000000181949561-0223-s | 181949561 |       120 | SPOC   | TESS      |
-| tess2025099153000-s0091-0000000181949561-0288-s | 181949561 |       120 | SPOC   | TESS      |
-+-------------------------------------------------+-----------+-----------+--------+-----------+
-
-Searching MAST for JWST observations of WASP-39 b.
-
-Query from MAST returned 1 JWST data products for WASP-39 b.
-
-+----------------------------------------------------+----------+--------------+---------------+------------+-----------+
-| Product                                            | Target   | Instrument   | Filters       |   Proposal | Mission   |
-|----------------------------------------------------+----------+--------------+---------------+------------+-----------|
-| jw01366-o001_t001_niriss_clear-gr700xd-substrip256 | WASP-39  | NIRISS/SOSS  | CLEAR;GR700XD |       1366 | JWST      |
-+----------------------------------------------------+----------+--------------+---------------+------------+-----------+
-
-A total of 9 lightcurves across 2 filter(s): ['TESS', 'JWST NIRISS/SOSS CLEAR;GR700XD']
-Constrained the P prior to sigma = 3.40e-06 d (archive uncertainty).
-Moved the t0 prior from 2455342.9691 to 2460314.7597 (1226 epochs) to sit on the data.
+Verdict: questionable solution.
+- One of the filters does not agree with the ephemeris used to fold it, as shown in the warning above.
+Not tested: whether the scatter of the data matches its errors; whether another solution fits equally well (a single run cannot show it).
+All 2 filters together: the residuals scatter by 106 ppm in 10 minute bins, 1.64 times that expected. Weight: JWST 98%, TESS 2%.
 ```
+
+The geometry agrees with Maciejewski et al. (2016, arXiv:1603.03268), who give an a/R\* of 11.37 +0.24 −0.20 and an inclination of
+87.75 +0.27 −0.20. We can also see two warnings. The first is that TESS prefers a transit time 40 seconds earlier than that used to
+fold the lightcurves, as described in [fitting several missions](joint-fits.md#checks-made-on-the-fit). This is the reason for the verdict of
+`questionable solution`, despite the geometry being close to that published. The second is a sudden jump in the NIRISS data, the
+cause of which is not known.
 
 ## Differences from a TESS fit
 

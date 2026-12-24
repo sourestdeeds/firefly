@@ -153,7 +153,7 @@ the transit at the predicted times, using the shape given by the archive, and re
 noise.
 
 ```
-Transit in the data: TESS, depth 0.81 +- 0.0056 of the expected, S/N 143 from 20 curves.
+Transit in the data: TESS, depth 0.81 +- 0.0056 of the expected, S/N 143 from 20 curves, lasting 7.09 h.
 ```
 
 The example is KELT-11 b, where we can see that the transit is clearly present, with a signal to noise ratio (S/N) of 143. A
@@ -226,13 +226,12 @@ there is nothing further to try. The example below is again KELT-11 b.
 
 ```
 Verdict: no valid solution.
-- The fitted orbit does not transit: b = 4.30 exceeds 1 + Rp/R* = 1.04.
-- The transit depth is not significant: Rp/R* is 2.6 times its uncertainty, under the 5 required.
-- 20 of 21 light curves have a fitted level more than 5% from unity: their normalisation did not converge (ADR 0034).
-- The transit is present in the data (S/N 143 at the predicted times), so the failure is of the fit and not of the data.
+- The fitted orbit does not transit, as b = 3.04 is greater than 1 + Rp/R* = 1.04.
+- The transit depth is not significant. Rp/R* is 2.9 times its error, below the 5 required.
+- 18 of 21 lightcurves have a level more than 5% from 1, and so did not converge.
+- The transit is present in the data (S/N 143 at the predicted times), so the fault lies with the fit and not the data.
 Not tested: whether another solution fits equally well (a single run cannot show it).
-
-The fit lost a transit that is present in the data (S/N 143). Fitting once more with level_bound=0.05, which holds each curve's level (ADR 0057).
+The fit missed a transit which is present in the data (S/N 143). It will be repeated with level_bound=0.05, which restricts the level of each lightcurve.
 ```
 
 Both fits are kept. The zip file of the first has `failed` added to its name, and the second contains a file named
