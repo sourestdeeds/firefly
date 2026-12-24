@@ -417,3 +417,19 @@ def test_tess_alone_cuts_with_a_progress_line(monkeypatch):
     monkeypatch.setattr(Recorder, 'compact_filters', lambda self, rows, *rest: (rows, *rest), raising=False)
     Retrieval('WASP-39 b', FitConfig()).prepare_curves()
     assert titles == [(False, 'Cutting the light curves into epochs')]
+
+
+def test_transitfit_gets_each_number_of_the_star_under_its_own_name(tmp_path, monkeypatch):
+    """Four pairs that look alike: one given for another would only change the limb darkening, and no output would show it."""
+    from firefly import retrieval
+    monkeypatch.chdir(tmp_path)
+    seen = {}
+    monkeypatch.setattr(retrieval, 'run_retrieval', lambda *files, **given: seen.update(given, files=files))
+    config = FitConfig()
+    config.resolve()
+    r = Retrieval('X b', config)
+    config.detrending_limits = [[-1, 1]]
+    r.host_T, r.host_logg, r.host_z, r.host_r = (5500, 50), (4.4, .1), (.02, .03), (.9, .04)
+    r.run_transitfit('filters.csv')
+    assert {k: seen[k] for k in ('host_T', 'host_logg', 'host_z', 'host_r')} == dict(host_T=(5500, 50), host_logg=(4.4, .1), host_z=(.02, .03), host_r=(.9, .04))
+    assert seen['files'] == (r.data_paths, r.priors_csv, 'filters.csv')
