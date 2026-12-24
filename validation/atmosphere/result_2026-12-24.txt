@@ -1,0 +1,41 @@
+102 planets, 199 papers, 551 bands; 88 planets with a scale height
+  2 scale heights: named 10 of 185 (5.4%) in the first half, 14 of 153 (9.2%) in the second
+  3 scale heights: named 10 of 185 (5.4%) in the first half, 14 of 153 (9.2%) in the second
+  4 scale heights: named 8 of 185 (4.3%) in the first half, 11 of 153 (7.2%) in the second
+  5 scale heights: named 6 of 185 (3.2%) in the first half, 9 of 153 (5.9%) in the second
+  6 scale heights: named 5 of 185 (2.7%) in the first half, 9 of 153 (5.9%) in the second
+  7 scale heights: named 5 of 185 (2.7%) in the first half, 9 of 153 (5.9%) in the second
+  8 scale heights: named 5 of 185 (2.7%) in the first half, 8 of 153 (5.2%) in the second
+  9 scale heights: named 4 of 185 (2.2%) in the first half, 8 of 153 (5.2%) in the second
+ 10 scale heights: named 4 of 185 (2.2%) in the first half, 8 of 153 (5.2%) in the second
+ 11 scale heights: named 4 of 185 (2.2%) in the first half, 7 of 153 (4.6%) in the second
+ 12 scale heights: named 4 of 185 (2.2%) in the first half, 6 of 153 (3.9%) in the second
+ 13 scale heights: named 4 of 185 (2.2%) in the first half, 5 of 153 (3.3%) in the second
+ 14 scale heights: named 4 of 185 (2.2%) in the first half, 5 of 153 (3.3%) in the second
+ 15 scale heights: named 4 of 185 (2.2%) in the first half, 5 of 153 (3.3%) in the second
+
+with bands of which a tenth is covered:
+52 planets, 96 papers, 305 bands; 52 planets with a scale height
+  2 scale heights: named 2 of 124 (1.6%) in the first half, 5 of 85 (5.9%) in the second
+  3 scale heights: named 2 of 124 (1.6%) in the first half, 5 of 85 (5.9%) in the second
+  4 scale heights: named 1 of 124 (0.8%) in the first half, 3 of 85 (3.5%) in the second
+  5 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+  6 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+  7 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+  8 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+  9 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+ 10 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+ 11 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+ 12 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+ 13 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+ 14 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+ 15 scale heights: named 0 of 124 (0.0%) in the first half, 2 of 85 (2.4%) in the second
+
+39 different fits of several filters
+3 scale heights: right geometry 6 of 82 filters named [('HAT-P-26 b', 'External I (900-1000 nm)', 3.9), ('HAT-P-26 b', 'External g (400-500 nm)', 3.0), ('HAT-P-26 b', 'External g (400-500 nm)', 3.2), ('HAT-P-26 b', 'External g (400-500 nm)', 3.4), ('HAT-P-26 b', 'External z (700-800 nm)', 3.2), ('HAT-P-26 b', 'External z (700-800 nm)', 4.3)]; PRISM 4 of 4; wrong geometry 4 of 5 fits [('examples/08_every_mission/firefly/', 7.1, True), ('overnight/rerun_A2/firefly/HAT-P-2', 9.8, True), ('overnight/rerun_C2/firefly/HAT-P-2', 9.3, True), ('rerun_default/firefly/HAT-P-26 b T', 9.1, False), ('rerun_ecc0/firefly/HAT-P-26 b TESS', 7.3, True)]; HAT-P-36 b 27 H named, 32 H named
+4 scale heights: right geometry 1 of 82 filters named [('HAT-P-26 b', 'External z (700-800 nm)', 4.3)]; PRISM 4 of 4; wrong geometry 2 of 5 fits [('examples/08_every_mission/firefly/', 7.1, False), ('overnight/rerun_A2/firefly/HAT-P-2', 9.8, True), ('overnight/rerun_C2/firefly/HAT-P-2', 9.3, False), ('rerun_default/firefly/HAT-P-26 b T', 9.1, False), ('rerun_ecc0/firefly/HAT-P-26 b TESS', 7.3, True)]; HAT-P-36 b 27 H named, 32 H named
+5 scale heights: right geometry 0 of 82 filters named []; PRISM 4 of 4; wrong geometry 1 of 5 fits [('examples/08_every_mission/firefly/', 7.1, False), ('overnight/rerun_A2/firefly/HAT-P-2', 9.8, False), ('overnight/rerun_C2/firefly/HAT-P-2', 9.3, False), ('rerun_default/firefly/HAT-P-26 b T', 9.1, False), ('rerun_ecc0/firefly/HAT-P-26 b TESS', 7.3, True)]; HAT-P-36 b 27 H named, 32 H named
+6 scale heights: right geometry 0 of 82 filters named []; PRISM 4 of 4; wrong geometry 1 of 5 fits [('examples/08_every_mission/firefly/', 7.1, False), ('overnight/rerun_A2/firefly/HAT-P-2', 9.8, False), ('overnight/rerun_C2/firefly/HAT-P-2', 9.3, False), ('rerun_default/firefly/HAT-P-26 b T', 9.1, False), ('rerun_ecc0/firefly/HAT-P-26 b TESS', 7.3, True)]; HAT-P-36 b 27 H named, 32 H named
+8 scale heights: right geometry 0 of 82 filters named []; PRISM 4 of 4; wrong geometry 1 of 5 fits [('examples/08_every_mission/firefly/', 7.1, False), ('overnight/rerun_A2/firefly/HAT-P-2', 9.8, False), ('overnight/rerun_C2/firefly/HAT-P-2', 9.3, False), ('rerun_default/firefly/HAT-P-26 b T', 9.1, False), ('rerun_ecc0/firefly/HAT-P-26 b TESS', 7.3, True)]; HAT-P-36 b 27 H named, 32 H named
+10 scale heights: right geometry 0 of 82 filters named []; PRISM 0 of 4; wrong geometry 1 of 5 fits [('examples/08_every_mission/firefly/', 7.1, False), ('overnight/rerun_A2/firefly/HAT-P-2', 9.8, False), ('overnight/rerun_C2/firefly/HAT-P-2', 9.3, False), ('rerun_default/firefly/HAT-P-26 b T', 9.1, False), ('rerun_ecc0/firefly/HAT-P-26 b TESS', 7.3, True)]; HAT-P-36 b 27 H named, 32 H named
+12 scale heights: right geometry 0 of 82 filters named []; PRISM 0 of 4; wrong geometry 0 of 5 fits [('examples/08_every_mission/firefly/', 7.1, False), ('overnight/rerun_A2/firefly/HAT-P-2', 9.8, False), ('overnight/rerun_C2/firefly/HAT-P-2', 9.3, False), ('rerun_default/firefly/HAT-P-26 b T', 9.1, False), ('rerun_ecc0/firefly/HAT-P-26 b TESS', 7.3, False)]; HAT-P-36 b 27 H named, 32 H named

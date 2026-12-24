@@ -84,7 +84,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0076](0076-every-filter-in-one-plot.md) | Every filter of a joint fit in one density plot | Accepted (0.64.0) | 2026-12-24 | plotting/combined |
 | [0077](0077-sudden-jumps.md) | Sudden jumps in a JWST light curve | Accepted: a warning; nothing is corrected | 2026-12-24 | analysis/jumps, validation/jwst |
 | [0078](0078-split-the-retrieval.md) | `retrieval.py` split by job, a `prior/` folder, and no `legacy/` | Accepted (0.67.0, 0.68.0) | 2026-12-24 | retrieval, prior |
-| [0079](0079-radii-no-atmosphere-can-explain.md) | Radii that no atmosphere can explain | Proposed (the test is written) | 2026-12-24 | analysis/atmosphere, retrieval/checks, validation/atmosphere |
+| [0079](0079-radii-no-atmosphere-can-explain.md) | Radii that no atmosphere can explain | Proposed (test not met, not built) | 2026-12-24 | analysis/atmosphere (draft), validation/atmosphere |
 
 ## References used across ADRs
 
