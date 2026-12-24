@@ -85,7 +85,7 @@ What `PriorBuilder` and `FitConfig` do today.
 | Rp/R\* | uniform, 0.5 to 1.5 times | probably adequate; check on grazing orbits |
 | P, t0 | ExoClock when its guard allows (0025), else measured from the data (0015), else P x 1e-3 or the archive error | 14-planet refit passed (0025); the mid-time errors came out up to 2.5 times too small (`validation/`), not yet calibrated |
 | limb darkening | LDTk, uncertainty times 10 for JWST and HST | the TransitFit paper used 10 for all five of its systems, TESS and ground included; not yet tested whether 10 changes a TESS or ground fit (campaign test H, `docs/literature-notes-2026-12-13.md`) |
-| detrending limits | [-1000, 1000] for TESS, [-1, 1] otherwise | ADR 0030, proposed: the baseline shows coefficients at the limit in 4 of 13 TESS runs |
+| detrending limits | TESS alone: 1000 e-/s as a share of the star's flux, on curves divided by their median (0.66.0); [-1, 1] otherwise | Settled for TESS alone by ADR 0055. The other missions' [-1, 1] was tried for TESS and cost two planets their transit (ADR 0047); for the other missions limits of their own are an option (ADR 0062). Open: WASP-18 b's coefficients at the limit |
 | host star | 5% on temperature, radius and log g | the archive's errors |
 
 ## Next, in order
