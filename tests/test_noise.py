@@ -223,3 +223,40 @@ def test_a_run_says_when_there_is_none_when_it_fails_and_when_folding_loses_it(t
 def test_the_setting_is_true_or_false():
     with pytest.raises(ValueError, match='correlated_noise'):
         FitConfig(correlated_noise=0.5).resolve()
+
+
+def test_the_spectrum_falls_and_weak_noise_counts():
+    slow = Slow(np.linspace(0, 0.1, 50), 1e-4, 2.)
+    assert slow.variance[:3] == pytest.approx([1e-8, 1e-8 / 4, 1e-8 / 9]) and slow.variance[7] == pytest.approx(1e-8)
+    weak = [in_curve(*curve(8e-5, 1.5, seed=s), P, 0., K, A, 0.3)[0] for s in range(10)]          # 0.4 of the white noise: ln L is better by a few, not by 30
+    assert sum(a > 0 for a in weak) >= 9
+
+
+def test_a_long_curve_with_slow_noise_has_the_white_noise_of_a_point():
+    t = np.linspace(0, 0.3, 9000)
+    F, cycles = waves(t)
+    rng = np.random.default_rng(6)
+    found = strength(t, rng.normal(0, 1e-3, 9000) + F @ (rng.normal(size=len(cycles)) * 5e-4 / cycles), np.vander(t, 3))
+    assert found[0] == pytest.approx(5e-4, rel=0.4) and found[2] == pytest.approx(1e-3, rel=0.05)
+
+
+def test_a_run_gives_transitfit_the_noise_it_measured(tmp_path, monkeypatch):
+    import inspect
+
+    import firefly.retrieval as retrieval
+    monkeypatch.chdir(tmp_path)
+    config = FitConfig(mission='jwst', correlated_noise=True)
+    config.resolve()
+    r, seen = Retrieval('X b', config), []
+    os.makedirs(r.exo_folder, exist_ok=True)
+
+    def stands_in(*args, **kwargs):
+        import transitfit.retriever as retriever
+        seen.append((retriever.LikelihoodCalculator is correlated.Correlated, len(correlated.settings())))
+    monkeypatch.setattr(retrieval, 'run_retrieval', stands_in)
+    r.host_T, r.host_logg, r.host_z, r.host_r = (5000, 100), (4.5, 0.1), (0., 0.1), (1., 0.1)
+    for r.slow_curves in ([], known([curve()])):
+        r.run_transitfit('filters.csv')
+    assert seen == [(False, 0), (True, 1)]
+    source = inspect.getsource(Retrieval.run)
+    assert source.index('self.check_points(') < source.index('self.slow_curves = self.measure_noise(') < source.index('self.fit(')
