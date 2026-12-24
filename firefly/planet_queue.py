@@ -71,9 +71,10 @@ class Queue:
         The name of the folder in firefly/queue/ used to save the progress. The default
         is None, which creates a new folder for each different list of planets. If a name
         is given, the same folder is always used.
-    share : bool
+    share : bool, optional
         If True, planets are fitted alongside each other, and share the available cores.
-        If False, they are fitted one at a time, using all cores. The default is False.
+        If False, they are fitted one at a time. The default is None, which shares the cores
+        on macOS and Linux. Sharing is not available on Windows.
     cores : int, optional
         The maximum number of batches to fit at once, across all planets. The default is
         None, which uses two fewer cores than are available, up to 8. A larger number can
@@ -84,11 +85,12 @@ class Queue:
         is 3.
     '''
 
-    def __init__(self, name=None, share=False, cores=None, planets=MOST_OPEN):
+    def __init__(self, name=None, share=None, cores=None, planets=MOST_OPEN):
         if name is not None and (not name or name in ('.', '..') or any(c in str(name) for c in '/\\:')):
             raise ValueError(f'{name!r} cannot be the name of a queue: it is used as the name of a folder.')
         if share and fcntl is None:
             raise ValueError('share=True needs a system with flock (macOS, Linux).')
+        share = fcntl is not None if share is None else share
         for word, number in (('cores', default_processes() if cores is None else cores), ('planets', planets)):
             if isinstance(number, bool) or not isinstance(number, int) or number < 1:
                 raise ValueError(f'{word} must be a whole number from 1, not {number!r}.')
@@ -173,7 +175,7 @@ class Queue:
                 e['name'] = name
             waiting = [e for e in entries if e['state'] != 'done']
             before = f' {plural(len(entries) - len(waiting), "planet")} done before.' if len(waiting) < len(entries) else ''
-            how = f'up to {self.planets} at a time, sharing {plural(self.cores, "core")}' if self.share else 'one after another'
+            how = f'up to {self.planets} at a time, sharing {plural(self.cores, "core")}' if self.share and len(waiting) > 1 else 'one after another'
             say(f'{plural(len(waiting), "planet")} to fit, {how}.{before} Logs in {self.folder}.')
             running, began = [], time.monotonic()
             try:

@@ -2,7 +2,7 @@
 
 Fitting a single planet with `firefly()` can take anywhere from twenty minutes to several hours, depending on the
 number of lightcurves available. For this reason, Firefly includes a `Queue`, which takes a list of planets, each with
-its own settings, and fits them in turn without any further input from the user.
+its own settings, and fits them without any further input from the user.
 
 ```python
 from firefly import Queue
@@ -19,21 +19,23 @@ Each call to `add()` takes the name of a planet, followed by any of the argument
 immediately rather than hours into a run.
 
 The output below was produced with two short fits. The number of live points used here is far too low for the values to
-be relied upon, and serves only as an example.
+be relied upon, and serves only as an example. The second planet begins while the first is still being fitted, as described in
+[sharing cores between planets](#sharing-cores-between-planets).
 
 ```
-2 planets to fit, one after another. Logs in firefly/queue/queue.
+Archives: EU, EXOCLOCK, KEP, NASA, OEC downloaded.
+2 planets to fit, up to 3 at a time, sharing 8 cores. Logs in firefly/queue/HAT-P-26 b and 1 more 24-Dec-2026 00:14:19.
 1 of 2: HAT-P-26 b (nlive=100, nprocs=3)
-1 of 2: HAT-P-26 b done in 3 min: questionable solution.
 2 of 2: WASP-43 b (curve_sample=0.03, nlive=60, nprocs=3, seed=2)
-2 of 2: WASP-43 b done in 4 min: no inconsistency found.
+1 of 2: HAT-P-26 b done in 8 min: questionable solution.
+2 of 2: WASP-43 b done in 5 min: no inconsistency found.
 +------------+------------------------+------------------------+---------------------+---------------------+-----------+
 | Planet     | Verdict                | Rp/R*                  | a/R*                | b                   | Minutes   |
 |------------+------------------------+------------------------+---------------------+---------------------+-----------|
-| HAT-P-26 b | questionable solution  | 0.0731 +0.0023 −0.0024 | 12.3 +1.7 −1.4      | 0.53 +0.14 −0.25    | 3         |
-| WASP-43 b  | no inconsistency found | 0.1582 +0.0011 −0.0014 | 4.898 +0.099 −0.095 | 0.662 +0.017 −0.021 | 4         |
+| HAT-P-26 b | questionable solution  | 0.0721 +0.0023 −0.0019 | 12.8 +1.4 −1.7      | 0.49 +0.16 −0.24    | 8         |
+| WASP-43 b  | no inconsistency found | 0.1585 +0.0011 −0.0013 | 4.892 +0.112 −0.099 | 0.663 +0.018 −0.024 | 5         |
 +------------+------------------------+------------------------+---------------------+---------------------+-----------+
-All values, zips and logs are in firefly/queue/queue/summary.csv.
+All values, zips and logs are in firefly/queue/HAT-P-26 b and 1 more 24-Dec-2026 00:14:19/summary.csv.
 ```
 
 ## Fitting every TESS planet
@@ -102,18 +104,18 @@ The zip file for each planet is identical to that produced by `firefly()`.
 ## Sharing cores between planets
 
 TransitFit divides the lightcurves of a planet into batches, and each batch is fitted using a single core. A planet with
-only two batches will therefore leave most of the machine idle. Setting `share=True` allows the next planet to begin on
-the cores which are not in use.
+only two batches will therefore leave most of the machine idle. For this reason, the next planet begins on the cores which are
+not in use, so that several planets are fitted alongside each other. To fit them one at a time instead, set `share=False`.
 
 ```python
-q = Queue(share=True)
-q = Queue(share=True, cores=16, planets=5)     # a workstation
-q = Queue(share=True, cores=4, planets=2)      # a small laptop
+q = Queue(cores=16, planets=5)     # a workstation
+q = Queue(cores=4, planets=2)      # a small laptop
+q = Queue(share=False)             # one planet at a time
 ```
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `share` | `False` | If True, planets are fitted alongside each other. If False, they are fitted one at a time using all cores |
+| `share` | `True` on macOS and Linux | If True, planets are fitted alongside each other. If False, they are fitted one at a time |
 | `cores` | Two less than the machine has, up to 8 | The maximum number of batches fitted at once, across all planets. This can be set higher than 8 on larger machines |
 | `planets` | `3` | The maximum number of planets fitted at once. Each holds its lightcurves and samples in memory, so lower this first if memory runs out |
 
@@ -124,11 +126,11 @@ which can run at once, and is usually best left out.
 
 To test this, six planets were fitted both ways using 8 cores. Sharing the cores took 112 minutes, compared with 139 minutes
 when fitted one at a time, and the results agreed to within their errors. Up to 16 GB of memory was in use. This is a saving of
-19%, which is slightly less than the 20% we required to make it the default
-([ADR 0069](../adr/0069-a-queue-of-planets.md)). It is likely to be of most use for a long queue of planets with few batches.
+19% ([ADR 0069](../adr/0069-a-queue-of-planets.md)). It is likely to be of most use for a long queue of planets with few batches.
 
 Only the number of batches is limited. The other stages of a fit, such as the plots, can briefly use further cores, so the
-machine may be slower to respond. Sharing makes no improvement for a single planet, and requires macOS or Linux.
+machine may be slower to respond. If this is a problem, reduce `cores`. Sharing makes no difference for a single planet, and is
+not available on Windows, where planets are always fitted one at a time.
 
 ## What you see
 

@@ -127,7 +127,6 @@ def test_the_all_mission_example_names_hst_and_gives_external_only_the_ground_cu
 
 @pytest.mark.parametrize('given, expected', [([], None), (['3'], 3)])
 def test_the_queue_example_adds_the_listed_planets_that_the_archive_still_has_with_no_settings(given, expected, recorded, monkeypatch, tmp_path):
-    from firefly import planet_queue
     listed = list(firefly.tess('nasa')[0])
     gone = listed[1]                        # the archive's closest name is that of another planet
     monkeypatch.setattr(firefly.archive, 'catalog', types.SimpleNamespace(load=lambda: None, search=lambda p: (('2M0437 b', 86) if p == gone else (p, 100), [])))
@@ -136,10 +135,10 @@ def test_the_queue_example_adds_the_listed_planets_that_the_archive_still_has_wi
     def run(queue):
         seen.append(queue)
         return pd.DataFrame(columns=['planet', 'state', 'verdict', 'Rp/R*', 'a/R*', 'minutes'])
-    monkeypatch.setattr(planet_queue.Queue, 'run', run)
+    monkeypatch.setattr(firefly.Queue, 'run', run)            # the class the script gets: a test that reloads planet_queue leaves another one in the module
     path = EXAMPLES / '11_tess_queue.py'
     monkeypatch.setattr(sys, 'argv', [str(path), *given])
     runpy.run_path(str(path), run_name='__main__')
     q, = seen
-    assert q.jobs == [(p, {}) for p in listed if p != gone][:expected] and len(q.jobs) == (expected or 540) and not q.share
+    assert q.jobs == [(p, {}) for p in listed if p != gone][:expected] and len(q.jobs) == (expected or 540) and q.share
     assert q.folder == os.path.join('firefly', 'queue', 'tess') and Path(os.getcwd()) == (tmp_path / 'work' / '11_tess_queue').resolve()
