@@ -30,5 +30,13 @@ Against a frozen copy of 0.66.0:
 - **S5.** `tests/test_layout.py` holds the new rule: the parts of `retrieval/` do not import each other or `firefly.retrieval`, and no file of the package has over 800 lines.
 - The comparison is shown to be able to fail: a line broken on purpose in each new file is caught by S2, S3 or S4.
 
+## Results (2026-12-24, `~/DEV/firefly-runs/layout_1224`)
+- **S1 met.** 48 methods and functions have the same syntax tree and seven of those that both classes had are the subclass's as they were. Changed: `__init__`, `fit` (with `run_transitfit`, the base's), `clear_quicksaves` and `remove_run_folder`, which were made of two parts, and an import in `check_orbit` that has one more dot.
+- **S2 met** for 0.67.0 and 0.68.0: no difference for the fourteen planets, nor in seven other settings.
+- **S3 met** for both: identical for TESS alone (327 files) and for a joint fit (125).
+- **S4 met:** 1,386 passed for each, none skipped. One test was removed: it compared the two classes, of which there is one now.
+- **S5 met.** The largest file of `retrieval/` has 373 lines, and of the package 780.
+- **The checks can fail:** of eight lines broken on purpose the quick suite caught seven. The eighth gave TransitFit the star's metallicity as its gravity; the dry run named it, and it has a test now.
+
 ## What would make this wrong
 - A method that uses a name of the old module's top level and is moved without it: Python finds that only when the line runs. The names each file uses are therefore checked by a linter as well.
