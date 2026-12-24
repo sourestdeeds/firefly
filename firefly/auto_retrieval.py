@@ -172,12 +172,24 @@ def firefly(
     bitmask : str
         Which poor quality TESS data to remove, either 'default' or 'hard'. Any other
         value keeps all data. The default is 'default'.
-    walks, slices, nlive, dynesty_sample, dynesty_bounding : sampler settings
-        Passed to TransitFit. nlive is the number of live points. The default is 800.
-    cutoff, window : float
-        Control how each transit is split from the data. A transit is discarded if there
-        is no data within t14 * cutoff of its predicted time, and data further than
-        0.5 * t14 * window from it is removed. The defaults are 0.25 and 12.
+    walks : int
+        The number of steps taken by the sampler, if dynesty_sample is 'rwalk'. The default
+        is 100.
+    slices : int
+        The number of slices taken by the sampler, if dynesty_sample is 'slice' or 'rslice'.
+        The default is 10.
+    nlive : int
+        The number of live points. The default is 800.
+    dynesty_sample : str
+        The method used by the sampler to choose each new point. The default is 'rslice'.
+    dynesty_bounding : str
+        The way in which the sampler encloses the live points. The default is 'multi'.
+    cutoff : float
+        A transit is discarded if there is no data within t14 * cutoff of its predicted time,
+        where t14 is the duration. The default is 0.25.
+    window : float
+        Data further than 0.5 * t14 * window from the predicted time of a transit is removed.
+        The default is 12.
     window_phase : float, optional
         The maximum amount of data to keep on either side of a transit, as a fraction of
         the period. This prevents the secondary eclipse and phase curve from being
@@ -191,12 +203,44 @@ def firefly(
         The detrending models passed to TransitFit. The default is a quadratic,
         [['nth order', 2]].
     detrending_limits : list, optional
-        The limits on the detrending coefficients. The default is None, which uses
-        [[-1000, 1000]] for TESS alone, and [[-1, 1]] otherwise.
-    fitting_mode, limb_darkening_model, ld_fit_method, max_batch_parameters, batch_overlap, dlogz, maxiter, maxcall, normalise, detrend
-        Passed to TransitFit.
-    plot, marker_color, line_color, bin_data, binned_color
-        Passed to TransitFit, and control its plots.
+        The limits on the detrending coefficients. The default is None, which calculates them
+        from the flux of the star for TESS alone, as described in level_bound, and uses
+        [[-1, 1]] otherwise.
+    fitting_mode : str
+        The mode in which TransitFit fits the lightcurves, either 'folded', 'all', 'batched',
+        '2_stage' or 'auto'. The default is 'folded'.
+    limb_darkening_model : str
+        The limb darkening law. The default is 'quadratic'.
+    ld_fit_method : str
+        How the limb darkening is fitted, either 'coupled', 'single', 'independent', 'custom'
+        or 'off'. The default is 'coupled', which uses stellar models for all of the filters.
+    max_batch_parameters : int
+        The largest number of parameters in each batch. The default is 25.
+    batch_overlap : int
+        The number of filters or lightcurves shared between one batch and the next, where
+        possible. The default is 2.
+    dlogz : float, optional
+        The change in the evidence at which the sampler stops. The default is None, which
+        leaves this to TransitFit.
+    maxiter : int, optional
+        The largest number of iterations. The default is None, for no limit.
+    maxcall : int, optional
+        The largest number of times the likelihood is calculated. The default is None, for no
+        limit.
+    normalise : bool
+        If True, fit the level of each lightcurve. The default is True.
+    detrend : bool
+        If True, fit a baseline to each lightcurve. The default is True.
+    plot : bool
+        If True, create the plots of TransitFit. The default is True.
+    marker_color : str
+        The colour of the points in these plots. The default is 'dimgray'.
+    line_color : str
+        The colour of the model in these plots. The default is 'black'.
+    bin_data : bool
+        If True, add averages of the points to these plots. The default is True.
+    binned_color : str
+        The colour of the averages. The default is 'red'.
     nprocs : int, optional
         The number of processes to use. The default is None, which uses two fewer cores
         than are available, up to 8. If the script defines its own detrending function,

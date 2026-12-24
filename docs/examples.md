@@ -27,6 +27,7 @@ require a network connection.
 | `09_cheops.py` | CHEOPS, which requires `dace-query` | CHEOPS lightcurves from DACE | Not yet run |
 | `10_k2.py` | K2, which is experimental | K2 long cadence | Not yet run |
 | `11_tess_queue.py` | Every planet in the TESS list, using a `Queue`. `11_tess_queue.py 3` fits only the first three | TESS SPOC 120 s | Not timed. Several weeks for all of them |
+| `12_by_hand.py` | The stages of a TESS fit one at a time, without `firefly()` | TESS SPOC 120 s | 34 minutes, using 8 of the 138 transits |
 
 Scripts 04 and 07 combine several missions in a single fit, which goes further than published work with TransitFit. This is explained in [fitting several missions](guide/joint-fits.md).
 
@@ -37,6 +38,7 @@ Scripts 04 and 07 combine several missions in a single fit, which goes further t
 - To combine missions, use 04. Script 07 combines all of them, but read the notes at the beginning first.
 - To fit a list of planets, use 11.
 - For Kepler, CHEOPS or K2, use 08, 09 or 10.
+- To run or change the stages of a fit yourself, use 12, which is explained in [running the stages by hand](guide/by-hand.md).
 - For lightcurves you have reduced yourself, use 05. HST data should be fitted with 06 instead.
 
 ## Checking the result
