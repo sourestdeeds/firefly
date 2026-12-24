@@ -123,10 +123,10 @@ def test_a_real_retrieval_never_samples_more_batches_than_there_are_cores(tmp_pa
     driver = DRIVER.format(root=planet_queue.PACKAGE, method=method).replace('n_procs=2', 'n_procs=3')
     (tmp_path / 'driver.py').write_text(driver)
     run = subprocess.Popen([sys.executable, 'driver.py'], cwd=tmp_path, env={**os.environ, **s.environment()}, stdout=open(tmp_path / 'out.txt', 'w'), stderr=subprocess.STDOUT)
-    most, asked, began = 0, False, time.time()
+    most, asked, began = 0, False, time.time()                # a state file is written beside itself as .part and moved over: only whole ones are batches
     while run.poll() is None:
         assert time.time() - began < 400
-        states = [f for f in os.listdir(tmp_path / 'worker_logs') if f.startswith('progress_')] if (tmp_path / 'worker_logs').exists() else []
+        states = [f for f in os.listdir(tmp_path / 'worker_logs') if f.startswith('progress_') and f.endswith('.json')] if (tmp_path / 'worker_logs').exists() else []
         most, asked = max(most, len(states)), asked or s.asking()
         if len(states) and p.poll() is None and time.time() - began > 15:
             assert most == 1                                                      # the other slot is taken: one batch at a time
