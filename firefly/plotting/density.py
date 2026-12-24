@@ -30,6 +30,8 @@ MAX_LEGEND_EPOCHS = 12
 # A model point more than this below 1 is in transit (the contact lines)
 CONTACT_DEPTH = 2e-5
 MUTED = '#808080'
+# The least a point is drawn where the points are coloured by density, and the most of an error bar: both fade with the density (ADR 0013)
+FAINTEST, BAR = 0.05, 0.22
 # The inset (ADR 0036): its box in axes fractions, tried in these places, first without a point under it
 INSET_BOX = (0.52, 0.50)
 INSET_SPOTS = ((0.02, 0.03), (0.02, 0.46), (0.52, 0.46), (0.22, 0.03))
@@ -86,9 +88,12 @@ class DensityData:
                             if len(inside) else (None, None))
         # How the points are coloured: scatter() keywords, and the epochs for a legend
         if self.colour_by == 'density':
-            self.colour, self.legend, self.binned_colour = dict(c=self.z), [], 'white'
+            density = np.clip(self.z, 0, None)                      # the splines dip below 0 beside a dense cell
+            self.fade = np.clip(density / density.max(), FAINTEST, 1)
+            self.colour, self.legend, self.binned_colour = dict(c=self.z, alpha=self.fade), [], 'white'
         else:
             self.binned_colour = 'black'      # white would vanish on the pale background
+            self.fade = np.full(len(x), 0.5)  # few points, each of which counts: none is fainter than another
             palette = sns.color_palette('deep', len(labels))
             lookup = {e: palette[k] for k, e in enumerate(labels)}
             self.colour = dict(c=[lookup[e] for e in epoch[idx]])
@@ -305,6 +310,13 @@ def _centre(d, *axes):
         ax.set_xlim(-half, half)
 
 
+def _error_bars(ax, d, values):
+    '''The error bars of DensityData `d` round `values` on `ax`, each as faint as its point.'''
+    colour = np.tile(colors.to_rgba('dimgrey'), (len(d.x), 1))
+    colour[:, 3] = BAR * d.fade
+    ax.vlines(d.x, values - d.yerr, values + d.yerr, colors=colour, lw=1.2, zorder=1)
+
+
 def _with_errorbars(d, path):
     '''
     Light curve and residuals with error bars, from DensityData `d`, saved
@@ -315,16 +327,14 @@ def _with_errorbars(d, path):
     fig, ax, cb_ax, res_ax, hist_ax = _residual_layout()
     plt.set_cmap('hot')
     # Residuals
-    res_ax.errorbar(d.x, d.diff, d.yerr, color='dimgrey',
-                    alpha=0.1, zorder=1, capsize=2, ls='none')
+    _error_bars(res_ax, d, d.diff)
     res_ax.scatter(d.x, d.diff, s=5, **d.colour, edgecolor='none', zorder=2)
     res_ax.scatter(d.binned_phase, d.binned_residuals,
                    s=5, alpha=1, color=d.binned_colour, zorder=4, edgecolor='none')
     res_ax.axhline(y=0, linestyle='--', color='k', zorder=5, lw=0.75)
     plt.set_cmap('hot')
     # Light curve
-    ax.errorbar(d.x, d.y, d.yerr, color='dimgrey',
-                alpha=0.1, zorder=1, capsize=2, ls='none')
+    _error_bars(ax, d, d.y)
     ax.scatter(d.x, d.y, **d.colour, zorder=2, s=5, edgecolor='none')
     ax.add_artist(txt)
     ax.scatter(d.binned_phase, d.binned_flux, zorder=4, s=5,
@@ -345,7 +355,7 @@ def _without_errorbars(d, path):
     txt = _sigma_box(d)
     fig, ax, cb_ax, res_ax, hist_ax = _residual_layout()
     plt.set_cmap('hot')
-    res_ax.scatter(d.x, d.diff, s=5, alpha=0.8, **d.colour, edgecolor='none', zorder=1)
+    res_ax.scatter(d.x, d.diff, s=5, **d.colour, edgecolor='none', zorder=1)
     res_ax.scatter(d.binned_phase, d.binned_residuals,
                    s=5, alpha=0.8, edgecolor='none', color=d.binned_colour, zorder=2)
     res_ax.axhline(y=0, color='k', linestyle='--', zorder=3, lw=0.75)
@@ -407,8 +417,7 @@ def _without_residuals(d, path):
     _style("whitegrid")
     txt = _sigma_box(d)
     fig, ax = _curve_layout()
-    ax.errorbar(d.x, d.y, d.yerr, color='dimgrey',
-                alpha=0.1, zorder=1, capsize=2, ls='none')
+    _error_bars(ax, d, d.y)
     ax.scatter(d.x, d.y, **d.colour, zorder=2, s=5, edgecolor='none')
     ax.scatter(d.binned_phase, d.binned_flux, zorder=4, s=5, color=d.binned_colour,
                edgecolor='none')

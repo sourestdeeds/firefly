@@ -40,8 +40,8 @@ A fit of several filters makes one density plot for each, because their depth, s
 4. and 5. **Met** by the tests; the code of the plots of each filter is not touched except for the label of the axis and the row of the inset, which only the new plot changes.
 6. 20 mutations: 16 caught at once, and tests added for the other four.
 
-**Seen on two saved fits, not explained:**
-- **WASP-39 b, TESS and JWST:** JWST's averaged residuals are 1.8 times what is expected, below the model before mid-transit (-210 +- 50 ppm) and above it after (+150 +- 50 ppm). TESS leans the same way with far less weight. A wrong mid-time would show at ingress and egress first, and does not.
+**Seen on two saved fits:**
+- **WASP-39 b, TESS and JWST:** JWST's averaged residuals are 1.8 times what is expected, below the model before mid-transit (-210 +- 50 ppm) and above it after (+150 +- 50 ppm). TESS leans the same way with far less weight. A wrong mid-time would show at ingress and egress first, and does not. **Looked at again the same day:** the JWST residuals (NIRISS, MAST's white-light curve, fitted alone) do not drift but jump, by +326 ppm at phase -0.0047 (5.6 sigma), +308 at 0.0141 (5.3) and -392 at 0.0164 (6.7), from the means of 12 points on either side; the largest jump in white noise of that length is under 4.0 in 99% of cases. The third is after the transit (fourth contact is at 0.0146), so the planet is not the cause. Whether it is the instrument or how the curve was made was not looked into. Nothing in Firefly's baseline can follow a jump.
 - **HAT-P-26 b:** JWST is 1.27 and HST 1.44 times what is expected, though all together give 1.05: averages of different missions partly cancel. The second figure shows what the first hides.
 
 ## Expected behaviour

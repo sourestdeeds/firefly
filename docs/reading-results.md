@@ -246,7 +246,8 @@ A fit is not repeated if `repair=False`, `edit_priors=True` or `fit_ttv` is used
 
 A single transit is often hidden by noise. To bring out the signal, we can fold every transit on to the same phase, such
 that the noise averages out and the shape of the transit becomes clear. The colour of each point shows how densely the data
-are packed, with the binned data and the fitted model drawn on top.
+are packed, with the binned data and the fitted model drawn on top. Points further from the densest regions are more transparent, along with
+their error bars. An outlier may therefore be difficult to see, but is still included in the histogram and the values shown.
 
 - The middle of the transit is always at the centre of the plot, even if there is more data on one side.
 - The dotted lines, t1 and t4, mark where the transit begins and ends.
