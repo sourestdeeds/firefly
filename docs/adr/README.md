@@ -81,6 +81,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0073](0073-are-our-tess-radii-low.md) | Are Firefly's own radius ratios from TESS too small? | Accepted: no, -0.7 +- 0.6% for 21 planets; nothing built | 2026-12-24 | validation/tessradii |
 | [0074](0074-the-star-from-gaia.md) | Is a/R\* from a uniform catalogue of stars closer to the published values? | Accepted: no, 7.7 and 7.8% off where the archive is 5.5%; nothing built | 2026-12-24 | validation/stars |
 | [0075](0075-save-the-posteriors.md) | Keep the posterior samples, and the corner plots of the batches when asked for | Proposed | 2026-12-24 | analysis/posterior, retrieval |
+| [0076](0076-every-filter-in-one-plot.md) | Every filter of a joint fit in one density plot | Proposed | 2026-12-24 | plotting/combined |
 
 ## References used across ADRs
 
