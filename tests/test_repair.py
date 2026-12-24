@@ -14,7 +14,7 @@ LOST = dict(b=1.72, radii=[(0.0326, 0.0147)], wrong_level=20, curves=21, snr_bef
 
 
 def ask(facts=LOST, grade=FAILED, priors_edited=False, **settings):
-    given = FitConfig(**dict(dict(level_bound=False), **settings))          # without the bound, which is TESS's default since 0.65
+    given = FitConfig(**dict(dict(level_bound=False), **settings))          # without the bound, which is TESS's default since 0.66
     config = replace(given)
     config.resolve()
     return remedy(dict(grade=grade, reasons=[], facts=facts), config, given, priors_edited)
