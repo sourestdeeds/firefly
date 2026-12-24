@@ -84,6 +84,18 @@ def test_several_filters_name_their_rows_and_only_the_tess_band_has_the_archives
     assert out[1].startswith('Rp/R* (TESS)') and '0.15928' in out[1]
 
 
+def test_a_long_filter_name_never_runs_into_its_value(tmp_path):
+    # the joint fit of WASP-39 b of 2026-12-24, whose block had "GR700XD)0.14499"
+    path = tmp_path / 'summary_output.csv'
+    path.write_text('Parameter,Filter,Best,Error\nrp/r*,0,0.14305,0.00045\nrp/r*,1,0.14499,0.0002\nrp/r*,2,0.1450,0.0002\na/r*,-,11.43,0.03\ninc,-,87.8,0.05\n')
+    names = ('TESS', 'JWST NIRISS/SOSS CLEAR;GR700XD', 'HST WFC3 G141')
+    out = [text(p) for p in block(str(path), {'a/R*': (11.39, 0.1)}, labels=names)]
+    assert out[2] == 'Rp/R* (JWST NIRISS/SOSS CLEAR;GR700XD)' and out[3].strip().startswith('0.14499 ')          # a line of its own, and the value under it
+    starts = {r.index(v) for r, v in ((out[0], 'fit '), (out[1], '0.14305'), (out[3], '0.14499'), (out[4], '0.1450'), (out[5], '11.43'))}
+    assert len(starts) == 1 and out[4].startswith('Rp/R* (HST WFC3 G141) ') and all(len(r) < 80 for r in out[:-2])
+    assert text(block(str(path), {}, labels=('TESS', 'x', 'y'))[0]).index('fit') == 16
+
+
 def test_the_lines_are_narrow_enough_for_a_terminal():
     assert all(len(text(p)) <= 100 for p in lines('wasp43b'))
 

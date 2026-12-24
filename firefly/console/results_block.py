@@ -15,6 +15,7 @@ from ..utils.geometry import impact_parameter
 
 SOURCES = {'nasa': 'NASA', 'eu': 'EU', 'org': 'ORG', 'oec': 'OEC', 'spearnet': 'SPEARNET', 'all': 'archive'}
 SIGMA_LIMIT = 3.0
+NAMES = 16, 24           # columns for the names: the usual number, and the most that leaves a row under 80
 
 
 def digits(error):
@@ -87,10 +88,15 @@ def block(path, archive, source='archive', labels=('TESS',), archive_name='archi
         return (row[0], found[0], found[1:]) if found else row
 
     a, inc = middle('a/r*', fit['a/r*'][0]), middle('inc', fit['inc'][0])
-    lines = [[(f'{"":16}{"fit":<26}{archive_name:<20}difference', 'dim')]]
+    names = [f'Rp/R* ({label})' for label in labels] if len(labels) > 1 else []
+    wide = max([NAMES[0]] + [len(n) + 1 for n in names if len(n) < NAMES[1]])          # a longer name has a line of its own
+    lines = [[(f'{"":{wide}}{"fit":<26}{archive_name:<20}difference', 'dim')]]
 
     def row(name, best, err, unit='', arch=None, decimals=None):
-        parts = [(f'{name:<16}', 'dim'), (f'{value(best, err, unit) + "  ":<26}', 'bold')]
+        if len(name) >= wide:
+            lines.append([(name, 'dim')])
+            name = ''
+        parts = [(f'{name:<{wide}}', 'dim'), (f'{value(best, err, unit) + "  ":<26}', 'bold')]
         if arch is None:
             return lines.append(parts)
         if (arch[1] is None or not arch[1] > 0) and err:
