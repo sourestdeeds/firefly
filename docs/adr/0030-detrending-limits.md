@@ -1,6 +1,6 @@
 # 0030: The limits on the detrending coefficients
 
-- Status: **Proposed, a future plan** (2026-12-13; the owner asked for it to be written down now and run later, after ADR 0029's steps and the current screening runs). Nothing is built. **Arm B was run only together with ADR 0040's bound (called B5) and only on four planets of six by 2026-12-20; it was not better than ADR 0040's D5 and is not adopted; see "Results, arm B with the bound (B5)"**
+- Status: **Proposed, a future plan** (2026-12-13; the owner asked for it to be written down now and run later, after ADR 0029's steps and the current screening runs). Nothing is built. **Arm B was run only together with ADR 0040's bound (called B5) and only on four planets of six by 2026-12-20; it was not better than ADR 0040's D5 and is not adopted; see "Results, arm B with the bound (B5)"** **Settled for TESS alone by ADR 0055 on 2026-12-24 (0.66.0):** the curves are divided by their median and the limits are 1000 e-/s as a share of the star's flux.
 - Date: 2026-12-13
 
 ## Feature

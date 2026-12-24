@@ -1,6 +1,6 @@
 # 0040: Bound each curve's normalisation constant to the data's level
 
-- Status: **Proposed** (2026-12-19): the mechanism is read from TransitFit's code and checked against the saved runs; the test below was written before the runs. The runs (Results) met criteria 1 and 2 and failed 3 for 55 Cnc e and 4 for two planets; the owner has not decided
+- Status: **Proposed** (2026-12-19): the mechanism is read from TransitFit's code and checked against the saved runs; the test below was written before the runs. The runs (Results) met criteria 1 and 2 and failed 3 for 55 Cnc e and 4 for two planets; the owner has not decided **Carried out by ADR 0055 (0.66.0), 2026-12-24:** a bound of 5% round the median of each curve is the default for TESS alone.
 - Date: 2026-12-19
 
 ## Feature

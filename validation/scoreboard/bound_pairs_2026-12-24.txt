@@ -1,0 +1,97 @@
+ADR 0055, 2026-12-24 13:11:35Z
+2026-12-22 19:35:40 start HAT-P-26_b_L
+2026-12-22 19:52:51 end HAT-P-26_b_L exit=0 traceback=0 done=1
+2026-12-22 19:52:52 start HAT-P-26_b_C
+2026-12-22 20:11:24 end HAT-P-26_b_C exit=0 traceback=0 done=1
+2026-12-22 20:11:24 start GJ_3470_b_L
+2026-12-22 20:47:19 end GJ_3470_b_L exit=0 traceback=0 done=1
+2026-12-22 20:47:19 start GJ_3470_b_C
+2026-12-22 21:25:45 end GJ_3470_b_C exit=0 traceback=0 done=1
+2026-12-22 21:25:45 start GJ_436_b_L
+2026-12-22 21:52:18 end GJ_436_b_L exit=0 traceback=0 done=1
+2026-12-22 21:52:18 start GJ_436_b_C
+2026-12-23 00:36:11 end GJ_436_b_C exit=0 traceback=0 done=1
+2026-12-23 00:36:12 start KOI-94_d_L
+2026-12-23 14:04:55 end KOI-94_d_L exit=0 traceback=0 done=1
+2026-12-23 14:04:56 start KOI-94_d_C
+2026-12-23 18:05:40 end KOI-94_d_C exit=0 traceback=0 done=1
+2026-12-23 18:05:40 start Kepler-7_b_L
+2026-12-23 23:36:53 end Kepler-7_b_L exit=0 traceback=0 done=1
+2026-12-23 23:36:53 start Kepler-7_b_C
+2026-12-24 02:46:12 end Kepler-7_b_C exit=0 traceback=0 done=1
+2026-12-24 02:46:12 start WASP-39_b_L
+2026-12-24 03:21:35 end WASP-39_b_L exit=0 traceback=0 done=1
+2026-12-24 03:21:35 start TrES-2_b_L
+2026-12-24 03:57:22 end TrES-2_b_L exit=0 traceback=0 done=1
+2026-12-24 03:57:22 start TrES-2_b_C
+2026-12-24 04:36:06 end TrES-2_b_C exit=0 traceback=0 done=1
+2026-12-24 04:36:06 start TrES-3_b_L
+2026-12-24 05:03:45 end TrES-3_b_L exit=0 traceback=0 done=1
+2026-12-24 05:03:46 start TrES-3_b_C
+2026-12-24 05:33:32 end TrES-3_b_C exit=0 traceback=0 done=1
+2026-12-24 05:33:32 start WASP-4_b_L
+2026-12-24 06:00:06 end WASP-4_b_L exit=0 traceback=0 done=1
+2026-12-24 06:00:07 start WASP-4_b_C
+2026-12-24 06:29:02 end WASP-4_b_C exit=0 traceback=0 done=1
+2026-12-24 06:29:02 start WASP-43_b_L
+2026-12-24 06:51:03 end WASP-43_b_L exit=0 traceback=0 done=1
+2026-12-24 06:51:03 start WASP-43_b_C
+2026-12-24 07:15:03 end WASP-43_b_C exit=0 traceback=0 done=1
+2026-12-24 07:15:03 start WASP-18_b_L
+2026-12-24 07:40:00 end WASP-18_b_L exit=0 traceback=0 done=1
+2026-12-24 07:40:00 start WASP-18_b_C
+2026-12-24 08:07:22 end WASP-18_b_C exit=0 traceback=0 done=1
+2026-12-24 08:07:23 start WASP-18_b_LF
+2026-12-24 10:31:11 end WASP-18_b_LF exit=0 traceback=0 done=1
+2026-12-24 10:31:12 start WASP-18_b_CF
+2026-12-24 13:11:35 end WASP-18_b_CF exit=0 traceback=0 done=1
+HAT-P-26 b: passes (b 0.60 against 0.52; sampling 0 min against 0)
+    rp/r*  0.073296 against 0.072673, published 0.0737, moved away -0.20
+    a/r*   11.632 against 12.434, published 13.075, moved away +0.40
+    inc    87.04 against 87.586, published 88.6, moved away +0.33
+GJ 3470 b: passes (b 0.17 against 0.04; sampling 27 min against 29)
+    rp/r*  0.07572 against 0.075285, published 0.07642, moved away -0.84
+    a/r*   14.44 against 14.666, published 13.96, moved away -0.58
+    inc    89.315 against 89.854, published 88.88, moved away -0.93
+GJ 436 b: passes (b 0.84 against 0.84; sampling 20 min against 22)
+    rp/r*  0.082654 against 0.082519, published 0.0831, moved away -0.21
+    a/r*   13.614 against 13.712, published 14.139, moved away +0.36
+    inc    86.443 against 86.483, published 86.737, moved away +0.40
+KOI-94 d: FAILS: a/r* moved 1.0 combined sigma away (b 0.53 against 0.31; sampling 49 min against 56)
+    rp/r*  0.072224 against 0.07119, published 0.068974, moved away +0.55
+    a/r*   23.346 against 26.27, published 27.297, moved away +1.03
+    inc    88.703 against 89.33, published 89.9, moved away +0.88
+Kepler-7 b: passes (b 0.45 against 0.45; sampling 69 min against 79)
+    rp/r*  0.080126 against 0.079851, published 0.080678, moved away -0.19
+    a/r*   7.06 against 7.05, published 7.031, moved away +0.02
+    inc    86.358 against 86.338, published 85.94, moved away +0.01
+TrES-2 b: passes (b 0.84 against 0.84; sampling 26 min against 28)
+    rp/r*  0.12524 against 0.12559, published 0.12536, moved away -0.15
+    a/r*   7.9846 against 7.9391, published 7.9439, moved away +0.36
+    inc    83.989 against 83.937, published 83.89, moved away +0.47
+TrES-3 b: passes (b 0.84 against 0.84; sampling 19 min against 21)
+    rp/r*  0.16196 against 0.16155, published 0.16605, moved away -0.15
+    a/r*   5.9272 against 5.9474, published 5.9726, moved away +0.21
+    inc    81.883 against 81.921, published 81.96, moved away +0.17
+WASP-18 b: passes (b 0.32 against 0.33; sampling 16 min against 18)
+    rp/r*  0.097137 against 0.097217, published 0.09716, moved away -0.13
+    a/r*   3.5256 against 3.5202, published 3.566, moved away -0.15
+    inc    84.749 against 84.626, published 84.95, moved away -0.21
+WASP-4 b: passes (b 0.22 against 0.20; sampling 18 min against 20)
+    rp/r*  0.15201 against 0.1519, published 0.1524, moved away -0.12
+    a/r*   5.3538 against 5.3811, published 5.451, moved away +0.31
+    inc    87.654 against 87.886, published 88.935, moved away +0.19
+WASP-43 b: passes (b 0.66 against 0.66; sampling 14 min against 16)
+    rp/r*  0.15753 against 0.15757, published 0.15929, moved away +0.05
+    a/r*   4.8573 against 4.8444, published 4.867, moved away -0.20
+    inc    82.191 against 82.155, published 82.121, moved away +0.14
+WASP-39 b: passes (b 0.42 against 0.40; sampling 28 min against 39)
+    rp/r*  0.14217 against 0.14157, published 0.1457, moved away -0.41
+    a/r*   11.528 against 11.629, published 11.37, moved away -0.23
+    inc    87.902 against 88.005, published 87.765, moved away -0.21
+WASP-18 b: passes (b 0.36 against 0.36; sampling 116 min against 133)
+    rp/r*  0.097512 against 0.097485, published 0.09716, moved away +0.25
+    a/r*   3.491 against 3.4911, published 3.566, moved away +0.01
+    inc    84.153 against 84.159, published 84.95, moved away +0.03
+KOI-94 d: not finished
+12 pairs read, 1 fail (KOI-94 d); sampling 6.7 h against 7.7 h, ratio 0.87
