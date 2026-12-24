@@ -84,6 +84,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0076](0076-every-filter-in-one-plot.md) | Every filter of a joint fit in one density plot | Accepted (0.64.0) | 2026-12-24 | plotting/combined |
 | [0077](0077-sudden-jumps.md) | Sudden jumps in a JWST light curve | Accepted: a warning; nothing is corrected | 2026-12-24 | analysis/jumps, validation/jwst |
 | [0078](0078-split-the-retrieval.md) | `retrieval.py` split by job, a `prior/` folder, and no `legacy/` | Accepted (0.67.0, 0.68.0) | 2026-12-24 | retrieval, prior |
+| [0079](0079-radii-no-atmosphere-can-explain.md) | Radii that no atmosphere can explain | Accepted as a warning on trial (first test not met) | 2026-12-24 | analysis/atmosphere, retrieval/checks, validation/atmosphere |
 
 ## References used across ADRs
 
@@ -138,3 +139,8 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [2206.05992](https://arxiv.org/abs/2206.05992) | Fouesneau et al., "Gaia Data Release 3: Apsis II -- Stellar Parameters" | no | 2026-12-24 | 0074 |
 | [2206.05864](https://arxiv.org/abs/2206.05864) | Creevey et al., "Gaia Data Release 3: Astrophysical parameters inference system (Apsis) I -- methods and content overview" | no | 2026-12-24 | 0074 |
 | [2207.05632](https://arxiv.org/abs/2207.05632) | Rigby et al., "The Science Performance of JWST as Characterized in Commissioning" | no | 2026-12-24 | 0077 |
+| [2007.07716](https://arxiv.org/abs/2007.07716) | Alexoudi et al., "Role of the impact parameter in exoplanet transmission spectroscopy" | no | 2026-12-24 | 0079 |
+| [1601.03492](https://arxiv.org/abs/1601.03492) | Stevenson, "Quantifying and Predicting the Presence of Clouds in Exoplanet Atmospheres" | no | 2026-12-24 | 0079 |
+| [2310.07714](https://arxiv.org/abs/2310.07714) | Brande et al., "Clouds and Clarity: Revisiting Atmospheric Feature Trends in Neptune-size Exoplanets" | no | 2026-12-24 | 0079 |
+| [2009.10438](https://arxiv.org/abs/2009.10438) | Yip et al., "On The Compatibility of Ground-based and Space-based Data: WASP-96 b, An Example" | no | 2026-12-24 | 0079 |
+| [2407.17564](https://arxiv.org/abs/2407.17564) | Murphy et al., "An Analytic Characterization of the Limb Asymmetry -- Transit Time Degeneracy" | no | 2026-12-24 | 0079 |

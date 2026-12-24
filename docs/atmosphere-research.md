@@ -1,6 +1,6 @@
 # What atmospheres can tell us of a fit
 
-Asked by the owner on 2026-12-24: could the science of exoplanet atmospheres help to find what is wrong with a fit, or make it more accurate? Seven papers were read for it, in the parts named in `docs/literature.md`. **Nothing here is built.** The numbers marked "ours" are a first look at saved fits (`validation/atmosphere/scale_heights.py`), made without a test written beforehand.
+Asked by the owner on 2026-12-24: could the science of exoplanet atmospheres help to find what is wrong with a fit, or make it more accurate? Seven papers were read for it, in the parts named in `docs/literature.md`. Ideas 1 and 2 became ADR 0079, whose test showed that idea 1 does not find a wrong geometry reliably. The numbers marked "ours" are a first look at saved fits (`validation/atmosphere/scale_heights.py`), made without a test written beforehand.
 
 ## The size of an atmosphere, in one number
 The scale height is H = k T / (mu g) (Alexoudi et al. 2020, Eq. 2). Rp/R\* can differ between filters by a few times H/R\* and no more. H needs the temperature and the gravity of the planet, which the archive or `velocities()` give, and mu, taken as 2.3 for a gas giant. Ours: H/R\* is 0.0015 for WASP-39 b, 0.0014 for HAT-P-26 b, 0.0003 for HAT-P-36 b and 0.0002 for WASP-43 b.
@@ -37,7 +37,7 @@ So it finds a wrong geometry as well as a bad curve, and the worst fit stands ou
 **What is not known:** how many H is too many. No paper that was read gives a limit for broad bands. It needs a test on filters that are known to be good.
 
 ### 2. Offsets in time
-The morning and evening sides of a hot planet can differ in size, and a fit with a round planet then puts the mid-time off. Murphy et al. 2024 derive by how much: 1 to 10 s for a difference of one or two scale heights, and some 20 s for five for WASP-39 b. Our own estimate for WASP-39 b is 4.0 s for each H, which agrees; 3.7 s for HAT-P-26 b, 0.6 for HAT-P-36 b, 0.4 for WASP-43 b.
+The morning and evening sides of a hot planet can differ in size, and a fit with a round planet then puts the mid-time off. Murphy et al. 2024 derive by how much: 1 to 10 s for a difference of one or two scale heights, and by the relation they print some 25 s for five for WASP-39 b. Our own estimate for WASP-39 b is 4.0 s for each H, a fifth less, since it left out part of their formula (corrected in ADR 0079); 3.7 s for HAT-P-26 b, 0.6 for HAT-P-36 b, 0.4 for WASP-43 b.
 - **It tells us what is not an atmosphere.** TESS and JWST differ by 40 s in the joint fit of WASP-39 b of today: 10 H, so something else.
 - **It gives a floor** for JWST: an offset of a few seconds may be real, however many errors it is, and should not be called a fault.
 
