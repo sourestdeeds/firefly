@@ -82,6 +82,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0074](0074-the-star-from-gaia.md) | Is a/R\* from a uniform catalogue of stars closer to the published values? | Accepted: no, 7.7 and 7.8% off where the archive is 5.5%; nothing built | 2026-12-24 | validation/stars |
 | [0075](0075-save-the-posteriors.md) | Keep the posterior samples, and the corner plots of the batches when asked for | Accepted (0.63.0) | 2026-12-24 | analysis/posterior, retrieval |
 | [0076](0076-every-filter-in-one-plot.md) | Every filter of a joint fit in one density plot | Accepted (0.64.0) | 2026-12-24 | plotting/combined |
+| [0077](0077-sudden-jumps.md) | Sudden jumps in a JWST light curve | Proposed (the test is written) | 2026-12-24 | analysis/jumps, validation/jwst |
 
 ## References used across ADRs
 
@@ -135,3 +136,4 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [1905.10694](https://arxiv.org/abs/1905.10694) | Stassun et al., "The Revised TESS Input Catalog and Candidate Target List" | no | 2026-12-24 | 0074 |
 | [2206.05992](https://arxiv.org/abs/2206.05992) | Fouesneau et al., "Gaia Data Release 3: Apsis II -- Stellar Parameters" | no | 2026-12-24 | 0074 |
 | [2206.05864](https://arxiv.org/abs/2206.05864) | Creevey et al., "Gaia Data Release 3: Astrophysical parameters inference system (Apsis) I -- methods and content overview" | no | 2026-12-24 | 0074 |
+| [2207.05632](https://arxiv.org/abs/2207.05632) | Rigby et al., "The Science Performance of JWST as Characterized in Commissioning" | no | 2026-12-24 | 0077 |
