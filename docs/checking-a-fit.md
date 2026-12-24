@@ -37,8 +37,8 @@ flat line can score better than a transit at slightly the wrong level, and the s
 ([ADR 0040](adr/0040-bound-the-normalisation-constant.md)).
 
 To prevent this, we can restrict the level with `level_bound=0.05`, which recovered the transit in every case it was tried on
-([ADR 0047](adr/0047-which-half-of-b5-failed.md)). It is disabled by default, as it has not yet been compared on enough
-planets which already fit well. For fits which use only TESS, it is applied automatically if the transit is missed.
+([ADR 0047](adr/0047-which-half-of-b5-failed.md)). This is the default for fits which use only TESS. For all others, it must be
+set by the user.
 
 ### Errors which are too small
 

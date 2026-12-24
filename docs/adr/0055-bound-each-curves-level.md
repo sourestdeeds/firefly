@@ -1,6 +1,6 @@
 # 0055: `level_bound`, a bound on each curve's level with detrending limits that follow the star
 
-- Status: Proposed (the option; the default is decided by the scoreboard runs below)
+- Status: Accepted (the option 0.44.0; the default for TESS alone 0.66.0, by the owner's choice although criterion 4 is not met by one planet of eleven)
 - Date: 2026-12-22
 
 ## Feature
@@ -32,11 +32,35 @@ before the default changes**. Criterion 4 reads the same for all of them, and cr
 **The option (2026-12-22).** 1. **Met:** on KELT-11 b the 21 curves are those of arm E's zip with no difference at all, the bounds are [0.95, 1.05] and the limit is 0.005269. 2. **Met:** the dry run against 0.43.0 (three TESS planets in three modes, WASP-39 b with NIRISS) shows the same inputs; the
 one difference is where the console wraps a line that holds a longer folder name. 3. **Met:** ten mutations, all caught.
 
-**The default.** The runs are queued (`~/DEV/firefly-runs/bound_1222`, read with `validation/scoreboard/bound_pairs.py`, written before them); not read yet.
+**The default (2026-12-24, `validation/scoreboard/bound_pairs_2026-12-24.txt`).** Values with the bound against those without it, and how far each moved away from the published median in combined errors (negative is nearer):
+
+| Planet | Rp/R\* | a/R\* | i | Most moved away |
+|---|---|---|---|---|
+| HAT-P-26 b | 0.0733, 0.0727 | 11.63, 12.43 | 87.04, 87.59 | +0.40 |
+| GJ 3470 b | 0.0757, 0.0753 | 14.44, 14.67 | 89.32, 89.85 | -0.58 |
+| GJ 436 b | 0.0827, 0.0825 | 13.61, 13.71 | 86.44, 86.48 | +0.40 |
+| **KOI-94 d** | 0.0722, 0.0712 | **23.35, 26.27** | 88.70, 89.33 | **+1.03** |
+| Kepler-7 b | 0.0801, 0.0799 | 7.06, 7.05 | 86.36, 86.34 | +0.02 |
+| TrES-2 b, 32 curves | 0.1252, 0.1256 | 7.98, 7.94 | 83.99, 83.94 | +0.47 |
+| TrES-3 b, 32 curves | 0.1620, 0.1616 | 5.93, 5.95 | 81.88, 81.92 | +0.21 |
+| WASP-4 b, 32 curves | 0.1520, 0.1519 | 5.35, 5.38 | 87.65, 87.89 | +0.31 |
+| WASP-43 b, 32 curves | 0.1575, 0.1576 | 4.86, 4.84 | 82.19, 82.16 | +0.14 |
+| WASP-39 b | 0.1422, 0.1416 | 11.53, 11.63 | 87.90, 88.01 | -0.21 |
+| WASP-18 b, 32 curves | 0.0971, 0.0972 | 3.526, 3.520 | 84.75, 84.63 | -0.13 |
+| WASP-18 b, all 224 | 0.09751, 0.09749 | 3.4910, 3.4911 | 84.15, 84.16 | +0.25 |
+
+- **Criterion 4 is not met:** KOI-94 d's a/R\* moved away by 1.03, where 1 is the limit. The ten others pass, and so does WASP-18 b in full. No planet lost its transit.
+- **Criterion 5:** the repeat of KOI-94 d in both arms was still running when this was released. By this criterion the option would stay off; the owner decided otherwise (see Decisions).
+- **Criterion 6 is met:** 6.7 hours of sampling against 7.7, a ratio of 0.87.
+
+**Seen on the way:** all four fits of WASP-18 b have 9 to 14% of their detrending coefficients at the limit, with the bound and without. 1000 e-/s may be too narrow for this star. Not looked into.
 
 ## Decisions
 - **An option first, off by default** (`None`), as ADR 0045 and 0051 did.
 - **The owner approved the default on 2026-12-22, before the pairs were read.** It is switched on when criteria 4 and 6 are met; if a planet fails, criterion 5 holds and it stays off.
+- **Changed by the owner on 2026-12-24: the default is switched on although KOI-94 d failed criterion 4**, by 1.03 where 1 is the limit, provided that WASP-18 b passes in full. The criterion is recorded as not met. What speaks for it: eight fits of KOI-94 d with the earlier default, on the same 18 curves, give a/R\* from 23.8 to 27.2 by themselves. The pair's control, 26.3, is the second highest of them; against six of the other seven the run with the bound (23.3) would have passed. It is still lower than all eight, so a small shift is not excluded.
+- **`None` now means the default for the missions, and `False` turns it off** (0.66.0). It stays off with `fit_ttv`, `normalise=False`, `detrending_limits` or a baseline that is no polynomial: none of these was run with it.
+- **The repair (ADR 0057) now applies only with `level_bound=False`**, since its one remedy is already in use otherwise.
 - **One limit for the star, not one for each curve.** TransitFit takes one pair for each detrending model. The star's flux is the median over its curves of each curve's median.
 - **1000 e-/s is kept as the number to scale.** It is the present limit, and it is what the runs tested; nothing says that it is the best one.
 - **`detrending_limits` still overrides**, and is then a fraction of the flux per day, as in a fit of several missions.

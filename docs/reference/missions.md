@@ -29,7 +29,7 @@ Several of the defaults depend on the mission, and are set as attributes of its 
 
 | Attribute | Meaning |
 |---|---|
-| `alone_as_before` | Only true for TESS. When used on its own, the flux is not normalised, the detrending limits are ±1000, there is no additional scatter term, and the uncertainty on the limb darkening is unchanged |
+| `alone_as_before` | Only true for TESS. When used on its own, the detrending limits are ±1000 electrons per second (as a fraction of the flux of the star, unless `level_bound=False`), there is no additional scatter term, and the uncertainty on the limb darkening is unchanged |
 | `ldtk_multiplier` | The factor by which the uncertainty on the limb darkening is increased. This is 10 for JWST and HST, and 1 otherwise. The largest value is used |
 | `timed` | Whether the lightcurves are used to measure the ephemeris. This is false for HST, as the ramps affect the measured times |
 | `exposure` | The length of each exposure, over which the model is averaged. This is set for the long cadence data of Kepler and K2, and by the user for their own lightcurves |

@@ -112,21 +112,25 @@ To keep the circular orbit, set `fit_eccentricity=False`. To fit the eccentricit
 ## Detrending and normalisation
 
 To remove slow trends from the star and the instrument, a quadratic baseline is fitted to each lightcurve along with the
-transit. This is set by `detrending_list=[['nth order', 2]]`. The flux is given to TransitFit in electrons per second, and so
-the coefficients are allowed to vary between −1000 and 1000. The options `error_scaling` and `ldtk_uncertainty_multiplier` are
+transit. This is set by `detrending_list=[['nth order', 2]]`. The options `error_scaling` and `ldtk_uncertainty_multiplier` are
 not used for fits with only TESS.
 
-For bright stars, or very precise data, a fit can finish without having found the transit, in which case the verdict is
-`no valid solution`. To prevent this, we can restrict the level of each lightcurve:
+TransitFit also fits the level of each lightcurve. If this is left free to vary widely, a fit of a bright star, or of very
+precise data, can finish without having found the transit. To prevent this, Firefly divides each lightcurve by its median, and
+keeps its level within 5% of 1. The limits on the baseline are then calculated from the flux of the star. KELT-11 b and WASP-127 b
+were not fitted correctly without this, whereas with it all four fits were successful
+([ADR 0047](../adr/0047-which-half-of-b5-failed.md)).
+
+This is set by `level_bound`, for which the default is 0.05. To turn it off, and pass the flux to TransitFit in electrons per
+second with coefficients between −1000 and 1000, use:
 
 ```python
-firefly('KELT-11 b', level_bound=0.05)
+firefly('WASP-43 b', level_bound=False)
 ```
 
-This divides each lightcurve by its median, and keeps its level within 5% of 1. KELT-11 b and WASP-127 b were not fitted
-correctly without these settings, whereas with them all four fits were successful
-([ADR 0047](../adr/0047-which-half-of-b5-failed.md)). The option is disabled by default until it has been compared on more
-planets which already fit well ([ADR 0055](../adr/0055-bound-each-curves-level.md)).
+It is also turned off if `fit_ttv`, `normalise=False` or `detrending_limits` is used, or if the baseline is not a polynomial, as it
+has not been tested with these. The option was compared on eleven planets which already fit well, and the results are given in
+[ADR 0055](../adr/0055-bound-each-curves-level.md).
 
 ## Fitting mode
 

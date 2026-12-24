@@ -1,10 +1,9 @@
 """
 What to change when a fit has failed for a reason whose remedy is known (ADR 0057). One remedy has evidence behind it so far.
 """
+from ..utils.constants import LEVEL_BOUND
 from .preflight import MIN_SNR
 from .verdict import FAILED
-
-LEVEL_BOUND = 0.05          # ADR 0047: gave the transit back in five runs of five
 
 
 def lost_the_transit(facts):
@@ -24,7 +23,7 @@ def remedy(verdict, config, given, priors_edited=False):
         return None
     facts = verdict['facts']
     hands_off = priors_edited or config.edit_priors or config.fit_ttv or given.detrending_limits is not None or not config.normalise
-    if hands_off or not config.as_before or config.level_bound is not None:
+    if hands_off or not config.as_before or config.level_bound:
         return None
     if not lost_the_transit(facts) or not facts.get('snr_before', 0) >= MIN_SNR:
         return None

@@ -220,8 +220,9 @@ taken from a paper ([ADR 0049](adr/0049-a-verdict-on-every-fit.md)). In versions
 ## A failed fit is repaired once
 
 In some instances the cause of a failed fit is known, and can be corrected. When this is the case, Firefly repeats the fit
-once with the correction applied. Currently this only applies to fits which use TESS alone, where the transit is clearly
-present in the data but was missed by the fit. The example below is again KELT-11 b.
+once with the correction applied. Currently this only applies to fits which use TESS alone with `level_bound=False`, where the
+transit is clearly present in the data but was missed by the fit. By default the correction is applied from the beginning, and so
+there is nothing further to try. The example below is again KELT-11 b.
 
 ```
 Verdict: no valid solution.
@@ -238,7 +239,7 @@ Both fits are kept. The zip file of the first has `failed` added to its name, an
 `repair.json`, which describes what was changed.
 
 A fit is not repeated if `repair=False`, `edit_priors=True` or `fit_ttv` is used, or if the user has provided a value for
-`detrending_limits` or `level_bound` ([ADR 0057](adr/0057-a-failed-fit-is-repaired-once.md)).
+`detrending_limits` ([ADR 0057](adr/0057-a-failed-fit-is-repaired-once.md)).
 
 ## The density plot
 

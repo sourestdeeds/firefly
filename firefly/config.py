@@ -5,6 +5,7 @@ from dataclasses import dataclass, field, fields
 
 from rich import print
 
+from .utils.constants import LEVEL_BOUND
 from .utils.processes import default_processes
 
 # The limit of TESS's detrending coefficients in raw flux, e-/s per day: large because the flux is (ADR 0030)
@@ -129,15 +130,19 @@ class FitConfig:
             raise ValueError(f"prior_start must be 'archive' or 'fit', not {self.prior_start!r}.")
         if not isinstance(self.cross_check, bool):
             raise ValueError(f'cross_check must be True or False, not {self.cross_check!r}.')
-        if self.level_bound is not None and (isinstance(self.level_bound, bool) or not isinstance(self.level_bound, (int, float)) or not 0 < self.level_bound < 1):
-            raise ValueError(f'level_bound must be None or a fraction in (0, 1), not {self.level_bound!r}.')
+        fraction = isinstance(self.level_bound, (int, float)) and not isinstance(self.level_bound, bool) and 0 < self.level_bound < 1
+        if not (self.level_bound is None or self.level_bound is False or fraction):
+            raise ValueError(f'level_bound must be None, False or a fraction in (0, 1), not {self.level_bound!r}.')
+        if self.level_bound is None:            # held by default where that was tested: TESS alone, a polynomial baseline with its own limits, no timing fit (ADR 0055). From here on a fraction or False
+            tested = self.as_before and self.normalise and self.detrending_limits is None and not self.fit_ttv and all(m[0] == 'nth order' for m in self.detrending_list)
+            self.level_bound = LEVEL_BOUND if tested else False
         if self.nprocs is None:         # a detrending model of the user's own script needs that script guarded if there are workers (ADR 0044): not by a default (ADR 0068)
             from .console.workers import defined_in_main
             self.nprocs = 1 if defined_in_main(self.detrending_list) else default_processes()
         for name in ('hst_visits', 'jwst_instruments'):        # one name is one visit, not a string of letters
             if isinstance(getattr(self, name), str):
                 setattr(self, name, [getattr(self, name)])
-        if self.detrending_limits is None and self.level_bound is None:       # with level_bound they follow the curves, known once those are cut (ADR 0055, 0062)
+        if self.detrending_limits is None and not self.level_bound:       # with level_bound they follow the curves, known once those are cut (ADR 0055, 0062)
             # TESS flux is in e-/s so large coefficients are needed. Multi-mission
             # fits median-normalise every curve to ~1, which needs tight limits;
             # loose ones let the detrending polynomial run away.

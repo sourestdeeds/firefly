@@ -217,7 +217,7 @@ def test_the_run_folder_goes_always_for_a_tess_only_run_and_only_when_clean_for_
 # Step 4 of ADR 0029: the defaults that depend on the missions are properties of the missions
 # ---------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize('missions, limits, multiplier, jitter', [
-    (['tess'], [[-1000, 1000]], None, None),                          # the earlier pipeline's settings, the two options ignored
+    (['tess'], None, None, None),                          # the limits follow the curves (ADR 0055), the two options ignored
     (['jwst'], [[-1, 1]], 10., True), (['hst'], [[-1, 1]], 10., True),
     (['tess', 'jwst'], [[-1, 1]], 10., True), (['tess', 'hst'], [[-1, 1]], 10., True),
     (['kepler'], [[-1, 1]], 1., True), (['k2'], [[-1, 1]], 1., True), (['cheops'], [[-1, 1]], 1., True),
@@ -345,11 +345,11 @@ def test_tess_alone_gives_transitfit_its_own_defaults_for_the_options_that_do_no
     import inspect
     from transitfit import run_retrieval
     defaults = {k: v.default for k, v in inspect.signature(run_retrieval).parameters.items()}
-    for settings in ({}, dict(fit_ttv=True)):
+    for settings in (dict(level_bound=False), dict(fit_ttv=True)):
         config = FitConfig(**settings)
         config.resolve()
         given = MultiRetrieval('WASP-43 b', config).transitfit_options()
-        assert set(given) == {'allow_ttv'} and given['allow_ttv'] is bool(settings)
+        assert set(given) == {'allow_ttv'} and given['allow_ttv'] is ('fit_ttv' in settings)
         for name in ('ldtk_uncertainty_multiplier', 'error_scaling', 'error_scaling_limits'):
             assert name not in given and defaults[name] in (1.0, False, None)
     config = FitConfig(mission=['tess', 'jwst'])

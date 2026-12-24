@@ -35,7 +35,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0027](0027-a-prior-from-stellar-density.md) | Should the prior on a/R\* come from the stellar density? | Proposed (recommends no change) | 2026-12-13 | prior_builder, validation/priors |
 | [0028](0028-kepler-k2-cheops.md) | Kepler, K2 and CHEOPS light curves | Accepted with stated deviations (Kepler, K2 and CHEOPS built; K2 experimental) | 2026-12-13 | missions |
 | [0029](0029-one-pipeline.md) | One pipeline: TessRetrieval folded into MultiRetrieval | Steps 1 to 5 built (step 5 verified 2026-12-21) | 2026-12-13 | retrieval, config |
-| [0030](0030-detrending-limits.md) | The limits on the detrending coefficients | Proposed (future plan) | 2026-12-13 | config, retrieval |
+| [0030](0030-detrending-limits.md) | The limits on the detrending coefficients | Settled by 0055 for TESS alone: limits that follow the star | 2026-12-13 | config, retrieval |
 | [0031](0031-test-campaign.md) | A test campaign for the features added in 2026-12 | Proposed (future plan) | 2026-12-13 | validation |
 | [0032](0032-hst-as-a-mission.md) | HST as a mission: visits found, reduced and cached by `HstMission`; WFC3 leaves external entries | Accepted | 2026-12-13 | missions, config, retrieval, hst |
 | [0033](0033-light-curve-splitting.md) | Light-curve splitting: checked, left alone, with one known gap | Accepted | 2026-12-15 | curves |
@@ -45,7 +45,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0037](0037-window-cap-for-short-periods.md) | Cap the per-epoch window for short periods | Accepted | 2026-12-17 | curves, TESS |
 | [0038](0038-console-colour-flicker-quiet-workers.md) | Console colour, a firefly that flickers, and quiet worker processes | Accepted | 2026-12-18 | console |
 | [0039](0039-eccentricity-in-tess-only-fits.md) | The eccentricity in TESS-only fits | Accepted | 2026-12-19 | priors, TESS |
-| [0040](0040-bound-the-normalisation-constant.md) | Bound each curve's normalisation constant to the data's level | Proposed | 2026-12-19 | fitting, TESS |
+| [0040](0040-bound-the-normalisation-constant.md) | Bound each curve's normalisation constant to the data's level | Carried out by 0055, with a bound for each curve | 2026-12-19 | fitting, TESS |
 | [0041](0041-ultranest-as-the-sampler-an-experiment.md) | UltraNest as the sampler: an experiment, not a change | Proposed | 2026-12-19 | fitting |
 | [0042](0042-marginalise-the-nuisance-parameters.md) | Marginalise the per-curve level and baseline out of the sampler: a prototype and its test | Proposed (prototype run: A, B, C met; D and E not met as written) | 2026-12-20 | fitting |
 | [0043](0043-documentation-site.md) | A documentation site | Accepted | 2026-12-20 | docs, CI |
@@ -60,7 +60,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0052](0052-editing-the-priors-in-every-run.md) | `auto=False` waits for the user's priors in every run | Accepted | 2026-12-21 | retrieval |
 | [0053](0053-is-the-period-changing.md) | Is the period changing? | Accepted (all criteria met) | 2026-12-21 | analysis, retrieval, validation/timing |
 | [0054](0054-is-the-transit-in-the-data.md) | Before the fit, is the transit in the data? | Accepted (criterion 3 not met) | 2026-12-22 | analysis, retrieval, validation/preflight |
-| [0055](0055-bound-each-curves-level.md) | `level_bound`: bound each curve's level, with detrending limits that follow the star | Proposed | 2026-12-22 | config, curves, retrieval |
+| [0055](0055-bound-each-curves-level.md) | `level_bound`: bound each curve's level, with detrending limits that follow the star | Accepted; the default for TESS alone since 0.66.0 (the owner; one planet of eleven missed the criterion) | 2026-12-22 | config, curves, retrieval |
 | [0056](0056-find-a-star-by-position.md) | Find a star's JWST and HST data by its position, and by its name | Accepted (all criteria met) | 2026-12-22 | missions, archive |
 | [0057](0057-a-failed-fit-is-repaired-once.md) | A fit that failed for a known reason is repaired, once | Accepted (criterion 2 half met) | 2026-12-22 | analysis, runner |
 | [0058](0058-when-exoclock-no-longer-knows-the-time.md) | NASA's ephemeris when ExoClock's can no longer say when the transit is | Accepted | 2026-12-22 | ephemeris_source |

@@ -26,8 +26,8 @@ measure the period (0010) with the fork's joint ephemeris (0022), and a batch-co
 sets it apart is a short list of branches (`self.as_before`), each waiting for a decision on evidence. **The open TESS failures, in the order
 that moves `firefly('<planet>')` towards the published values:** (1) bright stars whose fit finds no transit (KELT-11 b, WASP-127 b) or the
 wrong geometry (55 Cnc e, a/R\* 2.7 against 3.52): ADR 0047 showed that a bound on each curve's level
-rescues KELT-11 b and WASP-127 b when the detrending limits follow the star's flux (four runs of four), and that B5 failed because its limits were +-1; it is `level_bound` since 0.44.0, off by default until ADR 0055's pairs of
-runs are read. 55 Cnc e's geometry stays wrong whatever the convention; (2) HD 3167 b, whose "two modes" are one posterior and TransitFit's highest-likelihood sample falling anywhere along it (ADR 0063); (3) the errors, since no TESS
+rescues KELT-11 b and WASP-127 b when the detrending limits follow the star's flux (four runs of four), and that B5 failed because its limits were +-1; it is `level_bound` since 0.44.0, and the default since
+0.66.0 (ADR 0055). 55 Cnc e's geometry stays wrong whatever the convention; (2) HD 3167 b, whose "two modes" are one posterior and TransitFit's highest-likelihood sample falling anywhere along it (ADR 0063); (3) the errors, since no TESS
 fit has a jitter term. **Making TESS match the other missions' detrending limits is not itself an improvement**: B5 changed them (with the
 normalisation) and the fits did not get better; WASP-18 b, WASP-39 b and WASP-43 b did not move beyond scatter. What failed in B5 was the +-1 limits (ADR 0047).
 
@@ -90,8 +90,7 @@ What `PriorBuilder` and `FitConfig` do today.
 
 ## Next, in order
 
-0. **Is `level_bound=0.05` to be the default for TESS alone? (ADR 0055.)** ADR 0047 is finished (2026-12-22): the limits, not the normalisation, cost B5 its two planets, and the bound with limits that follow the star rescues them. The option is built (0.44.0); pairs of
-   runs with and without it on eleven planets of the scoreboard are queued, and it becomes the default if none gets worse. That also decides ADR 0030's convention. 55 Cnc e's geometry and HD 3167 b's modes are not settled by it.
+0. **`level_bound=0.05` is the default for TESS alone: done (ADR 0055, 0.66.0, 2026-12-24).** Ten of eleven planets pass, WASP-18 b with all its transits among them; KOI-94 d missed by 1.03 to 1, and the owner chose the default all the same. That settles ADR 0030's convention for TESS. 55 Cnc e's geometry and HD 3167 b's modes are not settled by it. Open: whether 1000 e-/s is too narrow for WASP-18 b, where a tenth of the coefficients are at the limit.
 
 0b. **A prior on a/R\* from the star: done, an option** (ADR 0051, 2026-12-22). It harms none of four planets that were right, does not make HD 3167 b reliable (two of three) and is rejected by the light curve of 55 Cnc e (3.1 widths), so it is not the default.
 

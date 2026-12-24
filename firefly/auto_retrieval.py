@@ -231,16 +231,18 @@ def firefly(
         TESS. 'archive' uses the archive values, and 'fit' first makes a simple fit of
         the folded lightcurves. The default is 'archive'. See ADR 0045.
     level_bound : float, optional
-        Restricts the level of each lightcurve to within this fraction of its median, for
-        example 0.05. This prevents a flat line from being fitted instead of the transit,
-        which can occur for bright stars. The detrending limits are then calculated from
-        the lightcurves, unless given by the user as a fraction of the flux per day. The
-        default is None, which applies no restriction. See ADR 0055 and 0062.
+        Restricts the level of each lightcurve to within this fraction of its median. This
+        prevents a flat line from being fitted instead of the transit, which can occur for
+        bright stars. The detrending limits are then calculated from the lightcurves, unless
+        given by the user as a fraction of the flux per day. The default is None, which uses
+        0.05 for fits with only TESS, unless detrending_limits, normalise=False, fit_ttv or a
+        baseline which is not a polynomial is used, and applies no restriction otherwise. To turn it off, use False. See ADR 0055
+        and 0062.
     repair : bool
         If True, repeat the fit once if it fails for a reason which can be corrected.
-        Currently this applies to fits which use only TESS, and have missed a transit
-        which is present in the data. These are repeated with level_bound=0.05, and both
-        fits are kept. The default is True. See ADR 0057.
+        Currently this applies to fits which use only TESS with level_bound=False, and have
+        missed a transit which is present in the data. These are repeated with
+        level_bound=0.05, and both fits are kept. The default is True. See ADR 0057.
     cross_check : bool
         If True, and the result is converted to an eccentric orbit, compare the eccentricity in
         the archive with that found by velocities(). This downloads 45 MB the first time, and

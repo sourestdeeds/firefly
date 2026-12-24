@@ -868,7 +868,7 @@ class MultiRetrieval(Retrieval):
                 ldtk_uncertainty_multiplier=self.config.ldtk_uncertainty_multiplier,
                 error_scaling=scale,
                 error_scaling_limits=[1e-7, 1e-2] if scale else None)
-        if self.config.level_bound is not None:
+        if self.config.level_bound:
             options['normalise_limits'] = [1 - self.config.level_bound, 1 + self.config.level_bound]
         return options
 
@@ -1005,7 +1005,7 @@ class MultiRetrieval(Retrieval):
                 pairs = list(pairs)                 # the download says what it found before the window note, as it always did
                 self.find_transit([csv for _, csv in pairs])
                 curves = self.curve_set()
-                self.cut_curves(curves, pairs, normalised=self.config.level_bound is not None, title='Cutting the light curves into epochs')
+                self.cut_curves(curves, pairs, normalised=bool(self.config.level_bound), title='Cutting the light curves into epochs')
             else:
                 self.cut_curves(curves, pairs, normalised=True,
                                 info=lambda csv, mission=mission: self.curve_info(mission, csv))
@@ -1083,7 +1083,7 @@ class MultiRetrieval(Retrieval):
         are held (ADR 0055). `curves` is the CurveSet, each curve divided by its median. Returns nothing.
         '''
         c = self.config
-        if c.level_bound is None:
+        if not c.level_bound:
             return
         if c.detrending_limits is None:
             limit = TESS_LIMIT / curves.median_level()
@@ -1098,7 +1098,7 @@ class MultiRetrieval(Retrieval):
         `trend_limit` gives. Curves with another model (WFC3's) or none keep it. `labels` and `owners` are the names and the Missions of the filters. Returns nothing.
         '''
         c = self.config
-        if self.as_before or c.level_bound is None:
+        if self.as_before or not c.level_bound:
             return
         words = f'Levels: each lightcurve is kept within {100 * c.level_bound:g}% of 1'
         if c.detrending_limits is not None:

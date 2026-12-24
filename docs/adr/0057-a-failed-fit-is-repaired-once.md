@@ -1,6 +1,6 @@
 # 0057: A fit that failed for a known reason is repaired, once
 
-- Status: Accepted (criterion 2 half met: one planet failed and was repaired, the other did not fail; merged with the owner's agreement, 2026-12-22)
+- Status: Accepted (criterion 2 half met: one planet failed and was repaired, the other did not fail; merged with the owner's agreement, 2026-12-22) **Since 0.66.0** its one remedy is the default (ADR 0055), so a fit is repaired only if it was made with `level_bound=False`.
 - Date: 2026-12-22
 
 ## Feature
