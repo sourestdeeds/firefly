@@ -19,6 +19,7 @@ from . import ephemeris_source
 from .console import quiet, say
 from .utils.constants import AU, R_JUP, R_SUN
 from .utils.geometry import circular_twin, stretch
+from .utils.star import A_WIDTH, MASS_FLOOR, RADIUS_FLOOR, a_from_kepler, star_width
 
 # An eccentricity under this many of its errors is not a detection (Lucy and Sweeney 1971, as quoted by
 # Bonomo et al., arXiv:1704.00373, Sec. 3; ADR 0020).
@@ -105,30 +106,10 @@ def a_in_stellar_radii(repack):
 INCLINATION_FLOOR = 3.     # degrees
 INCLINATION_ERRORS = 3.    # times the archive's stated error
 INCLINATION_PRIORS = ('wide', 'scatter')
-MASS_FLOOR, RADIUS_FLOOR = 0.05, 0.042     # systematic floors of a host's mass and radius, as fractions (Tayar et al. 2020, Eastman et al. 2022; ADR 0051)
-A_WIDTH = 0.2                # the Gaussian width of the prior on a, as a fraction of its value (the original rule, no source)
 # ADR 0035: an inclination the archive lacks. From the transit duration the width is the floor above; with no duration the
 # population of archived inclinations (median 88.73 degrees; a Gaussian of 5 degrees at 88.7 covers 90% of them within one
 # sigma below and 95.5% within two; validation/priors/missing_values_2026-12-16.txt).
 INCLINATION_POPULATION = (88.7, 5.0)         # centre and width, degrees
-
-
-def a_from_kepler(P, mass):
-    '''
-    Semi-major axis in AU from the period `P` (days) and the stellar mass (solar masses) by Kepler's third law, the planet's mass ignored
-    (Winn, arXiv:1001.2010, Eq. 30 is the same law written for the stellar density). Returns a float.
-    '''
-    return float((mass * (P / 365.25) ** 2) ** (1 / 3))
-
-
-def star_width(mass_error, radius_error, eccentricity=0.):
-    '''
-    The fractional width of a prior on a/R* that comes from the star (ADR 0051): Kepler's third law with the host's fractional `mass_error` and
-    `radius_error`, neither taken as smaller than its published floor (nan counts as the floor), and in quadrature the `eccentricity` that a circular fit leaves
-    out. Never more than A_WIDTH. Returns a float.
-    '''
-    known = lambda v: float(v) if np.isfinite(v) else 0.
-    return float(min(np.sqrt((max(known(mass_error), MASS_FLOOR) / 3) ** 2 + max(known(radius_error), RADIUS_FLOOR) ** 2 + known(eccentricity) ** 2), A_WIDTH))
 
 
 def inclination_from_duration(P, a_over_rstar, k, t14_hours):

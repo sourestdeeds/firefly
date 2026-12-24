@@ -93,6 +93,19 @@ As an example, three eccentric planets were fitted, and their a/R\* compared wit
 | HD 17156 b | 0.677 | 23.40 +0.39 −0.36 | 23.19 +0.32 −0.27 (Nutzman et al., 2011) | 50.1 |
 | HD 118203 b | 0.314 | 7.36 +0.07 −0.09 | 7.24 ± 0.15 (Pepper et al., 2020) | 8.76 |
 
+If the eccentricity in the archive is wrong, then the converted a/R\* will be too, and the lightcurve cannot show this. To
+compare it with the public [radial velocities](radial-velocities.md) of the star, set `cross_check=True`:
+
+```python
+firefly('HAT-P-2 b', cross_check=True)
+```
+
+A warning is printed if the two disagree, and is repeated in the verdict. The fit itself is not changed. Either of the two may
+be at fault. Of the three planets above, HD 17156 b and HD 118203 b agree, whereas a warning is printed for HAT-P-2 b, where it
+is most likely our fit to the velocities which is wrong. This is also not a completely independent check, as the value in the
+archive is often based on the same velocities. It is most useful for finding an error of 180 degrees in ω, which was detected
+for all three. The first time it is used 45 MB is downloaded, after which it takes around half a minute for each planet.
+
 To keep the circular orbit, set `fit_eccentricity=False`. To fit the eccentricity using the archive value as a prior, set
 `fit_eccentricity=True`.
 

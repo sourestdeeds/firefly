@@ -8,6 +8,7 @@ run() returns the name of the zip written to firefly/.
 import glob
 import json
 from contextlib import nullcontext
+import math
 import os
 import re
 import sys
@@ -36,7 +37,7 @@ from .curves import CurveSet
 from . import ephemeris_source
 from .analysis.posterior import read_orbit, read_posterior, write_posterior
 from .console import results_block
-from .analysis import fast_fit, find, preflight, verdict
+from .analysis import duration, fast_fit, find, orbit_check, preflight, stars, verdict
 from .analysis.period_change import CONSTANT, period_change
 from .analysis.ephemeris import GENERIC_LD, data_ephemeris, fit_midtime, shape_from_priors, transit_shape
 from .missions import MISSIONS, FilterSet
@@ -92,6 +93,9 @@ def zip_target(archive_name, exoplanet):
     make_archive(archive_name, format='zip',
                  root_dir=f'{os.getcwd()}/firefly/',
                  base_dir=exoplanet)
+
+
+ORBITS_SEEN = {}         # what velocities() found in this session, by planet (ADR 0071)
 
 
 def timestamp():
@@ -152,6 +156,51 @@ class Retrieval(ABC):
         self.orbit = attrs.get('orbit')
         return repack
 
+    def check_orbit(self):
+        '''
+        With cross_check=True and a planet whose result is converted to the archive's eccentric orbit, compare that orbit with the star's radial velocities (ADR 0071): what `orbit_check.compare`
+        returns, or None. A planet is asked for once, also if its fit is repaired. It changes nothing and never stops a run.
+        '''
+        orbit = getattr(self, 'orbit', None)
+        if not self.config.cross_check:
+            return None
+        if not orbit:
+            say('cross_check=True has no effect for this planet, as its result is not converted to an eccentric orbit.')
+            return None
+        try:
+            if self.exoplanet not in ORBITS_SEEN:
+                from .radial.velocities import velocities
+                ORBITS_SEEN[self.exoplanet] = velocities(self.exoplanet)
+            found = orbit_check.compare(orbit, ORBITS_SEEN[self.exoplanet])
+        except Exception as e:
+            say(f'Unable to compare the eccentricity with the radial velocities ({type(e).__name__}: {e}).')
+            return None
+        if found is None:
+            say('The radial velocities are not sufficient to check the eccentricity in the archive.')
+        elif orbit_check.disagree(*found):
+            print(f'Warning: the eccentricity in the archive changes a/R* by a factor of {found[0]:.3f} +- {found[1]:.3f}, whereas the radial velocities give {found[2]:.3f} +- {found[3]:.3f}. '
+                  'One of the two is likely to be wrong, so the converted a/R* and inclination should be checked.')
+        else:
+            say(f'The eccentricity in the archive agrees with the radial velocities (a factor of {found[0]:.3f} +- {found[1]:.3f} in a/R*, compared with {found[2]:.3f} +- {found[3]:.3f}). '
+                'Both may be based on the same data.')
+        return found
+
+    def read_stars(self):
+        '''
+        a/R* from the star's mass and radius in each archive (ADR 0071), for the verdict: what `stars.ratios` returns, [] if none can be made. Says so if the archive's own a/R* is far from all of
+        them. The priors are not touched, and it never stops a run.
+        '''
+        try:
+            c = archives.catalog
+            found = stars.ratios(self.exoplanet, float(self.P[0] if np.ndim(self.P) else self.P), {'NASA': c.nasa, 'EU': c.eu, 'OEC': c.oec})
+            given = self.archive_values.get('a/R*', (math.nan,))[0]
+            if self.archive != 'spearnet' and stars.questioned(given, found):
+                say(f"The archive gives an a/R* of {given:.2f}, whereas the mass and radius of the star give {stars.in_words(found)}. One of these values is likely to be wrong.")
+            return found
+        except Exception as e:
+            say(f'Unable to compare a/R* with the star ({type(e).__name__}: {e}).')
+            return []
+
     def summarise_posterior(self):
         '''
         Write the median and the 16th and 84th percentiles of Rp/R*, a/R*, the inclination and b to posterior.csv, from the samples TransitFit left (ADR 0065). They are what
@@ -188,7 +237,8 @@ class Retrieval(ABC):
             limits = self.config.detrending_limits
             facts = verdict.gather(self.exo_folder, detrending_limit=getattr(self, 'trend_limits', None) or (limits[0][1] if limits else None),
                                    jitter=bool(self.transitfit_options().get('error_scaling')),
-                                   out_of_line=getattr(self, 'out_of_line', False), star_prior=self.config.a_prior_width == 'star')
+                                   out_of_line=getattr(self, 'out_of_line', False), star_prior=self.config.a_prior_width == 'star',
+                                   stars=getattr(self, 'stars', None), orbit=getattr(self, 'orbit', None), orbit_seen=getattr(self, 'orbit_check', None))
             found = verdict.judge(facts)
             with open(f'{self.exo_folder}/verdict.json', 'w') as f:
                 json.dump(finite({**found, 'facts': facts}), f, indent=1)
@@ -844,6 +894,8 @@ class MultiRetrieval(Retrieval):
                 json.dump(self.repaired, f, indent=1)
         stage('Priors')
         repack = self.load_priors(self.archive, self.config.fit_eccentricity, transit_only=self.as_before)
+        self.stars = self.read_stars()
+        self.orbit_check = self.check_orbit()
         self.check_priors(repack)
         stage('Light curves')
         curves, filters, labels, owners = self.prepare_curves()
@@ -1076,12 +1128,17 @@ class MultiRetrieval(Retrieval):
                 if found is None:
                     continue
                 warning = preflight.judge(found, low, high)
-                out.append({'filter': f, 'label': label, **found, 'warning': warning})
+                lasts = self.measure_duration(preflight.read_curves(paths), value('P', 'Input_A'), value('t0', 'Input_A'), preflight.contacts(transit_shape(value('P', 'Input_A'), *shape))) if found['snr'] >= preflight.MIN_SNR else None
+                out.append({'filter': f, 'label': label, **found, 'warning': warning, **({'duration': lasts['duration'], 'duration_error': lasts['error']} if lasts else {})})
                 if warning:
                     print(f'Warning: {label}: {warning}')
                 else:
                     say(f"Transit in the data: {label}, depth {found['depth']:.2f} +- {found['error']:.2g} of the expected, S/N {found['snr']:.0f} "
-                        f"from {plural(found['curves'], 'curve')}.")
+                        f"from {plural(found['curves'], 'curve')}" + (f", lasting {lasts['duration'] / 60:.2f} h." if lasts else '.'))
+                stated = value('t14', 'Input_A') if 't14' in set(pr['Parameter']) else math.nan
+                if lasts and math.isfinite(stated) and duration.differs(stated, lasts, duration.STATED):
+                    say(f"The archive gives a duration of {stated / 60:.2f} h, which is not that of the transits in the data ({label}, {lasts['duration'] / 60:.2f} +- {lasts['error'] / 60:.2f} h). "
+                        'Its other values for this planet may be wrong as well.')
             os.makedirs(self.exo_folder, exist_ok=True)
             with open(f'{self.exo_folder}/preflight.json', 'w') as f:
                 json.dump(finite(out), f, indent=1)
@@ -1089,6 +1146,17 @@ class MultiRetrieval(Retrieval):
         except Exception as e:                  # a check must never stop a fit that could run
             say(f'Unable to check whether the transit is in the data ({type(e).__name__}: {e}).')
             return []
+
+    def measure_duration(self, curves, P, t0, guess):
+        '''
+        How long the transits in `curves` last, from the curves alone (ADR 0071): what `duration.measure` returns, or None if it cannot be told. `guess` is a first idea in minutes.
+        It never stops a run.
+        '''
+        try:
+            return duration.measure(curves, P, t0, guess)
+        except Exception as e:
+            say(f'Unable to measure the duration of the transit ({type(e).__name__}: {e}).')
+            return None
 
     def start_from_fit(self, curves):
         '''

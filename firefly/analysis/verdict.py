@@ -20,7 +20,10 @@ from pandas import read_csv
 from ..utils.binning import red_noise_beta
 from ..utils.geometry import impact_parameter
 from .alignment import LEVEL_TOLERANCE
+from .duration import differs, of_geometry
+from .orbit_check import disagree
 from .preflight import MIN_SNR
+from .stars import in_words, questioned
 
 FAILED, CAUTION, CLEAR = 'no valid solution', 'questionable solution', 'no inconsistency found'
 BEFORE_050 = {'do not use': FAILED, 'caution': CAUTION, 'no problem found': CLEAR}        # the words in the verdict.json of a run of 0.38 to 0.49
@@ -33,6 +36,7 @@ BATCHES_FAILED = 100.      # and the value above which they did not fit the same
 NARROW = {'inc': 0.15, 'a': 0.6}      # a posterior wider than this share of its prior's width measures little
 PULL = 2.                  # prior widths between the posterior and the prior's centre
 AT_LIMIT = 0.05            # share of the detrending coefficients beyond 90% of their limit
+EDGE = 0.02                # of the limb darkening's q0 and q1, which run from 0 to 1
 BIN_MINUTES = 10
 
 NAMES = {'inc': 'the inclination', 'a': 'a/R*', 'rp/r*': 'Rp/R*', 'a/r*': 'a/R*'}
@@ -78,14 +82,34 @@ def _batch_scatter(folder):
     return worst
 
 
-def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_prior=False):
+def _duration(before, table, first):
+    '''
+    The fitted duration beside the one measured in the data before the fit (ADR 0071), for the filter where they differ most: {'duration': (fitted, measured, error of the measured) in minutes},
+    or {} if nothing was measured. The fitted orbit is the one TransitFit has, whatever is made of it afterwards.
+    '''
+    value = lambda name, default: first[name][0] if name in first and math.isfinite(first[name][0]) else default
+    P, a, inc, ecc, w = value('P', math.nan), value('a/r*', math.nan), value('inc', math.nan), value('ecc', 0.), value('w', 90.)
+    radii = {int(_number(r.Filter)): _number(r.Best) for r in table[table.Parameter == 'rp/r*'].itertuples() if math.isfinite(_number(r.Filter))}
+    worst = None
+    for row in before:
+        rp = radii.get(row['filter'], math.nan)
+        if not row.get('duration') or not all(math.isfinite(v) for v in (P, a, inc, rp)):
+            continue
+        fitted = of_geometry(P, rp, a, inc, ecc, w)
+        if math.isfinite(fitted) and (worst is None or abs(fitted / row['duration'] - 1) > abs(worst[0] / worst[1] - 1)):
+            worst = (fitted, row['duration'], row['duration_error'])
+    return {'duration': worst} if worst else {}
+
+
+def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_prior=False, stars=None, orbit=None, orbit_seen=None):
     '''
     The numbers a verdict is made from, a dict, read from the run folder `folder` (`output_parameters/Complete_results.csv`, the priors file,
     the fitted curves, the first-stage batches). `detrending_limit` is the largest coefficient the detrending polynomial could take, or
     {index of the detrending model: that} where the filters have their own (ADR 0062), `jitter`
     whether the fit had an error term per curve (`error_scaling`), and `out_of_line` whether a filter was found folded out of line. With a jitter
     term the scatter is not compared with the errors: TransitFit saves the curves with the errors they came with, without the term it fitted.
-    `star_prior` says that the prior on a/R* came from the star (ADR 0051). What cannot be read is left out of the dict.
+    `star_prior` says that the prior on a/R* came from the star (ADR 0051). `stars` is a/R* from the star in each archive (`stars.ratios`) and `orbit` the eccentric orbit that the result of a circular
+    fit is converted to, or None (ADR 0066): a/R* is compared with the stars as that of the true orbit. `orbit_seen` is that orbit beside the velocities' (`orbit_check.compare`), or None. What cannot be read is left out of the dict.
     '''
     facts = {'out_of_line': bool(out_of_line), 'star_prior': bool(star_prior)}
     table = read_csv(os.path.join(folder, 'output_parameters', 'Complete_results.csv'))
@@ -93,10 +117,19 @@ def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_
     for row in table.itertuples():
         first.setdefault(row.Parameter, (_number(row.Best), _number(row.Error)))
     radii = [(_number(r.Best), _number(r.Error)) for r in table[table.Parameter == 'rp/r*'].itertuples()]
-    (a, _), (inc, inc_err), (a_au, a_au_err) = (first.get(k, (math.nan, math.nan)) for k in ('a/r*', 'inc', 'a/AU'))
+    (a, a_err), (inc, inc_err), (a_au, a_au_err) = (first.get(k, (math.nan, math.nan)) for k in ('a/r*', 'inc', 'a/AU'))
     ecc, w = (first.get(k, (math.nan,))[0] for k in ('ecc', 'w'))
-    orbit = (ecc, w) if math.isfinite(ecc) and math.isfinite(w) else ()         # circular if the run says nothing of it
-    facts.update(a=a, inc=inc, radii=radii, b=abs(impact_parameter(a, inc, *orbit)))
+    shape = (ecc, w) if math.isfinite(ecc) and math.isfinite(w) else ()         # circular if the run says nothing of it
+    facts.update(a=a, inc=inc, radii=radii, b=abs(impact_parameter(a, inc, *shape)))
+
+    if stars:
+        g = orbit['g'] if orbit and not (math.isfinite(ecc) and ecc > 0) else 1.
+        facts['a_orbit'], facts['a_error'], facts['stars'] = a / g, a_err / g, [list(s) for s in stars]
+    if orbit_seen:
+        facts['orbit_seen'] = [float(v) for v in orbit_seen]
+    edges = [_number(v) for v in table[table.Parameter.isin(('q0', 'q1'))].Best]
+    if edges:
+        facts['limb_edge'] = bool(min(edges) < EDGE or max(edges) > 1 - EDGE)          # kept for the record: it is no reason (ADR 0071)
 
     try:
         priors = read_csv(glob.glob(os.path.join(glob.escape(folder), '* Priors.csv'))[0]).set_index('Parameter')
@@ -135,7 +168,9 @@ def gather(folder, detrending_limit=None, jitter=False, out_of_line=False, star_
         facts['batches'], facts['batches_parameter'] = batches
     try:
         with open(os.path.join(folder, 'preflight.json')) as f:
-            facts['snr_before'] = max(row['snr'] for row in json.load(f))
+            before = json.load(f)
+        facts['snr_before'] = max(row['snr'] for row in before)
+        facts.update(_duration(before, table, first))
     except (OSError, KeyError, ValueError, TypeError):          # not checked, or nothing measured
         pass
     return facts
@@ -174,6 +209,15 @@ def judge(facts):
         caution.append(f"The residuals contain correlated noise. In {BIN_MINUTES} minute bins the scatter is {facts['beta']:.1f} times that expected of random noise (beta), so the model does not describe everything in the lightcurves.")
     if facts.get('batches', 0) > BATCHES:
         caution.append(f"The batches disagree by more than their errors. The reduced chi-squared between them is {facts['batches']:.0f} for {NAMES[facts['batches_parameter']]}, where 1 is expected.")
+    if 'duration' in facts:
+        fitted, measured, error = facts['duration']
+        if differs(fitted, dict(duration=measured, error=error)):
+            caution.append(f'The fitted transit lasts {fitted / 60:.2f} h, whereas those in the data last {measured / 60:.2f} +- {error / 60:.2f} h, so the fitted geometry is unlikely to be correct.')
+    if facts.get('stars') and not facts.get('star_prior') and questioned(facts['a_orbit'], facts['stars'], facts['a_error'] if math.isfinite(facts['a_error']) else 0.):
+        caution.append(f"The fitted a/R* of {facts['a_orbit']:.2f} does not agree with the mass and radius of the star, which give {in_words(facts['stars'])}. Either the fit or the values for the star are wrong.")
+    if facts.get('orbit_seen') and disagree(*facts['orbit_seen']):
+        used, _, seen, _ = facts['orbit_seen']
+        caution.append(f'The eccentricity used to convert a/R* does not agree with the radial velocities, which give a factor of {seen:.3f} rather than {used:.3f}, so the converted a/R* and inclination may be wrong.')
     for key, most in NARROW.items():
         if key == 'a' and facts.get('star_prior'):
             continue                    # meant to come from the star: said below, and not a fault

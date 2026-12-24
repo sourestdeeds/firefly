@@ -72,6 +72,7 @@ class FitConfig:
     prior_start: str = 'archive'
     level_bound: float = None
     repair: bool = True
+    cross_check: bool = False
     ldtk_uncertainty_multiplier: float = None
     error_scaling: bool = None
     external_curves: object = None
@@ -126,6 +127,8 @@ class FitConfig:
             raise ValueError(f"a_prior_width must be 'star' or a fraction of a in (0, 1], not {self.a_prior_width!r}.")
         if self.prior_start not in ('archive', 'fit'):
             raise ValueError(f"prior_start must be 'archive' or 'fit', not {self.prior_start!r}.")
+        if not isinstance(self.cross_check, bool):
+            raise ValueError(f'cross_check must be True or False, not {self.cross_check!r}.')
         if self.level_bound is not None and (isinstance(self.level_bound, bool) or not isinstance(self.level_bound, (int, float)) or not 0 < self.level_bound < 1):
             raise ValueError(f'level_bound must be None or a fraction in (0, 1), not {self.level_bound!r}.')
         if self.nprocs is None:         # a detrending model of the user's own script needs that script guarded if there are workers (ADR 0044): not by a default (ADR 0068)

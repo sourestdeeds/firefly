@@ -133,6 +133,18 @@ warning is given instead in two cases:
 In either case the fit continues as normal. If the fit then fails to find a transit, this check allows the verdict to state
 whether the fault lies with the data or with the fit.
 
+The line also gives the duration of the transit. This is measured from the lightcurves alone, without using the orbit in the archive, the
+properties of the star or TransitFit, and so provides an independent check on all three:
+
+- If the archive gives a duration which differs by more than 10%, a note is printed, as its other values may also be wrong. For
+  WASP-43 b, for example, the archive gives 69.6 minutes, whereas the transits last 75.0.
+- If the transit found by the fit differs by more than 5%, the verdict is `questionable solution`, since the fitted geometry is unlikely
+  to be correct.
+
+In tests using transits of a known duration, 99% were measured to within 3% or three times their error. It is not measured for long
+exposures, such as the long cadence data from Kepler. A fit can also have the correct duration but the wrong geometry, in which case this
+check gives no warning ([ADR 0071](adr/0071-independent-checks.md)).
+
 The depth should not be used as a measurement. For transits close to the edge of the star, the shape given by the archive
 is a poor match, and the depth can be underestimated. In tests using transits of a known depth, 17% of the values were
 wrong by more than 15% and three times their error, all of which had an impact parameter above 0.6
@@ -154,8 +166,14 @@ Not tested: whether another solution fits equally well (a single run cannot show
 | Verdict | Meaning |
 |---|---|
 | `no valid solution` | The fitted orbit does not transit, the depth is not significant, the levels of the lightcurves did not converge, or the batches found different solutions |
-| `questionable solution` | A transit was found, but its values or errors may be unreliable. Reasons include scatter larger than the errors, correlated noise, batches which disagree, a geometry determined mostly by the prior, detrending coefficients at their limits, or a filter which is offset in phase |
+| `questionable solution` | A transit was found, but its values or errors may be unreliable. Reasons include scatter larger than the errors, correlated noise, batches which disagree, a geometry determined mostly by the prior, detrending coefficients at their limits, a filter which is offset in phase, a transit which is longer or shorter than those in the data, an a/R\* which does not suit the star, or, with `cross_check=True`, an eccentricity which does not agree with the radial velocities |
 | `no inconsistency found` | None of the above were found. This does not guarantee that the values are correct |
+
+One of the reasons deserves further explanation. The value of a/R\* can also be calculated from the mass and radius of the star, using
+Kepler's third law. As this makes no use of the transit, it provides an independent check on the fit. The mass and radius are taken from
+the NASA, EU and Open Exoplanet Catalogue archives, and the fit is only questioned if it differs from all of them by more than 10% and
+three times the error. In this case, either the fit or the values for the star are wrong. The same check is made on the a/R\* in the
+archive before the fit begins ([ADR 0071](adr/0071-independent-checks.md)).
 
 It is much easier to tell that a fit has failed than that it is biased. Of 29 fits which were far from the published values,
 11 showed no sign of a problem, and in the case of HD 3167 b the correct and incorrect solutions fit the data equally
