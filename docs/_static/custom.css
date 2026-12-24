@@ -126,3 +126,8 @@ body, h1, h2, h3, h4, h5, h6, legend, input, textarea, select, button, .btn, .wy
 
 /* a centred picture keeps clear of the text before and after it */
 .rst-content img.align-center, .rst-content p > img:only-child { margin-top: 1.4em; margin-bottom: 1.8em; }
+
+/* the theme gives the word "Parameters" a column of its own and squeezes the list of arguments into what is left: put it above them */
+html.writer-html5 .rst-content dl.py dl.field-list { display: block; }
+html.writer-html5 .rst-content dl.py dl.field-list > dt { padding: 0 0 .3em; margin: 1.2em 0 .6em; background: transparent; border-bottom: 1px solid var(--ff-rule); }
+html.writer-html5 .rst-content dl.py dl.field-list > dd { margin-left: 0; }

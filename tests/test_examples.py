@@ -20,12 +20,12 @@ from firefly.missions.external import ExternalMission
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
 SCRIPTS = sorted(EXAMPLES.glob('[0-9][0-9]_*.py'))
-ONE_FIT = [p for p in SCRIPTS if p.name[:2] != '11']         # 11 is a queue
+ONE_FIT = [p for p in SCRIPTS if p.name[:2] not in ('11', '12')]         # 11 is a queue, 12 goes without firefly()
 CALLED = ('firefly', 'reduce_hst', 'priors', 'mast', 'oc', 'oc_fold')
 
 
 def test_every_example_is_here():
-    assert [p.name[:2] for p in SCRIPTS] == ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11']
+    assert [p.name[:2] for p in SCRIPTS] == ['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11', '12']
 
 
 @pytest.mark.parametrize('path', ONE_FIT, ids=lambda p: p.name)
@@ -142,3 +142,55 @@ def test_the_queue_example_adds_the_listed_planets_that_the_archive_still_has_wi
     q, = seen
     assert q.jobs == [(p, {}) for p in listed if p != gone][:expected] and len(q.jobs) == (expected or 540) and q.share
     assert q.folder == os.path.join('firefly', 'queue', 'tess') and Path(os.getcwd()) == (tmp_path / 'work' / '11_tess_queue').resolve()
+
+
+def test_the_stages_by_hand_reach_transitfit_with_files_it_can_read(monkeypatch, tmp_path, capsys):
+    """Every stage of 12 but the download and the fit itself, on a sector made here, with the planet as the archive has it."""
+    import batman
+    import numpy as np
+    import transitfit
+
+    from firefly.missions import TessMission
+    from firefly.plotting import density
+    from firefly.prior import builder
+    t0, P, t14 = 2458545., 0.8134, 70.
+
+    def priors(planet, save, **settings):
+        inspect.signature(builder.priors).bind(planet, save=save, **settings)
+        pd.DataFrame([['P', 'gaussian', P, 8e-4, None], ['t0', 'gaussian', t0, 7e-3, None], ['a', 'gaussian', 0.0142, 0.0028, None], ['inc', 'gaussian', 82.6, 16.5, None], ['w', 'fixed', 90, None, None],
+                      ['ecc', 'fixed', 0, None, None], ['rp', 'uniform', 0.08, 0.24, 0]], columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']).to_csv(f'firefly/{planet}/{planet} Priors.csv', index=False)
+        return (4400., 220.), (-.05, .17), (0.6, 0.03), (4.65, .23), t0, P, t14, 'the printed table', 1., 2., 3., 4.
+
+    def fetch(self, filters):
+        p = batman.TransitParams()
+        p.t0, p.per, p.rp, p.a, p.inc, p.ecc, p.w, p.u, p.limb_dark = t0 + 0.002, P, 0.159, 5.09, 82.6, 0., 90., [0.4, 0.2], 'quadratic'
+        t = t0 - 1 + np.arange(0, 14, 2 / 1440)
+        flux = 6000 * (batman.TransitModel(p, t).light_curve(p) + np.random.default_rng(1).normal(0, 1e-3, len(t)))
+        os.makedirs('sector', exist_ok=True)
+        pd.DataFrame({'Time': t, 'Flux': flux, 'Flux err': 6.}).to_csv('sector/tess.csv', index=False)
+        yield filters.add('TESS', 600, 1000, 'TESS', self), 'sector/tess.csv'
+    given = []
+
+    def run_retrieval(data, priors, filters, **settings):
+        inspect.signature(transitfit_signature).bind(data, priors, filters, **settings)
+        given.append((pd.read_csv(data), pd.read_csv(priors).set_index('Parameter'), pd.read_csv(filters), settings))
+        os.makedirs(settings['results_output_folder'], exist_ok=True)
+        pd.DataFrame([['P', P, 1e-6], ['a/r*', 4.9, 0.1], ['norm', 1., 0.1]], columns=['Parameter', 'Best', 'Error']).to_csv(f"{settings['results_output_folder']}/Complete_results.csv", index=False)
+    transitfit_signature, drawn = transitfit.run_retrieval, []
+    monkeypatch.setattr(firefly, 'priors', priors)
+    monkeypatch.setattr(firefly.prior.archive.catalog, 'load', lambda: None)
+    monkeypatch.setattr(TessMission, 'fetch', fetch)
+    monkeypatch.setattr(transitfit, 'run_retrieval', run_retrieval)
+    monkeypatch.setattr(density, 'density_scatter', lambda *a: drawn.append(a))
+    monkeypatch.setattr(firefly.prior.archive, 'ARCHIVE_FIRST_TIMEOUT', 1e9)
+    monkeypatch.setenv('FIREFLY_EXAMPLES', str(tmp_path / 'work'))
+    monkeypatch.syspath_prepend(str(EXAMPLES))
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delitem(sys.modules, '_setup', raising=False)
+    runpy.run_path(str(EXAMPLES / '12_by_hand.py'), run_name='__main__')
+    (data, table, filters, settings), = given
+    assert len(data) == 8 and all(os.path.exists(p) for p in data.Path) and data.Epochs.tolist() == list(range(8)) and len(filters) == 1
+    late = (float(table.Input_A['t0']) - t0 - 0.002) / P                                       # the prior on t0 is that of the transits, which are 0.002 d late
+    assert abs(late - round(late)) * P < 5e-4 and float(table.Input_B['P']) < 1e-4 and table.Input_B['inc'] == 16.5
+    assert settings['detrending_limits'][0][1] == pytest.approx(1000 / 6000, rel=0.02) and settings['host_r'] == (0.6, 0.03)
+    assert drawn == [('WASP-43 b', 8, P, 120)] and 'an S/N of' in capsys.readouterr().out
