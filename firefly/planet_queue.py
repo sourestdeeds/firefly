@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 import pandas as pd
 from tabulate import tabulate
 
-from . import archive
+from .prior import archive
 from .auto_retrieval import firefly
 from .config import FitConfig
 from .console import pinned, pinned_status, stage

@@ -10,7 +10,7 @@ import pandas as pd
 import pytest
 from astropy.table import Table
 
-from firefly import archive
+from firefly.prior import archive
 from firefly.missions.jwst import _read_whtlt
 from firefly.retrieval import _clean_ldtk_cache
 

@@ -9,7 +9,7 @@ from natsort import natsorted
 from pandas import Categorical
 from tabulate import tabulate
 
-from . import archive as archives
+from .prior import archive as archives
 from .console import match_line, quiet, say
 
 

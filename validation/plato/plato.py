@@ -67,7 +67,7 @@ def run(code, store, out, arm, i):
     import shutil
 
     import firefly
-    import firefly.archive as archive
+    import firefly.prior.archive as archive
     from firefly.retrieval import Retrieval
     from firefly.utils.constants import AU, R_JUP, R_SUN
     assert firefly.__file__.startswith(code), firefly.__file__

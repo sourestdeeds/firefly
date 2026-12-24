@@ -8,10 +8,11 @@ from types import SimpleNamespace
 import pandas as pd
 import pytest
 
-from firefly import archive, priors
+from firefly import priors
+from firefly.prior import archive
 from firefly.config import FitConfig
 from firefly.retrieval import Retrieval
-from firefly.prior_builder import ECC_SIGNIFICANCE, PriorBuilder
+from firefly.prior.builder import ECC_SIGNIFICANCE, PriorBuilder
 
 ROWS = pd.read_csv(Path(__file__).parent / 'fixtures' / 'nasa_eccentricity_rows.csv')
 NOT_SIGNIFICANT = 'HAT-P-26 b'      # e 0.12 +- 0.06: 2 errors

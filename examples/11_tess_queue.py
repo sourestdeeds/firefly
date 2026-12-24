@@ -21,7 +21,7 @@ from _setup import start
 if __name__ == '__main__':
     start('11_tess_queue')
     from firefly import Queue, tess
-    from firefly.archive import catalog
+    from firefly.prior.archive import catalog
 
     planets, _, _ = tess('nasa')            # tess('nasa', survey='WASP') gives the WASP planets alone
 

@@ -58,7 +58,8 @@ def clip(t, f):
 
 
 def survey(audit, out):
-    from firefly import archive, ephemeris_source
+    from firefly.prior import archive
+    from firefly.prior import ephemeris_source
     from firefly.analysis.ephemeris import transit_shape
     from firefly.analysis.preflight import contacts
     from firefly.curves import capped_window

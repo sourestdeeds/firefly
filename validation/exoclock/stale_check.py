@@ -14,7 +14,8 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..'))
-from firefly import archive, ephemeris_source  # noqa: E402
+from firefly.prior import archive  # noqa: E402
+from firefly.prior import ephemeris_source  # noqa: E402
 from firefly.analysis.ephemeris import transit_shape  # noqa: E402
 from firefly.analysis.preflight import MIN_SNR, contacts, measure, read_curves  # noqa: E402
 from firefly.curves import CurveSet  # noqa: E402

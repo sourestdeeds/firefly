@@ -50,7 +50,7 @@ def test_the_values_the_adrs_compare_with_are_in_the_register():
 
 
 def test_the_significance_threshold_of_the_eccentricity_is_the_papers():
-    from firefly.prior_builder import ECC_SIGNIFICANCE
+    from firefly.prior.builder import ECC_SIGNIFICANCE
     assert ECC_SIGNIFICANCE == REGISTER.loc['bonomo_ls', 'value']
 
 

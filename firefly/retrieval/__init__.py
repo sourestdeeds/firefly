@@ -12,10 +12,11 @@ from pandas import DataFrame
 from rich import print
 from transitfit import run_retrieval
 
-from .. import archive as archives, ephemeris_source
+from ..prior import archive as archives
+from ..prior import ephemeris_source
 from ..console import plural, say, stage, transitfit_figures, transitfit_output
 from ..console.workers import defined_in_main
-from ..prior_builder import priors
+from ..prior.builder import priors
 from ..supersample import supersampled
 from ..utils.rng import seeded_random
 from .checks import Checks

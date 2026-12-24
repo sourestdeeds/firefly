@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly.prior_builder import PriorBuilder
+from firefly.prior.builder import PriorBuilder
 
 HERE = Path(__file__).parent / 'fixtures'
 MISSING = pd.read_csv(HERE / 'nasa_missing_rows.csv')

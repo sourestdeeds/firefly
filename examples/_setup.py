@@ -30,7 +30,7 @@ def start(name):
         sys.exit(f'{work} is inside the repository; choose another FIREFLY_EXAMPLES.')
     work.mkdir(parents=True, exist_ok=True)
     os.chdir(work)
-    import firefly.archive
-    firefly.archive.ARCHIVE_FIRST_TIMEOUT = 5
+    import firefly.prior.archive
+    firefly.prior.archive.ARCHIVE_FIRST_TIMEOUT = 5
     print(f'Working in {work}')
     return work

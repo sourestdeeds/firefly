@@ -75,7 +75,7 @@ def test_hst_visits_of_another_star_are_not_the_planets(names, monkeypatch):
 
     monkeypatch.setitem(sys.modules, 'astroquery.mast', types.SimpleNamespace(
         Observations=types.SimpleNamespace(query_criteria=lambda **k: Result())))
-    monkeypatch.setattr('firefly.prior_builder.PriorBuilder', Builder)
+    monkeypatch.setattr('firefly.prior.builder.PriorBuilder', Builder)
     monkeypatch.setattr(hst_reduction, 'host_star', lambda name: Star('WASP-12'))
     with pytest.raises(ValueError, match='no WFC3/IR G141 observations of WASP-12 b'):
         hst_reduction.find_visits('WASP-12 b')

@@ -27,12 +27,12 @@ oc_fold, period_change, velocities and Queue. docs/adr/ records why the code is 
 """
 
 name = 'firefly'
-__version__ = '0.67.0'
+__version__ = '0.68.0'
 
 from .auto_retrieval import firefly
 from .planet_queue import Queue
-from .archive import tess, tess_candidate, gen_tess
-from .prior_builder import priors
+from .prior.archive import tess, tess_candidate, gen_tess
+from .prior.builder import priors
 from .analysis.period_change import period_change
 from .plotting import oc, oc_fold
 from .discovery import mast

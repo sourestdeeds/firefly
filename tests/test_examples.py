@@ -15,7 +15,7 @@ import pandas as pd
 import pytest
 
 import firefly
-import firefly.archive
+import firefly.prior.archive
 from firefly.missions.external import ExternalMission
 
 EXAMPLES = Path(__file__).resolve().parents[1] / 'examples'
@@ -59,7 +59,7 @@ def recorded(monkeypatch, tmp_path):
     calls = []
     for name in CALLED:
         monkeypatch.setattr(firefly, name, lambda *a, _n=name, **k: calls.append((_n, a, k)) or f'{_n}-result')
-    monkeypatch.setattr(firefly.archive, 'ARCHIVE_FIRST_TIMEOUT', 1e9)
+    monkeypatch.setattr(firefly.prior.archive, 'ARCHIVE_FIRST_TIMEOUT', 1e9)
     monkeypatch.setenv('FIREFLY_EXAMPLES', str(tmp_path / 'work'))
     monkeypatch.syspath_prepend(str(EXAMPLES))
     monkeypatch.chdir(tmp_path)
@@ -72,7 +72,7 @@ def test_the_script_runs_in_its_own_directory_and_calls_firefly(path, recorded, 
     runpy.run_path(str(path), run_name='__main__')
     work = Path(os.getcwd())
     assert work.parent == (tmp_path / 'work').resolve() and work.name == path.stem
-    assert firefly.archive.ARCHIVE_FIRST_TIMEOUT == 5
+    assert firefly.prior.archive.ARCHIVE_FIRST_TIMEOUT == 5
     assert all(os.environ[v] == '1' for v in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS'))
     fits = [c for c in recorded if c[0] == 'firefly']
     assert len(fits) == 1 and isinstance(fits[0][1][0], str)
@@ -129,7 +129,7 @@ def test_the_all_mission_example_names_hst_and_gives_external_only_the_ground_cu
 def test_the_queue_example_adds_the_listed_planets_that_the_archive_still_has_with_no_settings(given, expected, recorded, monkeypatch, tmp_path):
     listed = list(firefly.tess('nasa')[0])
     gone = listed[1]                        # the archive's closest name is that of another planet
-    monkeypatch.setattr(firefly.archive, 'catalog', types.SimpleNamespace(load=lambda: None, search=lambda p: (('2M0437 b', 86) if p == gone else (p, 100), [])))
+    monkeypatch.setattr(firefly.prior.archive, 'catalog', types.SimpleNamespace(load=lambda: None, search=lambda p: (('2M0437 b', 86) if p == gone else (p, 100), [])))
     seen = []
 
     def run(queue):

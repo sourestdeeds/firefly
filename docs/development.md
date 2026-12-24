@@ -14,8 +14,8 @@ tested. The full set of working rules is found in `CLAUDE.md`, at the root of th
 | `firefly/planet_queue.py` | `Queue`, which fits a list of planets |
 | `firefly/curves.py` | `CurveSet`, which splits, normalises and samples the lightcurves, and `capped_window`, which limits the data kept around each transit |
 | `firefly/results.py` | `FitResults`, `read_fitted_lc`, the summary tables |
-| `firefly/prior_builder.py`, `firefly/ephemeris_source.py`, `firefly/analysis/ephemeris.py` | The priors, the choice of ephemeris, and the ephemeris measured from the lightcurves |
-| `firefly/archive.py` | `ArchiveCatalog` (the shared `catalog`), download settings, target lists |
+| `firefly/prior/builder.py`, `firefly/prior/ephemeris_source.py`, `firefly/analysis/ephemeris.py` | The priors, the choice of ephemeris, and the ephemeris measured from the lightcurves |
+| `firefly/prior/archive.py` | `ArchiveCatalog` (the shared `catalog`), download settings, target lists |
 | `firefly/missions/` | `Mission` base, `TessMission`, `JwstMission`, `HstMission`, `KeplerMission`, `K2Mission`, `CheopsMission`, `ExternalMission`, `MISSIONS`; `hst_systematics.py` and `hst_reduction.py` beside HST |
 | `firefly/analysis/verdict.py` | The verdict on a finished fit |
 | `firefly/analysis/alignment.py` | The fold-alignment, batch-consistency and wrong-level checks |
@@ -32,8 +32,8 @@ When building on Firefly, the most useful classes are as follows:
 |---|---|---|
 | `FitConfig` | `firefly.config` | The settings of one run, with the same defaults as `firefly()` |
 | `Mission`, `TessMission`, `JwstMission`, `HstMission`, `KeplerMission`, `K2Mission`, `CheopsMission`, `ExternalMission`, `MISSIONS` | `firefly.missions` | A telescope, which finds, downloads and saves its lightcurves. `MISSIONS` gives the class for each name used in `mission` |
-| `PriorBuilder` | `firefly.prior_builder` | The priors for a planet, as used by `priors()` |
-| `ArchiveCatalog` | `firefly.archive` (shared as `firefly.archive.catalog`) | Downloads and loads the exoplanet archives |
+| `PriorBuilder` | `firefly.prior.builder` (`firefly.prior_builder` before version 0.68.0) | The priors for a planet, as used by `priors()` |
+| `ArchiveCatalog` | `firefly.prior.archive` (shared as `firefly.prior.archive.catalog`; `firefly.archive` before version 0.68.0) | Downloads and loads the exoplanet archives |
 | `Retrieval` (`MultiRetrieval` before version 0.67.0) | `firefly.retrieval` | The pipeline. `as_before` marks where TESS alone keeps different settings |
 | `FireflyRun` | `firefly.runner` | Runs the pipeline and saves the result, including when it fails |
 

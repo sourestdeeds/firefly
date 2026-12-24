@@ -12,8 +12,8 @@ import pandas as pd
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 os.makedirs('firefly/data', exist_ok=True)
 from firefly.analysis import stars  # noqa: E402
-from firefly.archive import ArchiveCatalog  # noqa: E402
-from firefly.prior_builder import PriorBuilder  # noqa: E402
+from firefly.prior.archive import ArchiveCatalog  # noqa: E402
+from firefly.prior.builder import PriorBuilder  # noqa: E402
 
 runs, cache, fits, features = sys.argv[1:]
 for name in ('nasa', 'eu', 'oec', 'exoclock', 'kep'):

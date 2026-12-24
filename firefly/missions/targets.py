@@ -75,7 +75,7 @@ class Star:
 
 def host_star(exoplanet):
     '''The Star of a planet from the NASA archive (loaded if needed): its name, and its position and motion where the archive has them.'''
-    from .. import archive
+    from ..prior import archive
     if archive.catalog.nasa is None:
         archive.catalog.load()
     star = Star(host_name(exoplanet))

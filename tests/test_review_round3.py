@@ -9,7 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from firefly.missions.tess import BITMASKS, TessMission
-from firefly.prior_builder import PriorBuilder
+from firefly.prior.builder import PriorBuilder
 
 ROWS = pd.read_csv(Path(__file__).parent / 'fixtures' / 'nasa_eccentricity_rows.csv')
 SIGNIFICANT = 'HAT-P-17 b'          # e 0.35 +- 0.01, omega 201
@@ -117,7 +117,7 @@ def test_nothing_missing_and_auto_asks_nothing(monkeypatch):
 # --- smaller things -------------------------------------------------------------------------------------------------
 
 def test_an_archive_error_of_none_or_text_is_a_missing_error_not_a_crash():
-    from firefly import ephemeris_source
+    from firefly.prior import ephemeris_source
     row = pd.Series({'pl_tranmid': 2459000.5, 'pl_orbper': 4.0, 'pl_tranmiderr1': None, 'pl_orbpererr1': 'n/a'})
     eph = ephemeris_source._nasa(row)
     assert eph is not None and eph.P == 4.0 and np.isnan(eph.t0_err) and np.isnan(eph.P_err)

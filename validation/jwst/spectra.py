@@ -20,7 +20,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, '..', '..'))
 import audit  # noqa: E402
-from firefly import archive  # noqa: E402
+from firefly.prior import archive  # noqa: E402
 from firefly.missions import jwst, jwst_spectra  # noqa: E402
 from firefly.missions.targets import host_name  # noqa: E402
 

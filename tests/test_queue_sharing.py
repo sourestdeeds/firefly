@@ -232,9 +232,9 @@ def test_a_planet_that_is_killed_frees_its_cores_and_the_rest_finish(here):
 
 
 def test_two_ways_to_write_a_planet_are_one(monkeypatch):
-    monkeypatch.setattr('firefly.archive.catalog', types.SimpleNamespace(nasa=1, search=lambda p: (['WASP-43 b'], [100])))
+    monkeypatch.setattr('firefly.prior.archive.catalog', types.SimpleNamespace(nasa=1, search=lambda p: (['WASP-43 b'], [100])))
     assert planet_queue.resolved('wasp43b') == planet_queue.resolved('WASP-43 b') == 'WASP-43 b'
-    monkeypatch.setattr('firefly.archive.catalog', types.SimpleNamespace(nasa=None, load=lambda: 1 / 0))
+    monkeypatch.setattr('firefly.prior.archive.catalog', types.SimpleNamespace(nasa=None, load=lambda: 1 / 0))
     assert planet_queue.resolved('WASP-43 b') == 'WASP-43 b' and planet_queue.resolved('wasp43b') == 'wasp43b'
 
 

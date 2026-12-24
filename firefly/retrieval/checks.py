@@ -11,12 +11,12 @@ import numpy as np
 from pandas import read_csv
 from rich import print
 
-from .. import archive as archives
+from ..prior import archive as archives
 from ..analysis import duration, jumps, orbit_check, preflight, stars, verdict
 from ..analysis.alignment import batch_gaps, batches_disagree, curve_levels, fold_alignment, folded_batches, folded_shifts, late_filters, misaligned, wrong_level
 from ..analysis.ephemeris import shape_from_priors, transit_shape
 from ..console import pinned_paused, plural, say, say_parts
-from ..prior_builder import inclination_warning
+from ..prior.builder import inclination_warning
 from ..utils.jsonable import finite
 
 ORBITS_SEEN = {}         # what velocities() found in this session, by planet (ADR 0071)

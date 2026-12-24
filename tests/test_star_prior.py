@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from firefly.config import FitConfig
-from firefly.prior_builder import A_WIDTH, MASS_FLOOR, RADIUS_FLOOR, PriorBuilder, a_from_kepler, star_width
+from firefly.prior.builder import A_WIDTH, MASS_FLOOR, RADIUS_FLOOR, PriorBuilder, a_from_kepler, star_width
 
 FLOOR = np.hypot(MASS_FLOOR / 3, RADIUS_FLOOR)
 
@@ -77,5 +77,5 @@ def test_star_is_accepted_and_other_words_are_not():
 
 
 def test_the_archive_is_asked_for_the_stars_errors():
-    from firefly.archive import NASA_URL
+    from firefly.prior.archive import NASA_URL
     assert all(c in NASA_URL for c in ('st_masserr1', 'st_masserr2', 'st_raderr1', 'st_raderr2'))

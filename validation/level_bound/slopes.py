@@ -92,7 +92,8 @@ def split(time, P, t0):
 
 def jwst(*args):
     *audits, tables, out = args
-    from firefly import archive, ephemeris_source
+    from firefly.prior import archive
+    from firefly.prior import ephemeris_source
     from firefly.utils.constants import AU, R_JUP, R_SUN
     work = os.path.join(os.path.dirname(out), 'work')
     os.makedirs(os.path.join(work, 'firefly'), exist_ok=True)

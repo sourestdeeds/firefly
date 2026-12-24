@@ -105,7 +105,7 @@ def test_mast_is_asked_by_position_and_by_name_without_one():
 
 
 def test_the_star_comes_from_the_archive_with_or_without_its_motion(monkeypatch):
-    from firefly import archive
+    from firefly.prior import archive
     table = pd.DataFrame(dict(pl_name=['A b', 'B b', 'C b'], ra=[1., 2., np.nan], dec=[3., 4., np.nan], sy_pmra=[5., np.nan, 1.], sy_pmdec=[6., np.nan, 1.]))
     monkeypatch.setattr(archive.catalog, 'nasa', table)
     assert host_star('A b') == Star('A', 1., 3., 5., 6.) and host_star('B b') == Star('B', 2., 4., 0., 0.)
