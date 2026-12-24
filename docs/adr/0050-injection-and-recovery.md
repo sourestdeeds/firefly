@@ -26,6 +26,8 @@ At least 80 injections an arm. For Rp/R\*, a/R\* and b, z = (fitted - injected) 
 4. **The star's prior (ADR 0051):** with it, the share of fits with b within 0.2 of the truth is higher than without, on the same injections, and Rp/R\* is not worse. **Caveat:** the injected a/R\* is drawn from that very width, so this shows what the prior does when the star is right, not whether stars are right.
 5. **The tool is checked first:** a transit injected with no noise added to a flat curve and read back by batman differs by under 1e-9; the real transit is outside every window; an injection of depth zero gives `do not use`.
 
+**Amended 2026-12-24, before the two arms were run:** they are made with 0.69.2 and not 0.39.0. The default has changed since: `level_bound=0.05`, and the verdict's words (`no valid solution` for `do not use`, `questionable solution` for `caution`). The criteria read the same.
+
 ## What would make this wrong
 - Eight stars, all with known planets, bright and mostly quiet: not the TESS population.
 - The same limb-darkening law is injected and fitted, so an error of the law itself does not show.

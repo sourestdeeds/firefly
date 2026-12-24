@@ -123,3 +123,34 @@ def test_the_jwst_search_uses_it(monkeypatch):
     monkeypatch.setattr(jwst.obs, 'query_criteria', mast)
     found = jwst.jwst_search('HD 209458 b')
     assert found.target_name.tolist() == ['HD-209458'] and found.public.all() and mast.asked['obs_collection'] == 'JWST' and mast.asked['calib_level'] == 3
+
+
+def test_an_archive_that_fails_for_a_moment_is_asked_again(monkeypatch, capsys):
+    """MAST answered one of two searches of WASP-39 b with "Request failed" on 2026-12-24, and the fit ended there."""
+    from firefly.utils import retry
+    waits = []
+    monkeypatch.setattr(retry.time, 'sleep', waits.append)
+    mast, fails = Mast(rows(('BD+1', 97.6, 29., 57204.))), [2]
+
+    def flaky(**criteria):
+        if fails[0]:
+            fails[0] -= 1
+            raise RuntimeError('Request failed.')
+        return mast(**criteria)
+    assert observations_of(Star('WASP-12', 97.6, 29.), flaky, calib_level=3).target_name.tolist() == ['BD+1']
+    assert waits == [5, 10] and capsys.readouterr().out.splitlines() == [f'MAST query attempt {n}/3 failed: Request failed.' for n in (1, 2)]
+    for star in (Star('WASP-12', 97.6, 29.), Star('WASP-12')):
+        fails[0] = 3
+        with pytest.raises(RuntimeError):
+            observations_of(star, flaky)
+        assert fails[0] == 0
+
+
+def test_every_question_to_mast_for_jwst_and_hst_is_repeated():
+    import inspect
+    import re
+
+    from firefly.missions import hst_reduction, jwst
+    for module in (jwst, hst_reduction):
+        source = inspect.getsource(module)
+        assert not re.search(r'\b(query_criteria|get_product_list)\(', source) and 'asked(' in source

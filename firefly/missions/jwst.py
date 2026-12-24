@@ -24,6 +24,7 @@ from pandas import DataFrame
 from tabulate import tabulate
 
 from ..console import jwst_found_line, quiet_astroquery, quiet_progress_bars, say, waiting
+from ..utils.retry import asked
 from . import jwst_spectra
 from .base import Mission, scatter
 from .targets import host_star, observations_of
@@ -196,8 +197,8 @@ def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
     KeyError, ValueError
         From _read_whtlt, for an unrecognised layout or an unusable detector.
     '''
-    o = obs.query_criteria(obs_collection='JWST', obs_id=obs_id)
-    products = obs.get_product_list(o)
+    o = asked(obs.query_criteria, obs_collection='JWST', obs_id=obs_id)
+    products = asked(obs.get_product_list, o)
     keep = [f.endswith('_whtlt.ecsv') for f in products['productFilename']]
     if not any(keep):
         raise FileNotFoundError(f'No white-light product for {obs_id}')
@@ -235,7 +236,7 @@ def curves_from_spectra(obs_id, instrument, filters, out_dir='firefly/jwst', ord
     '''
     if not any(mode in str(filters).upper() for mode in _SUMMED):
         raise ValueError(f'summing them was not shown to be right for {instrument} {filters}')
-    products = obs.get_product_list(obs.query_criteria(obs_collection='JWST', obs_id=obs_id))
+    products = asked(obs.get_product_list, asked(obs.query_criteria, obs_collection='JWST', obs_id=obs_id))
     uris = [str(uri) for name, uri in zip(products['productFilename'], products['dataURI']) if name == f'{obs_id}_x1dints.fits']
     if not uris:
         raise FileNotFoundError(f'No spectra for {obs_id}')

@@ -1,6 +1,6 @@
 # 0062: `level_bound` for every choice of missions, and the exposure of a user's own curves
 
-- Status: Proposed (an option, off by default; no run of it has been made)
+- Status: Proposed (an option, off by default; no run of it has been made). The test for making it the default of fits of TESS with another mission is written below (2026-12-24)
 - Date: 2026-12-22
 
 ## Feature
@@ -71,6 +71,29 @@ None has been started. The default needs an ADR of its own, with its criteria wr
 5. **Own ground curves** (HAT-P-26 b, the table of A-thano et al. as described in `~/DEV/firefly-runs/hatp26_external/manifest.json`): off and on, `python -I $T fit <code> $W/h26_on "HAT-P-26 b" '{"mission": "external", "external_curves": "<home>/DEV/firefly-runs/hatp26_external/manifest.json", "level_bound": 0.05}'`.
 
 Run 1 decides whether the repair of decision 9 is switched on; 2 and 3 are where the option has something to win and where a limit of +-1 may be too wide.
+
+## Should it be the default for a fit of TESS with another mission? (test written 2026-12-24, before its runs)
+Asked for by the owner. Five planets, each with the bound off (today's default) and on (`level_bound=0.05`), on one frozen 0.69.2, nlive 800, 8 processes, all the curves, one fit at a time (`~/DEV/firefly-runs/joint_bound_1224`):
+
+| | Missions | Why |
+|---|---|---|
+| WASP-39 b | TESS, NIRISS | Right today: must stay so |
+| HAT-P-26 b | TESS, NIRISS | The same, a shallow transit |
+| WASP-127 b | TESS, JWST | Its fit of TESS alone loses the transit without the bound |
+| KELT-11 b | TESS, CHEOPS | The same |
+| GJ 3470 b | TESS, JWST | An M dwarf, four JWST filters with limits of +-1 |
+
+1. **No transit is lost with the bound:** b under 1 + Rp/R\* and no curve at a wrong level (ADR 0034) on any of the five.
+2. **Nothing gets worse:** no parameter (a/R\*, i, and Rp/R\* of the TESS filter) is further from its published median (`consensus_2026-12-11.csv`) than in the pair's other arm by more than 1 combined error of the pair. A planet whose arm without the bound finds no transit passes this if the arm with it finds one. Rp/R\* of the other filters is reported, since the published values are not of those bands.
+3. **The limits do not bind:** in each arm with the bound, at most 5% of the detrending coefficients of the filters that are not TESS are beyond 90% of their limit, and no level is within 0.005 of the edge of its bound.
+4. **It costs no more than twice the time**, summed over the five.
+
+**It becomes the default for fits of TESS with another mission if** all four are met. It has shown its worth, and not only done no harm, if a transit that is lost without it is found with it on at least one planet; if none is lost either way, that is said, and the owner decides whether harmless is enough.
+**If a planet fails 1 or 2** the pair is repeated once. If the repeat passes the result is mixed and goes to the owner; if it fails again the option stays off. The limits and the bound are not changed on the way.
+
+**What it does not decide:** JWST, HST, Kepler, CHEOPS or the user's own curves without TESS (runs 1, 2, 4 and 5 above). One pair a planet shows a failure and not a small bias.
+
+These fits are also of two filters or more, so they count in the trial of ADR 0079, **each pair as one fit, since both arms are of the same data**.
 
 ## Expected behaviour
 `firefly('X b', mission=['tess', 'jwst'], level_bound=0.05)` says `Levels: the normalisation of each curve is held within 5% of 1; detrending limits, of the flux per day: TESS +-0.0053, JWST NIRISS +-1 (ADR 0062).` TESS alone is as ADR 0055 says. `variables.txt` gives the limits of each filter.

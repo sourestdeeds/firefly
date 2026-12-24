@@ -10,6 +10,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..utils.retry import asked
+
 # the archive's positions are at this epoch (measured in ADR 0056: 245 of 253 JWST targets are then within 2 arcsec of their star)
 EPOCH = 2015.5
 NEAR = 10.          # arcsec from the star at the date: the closest other star observed is at 11.3, and most pointings are within 2
@@ -94,9 +96,9 @@ def observations_of(star, query, **criteria):
     everything near the star, or, if the archive has no position for it, for the targets whose name begins with its name.
     '''
     if star.placed:
-        found = query(coordinates=f'{star.ra} {star.dec}', radius=f'{SEARCH} arcsec', **criteria)
+        found = asked(query, coordinates=f'{star.ra} {star.dec}', radius=f'{SEARCH} arcsec', **criteria)
     else:
-        found = query(target_name=f'{star.name}*', **criteria)
+        found = asked(query, target_name=f'{star.name}*', **criteria)
     table = found.to_pandas()
     if table.empty:
         return table

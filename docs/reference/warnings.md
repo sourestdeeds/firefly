@@ -32,6 +32,9 @@ A line beginning with `Warning:` means that the result may be wrong, and should 
 A message beginning with `Unable to` means that a check, a plot or a table could not be made, and gives the reason. These never stop a fit, and do not change its result
 unless stated below.
 
+A message beginning with `MAST query attempt` or `DACE query attempt` means that the archive did not answer. Firefly will ask up to three times, and
+the fit only stops if all of them fail. In this case the archive is likely to be unavailable, and the fit can be started again later.
+
 | Message | Meaning |
 |---|---|
 | `Unable to check the levels of the fitted lightcurves`, `Unable to compare each filter ...`, `Unable to compare the filters ...`, `Unable to check whether the transit is in the data`, `Unable to test the transit times ...`, `Unable to measure the duration of the transit`, `Unable to compare a/R* with the star`, `Unable to give a verdict on the fit` | One of the checks on the fit was not made |
