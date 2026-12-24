@@ -85,6 +85,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0077](0077-sudden-jumps.md) | Sudden jumps in a JWST light curve | Accepted: a warning; nothing is corrected | 2026-12-24 | analysis/jumps, validation/jwst |
 | [0078](0078-split-the-retrieval.md) | `retrieval.py` split by job, a `prior/` folder, and no `legacy/` | Accepted (0.67.0, 0.68.0) | 2026-12-24 | retrieval, prior |
 | [0079](0079-radii-no-atmosphere-can-explain.md) | Radii that no atmosphere can explain | Accepted as a warning on trial (first test not met) | 2026-12-24 | analysis/atmosphere, retrieval/checks, validation/atmosphere |
+| [0080](0080-leave-out-bad-points.md) | Leave out the bad points of JWST and CHEOPS curves | Proposed (the test is written) | 2026-12-24 | analysis/outliers, retrieval/inputs |
 
 ## References used across ADRs
 
@@ -144,3 +145,5 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [2310.07714](https://arxiv.org/abs/2310.07714) | Brande et al., "Clouds and Clarity: Revisiting Atmospheric Feature Trends in Neptune-size Exoplanets" | no | 2026-12-24 | 0079 |
 | [2009.10438](https://arxiv.org/abs/2009.10438) | Yip et al., "On The Compatibility of Ground-based and Space-based Data: WASP-96 b, An Example" | no | 2026-12-24 | 0079 |
 | [2407.17564](https://arxiv.org/abs/2407.17564) | Murphy et al., "An Analytic Characterization of the Limb Asymmetry -- Transit Time Degeneracy" | no | 2026-12-24 | 0079 |
+| [1609.02144](https://arxiv.org/abs/1609.02144) | Vallisneri & van Haasteren, "Taming outliers in pulsar-timing datasets with hierarchical likelihoods and Hamiltonian sampling" | no | 2026-12-24 | 0080 |
+| [1002.1957](https://arxiv.org/abs/1002.1957) | Offringa et al., "Post-correlation radio frequency interference classification methods" | no | 2026-12-24 | 0080 |
