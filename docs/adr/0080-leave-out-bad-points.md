@@ -43,6 +43,16 @@ The curves are those of the audits of ADR 0061 that hold a transit (some 340), l
 
 The JWST curves are the same ones, so A and B are not independent of the change; C and the TESS curves are new.
 
+## Second result (2026-12-24)
+`validation/outliers/jwst_second_rule_2026-12-24.txt` and `tess_2026-12-24.txt`.
+- **A: not met by a hair.** 1, 3 and 4 are met (0.002% of white noise; 99.1% found, back in 98.4%; nearer in 27 of 44). One of WD 1856+534 b's curves still moves by 1.003 errors: 5 points of 24 s are too few to follow so short a transit.
+- **B: met.** 2 of 221 (0.9%).
+- **C: not met.** Of the planets seen more than once in the same mode the visits agree better by over 2% in 15, worse in 22 and the same in 11. The large gains are where points were far off (Kepler-12 b's spread falls from 1.55 to 0.10 errors, TOI-3757 b's from 1.30 to 0.02, L 168-9 b's from 2.4 to 1.3); many of the losses are in G395H, where 3 to 20 points just beyond the limit go and the visits agreed to well within their errors before and after. TOI-4010 b's PRISM curves, with a tenth of bad points, agree worse (3.3 to 4.9).
+- **D: met but for one part.** 1,576 curves of 22 planets: 0.007% of white noise, but 0.4% at 100 ppm and a depth of 2%; 99.1% found; no curve and no planet's mean depth moves by an error.
+- **E: not met, so TESS is left as it is.** 201 of 534,324 points are bad. One planet's transits agree better by over 2% (GJ 436 b, 3.6%), none worse, and 3 were asked.
+
+**A third and last step, written before it was run.** Points just beyond 5 scatters do no harm and cutting them gains nothing, so the limit is raised. The planets of the audits are sorted by name and dealt into two halves. Of 5, 8, 12, 20 and 30 scatters the one is taken that is best in the first half, where a planet's visits count by ln((1 + b^2)/(1 + a^2)), a and b their spread in errors before and after, so that changes well within the errors count for little. The fewest points of the running median become 7. **It passes if the sum over the second half is below zero, and B holds in it.** If it does not, no point is left out by default, and only the warning about curves with many is on.
+
 ## Decisions
 | Decision | Why | Rejected |
 |---|---|---|
