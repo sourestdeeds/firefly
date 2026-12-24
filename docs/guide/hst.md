@@ -18,29 +18,44 @@ from firefly import firefly
 firefly('wasp43b', mission='hst', hst_visits=['iccz30', 'iccz31', 'iccz32'], nlive=800)
 ```
 
-The output below is from a second run of this example, where the visits had already been reduced.
+The output below is from this example, with some of the lines left out.
 
 ```
 WASP-43 b: 3 G141 visits: iccz30, iccz31, iccz32
   left out iccz34: no whole transit after the first orbit
   left out iccz35: no whole transit after the first orbit
   left out iccz37: fewer than two orbits
-  ...
-iccz30: already reduced
-iccz31: already reduced
-iccz32: already reduced
+...
+iccz32: 79 files downloaded
+iccz32: reducing
 HST curves: 3 WFC3 G141 visits, 162 points.
   iccz30: 4 orbits, 54 points (21 dropped: the first orbit and the first
 exposure of each other), scatter 3.36e-03
-  ...
+...
 Light curves: 3 in 1 filter.
   HST WFC3 G141 (1100-1650 nm)   3 curves     162 points
 
-Ephemeris priors: P sigma 1.00e-06 d (archive uncertainty); t0 moved 1331 epochs from 2455528.8677 to 2456611.6030 to sit on the data.
-No data ephemeris (0 of 3 curves could be timed): 0 distinct epochs could be
-timed, at least 3 are needed; the archive values are used.
+NASA predicts the transit 0.4 min from ExoClock at the time of the data (0.0 sigma, after increasing the errors). ExoClock is used.
+Ephemeris priors: P sigma 1.00e-07 d (the ExoClock error increased by a factor of 2.05); t0 moved by -1277 epochs, from 2457650.4091 to 2456611.6027, to the transit closest to the data.
+No data ephemeris: 0 distinct epochs could be timed, at least 3 are needed (0 of
+3 lightcurves could be timed). The archive values are used.
 Passing 3 curves in 1 filter to TransitFit: nlive 800, 8 processes.
+...
+                fit                       archive (NASA)      difference
+Rp/R*           0.15871 +0.00056 −0.00053
+a/R*            4.683 ± 0.062             5.089               −6.6 σ
+inclination     81.54 ± 0.20 °            82.6 ± 1.3 °        −0.8 σ
+b               0.6893 +0.0074 −0.0078
+P               0.81347405 d
+Rp/R*, a/R*, inclination and b: the median of the posterior, with its 16th and 84th percentiles.
+σ: both errors are used where the archive provides one (green within 3, amber beyond),
+otherwise only that of the fit (dim). The archive gives one published solution, which may be wrong.
+
+Verdict: no inconsistency found.
 ```
+
+The a/R\* is lower than the 4.896 ± 0.005 which A-thano et al. (2026, arXiv:2604.05907) found from their own reduction of the HST data, by
+3.4 times the error of our fit. With only three visits, each of which is interrupted by the orbit of the telescope, the geometry is likely to be less certain than its error suggests.
 
 ## Reduced data
 

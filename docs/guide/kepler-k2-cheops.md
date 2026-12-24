@@ -45,34 +45,49 @@ CHEOPS: 14 visits of KELT-11 b, newest version of each, 1.7 arcsec from the arch
 Cut 14 epochs from 14 files: kept 1, discarded 13 with no data within 0.25 x T14 of a predicted transit (...
 Light curves: 1 in 1 filter.
   CHEOPS    1 curve    1512 points
+Transit in the data: CHEOPS, depth 0.82 +- 0.019 of the expected, S/N 42 from 1 curve, lasting 7.13 h.
+...
+                fit                       archive (NASA)      difference
+Rp/R*           0.04591 +0.00126 −0.00074
+a/R*            5.13 +0.23 −0.44          4.98                +0.3 σ
+inclination     86.4 +2.4 −2.6 °          85.300 ± 0.020 °    +0.4 σ
+b               0.32 +0.19 −0.21
 ```
 
 The second is TrES-2 b, observed by Kepler:
 
 ```
 Kepler: 15 quarters of kplr011446443 (0 short cadence).
-Cut 452 epochs from 15 files: kept 340, discarded 112 with no data within 0.25 x T14 of a predicted transit (...
-Light curves: 340 in 1 filter.
-  Kepler  340 curves   12137 points
+Cut 452 epochs from 15 files: kept 344, discarded 108 with no data within 0.25 x T14 of a predicted transit (...
+Light curves: 344 in 1 filter.
+  Kepler  344 curves   10389 points
+curve_sample 0.1 keeps 35 of 344 curves.
 ...
-Long cadence curves are integrated over their exposure: filter 0: 27.1 min in 7 sub-exposures (5 TransitFit modules).
+The model is averaged over the length of each exposure: filter 0, 27.1 min in 7 steps.
+...
+                fit                       archive (NASA)      difference
+Rp/R*           0.12792 ± 0.00028
+a/R*            7.706 +0.022 −0.021       6.850               +40.7 σ
+inclination     83.679 +0.032 −0.031 °    83.57 ± 0.14 °      +0.8 σ
+b               0.8483 ± 0.0019
 ```
 
 ## Comparison with published results
 
-One fit was made for each telescope, with 800 live points. The results were compared with a consensus of the values in the NASA
+The two fits above each used 800 live points. The results were compared with a consensus of the values in the NASA
 archive.
 
-For TrES-2 b, 34 of the 340 Kepler lightcurves were fitted in 172 minutes. This gave an a/R\* of 7.758 ± 0.022, an inclination of
-83.74 ± 0.03 and an Rp/R\* of 0.12754 ± 0.00028. All three are within 1.2 sigma of the consensus, although slightly further from it
-than the fit using TESS.
+For TrES-2 b, 35 of the 344 Kepler lightcurves were fitted in around 85 minutes. The a/R\*, inclination and Rp/R\* are all within
+1.5 sigma of the consensus values of 7.94, 83.89 and 0.1254. This fit and an earlier one are both slightly further from the consensus than
+a fit using TESS. The a/R\* of 6.85 shown for the archive differs from all of the published values used in the consensus, which lie between
+7.62 and 8.45, and so the large difference in the output is not a fault in the fit.
 
-For KELT-11 b, the single CHEOPS visit was fitted in 9.6 minutes, and gave an Rp/R\* of 0.0452 ± 0.0011. This is 3.4 sigma below the
-consensus of 0.0512, for which there are several likely reasons:
+For KELT-11 b, the single CHEOPS visit was fitted in 10 minutes. The Rp/R\* of 0.0459 is 2.8 sigma below the consensus of 0.0512, and an
+earlier fit was 3.4 sigma below it. There are several likely reasons for this:
 
 - The published values range from 0.0464 to 0.0519, a wider spread than the error on the consensus suggests.
-- A single visit is not enough to measure the geometry. The fit found an impact parameter of 0.05 against the consensus of 0.40,
-  which changes Rp/R\* by around 0.002.
+- A single visit is not enough to measure the geometry. The two fits found an impact parameter of 0.32 and 0.05, against the consensus
+  of 0.40, and a value which is too small can reduce Rp/R\* by around 0.002.
 - The visit contains a bump of around 1,600 ppm over 20 exposures, caused by scattered light, which Firefly does not remove.
 
 The full comparison is given in [ADR 0028](../adr/0028-kepler-k2-cheops.md).
