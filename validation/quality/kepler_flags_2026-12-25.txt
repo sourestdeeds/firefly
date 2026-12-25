@@ -1,0 +1,38 @@
+40 stars 631 files 2559671 cadences; with a flux 2390337 of them flagged 243791
+             n  finite
+bit                   
+1          152       0
+2        28088       0
+4        11925       0
+8        89873       0
+16       66254   58721
+32       17158       0
+64        1932       0
+128      49486   44156
+256      16759       0
+1024         4       4
+2048      1281    1281
+4096      2987       0
+8192     81004   72975
+16384     5040       0
+32768   137386       0
+65536   109721       0
+131072   55982   54622
+262144   81378   79294
+
+1. outside transit. Unflagged: 1934790 points, 0.009% beyond 5, scatter 1.000, median -0.010
+     16   7074 points,  0.071% beyond 5, scatter 1.192, median +0.007  not met
+    128  31699 points,  2.088% beyond 5, scatter 1.355, median +0.879  not met
+   1024      1 points,  0.000% beyond 5, scatter 0.000, median -0.629  not met
+   2048     24 points, 45.833% beyond 5, scatter 6.465, median +3.113  not met
+   8192  60340 points,  0.010% beyond 5, scatter 1.009, median -0.064  MET
+ 131072 no points
+ 262144  16219 points,  0.000% beyond 5, scatter 1.031, median -0.012  MET
+
+2. within transit. Unflagged: 52871 points, scatter 1.000, median +0.000
+   8192   1616 points, scatter 1.051, median -0.012, 0.12% beyond 5 (unflagged 0.09%)  MET
+ 262144    361 points, scatter 1.176, median -0.174, 0.00% beyond 5 (unflagged 0.09%)  not met
+
+flags kept: [8192]
+3. points within a transit 53168 -> 54798 (+3.07%)
+4. spread of the depths over their errors: 7 stars fall by over 2%, 11 rise, 22 the same; middle change +0.24%; error of a depth -0.93%
