@@ -67,6 +67,10 @@ Firefly requires Python 3.10 or newer.
 ```bash
 pip install firefly-transitfit
 ```
+To install the latest version of the code directly from the repository instead, which requires `git`, use:
+```bash
+pip install git+https://github.com/sourestdeeds/firefly.git
+```
 As the TransitFit release on PyPI is no longer maintained, Firefly includes a fork of the
 [SPEARNET repository](https://github.com/SPEARNET/TransitFit), with a correction to how the period and t0
 are combined in folded fits. The `firefly-tess` package on PyPI is the legacy version, and should be removed first if it is
