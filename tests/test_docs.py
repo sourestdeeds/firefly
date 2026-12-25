@@ -69,6 +69,8 @@ def test_every_environment_variable_the_package_reads_is_documented():
 def test_every_warning_prefix_is_in_the_warnings_page():
     stems = set()
     for folder, _, files in os.walk(os.path.join(ROOT, 'firefly')):
+        if os.path.basename(folder) == 'transitfit':            # the copy of TransitFit: its messages go to transitfit.log (ADR 0083)
+            continue
         for name in files:
             if name.endswith('.py'):
                 with open(os.path.join(folder, name), encoding='utf-8') as f:

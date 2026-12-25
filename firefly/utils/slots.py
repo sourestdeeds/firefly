@@ -143,7 +143,7 @@ def share_the_sampler():
     slots = Slots.shared()
     if slots is None or fcntl is None:
         return
-    from transitfit.retriever import Retriever
+    from ..transitfit.retriever import Retriever
     original = Retriever._run_dynesty
     if getattr(original, 'asks', False):            # a forked worker has it from its parent
         return

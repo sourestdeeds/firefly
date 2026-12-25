@@ -148,7 +148,7 @@ def test_the_stages_by_hand_reach_transitfit_with_files_it_can_read(monkeypatch,
     """Every stage of 12 but the download and the fit itself, on a sector made here, with the planet as the archive has it."""
     import batman
     import numpy as np
-    import transitfit
+    from firefly import transitfit
 
     from firefly.missions import TessMission
     from firefly.plotting import density

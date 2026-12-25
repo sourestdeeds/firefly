@@ -11,7 +11,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from firefly import archive as A
+from firefly.prior import archive as A
 
 REAL = Path('/Users/scharles/Documents/GitHub/firefly/firefly/data')   # the owner's cached archives, used only if present
 

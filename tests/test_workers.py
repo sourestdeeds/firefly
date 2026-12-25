@@ -234,7 +234,7 @@ def test_only_the_pool_of_the_batches_is_watched_and_close_ends_the_watch(watch)
 
 
 def test_quiet_pools_patches_transitfit_for_the_block_and_puts_it_back(watch):
-    import transitfit.retriever as retriever
+    import firefly.transitfit.retriever as retriever
     real = retriever.mp
     with quiet_pools('/x', watch):
         assert isinstance(retriever.mp, PoolProxy) and retriever.mp.cpu_count() == real.cpu_count()

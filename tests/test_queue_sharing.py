@@ -85,7 +85,7 @@ def test_the_summary_table_keeps_every_row_when_planets_end_together(tmp_path):
 @pytest.fixture
 def sampler(monkeypatch):
     """TransitFit's Retriever with a sampler that notes how many cores it was given and how many slots were free meanwhile."""
-    from transitfit.retriever import Retriever
+    from firefly.transitfit.retriever import Retriever
     seen = []
     monkeypatch.setattr(Retriever, '_run_dynesty', lambda self, *a, **k: seen.append((self.dynesty_procs, Slots.shared().free() if Slots.shared() else None)) or 'sampled')
     return Retriever, seen

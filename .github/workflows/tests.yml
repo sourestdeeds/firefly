@@ -1,0 +1,45 @@
+name: tests
+
+# ADR 0083: the quick tests on every pull request that touches the code, on Linux, in an environment made by pip alone. The slow ones (real fits) are run by hand before a merge.
+on:
+  pull_request:
+    paths: ['firefly/**', 'tests/**', 'examples/**', 'pyproject.toml', 'MANIFEST.in', '.github/workflows/tests.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.10', '3.11', '3.12', '3.13']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Build the wheel and install it
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          python -m twine check --strict dist/*
+          pip install dist/*.whl pytest pyte
+      - name: Import it from an empty folder
+        run: |
+          cd "$(mktemp -d)"
+          python -c "import firefly; print(firefly.__version__, firefly.__file__, firefly.transitfit.__version__)"
+      - name: The quick tests
+        if: matrix.python-version == '3.12'
+        env:
+          MPLBACKEND: Agg
+          OMP_NUM_THREADS: 1
+        run: python -m pytest tests -q -m 'not slow' -o faulthandler_timeout=600

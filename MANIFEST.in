@@ -1,8 +1,8 @@
-include *.md
-include LICENCE.txt
-include firefly/data/spear.csv
-include firefly/data/spear_uncoupled.csv
-recursive-include firefly/data/Search *
-recursive-include firefly/data/Candidates *
-recursive-include firefly/data/Targets *
-recursive-include firefly/data/Filters *
+# what the source archive holds beside the package itself
+include LICENSE README.md
+prune tests
+prune docs
+prune validation
+prune legacy
+prune examples
+global-exclude __pycache__ *.py[cod] .DS_Store

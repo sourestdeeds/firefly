@@ -339,7 +339,7 @@ def test_the_old_name_is_refused():
 
 def test_tess_alone_gives_transitfit_its_own_defaults_for_the_options_that_do_not_apply_to_it():
     import inspect
-    from transitfit import run_retrieval
+    from firefly.transitfit import run_retrieval
     defaults = {k: v.default for k, v in inspect.signature(run_retrieval).parameters.items()}
     for settings in (dict(level_bound=False), dict(fit_ttv=True)):
         config = FitConfig(**settings)

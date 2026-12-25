@@ -227,8 +227,8 @@ def transit():
 
 
 def test_only_the_filters_that_are_given_an_exposure_are_smeared_and_all_is_restored():
-    import transitfit._likelihood as lk
-    import transitfit.retriever as retriever
+    import firefly.transitfit._likelihood as lk
+    import firefly.transitfit.retriever as retriever
     original_init, original_run = lk.LikelihoodCalculator.__init__, retriever._run_batch
     p = transition = transit()
     t_long = np.arange(-0.15, 0.15, 1765.5 / 86400)
@@ -253,7 +253,7 @@ def test_only_the_filters_that_are_given_an_exposure_are_smeared_and_all_is_rest
 
 
 def test_the_patch_is_undone_when_the_block_raises():
-    import transitfit._likelihood as lk
+    import firefly.transitfit._likelihood as lk
     with pytest.raises(RuntimeError):
         with supersample.supersampled({0: (EXPOSURE, 14)}):
             raise RuntimeError
@@ -267,8 +267,10 @@ def test_a_spawned_worker_gets_the_wrapper_and_the_exposures():
     import pickle
     import subprocess
     import sys
-    code = ('import pickle, sys, os; f = pickle.loads(bytes.fromhex(sys.argv[1])); '
-            'import transitfit.retriever as r; import firefly.supersample as s; '
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))       # the Firefly under test, not one that is installed
+    code = (f'import sys; sys.path.insert(0, {root!r}); '
+            'import pickle, os; f = pickle.loads(bytes.fromhex(sys.argv[1])); '
+            'import firefly.transitfit.retriever as r; import firefly.supersample as s; '
             'print(f.__module__, f.__name__, r._run_batch is s.ORIGINAL_RUN_BATCH, s.exposures())')
     with supersample.supersampled({0: (EXPOSURE, 14)}):
         env = dict(os.environ)
@@ -310,7 +312,7 @@ def test_a_real_transitfit_folded_fit_smears_every_model_including_the_folded_cu
     # Whether the fitted values are right is NOT tested here: with 8 short epochs, free limb darkening and
     # nlive 400 the fit does not pin them down (a first attempt gave a/R* 7.9 to 9.4 for a true 7.0 with and
     # without the smearing); that is for real planets, with the scoreboard.
-    from transitfit import run_retrieval
+    from firefly.transitfit import run_retrieval
     monkeypatch.chdir(tmp_path)
     seen = []
 
@@ -340,7 +342,7 @@ def test_a_real_transitfit_folded_fit_smears_every_model_including_the_folded_cu
     assert all(e == pytest.approx(EXPOSURE * 13 / 14) for _, _, e in curves)        # the middles of 14 slices of the exposure
     assert {f for n, f, _ in seen if n == 1000} == {1}
     monkeypatch.undo()
-    import transitfit._likelihood as lk
+    import firefly.transitfit._likelihood as lk
     assert lk.batman is batman                                       # the real module is put back, though the name in supersample was another one at the end
 
 

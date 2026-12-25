@@ -140,7 +140,7 @@ def test_it_pickles_with_its_table():
 
 def test_the_signature_is_what_transitfit_counts_coefficients_from():
     """TransitFit takes the arguments without defaults, less lightcurve, t0 and P."""
-    from transitfit.detrender import DetrendingFunction
+    from firefly.transitfit.detrender import DetrendingFunction
     f = DetrendingFunction(Wfc3Systematics(), 'custom')
     assert f.n_required_args - 1 == 5 == len(WFC3_SHARING[0])
 
@@ -176,7 +176,7 @@ def test_transitfit_fits_injected_visits_each_with_its_own_coefficients(
     plots evaluate the model, so a time the table lacks would crash there. 'folded' with three visits is what ADR 0010
     leaves a filter with three curves to do, and takes TransitFit's per-filter route."""
     batman = pytest.importorskip('batman')
-    from transitfit import run_retrieval
+    from firefly.transitfit import run_retrieval
     monkeypatch.chdir(tmp_path)
     P, rp, a_rstar, inc = 0.81347406, 0.158, 4.87, 82.3
     t0 = 2456606.0
@@ -458,7 +458,7 @@ def test_transitfit_fits_wfc3_visits_beside_polynomial_and_detrended_curves(tmp_
     five coefficients each), two curves with a linear trend (nth order, one set each) and one
     already detrended curve (off), each in a filter of its own with its own depth."""
     batman = pytest.importorskip('batman')
-    from transitfit import run_retrieval
+    from firefly.transitfit import run_retrieval
     monkeypatch.chdir(tmp_path)
     P, a_rstar, inc, t0 = 0.81347406, 4.87, 82.3, 2456606.0
     depths = {0: 0.158, 1: 0.12, 2: 0.09}

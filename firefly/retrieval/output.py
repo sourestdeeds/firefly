@@ -11,8 +11,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from pandas import DataFrame, read_csv
 from rich import print
-from transitfit.lightcurve import LightCurve
-from transitfit.plotting import quick_plot
+from ..transitfit.lightcurve import LightCurve
+from ..transitfit.plotting import quick_plot
 
 from ..analysis.posterior import drop_batch_plots, read_orbit, read_posterior, save_samples, write_posterior
 from ..console import progress, results_block, say, say_parts

@@ -130,7 +130,7 @@ def run_batch(x):
 
 
 def _original():
-    import transitfit.retriever as retriever
+    from .transitfit import retriever
     return retriever._run_batch
 
 
@@ -154,9 +154,9 @@ def _remembering(original):
 
 def _targets():
     '''(owner, attribute) of each TransitFit function that builds models at curve times.'''
-    import transitfit.io as tfio
-    import transitfit._likelihood as likelihood
-    import transitfit.output_handler as handler
+    from .transitfit import io as tfio
+    from .transitfit import _likelihood as likelihood
+    from .transitfit import output_handler as handler
     return [(likelihood.LikelihoodCalculator, '__init__'), (handler.OutputHandler, '_initialise_batman'),
             (tfio, 'save_final_light_curves')]
 
@@ -169,13 +169,14 @@ def supersampled(filter_exposures=None):
     so that worker processes see them; pass None inside a worker to use what the parent set. Everything
     is put back on exit. Yields the number of TransitFit modules patched.
     '''
-    import transitfit.retriever as retriever
+    from . import transitfit
+    from .transitfit import retriever
     previous = os.environ.get(ENV)
     if filter_exposures is not None:
         os.environ[ENV] = json.dumps({str(k): v for k, v in filter_exposures.items()})
     proxy, real = _Batman(), batman          # `real`: what is put back, whatever this module's `batman` is by then
     changed = [m for name, m in list(sys.modules.items())
-               if name.startswith('transitfit') and getattr(m, 'batman', None) is batman]
+               if name.startswith(transitfit.__name__ + '.') and getattr(m, 'batman', None) is batman]
     for m in changed:
         m.batman = proxy
     run = retriever._run_batch

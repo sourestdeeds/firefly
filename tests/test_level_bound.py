@@ -48,11 +48,11 @@ def test_a_bound_that_is_asked_for_is_used_in_a_timing_fit():
 
 @pytest.mark.parametrize('bound', [0.05, 0.1])
 def test_the_bound_reaches_transitfit_under_a_name_it_has(bound):
-    from transitfit import run_retrieval
+    from firefly.transitfit import run_retrieval
     options = Retrieval('X b', resolved(level_bound=bound)).transitfit_options()
     assert options == dict(allow_ttv=False, normalise_limits=[pytest.approx(1 - bound), pytest.approx(1 + bound)])
     assert 'normalise_limits' in inspect.signature(run_retrieval).parameters
-    from transitfit.lightcurve import LightCurve
+    from firefly.transitfit.lightcurve import LightCurve
     light = LightCurve(np.arange(5.), np.ones(5), np.full(5, 1e-3))
     assert light.set_normalisation(options['normalise_limits']) == (1.0, 1 - bound, 1 + bound)
 
@@ -188,7 +188,7 @@ def test_each_filter_of_a_joint_fit_gets_the_limit_of_its_own_curves(tmp_path, m
 
 def test_transitfit_gives_every_curve_the_limits_of_its_filter(tmp_path, monkeypatch):
     '''TransitFit's own Retriever, asked for its priors on what the run would pass it. Nothing is sampled.'''
-    from transitfit.retriever import Retriever
+    from firefly.transitfit.retriever import Retriever
     r, curves, rows, labels, owners = joint(tmp_path, monkeypatch, level_bound=0.05)
     data, priors = str(tmp_path / 'data.csv'), str(tmp_path / 'priors.csv')
     curves.write_data_paths(data)

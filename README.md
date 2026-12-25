@@ -63,16 +63,14 @@ simultaneously fit transit parameters using nested sampling retrieval.
 </p>
 
 #### Installation
-As the TransitFit release on PyPI is no longer maintained, Firefly makes use of a fork of the
-[SPEARNET repository](https://github.com/SPEARNET/TransitFit), which includes a correction to how the period and t0
-are combined in folded fits. Firefly must therefore be installed from a clone, which requires `git` and Python 3.10 or
-newer.
+Firefly requires Python 3.10 or newer, and is installed directly from the repository.
 ```bash
-git clone https://github.com/sourestdeeds/firefly.git
-cd firefly
-pip install .
+pip install git+https://github.com/sourestdeeds/firefly.git
 ```
-The `firefly-tess` package on PyPI is an older version, and still depends on the PyPI release of TransitFit.
+As the TransitFit release on PyPI is no longer maintained, Firefly includes a fork of the
+[SPEARNET repository](https://github.com/SPEARNET/TransitFit), with a correction to how the period and t0
+are combined in folded fits. The `firefly-tess` package on PyPI is the legacy version, and should be removed first if it is
+installed.
 
 #### Dependencies
 All dependencies are listed in `pyproject.toml`, and are installed automatically.

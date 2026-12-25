@@ -1,0 +1,75 @@
+'''
+Some detrending functions for use with LightCurve
+'''
+
+import numpy as np
+
+
+class NthOrderDetrendingFunction:
+    '''
+    Arbitrary order detrending function which conserves flux.
+
+    Parameters
+    ----------
+    order : int
+        The detrending function order. Must be greater than 0.
+    '''
+    def __init__(self, order):
+
+        order = int(order)
+        if not order > 0:
+            raise ValueError('Order must be greater than 0')
+
+        self.order = order
+
+
+    def __call__(self, lightcurve, *args):
+        '''
+        Detrends the lightcurve and returns the flux values
+        '''
+        
+        if not int(len(args)-2) == int(self.order):
+            
+            raise ValueError('Number of arguments {} supplied does not match the order {} of the detrending function.'.format(len(args)-2, self.order))
+
+        
+        t0=args[-2]
+        p=args[-1]
+        # t01 is the time of conjunction nearest the middle of this light
+        # curve. Using the nearest conjunction (rather than the last one
+        # before the end of the data) means t01 does not jump by a whole
+        # period when the data end before mid-transit or when t0 moves past
+        # the end of the data during sampling.
+        t_mid = 0.5 * (np.min(lightcurve.times) + np.max(lightcurve.times))
+        t01 = t0 + np.round((t_mid - t0) / p) * p
+        #times = lightcurve.times-np.mean(lightcurve.times)
+        times = lightcurve.times-t01
+
+        #times = lightcurve.times - np.floor((np.min(lightcurve.times)))
+        #self.time0= time0
+        
+        vals = np.zeros(len(times))
+        for i in range(0, self.order):
+            #vals += args[i] * (times ** (i+1) - np.mean(times ** (i+1))) # Original function in JH version
+            vals += args[i] * ((times)** (i+1))
+            #vals += args[i] * ((times)** (i+1))
+
+        return lightcurve.flux - vals
+        """
+        '''
+        Detrends the lightcurve and returns the flux values
+        '''
+        if not len(args) == self.order:
+            raise ValueError('Number of arguments {} supplied does not match the order {} of the detrending function.'.format(len(args), self.order))
+
+        # We rescale the times because in BJD the numbers can get huge!
+        times = lightcurve.times - np.floor((np.min(lightcurve.times)))
+
+        #self.time0= time0
+
+        vals = np.zeros(len(times))
+        for i in range(0, self.order):
+            #vals += args[i] * (times ** (i+1) - np.mean(times ** (i+1))) # Original function in JH version
+            vals += args[i] * ((times - np.mean(times))** (i+1)) # We need to replace times with times0
+
+        return lightcurve.flux - vals"""

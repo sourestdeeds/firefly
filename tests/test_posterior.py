@@ -4,7 +4,7 @@ import pickle
 import numpy as np
 import pandas as pd
 import pytest
-from transitfit.output_handler import Results
+from firefly.transitfit.output_handler import Results
 
 from firefly.analysis import posterior
 from firefly.console.results_block import block, difference, value

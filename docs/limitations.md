@@ -95,6 +95,7 @@ The value given by `Transit in the data` is a check, and not a measurement. It i
   [checking a fit](checking-a-fit.md).
 - A script which defines its own detrending function will use a single process, unless `nprocs` is given. In that case it must also be placed within
   `if __name__ == '__main__':`.
-- Firefly requires its own version of TransitFit, and must be [installed](install.md) from a clone. The `firefly-tess` package on PyPI is out of date.
+- Firefly makes use of its own version of TransitFit, which is included with it. The `firefly-tess` package on PyPI is out of date, and should be removed
+  before Firefly is [installed](install.md).
 
 The differences from the code before it was rewritten are listed in [the legacy differences](legacy-differences.md).

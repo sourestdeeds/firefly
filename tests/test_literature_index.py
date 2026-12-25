@@ -22,7 +22,7 @@ def cited():
     found = {}
     files = [ROOT / 'README.md', ROOT / 'CLAUDE.md']
     for folder in ('docs', 'firefly', 'examples', 'validation', 'tests', '.claude'):
-        files += [p for p in (ROOT / folder).rglob('*') if p.suffix in ('.md', '.py') and 'fixtures' not in p.parts]
+        files += [p for p in (ROOT / folder).rglob('*') if p.suffix in ('.md', '.py') and 'fixtures' not in p.parts and (ROOT / 'firefly' / 'transitfit') not in p.parents]
     for path in files:
         if path == INDEX or path == Path(__file__):
             continue
