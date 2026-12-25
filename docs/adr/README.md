@@ -87,7 +87,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0079](0079-radii-no-atmosphere-can-explain.md) | Radii that no atmosphere can explain | Accepted as a warning on trial (first test not met) | 2026-12-24 | analysis/atmosphere, retrieval/checks, validation/atmosphere |
 | [0080](0080-leave-out-bad-points.md) | Leave out the bad points of JWST and CHEOPS curves | Accepted in part: reported, left out only on request (test not met) | 2026-12-24 | analysis/outliers, retrieval/checks, validation/outliers |
 | [0082](0082-which-kepler-points-to-drop.md) | Which flagged points of a Kepler lightcurve to drop | Rejected: all are still dropped (test not met) | 2026-12-25 | missions/kepler, validation/quality |
-| [0083](0083-install-with-pip.md) | Install Firefly with pip, with TransitFit inside it | Proposed | 2026-12-25 | transitfit, pyproject.toml, validation/packaging |
+| [0083](0083-install-with-pip.md) | Install Firefly with pip, with TransitFit inside it | Accepted (not yet on PyPI) | 2026-12-25 | transitfit, pyproject.toml, validation/packaging |
 
 ## References used across ADRs
 
