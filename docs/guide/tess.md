@@ -40,7 +40,9 @@ use `mast('wasp43b')`. The following options can be changed:
   bad calibration. Setting this to `'hard'` also removes data flagged by the second stray light flag, and any other value keeps
   all data.
 
-The amount of data removed from each sector is shown in the output.
+SPOC leaves the flux of nearly all such data empty before the lightcurves are released, so in practice the mask itself removes very
+little. In 668 lightcurves from sectors 74 to 99, only 625 of 13.9 million points were flagged and still had a flux. All of these were
+impulsive outliers, most of them far from their neighbours. The output shows how many points were removed, and how many were already empty.
 
 ## Splitting the lightcurves
 

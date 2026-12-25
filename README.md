@@ -136,7 +136,7 @@ MAST: 5 TESS light curves for WASP-43 b (TIC 36734222), 120 s cadence, SPOC, sec
 | tess2025042113628-s0089-0000000036734222-0286-s | 36734222 |       120 | SPOC   | TESS      |
 | tess2026033082000-s0100-0000000036734222-0302-s | 36734222 |       120 | SPOC   | TESS      |
 +-------------------------------------------------+----------+-----------+--------+-----------+
-Quality mask 'default': removed 7897 of 94510 cadences (8.4%) in 5 files (from 2.7% in sector 62 to 21.3% in sector 35).
+Quality mask 'default': removed 1 of the 80038 cadences with a flux in 5 files. The other 14472 of 94510 (15.3%) were already left empty by the pipeline of the mission (from 7.5% in sector 89 to 24.1% in sector 35).
 
 Splitting up the lightcurves into separate epochs:
 Window: 2.9 h (0.15 of the orbit) is kept on either side of each transit, rather than 7.0 h, so that the secondary eclipse and phase curve are not included.

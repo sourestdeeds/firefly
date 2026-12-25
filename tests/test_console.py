@@ -310,11 +310,11 @@ def test_an_existing_pythonwarnings_is_kept_and_restored(monkeypatch):
 
 def test_the_quality_mask_line_totals_the_files_and_names_the_extremes():
     from firefly.console import quality_mask_line, sector_of
-    line = quality_mask_line([('sector 5', 827, 20105), ('sector 6', 541, 18312), ('sector 9', 2703, 20085)], 'default')
-    assert line == ("Quality mask 'default': removed 4071 of 58502 cadences (7.0%) in 3 files "
-                    "(from 3.0% in sector 6 to 13.5% in sector 9).")
-    assert quality_mask_line([('sector 5', 827, 20105)], 'hard') == \
-        "Quality mask 'hard': removed 827 of 20105 cadences (4.1%) in 1 file."
+    line = quality_mask_line([('sector 5', 2, 827, 20105), ('sector 6', 0, 541, 18312), ('sector 9', 3, 2703, 20085)], 'default')
+    assert line == ("Quality mask 'default': removed 5 of the 54431 cadences with a flux in 3 files. The other 4071 of 58502 (7.0%) were already left "
+                    "empty by the pipeline of the mission (from 3.0% in sector 6 to 13.5% in sector 9).")
+    assert quality_mask_line([('sector 5', 4, 827, 20105)], 'hard') == \
+        "Quality mask 'hard': removed 4 of the 19278 cadences with a flux in 1 file. The other 827 of 20105 (4.1%) were already left empty by the pipeline of the mission."
     assert sector_of('tess2022085151738-s0050-0000000420779000-0222-s') == 'sector 50'
     assert sector_of('/x/mastDownload/tess2019-s0009-000-0120-s/a.csv') == 'sector 9' and sector_of('curve0.csv') is None
 

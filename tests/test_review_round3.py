@@ -32,8 +32,19 @@ def test_a_cadence_with_several_flags_is_masked_if_any_of_them_is_in_the_mask(tm
     csv = mission._save(tess_table(quality), 'tess-x')
     kept = pd.read_csv(csv)
     assert len(kept) == 3                                      # 0, 1024 and 65536
-    assert mission.masked == [(mission.masked[0][0], 4, 7)]
+    assert mission.masked == [(mission.masked[0][0], 4, 0, 7)]
     assert set(BITMASKS) >= {'default', 'hard'}
+
+
+def test_a_flagged_cadence_without_a_flux_is_not_counted_as_removed(tmp_path, monkeypatch):
+    """SPOC leaves the flux of nearly every flagged cadence empty: only a flagged one that had a flux was removed by the mask."""
+    monkeypatch.chdir(tmp_path)
+    table = tess_table([0, 4, 512, 0, 128, 4096, 0])
+    for i in (1, 4, 5, 6):                                    # two that the mask names, one that it does not, and one with no flag
+        table['PDCSAP_FLUX'][i] = np.nan
+    mission = TessMission('X b', 'run', bitmask='default')
+    mission._save(table, 'tess-x')
+    assert mission.masked[0][1:] == (1, 4, 7)
 
 
 # --- an omega of 90 that the archive states is not "no omega" -------------------------------------------------------

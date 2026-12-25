@@ -1,0 +1,22 @@
+668 files
+cadences 13884497 in the mask 1099337 of them with a finite flux 625
+              n    finite     alone  alone_transit  isolated       far  over5  low5    in_n  in_over5  files   % >5  mad   med ours
+bit                                                                                                                                
+0      10919805  10893360  10893360         408037      3139  10482315    632   185  407906       152  668.0   0.01  1.0  0.00     
+1             0         0         0              0         0         0      0     0       0         0    NaN    NaN  NaN   NaN  yes
+2        168380         0         0              0         0         0      0     0       0         0   40.0    NaN  NaN   NaN  yes
+4          1786         0         0              0         0         0      0     0       0         0  358.0    NaN  NaN   NaN  yes
+8        499487         0         0              0         0         0      0     0       0         0  668.0    NaN  NaN   NaN  yes
+16        47255         0         0              0         0         0      0     0       0         0  469.0    NaN  NaN   NaN  yes
+32        12911         0         0              0         0         0      0     0       0         0  668.0    NaN  NaN   NaN  yes
+64            0         0         0              0         0         0      0     0       0         0    NaN    NaN  NaN   NaN     
+128      284851         0         0              0         0         0      0     0       0         0  668.0    NaN  NaN   NaN  yes
+256           0         0         0              0         0         0      0     0       0         0    NaN    NaN  NaN   NaN     
+512         625       625       625             19         0       606    584   194      19        19  204.0  96.37  2.3 -5.51  yes
+1024          0         0         0              0         0         0      0     0       0         0    NaN    NaN  NaN   NaN     
+2048          0         0         0              0         0         0      0     0       0         0    NaN    NaN  NaN   NaN     
+4096    1667680         0         0              0         0         0      0     0       0         0  529.0    NaN  NaN   NaN     
+8192          0         0         0              0         0         0      0     0       0         0    NaN    NaN  NaN   NaN     
+16384    264277         0         0              0         0         0      0     0       0         0  242.0    NaN  NaN   NaN  yes
+32768    197675         0         0              0         0         0      0     0       0         0  249.0    NaN  NaN   NaN     
+65536         0         0         0              0         0         0      0     0       0         0    NaN    NaN  NaN   NaN     
