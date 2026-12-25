@@ -27,7 +27,7 @@ DRIVER = '''
 import multiprocessing, sys
 sys.path.insert(0, {root!r})
 import firefly.console as look
-from transitfit import run_retrieval
+from firefly.transitfit import run_retrieval
 
 if __name__ == '__main__':
     multiprocessing.set_start_method({method!r}, force=True)

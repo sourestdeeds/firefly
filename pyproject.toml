@@ -1,18 +1,21 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "firefly-tess"
+name = "firefly-transitfit"
 dynamic = ["version"]
-description = "A pipeline to use with TransitFit to fit TESS and JWST lightcurves."
+description = "Fits the transits of exoplanets from TESS, JWST, HST, Kepler, K2 and CHEOPS with TransitFit, given only the name of a planet."
 readme = "README.md"
-license = { text = "GPL-3.0" }
+license = "GPL-3.0-only"
+license-files = ["LICENSE", "firefly/transitfit/LICENSE", "firefly/transitfit/MODIFICATIONS.md"]
+keywords = ["exoplanets", "transits", "lightcurves", "TESS", "JWST", "nested sampling"]
 authors = [{ name = "Stephen Charles" }]
 requires-python = ">=3.10"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Astronomy",
 ]
 # This file is the only place dependencies are declared.
 dependencies = [
@@ -33,14 +36,30 @@ dependencies = [
     "natsort",
     "rich",
     "tqdm",
-    # TransitFit 4.3.0 from a fork of SPEARNET's repository: their commit 6bb8ce9 plus
-    # one fix (ADR 0022). The PyPI release (3.4.1) is no longer maintained. Pinned to a
-    # commit: see "Updating TransitFit" in CLAUDE.md before changing it.
-    "transitfit @ git+https://github.com/sourestdeeds/TransitFit-firefly.git@2f38e2f49406acee4e5e5bf349b1a57805f8a965",
+    # What TransitFit needs. TransitFit itself is in firefly/transitfit, copied from the fork by
+    # validation/packaging/bundle_transitfit.py (ADR 0083), since PyPI accepts no address of a repository.
+    "batman-package",
+    # batman imports distutils, which Python left out from 3.12 on; setuptools brings it back
+    "setuptools; python_version >= '3.12'",
+    "dynesty",
+    "ldtk>=1.5.0",
+    "corner",
+    "statsmodels",
+    "psutil",
+    "tenacity",
 ]
 
+[project.urls]
+Documentation = "https://sourestdeeds.github.io/firefly/"
+Source = "https://github.com/sourestdeeds/firefly"
+Issues = "https://github.com/sourestdeeds/firefly/issues"
+
 [tool.setuptools]
-include-package-data = true
+include-package-data = false
+
+[tool.setuptools.package-data]
+firefly = ["data/*.csv", "data/Candidates/*", "data/Filters/*", "data/Search/*", "data/Targets/*"]
+"firefly.transitfit" = ["LICENSE", "MODIFICATIONS.md", "SOURCE.json"]
 
 [tool.setuptools.dynamic]
 version = { attr = "firefly.__version__" }

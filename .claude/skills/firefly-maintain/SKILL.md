@@ -9,20 +9,14 @@ Moved here from CLAUDE.md so it loads only when the dependencies change or a kno
 
 ## Updating TransitFit
 
-The PyPI release (3.4.1) is no longer maintained (user, 2026-12-05). Firefly depends
-on a **fork**, https://github.com/sourestdeeds/TransitFit-firefly (since 2026-12-11), pinned
-to a commit in `pyproject.toml`, which is the only place dependencies are declared (`setup.py`
-is an empty shim). The fork is SPEARNET's `6bb8ce9` plus one fix (ADR 0022: folded mode
-combines P and t0 together); branch `fix/joint-folding-ephemeris`, commit `2f38e2f`, tag
-`firefly-folding-1`, and its `MODIFICATIONS.md` is the GPL notice. If SPEARNET takes the fix,
-move the pin back to their repository. Upstream has no tags or releases, and its `setup.cfg`
-version is stale; the real one is `transitfit.__version__` (4.3.0 at commit `6bb8ce9`). To
-move the pin (the project `.venv` has no `uv`: use `.venv/bin/python -m ensurepip`, then
-`pip install --no-deps --force-reinstall "transitfit @ git+<url>@<sha>"`):
+The PyPI release (3.4.1) is no longer maintained (user, 2026-12-05). Firefly carries a copy of a **fork**, https://github.com/sourestdeeds/TransitFit-firefly
+(since 2026-12-11), in `firefly/transitfit` (since 0.71.0, ADR 0083). The fork is SPEARNET's `6bb8ce9` plus one fix (ADR 0022: folded mode combines P and t0
+together); branch `fix/joint-folding-ephemeris`, commit `2f38e2f`, tag `firefly-folding-1`, and its `MODIFICATIONS.md` is the GPL notice. Upstream has no tags or
+releases, and its `setup.cfg` version is stale; the real one is `transitfit.__version__` (4.3.0 at commit `6bb8ce9`). If SPEARNET releases the fix on PyPI, depend on
+that and drop the copy. **Never edit `firefly/transitfit` by hand** (`tests/test_bundled_transitfit.py` fails): change the fork, commit, then
 
-1. Read the upstream diff from the old commit, especially `retriever.py`,
-   `_likelihood.py`, `io.py` and `output_handler.py`.
-2. Change the commit hash, reinstall, and run `tests/test_transitfit_compat.py`.
+1. Read the upstream diff from the old commit, especially `retriever.py`, `_likelihood.py`, `io.py` and `output_handler.py`.
+2. Run `python -I validation/packaging/bundle_transitfit.py <clean checkout of the fork>`, then `tests/test_transitfit_compat.py`. A new dependency of TransitFit goes into `pyproject.toml`.
 3. Run the WASP-39 b fits ("Running and checking a fit" in the `firefly-verify-fit` skill) and compare.
 
 Differences from 3.4.1 that matter here:
@@ -30,8 +24,12 @@ Differences from 3.4.1 that matter here:
   too narrow. Do not compare uncertainties across the two.
 - `ld_fit_method='exoctk'` and `'exotik'` fail to import (`pkg_resources`). Firefly
   does not use them by default.
-- A direct git dependency cannot be uploaded to PyPI, so `firefly-tess` cannot be
-  republished as it stands.
+- `batman-package` imports `distutils`, which Python 3.12 removed: `setuptools` is a dependency from 3.12 on.
+
+## Releasing
+
+The name on PyPI is `firefly-transitfit`; `firefly-tess` (0.9.3) is left as legacy (owner, 2026-12-25). `.github/workflows/release.yml` builds and uploads when a release is published on
+GitHub with the version as its tag (`v0.71.0`), by PyPI's trusted publishing. Do not publish a release unless asked.
 
 ## Environment
 
@@ -41,7 +39,7 @@ Check what applies where you are running before copying any of this.
 - Python 3.11 in a gitignored `.venv`, created with `uv venv .venv --python 3.11` and
   `uv pip install --python .venv/bin/python -e .`. Python 3.15 was avoided because
   the scientific stack is unlikely to have wheels for it. Only 3.11 has been tested.
-- TransitFit comes from GitHub, not PyPI (see "Updating TransitFit"). Other versions
+- TransitFit is in the package (see "Updating TransitFit"). Other versions
   that matter: pandas 3.x, plus numpy, astropy, astroquery, dynesty and ldtk. This is a
   recent stack, so old pandas idioms break (see the traps below). Re-check these before
   assuming they still hold.

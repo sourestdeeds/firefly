@@ -224,12 +224,15 @@ def child(args):
         pass
     sys.stdout.flush()                    # the log is read below: what is still buffered (the Fitting stage) would be missing from it
     sys.stderr.flush()
-    import transitfit
+    try:
+        from firefly import transitfit             # in the package since 0.71.0 (ADR 0083)
+    except ImportError:
+        import transitfit
     state = read_state(args.planet, os.getcwd(), Path('dry.log').read_text() if Path('dry.log').exists() else '',
                        fit=taken or None, call=call or None)
     state.update(firefly_version=firefly.__version__, firefly_file=firefly.__file__, kwargs=json.loads(args.kwargs),
                  transitfit_version=transitfit.__version__,
-                 transitfit_has_folding_fix=hasattr(__import__('transitfit.retriever', fromlist=['x']).Retriever,
+                 transitfit_has_folding_fix=hasattr(__import__(f'{transitfit.__name__}.retriever', fromlist=['x']).Retriever,
                                                     '_joint_P_t0'))
     Path('dry.json').write_text(json.dumps(state, indent=1))
 

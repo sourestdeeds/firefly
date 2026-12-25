@@ -92,7 +92,7 @@ def fit(curves, host):
     """7. TransitFit. Every setting here is one of its own."""
     import os
 
-    from transitfit import run_retrieval
+    from firefly.transitfit import run_retrieval
     limit = 1000 / curves.median_level()                            # 1000 e-/s, as a fraction of the flux of the star
     os.makedirs('firefly/data/ldtk', exist_ok=True)
     run_retrieval(f'{FOLDER}/data_paths.csv', PRIORS, f'{FOLDER}/filters.csv', **host, cadence=2, fitting_mode='folded',

@@ -10,7 +10,7 @@ import os
 
 from pandas import DataFrame
 from rich import print
-from transitfit import run_retrieval
+from ..transitfit import run_retrieval
 
 from ..prior import archive as archives
 from ..prior import ephemeris_source

@@ -1,6 +1,12 @@
 # Installation
 
-Firefly requires `git` and Python 3.10 or newer, and is installed from a clone of the repository.
+Firefly requires Python 3.10 or newer, and is installed with `pip` directly from the repository, for which `git` must be available.
+
+```bash
+pip install git+https://github.com/sourestdeeds/firefly.git
+```
+
+To change the code or run the examples, install from a clone instead:
 
 ```bash
 git clone https://github.com/sourestdeeds/firefly.git
@@ -10,17 +16,18 @@ pip install .
 
 The fitting itself is performed by [TransitFit](https://github.com/SPEARNET/TransitFit). As the release on PyPI is no longer
 maintained, Firefly makes use of a fork of the SPEARNET repository, which includes a correction to how the period and t0
-are combined in folded fits ([ADR 0022](adr/0022-joint-folding-ephemeris.md)). The correct version is installed
-automatically.
+are combined in folded fits ([ADR 0022](adr/0022-joint-folding-ephemeris.md)). This version is included with Firefly as
+`firefly.transitfit`, so there is nothing further to install, and any other version of TransitFit on the machine is left as it is
+([ADR 0083](adr/0083-install-with-pip.md)).
 
 ```{warning}
-The `firefly-tess` package on PyPI is an older version, and still depends on the PyPI release of TransitFit. Please install
-from a clone instead.
+The `firefly-tess` package on PyPI is the legacy version, and is no longer updated. If it is installed, or if Firefly was installed from
+a clone before version 0.71, remove it first with `pip uninstall firefly-tess`, as both are imported as `firefly`.
 ```
 
 All other dependencies are listed in `pyproject.toml`. These include Iraclis, which is used to reduce Hubble WFC3
-observations, and `dace-query`, which is used to download CHEOPS data. Although the distribution is named `firefly-tess`,
-the package is imported as `firefly`.
+observations, and `dace-query`, which is used to download CHEOPS data. Although the distribution is named
+`firefly-transitfit`, the package is imported as `firefly`.
 
 ## Where files are saved
 

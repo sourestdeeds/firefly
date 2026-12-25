@@ -71,7 +71,8 @@ def test_utils_imports_nothing_from_firefly_anywhere_and_the_console_only_utils(
     for name in files:
         for node in ast.walk(ast.parse(open(os.path.join(folder, name), encoding='utf-8').read())):
             modules = [('.' * node.level) + (node.module or '')] if isinstance(node, ast.ImportFrom) else [a.name for a in node.names] if isinstance(node, ast.Import) else []
-            assert not [m for m in modules if m.startswith('.') or m.split('.')[0] == 'firefly'], f'utils/{name} imports {modules}'
+            # the copy of TransitFit (ADR 0083) counts as a dependency, not as Firefly: it imports nothing from it
+            assert not [m for m in modules if (m.startswith('.') or m.split('.')[0] == 'firefly') and m != '..transitfit.retriever'], f'utils/{name} imports {modules}'
     top = module_level_firefly_imports(os.path.join(PACKAGE, 'console', '__init__.py'))
     assert all(m == '.' or not m.startswith('..') or m.startswith('..utils') for m in top), top
 
@@ -116,5 +117,5 @@ def test_no_file_of_the_package_is_too_long():
     """800 lines: the one that had 1,609 grew with every feature."""
     for folder, _, names in os.walk(PACKAGE):
         for n in names:
-            if n.endswith('.py'):
+            if n.endswith('.py') and os.path.basename(folder) != 'transitfit':             # the copy of TransitFit is not ours to divide (ADR 0083)
                 assert sum(1 for _ in open(os.path.join(folder, n), encoding='utf-8')) <= 800, n

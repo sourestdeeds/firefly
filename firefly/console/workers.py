@@ -361,7 +361,7 @@ class PoolProxy:
 def quiet_pools(folder, watch, keep_main=False):
     '''For the length of the block TransitFit's `mp.Pool` makes quiet, watched pools (see PoolProxy). Nothing is changed if TransitFit is not there.'''
     try:
-        import transitfit.retriever as retriever
+        from ..transitfit import retriever
     except ImportError:
         yield
         return

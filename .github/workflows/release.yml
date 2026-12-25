@@ -1,0 +1,40 @@
+name: release
+
+# ADR 0083: when a release is published on GitHub, build Firefly and upload it to PyPI. PyPI trusts this workflow by its name (trusted publishing), so no password or token is kept here.
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Build, and check that the tag is the version
+        run: |
+          python -m pip install --upgrade pip build twine
+          python -m build
+          python -m twine check --strict dist/*
+          test "${GITHUB_REF_NAME#v}" = "$(sed -n "s/^__version__ = '\(.*\)'/\1/p" firefly/__init__.py)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1

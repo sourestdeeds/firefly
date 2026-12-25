@@ -334,8 +334,8 @@ def test_with_the_exposure_transitfits_likelihood_finds_the_planet_and_without_i
     """A transit averaged over 30 minutes (from a model every 10 s), without noise: the least chi-squared of TransitFit's own likelihood, patched as a run patches it."""
     import batman
     from scipy.optimize import minimize
-    from transitfit._likelihood import LikelihoodCalculator
-    from transitfit.retriever import Retriever
+    from firefly.transitfit._likelihood import LikelihoodCalculator
+    from firefly.transitfit.retriever import Retriever
 
     from firefly.supersample import required_factor, supersampled
     k, a, inc, u = 0.1, 9., 88., (0.4, 0.2)

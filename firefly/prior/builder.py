@@ -12,7 +12,7 @@ from pandas import DataFrame, Categorical, concat, to_numeric
 from rich import print
 from astropy import units as u
 from tabulate import tabulate
-from transitfit import calculate_logg
+from ..transitfit import calculate_logg
 
 from . import archive as archives
 from . import ephemeris_source

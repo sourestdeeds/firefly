@@ -89,7 +89,7 @@ def test_hst_visits_of_another_star_are_not_the_planets(names, monkeypatch):
 
 def test_a_negative_omega_is_the_same_angle_from_0_to_360():
     """TransitFit samples omega from its Gaussian and takes the absolute value: -80 degrees would be fitted as +80, the other side of the star."""
-    from transitfit._params import _GaussianParam
+    from firefly.transitfit._params import _GaussianParam
     _, p = build(SIGNIFICANT, with_omega(-80.0, 5.0))
     kind, centre, width = p['w']
     assert kind == 'gaussian' and centre == pytest.approx(280.0) and width > 0

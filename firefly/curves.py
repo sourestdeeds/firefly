@@ -10,7 +10,7 @@ from statistics import median
 
 from natsort import natsorted
 from pandas import DataFrame, read_csv
-from transitfit import split_lightcurve_file
+from .transitfit import split_lightcurve_file
 
 from .utils.text import ranges
 

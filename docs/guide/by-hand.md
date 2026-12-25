@@ -169,7 +169,7 @@ larger. To use all of them, leave out the first line.
 ## 7. TransitFit
 
 ```python
-from transitfit import run_retrieval
+from firefly.transitfit import run_retrieval
 
 limit = 1000 / curves.median_level()
 os.makedirs('firefly/data/ldtk', exist_ok=True)

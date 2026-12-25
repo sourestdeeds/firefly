@@ -16,10 +16,10 @@ import pandas as pd
 import pytest
 
 import firefly
-import transitfit
-from transitfit import calculate_logg, run_retrieval, split_lightcurve_file
-from transitfit.lightcurve import LightCurve
-from transitfit.plotting import quick_plot
+from firefly import transitfit
+from firefly.transitfit import calculate_logg, run_retrieval, split_lightcurve_file
+from firefly.transitfit.lightcurve import LightCurve
+from firefly.transitfit.plotting import quick_plot
 
 CALLABLES = {
     'run_retrieval': run_retrieval,
@@ -32,7 +32,8 @@ CALLABLES = {
 
 def _firefly_calls():
     """(file, line, name, number of positional args, keyword names) per call."""
-    for path in sorted(Path(firefly.__file__).parent.rglob('*.py')):
+    package = Path(firefly.__file__).parent
+    for path in sorted(p for p in package.rglob('*.py') if package / 'transitfit' not in p.parents):         # Firefly's own files, not the copy of TransitFit
         tree = ast.parse(path.read_text())
         for node in ast.walk(tree):
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
