@@ -1,7 +1,9 @@
 # Development
 
 This page is intended for anyone who wishes to change or extend Firefly. It describes how the code is organised, how to add a telescope, and how changes are
-tested. The full set of working rules is found in `CLAUDE.md`, at the root of the repository.
+tested. For how to report a problem or propose a change, see the
+[contributing guide](https://github.com/sourestdeeds/firefly/blob/main/CONTRIBUTING.md). The full set of working rules is found in `CLAUDE.md`, at the root of
+the repository.
 
 ## Structure of the code
 
@@ -83,7 +85,7 @@ previous version, and `post_process_compare.py` compares the output. Tests which
 3. Base the feature on published work. Begin with [the literature index](literature.md), and add any new papers to it. Values should be read directly from a paper, and
    if there is no published support for a choice, this should be stated.
 4. Report whether each criterion was met exactly as it was written.
-5. Update the documentation for anything which affects the user.
+5. Update the documentation for anything which affects the user, and add a line to `CHANGELOG.md`.
 
 ## Contributing changes
 

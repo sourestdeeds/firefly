@@ -121,6 +121,7 @@ reference/environment
 
 how-it-works
 limitations
+changelog
 ```
 
 ```{toctree}

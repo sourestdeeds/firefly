@@ -20,7 +20,7 @@ None is needed: nothing about a fit may change, and the test below is that it do
 | `exotic-ld` is not a dependency | Only the limb darkening methods `exotik` and `exoctk` use it. Firefly does not offer them and they already fail to import | |
 | Uploads are made by a GitHub workflow when a release is published, with PyPI's trusted publishing | No password or token is kept anywhere | Uploading by hand |
 
-**To be settled by the owner before a release:** whether the authors of TransitFit agree. The licence allows it, but they should be asked. If SPEARNET releases a version with the fix of ADR 0022 on PyPI, Firefly should depend on that and drop the copy.
+**Settled (2026-12-25):** the authors of TransitFit agree to the copy, as the owner states. If SPEARNET releases a version with the fix of ADR 0022 on PyPI, Firefly should depend on that and drop the copy.
 
 ## Acceptance test (written before the code)
 1. **The same fit.** `validation/scoreboard/dry_run.py` gives the same as 0.70.1, and a retrieval with a fixed seed gives the same samples, to the last digit, with the installed fork and with the copy.
@@ -41,5 +41,4 @@ None is needed: nothing about a fit may change, and the test below is that it do
 **A trap for the next move of a module:** the exposure smearing of ADR 0028 finds TransitFit's modules by their name. With the old name it would have found none, and long exposures would have been fitted as instantaneous without a word. The new test checks that it reaches five.
 
 ## What would make this wrong
-- TransitFit's authors would rather that it is not copied.
 - A script of a user that imports `transitfit` itself, as the guide on running the stages by hand does, must import `firefly.transitfit` instead. The guide and the example are changed; a note goes into the release.
