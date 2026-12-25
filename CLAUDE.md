@@ -285,6 +285,15 @@ mutation check: break the code in a few places and confirm the tests fail.
   depends on have finished and been read.
 - Be explicit about what was and was not verified; do not report a fit as good from the
   exit code alone.
+- **A blog post for each day of work on Firefly** (owner, 2026-12-25), on their website: the repository `sourestdeeds/sourestdeeds.github.io`, served from `main` (a clone is in `~/DEV/portfolio/`; if it is not attached
+  to the session, ask). One post for a day on which something was learned or released, none for a day without; written at the end of the day and dated with it, never backdated.
+  - **What:** one or two questions of the day and what was found, for a reader who does not know the code: why it was looked at, how it was tested, the result with its numbers, what was not met, what is next. 400 to 900
+    words, with one figure from the day's own runs. Not a list of pull requests.
+  - **Style:** the owner's own, as for the user pages of the docs (the sample is `git show 00e1885:README.md`, and `docs/guide/queue.md`): purpose first, full and fairly formal British sentences, terms defined in brackets on
+    first use, "we" when walking the reader through something, papers by author and year, no bold for emphasis, no marketing.
+  - **True:** every number from a run, an ADR or a paper that was read; results that failed are told as such. Nothing private (paths, keys, addresses, other people's work without their name).
+  - **How:** `_posts/YYYY-MM-DD-firefly-<topic>.md`, with the front matter of the post before it (`categories: [Firefly]`, `permalink: /blog/:title/`), pictures in `photos/firefly/` with alt text, under about 200 kB. Build it with
+    Jekyll, look at it at phone and desktop width, publish it, and check the live page.
 - **Long papers may be skimmed by cheap subagents** (Haiku, one page range each, read-only, told to quote exactly with page
   numbers); the lead then checks the quotes that carry weight against the extracted text and records the paper in
   `docs/literature.md` as `agent`, naming which quotes were checked. An agent's inference is not the paper's statement
