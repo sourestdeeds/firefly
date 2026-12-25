@@ -1,6 +1,6 @@
 # 0082: Which flagged points of a Kepler lightcurve to drop
 
-- Status: Proposed (2026-12-25): the test below was written before any flagged point was looked at
+- Status: Rejected (2026-12-25): criterion 4 is not met, so every flagged point is still dropped. The test below was written before any flagged point was looked at
 - Date: 2026-12-25
 
 ## Feature
@@ -21,6 +21,30 @@ The long cadence files of 40 hosts of confirmed planets, drawn with a fixed seed
 5. A point that carries both a flag that is kept and one that is not stays dropped, TESS, K2 and all other missions are as before (dry run), and breaks of the code are caught.
 
 **It becomes the default if 1 to 5 are met for at least one flag.** If a flag fails 2 it is dropped like the rest. No run of a whole fit is part of the test, since Kepler-7 b's would only show that nothing breaks; one is made and reported before the release.
+
+## Result (2026-12-25)
+`validation/quality/kepler_flags_2026-12-25.txt`: 631 files of the 40 hosts, 2.39 million points with a flux, of which 243,791 (10%) carry a flag and are dropped at present. The flags with an asterisk in the manual have no flux in any of the files, as it says.
+
+1. **Met by two flags.** Outside transit, against 0.009% of the unflagged points beyond 5 scatters:
+
+| Flag | Points | Beyond 5 | Scatter | Median | |
+|---|---|---|---|---|---|
+| 16, wheel zero crossing | 7,074 | 0.07% | 1.19 | +0.01 | not met |
+| 128, cosmic ray corrected | 31,699 | 2.09% | 1.36 | **+0.88** | not met |
+| 1024, sudden drop | 1 | | | | too few |
+| 2048, impulsive outlier | 24 | 46% | 6.5 | +3.1 | too few, and bad |
+| 8192, collateral cosmic ray | 60,340 | 0.01% | 1.01 | -0.06 | met |
+| 131072, rolling band in the aperture | 0 alone | | | | not tested |
+| 262144, rolling band in the mask | 16,219 | 0% | 1.03 | -0.01 | met |
+
+2. **Met by 8192 only:** 1,616 points within transit, scatter 1.05, median -0.01. For 262144 (361 points) they are 1.18 and -0.17.
+3. **Met:** 3.1% more points within transit.
+4. **Not met.** With the points of 8192 the depths of a star's transits agree better by over 2% in 7 stars, worse in 11 and the same in 22. The middle change is +0.24%, and the error of a depth falls by 0.9%.
+5. Not reached.
+
+**So nothing is changed.** With so small a middle change the count of 7 against 11 may be chance, and the yardstick is a weak one, but the gain is at most 1% of an error, which is not worth a second test. No fit was run.
+
+**What was learned:** points in which a cosmic ray was "found and corrected" are 0.9 scatters too bright on average, so leaving them in, as the names of the flags suggest and as is done for asteroseismology, would make transits shallower wherever they fall within one. Dropping them is right.
 
 ## What would make this wrong
 - A flag that is harmless for bright, quiet stars and not for others: the 40 hosts are those with deep transits.
