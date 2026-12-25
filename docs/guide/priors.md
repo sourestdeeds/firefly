@@ -139,7 +139,8 @@ The `archive` argument of `firefly()` and `priors()` accepts the following:
 - `'all'`, the mean of all archives after outliers are removed.
 - `'spearnet'`, the values published by SPEARNET.
 
-The archives are saved in `firefly/data/`, and downloaded again once they are more than 7 days old. The start of the output shows which
+The archives are saved in `firefly/data/`, and downloaded again once they are more than 7 days old, or if they were saved by
+an older version of Firefly which used fewer values. The start of the output shows which
 could be reached.
 
 The choice of archives is explained in [ADR 0021](../adr/0021-archive-review.md) and

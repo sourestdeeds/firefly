@@ -87,6 +87,21 @@ REQUIRED_COLUMNS = {'nasa': ('pl_name', 'pl_orbper', 'pl_tranmid'), 'kep': ('pl_
                     'oec': ('name', 'period'), 'org': ('NAME', 'PER')}      # ExoClock's table always has its columns: its rows are checked
 
 
+def lacks_columns(name, path):
+    '''
+    Whether the cached table at `path` was saved by a version of Firefly that asked NASA for fewer columns than this one, or cannot be read. A check that needs a
+    column which is not there says nothing (ADR 0079's was silent for a week after an upgrade). Only NASA's is asked for by its columns: False for the others.
+    '''
+    if name != 'nasa':
+        return False
+    try:
+        there = read_csv(path, nrows=0).columns
+    except Exception:
+        return True
+    wanted = NASA_URL.split('query=select+')[1].split('+from+')[0].split(',')
+    return not set(wanted) <= set(there)
+
+
 def check_table(name, table):
     '''
     Raise ValueError unless `table` (a download for the archive `name`) has at least MIN_ROWS rows and the columns
@@ -244,7 +259,7 @@ class ArchiveCatalog:
     def refresh_one(self, download_link, name):
         '''
         Cache an archive to firefly/data/{name}.csv.gz, refreshing it when it is
-        missing or older than ARCHIVE_MAX_AGE days. If a download fails or times
+        missing, older than ARCHIVE_MAX_AGE days or without a column that is needed (`lacks_columns`). If a download fails or times
         out, an existing (stale) cached copy is kept and used. Download errors
         are caught, not raised, and nothing is printed: refresh() reports them all at once.
 
@@ -259,7 +274,7 @@ class ArchiveCatalog:
         cached = os.path.exists(csv)
         if cached:
             age = datetime.now() - datetime.fromtimestamp(os.path.getctime(csv))
-            if age <= timedelta(days=ARCHIVE_MAX_AGE):
+            if age <= timedelta(days=ARCHIVE_MAX_AGE) and not lacks_columns(name, csv):
                 return 'current', ''
         try:
             with waiting(f'Downloading the {name.upper()} archive'):
