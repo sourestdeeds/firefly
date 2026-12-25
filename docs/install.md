@@ -1,12 +1,19 @@
 # Installation
 
-Firefly requires Python 3.10 or newer, and is installed with `pip` directly from the repository, for which `git` must be available.
+Firefly requires Python 3.10 or newer, and is installed with `pip`. It is best to use a new environment, as Firefly has a large number of
+dependencies.
+
+```bash
+pip install firefly-transitfit
+```
+
+The version on PyPI is an early release. To install the latest version of the code instead, which requires `git`, use:
 
 ```bash
 pip install git+https://github.com/sourestdeeds/firefly.git
 ```
 
-To change the code or run the examples, install from a clone instead:
+To change the code or run the examples, install from a clone:
 
 ```bash
 git clone https://github.com/sourestdeeds/firefly.git
