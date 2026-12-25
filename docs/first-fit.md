@@ -58,7 +58,7 @@ described in [priors](guide/priors.md).
 ```
 MAST: 8 TESS light curves for WASP-4 b (TIC 402026209), 120 s cadence, SPOC, sectors 2, 28-29, 69, 96, 103, 105-106.
 ...
-Quality mask 'default': removed 18570 of 153207 cadences (12.1%) in 8 files (from 4.9% in sector 28 to 30.8% in sector 106).
+Quality mask 'default': removed 2 of the 120605 cadences with a flux in 8 files. The other 32602 of 153207 (21.3%) were already left empty by the pipeline of the mission (from 7.3% in sector 2 to 38.0% in sector 106).
 
 Splitting up the lightcurves into separate epochs:
 Window: 4.8 h (0.15 of the orbit) is kept on either side of each transit, rather than 13.0 h, so that the secondary eclipse and phase curve are not included.

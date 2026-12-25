@@ -79,7 +79,7 @@ class TessMission(Mission):
         self.cadence = cadence
         self.bitmask = bitmask
         self.tic_id = tic_id
-        self.masked = []          # (label, cadences removed, cadences) per file, for the summary line
+        self.masked = []          # (label, cadences with a flux that were removed, cadences without one, cadences) per file, for the summary line
 
     @staticmethod
     def trend_limit(half_length, level, order):
@@ -260,7 +260,9 @@ class TessMission(Mission):
             for flag in BITMASKS[self.bitmask]:
                 mask |= int(flag)
             kept = df[(df['QUALITY'].to_numpy().astype(int) & mask) == 0].drop('QUALITY', axis=1)
-            self.masked.append((sector_of(mast_name) or mast_name, len(df) - len(kept), len(df)))
+            empty = df[['TIME', 'PDCSAP_FLUX']].isna().any(axis=1).sum()
+            left = kept[['TIME', 'PDCSAP_FLUX']].notna().all(axis=1).sum()
+            self.masked.append((sector_of(mast_name) or mast_name, int(len(df) - empty - left), int(empty), len(df)))
         else:
             kept = df.drop('QUALITY', axis=1)
         kept = kept.rename(columns={'TIME': 'Time',

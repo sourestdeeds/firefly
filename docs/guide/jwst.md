@@ -34,7 +34,7 @@ and are shown in [a first fit](../first-fit.md).
 Target: WASP-39 b, the closest match to 'wasp39b' (88%); also close: WASP-139 b (82%), WASP-3 b (80%), WASP-13 b (75%).
 ...
 MAST: 2 TESS light curves for WASP-39 b (TIC 181949561), 120 s cadence, SPOC, sectors 51, 91.
-Quality mask 'default': removed 12038 of 37487 cadences (32.1%) in 2 files (from 25.8% in sector 91 to 39.1% in sector 51).
+Quality mask 'default': removed 1 of the 19201 cadences with a flux in 2 files. The other 18286 of 37487 (48.8%) were already left empty by the pipeline of the mission (from 43.5% in sector 91 to 54.6% in sector 51).
 ...
 MAST: 1 JWST product for WASP-39 b: NIRISS/SOSS CLEAR;GR700XD, proposal 1366.
 

@@ -52,15 +52,16 @@ def sector_of(path):
 
 def quality_mask_line(records, bitmask):
     '''
-    What the quality mask removed, over every file together. `records` is a list of (label, removed, total) per
-    file. Gives the totals, the share and, if there are several files, the lowest and highest share of one file.
+    What the quality mask removed, over every file together, and how many cadences had no flux to begin with. `records` is a list of
+    (label, removed, empty, total) per file, where `removed` counts only the flagged cadences that had a flux. The mission's pipeline
+    leaves the flux of nearly every flagged cadence empty, so the mask itself removes very few. Gives the totals, the share that is empty
+    and, if there are several files, the lowest and highest share of one file.
     '''
-    removed = sum(r for _, r, _ in records)
-    total = sum(t for _, _, t in records)
-    share = 100 * removed / total if total else 0.
-    line = (f"Quality mask '{bitmask}': removed {removed} of {total} cadences ({share:.1f}%) "
-            f"in {plural(len(records), 'file')}")
-    shares = [(100 * r / t, label) for label, r, t in records if t]
+    removed, empty, total = (sum(r[k] for r in records) for k in (1, 2, 3))
+    share = 100 * empty / total if total else 0.
+    line = (f"Quality mask '{bitmask}': removed {removed} of the {total - empty} cadences with a flux in {plural(len(records), 'file')}. "
+            f'The other {empty} of {total} ({share:.1f}%) were already left empty by the pipeline of the mission')
+    shares = [(100 * e / t, label) for label, _, e, t in records if t]
     if len(shares) > 1:
         low, high = min(shares), max(shares)
         line += f' (from {low[0]:.1f}% in {low[1]} to {high[0]:.1f}% in {high[1]})'
