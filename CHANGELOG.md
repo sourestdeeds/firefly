@@ -6,6 +6,10 @@ The changes which affect the user are listed here, with the most recent first. T
 Until version 1.0, a new feature or a change to existing behaviour increases the middle number, and a correction the last. A change
 which may require a script to be edited is marked **Breaking**.
 
+## Unreleased
+
+Nothing yet.
+
 ## 0.71.1 (25 December 2026)
 
 - The NASA archive is downloaded again if the saved copy is from an older version of Firefly and lacks values which are now needed. Previously,
