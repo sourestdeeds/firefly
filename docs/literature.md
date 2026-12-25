@@ -164,6 +164,7 @@ a lower bound).
 | 1408.3853 | Vanderburg and Johnson 2014, K2SFF | **raw**, arclength section | Transits preserved (tested on 6.5 days) | ADR 0028 |
 | 1603.09167 | Aigrain et al. 2016, K2SC | **raw** (2026-12-13) | "the pdc correction alone is not sufficient for K2" | ADR 0028; `mission='k2'` warning |
 | 1607.00524 | Luger et al. 2016, EVEREST | **agent** | Transits preserved | ADR 0028 |
+| 1409.1366 | Handberg & Lund 2014, the KASOC filter for Kepler time series | **raw**, Table A1 only | Which quality flags they ignore, correct for or remove: 16, 128, 2048 and 8192 are ignored, 1024 corrects a jump, 1, 32, 256 and 4096 are removed | ADR 0082 |
 | 1203.1382 | Stumpe et al. 2012, Kepler PDC I | **agent** (ADR 0028 said not opened) | "preserving planet transits" | ADR 0028 |
 | 1203.1383 | Smith et al. 2012, Kepler PDC II | **raw** (2026-12-13) | PDC-MAP; an empirical prior from the sample of fitted coefficients is the closest thing to a published bound on detrending | ADR 0028, 0030 |
 | 1006.5680 | Kipping and Bakos 2010, TrES-2 b short cadence | **raw** (2026-12-13) | "Not recommended for scientific use" refers to the 2010 DR5 release, not the PDC-MAP products now used (retracted misreading) | `literature-notes` |
