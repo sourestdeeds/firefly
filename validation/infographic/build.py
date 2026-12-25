@@ -1,10 +1,10 @@
 """The one page infographic of Firefly, docs/_static/firefly-infographic.pdf, with its chart drawn from a scoreboard file.
 python -I build.py <chrome or chromium> [<scoreboard text file>]        (run from the root of the repository)"""
-import base64, pathlib, re, subprocess, sys, tempfile
+import base64, pathlib, re, statistics, subprocess, sys, tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 chrome = sys.argv[1]
-board = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'validation/scoreboard/reported_0660_round_one_2026-12-25.txt'
+board = pathlib.Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / 'validation/scoreboard/reported_0660_both_rounds_2026-12-25.txt'
 rows, text = [], board.read_text()
 for line in text.split('\n'):
     m = re.match(r'\s*(\S.*? [a-z])\s+Rp/R\*\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)\s+[\d.]+\s+([\d.]+)', line)
@@ -14,7 +14,7 @@ for line in text.split('\n'):
 rows.sort(key=lambda r: -r[1])
 planets = len(rows)
 missed = int(re.search(r'new: \d+ planets, (\d+) without', text)[1])
-median = float(re.search(r'new:.*median distance Rp/R\* ([\d.]+)%', text)[1])
+median = statistics.median(abs(p) for _, p, _ in rows)          # not from the last line, which is rounded once already
 close = sum(abs(p) < 5 for _, p, _ in rows)
 
 # the chart: one dot for each planet, with the error of the fit
@@ -85,9 +85,9 @@ footer a {{ color: #b6f23c; text-decoration: none }}
 <section class="top"><figure><img src="data:image/webp;base64,{plot}" alt="The folded transits of WASP-43 b"><figcaption>The result for WASP-43 b. 138 transits observed by TESS are folded together, with the fitted model as a black line. The inset shows the star and planet to scale.</figcaption></figure>
 <div><h2>From a name to a result</h2><ol>{flow}</ol></div></section>
 <section><h2>One planet, many telescopes</h2><ul class="scopes">{scopes}</ul><p class="note">Each can be fitted separately, or together in a single fit.</p></section>
-<section class="two"><div><h2>Fitted against published Rp/R*</h2>{svg}<p class="note">Rp/R* is the radius of the planet compared with that of its star. Fitted to TESS alone, using only the name of each planet and the default settings. One run of each, version 0.66.0, December 2026. The bars are the errors of the fit alone.</p></div>
+<section class="two"><div><h2>Fitted against published Rp/R*</h2>{svg}<p class="note">Rp/R* is the radius of the planet compared with that of its star. Fitted to TESS alone, using only the name of each planet and the default settings. The mean of two runs of each, version 0.66.0, December 2026. The bars are the errors of the fit alone.</p></div>
 <div><h2>How well does it do?</h2><div class="stats">
-<div><span class="big">{planets - missed} of {planets}</span><p>test planets had their transit found.</p></div>
+<div><span class="big">{planets - missed} of {planets}</span><p>test planets had their transit found, in both runs.</p></div>
 <div><span class="big">{median:.1f}%</span><p>is the median difference from the published Rp/R*.</p></div>
 <div><span class="big">{close} of {planets}</span><p>are within 5%. The furthest, {max(rows, key=lambda r: abs(r[1]))[0].replace(' ', '&nbsp;').replace('-', '&#8209;')}, differs by {max(abs(r[1]) for r in rows):.0f}%.</p></div></div>
 <div class="limits"><h2>Where to be careful</h2><p>Not every wrong fit is recognised. Of 29 earlier fits which were far from the published values, 11 showed no sign of a problem. The errors are probably too small, as correlated noise is not included in the model. A result should always be compared with published values.</p></div></div></section>
