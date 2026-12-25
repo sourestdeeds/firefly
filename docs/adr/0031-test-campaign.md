@@ -332,3 +332,13 @@ Each is reported as met or not. The targets are those of 2026-12-11 and are not 
 3. Smaller for all three: Rp/R\* 1.04% (1.81%), a/R\* 2.05% (2.26%), i 0.44% (0.68%).
 4. None of the 11 planets that had a transit is worse by the rule. The two values the script marks (55 Cnc e's a/R\*, KELT-11 b's Rp/R\*) are of planets that had none.
 5. **Not met:** KELT-11 b (Rp/R\* 3.6 sigma and 9.6% off), as known beforehand, and WASP-43 b (a/R\* 3.07 sigma and 2.5% off) are both called `no inconsistency found`. 55 Cnc e (a/R\* 19% off) is questioned.
+
+**The result, both runs (2026-12-25, `validation/scoreboard/reported_0660_both_rounds_2026-12-25.txt`; the values are the means of the two).**
+1. **Met.** A transit in all 14 planets in both runs, where the baseline had 11. No fit had to be repaired.
+2. **Not met.** 42 of 56 values are within 1 sigma (39 asked), but 50 within 2 (53 asked). Each run by itself gives 42 and 50, and 41 and 50. Of the six beyond 2 sigma four belong to the three planets whose transit the baseline had missed (55 Cnc e's a/R\* and i, KELT-11 b's and WASP-127 b's Rp/R\*); there an Rp/R\* 47% off (WASP-127 b) counted as 1.6 sigma, as its errors for these three were from 6 to over 100 times larger. The other two are WASP-39 b's Rp/R\* (2.1, 1.9 before) and WASP-43 b's a/R\* (3.0, 3.1 before). So the count of 2 sigma rewarded the baseline for its failures, and was a poor yardstick; it stays not met.
+3. **Met.** The middle distances are Rp/R\* 1.15% (1.81%), a/R\* 2.05% (2.26%) and i 0.47% (0.68%).
+4. **Met.** None of the 11 planets that had a transit is worse by over 1 sigma in any parameter.
+5. **Not met.** KELT-11 b (Rp/R\* 3.5 sigma, 9.5% off) and WASP-43 b (a/R\* 3.03 sigma, 2.5% off) are called `no inconsistency found` in both runs. 55 Cnc e (a/R\* 20% off) is questioned in both.
+6. **Met.** The two runs agree within 1 error everywhere. The furthest are GJ 3470 b's Rp/R\* (0.95 of the smaller error) and 55 Cnc e's (0.84); the other 12 planets agree within half an error in all three.
+
+**So four of six are met.** Exit criterion A of this campaign asks for no fewer than 39 within 1 sigma and 54 within 2, and no planet without a transit: the first and the last hold and the second does not. Whether that is enough is the owner's to say. What is left is not chance, as the second run repeats it: 55 Cnc e's shape, KELT-11 b's radius, for which TESS and the published value disagree, and WASP-43 b's a/R\*, whose target is doubtful.
