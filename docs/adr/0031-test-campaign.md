@@ -325,3 +325,10 @@ Much has changed since the baseline of 2026-12-13 (0.22.1): the window cap, circ
 6. The two runs of a planet agree within 1 error in Rp/R\*, a/R\* and i. HD 3167 b, which did not, is not among the fourteen.
 
 Each is reported as met or not. The targets are those of 2026-12-11 and are not touched, though some are doubtful.
+
+**After the first of the two runs (2026-12-25, `validation/scoreboard/reported_0660_round_one_2026-12-25.txt`).** This is not the result: 1, 4 and 6 need the second run, which had begun.
+1. A transit in all 14, where the baseline had 11.
+2. **Half met:** 42 of 56 values within 1 sigma (39 asked), but 50 within 2 (53 asked). The errors are smaller than the baseline's where it had missed the transit, whose very wide errors counted as close.
+3. Smaller for all three: Rp/R\* 1.04% (1.81%), a/R\* 2.05% (2.26%), i 0.44% (0.68%).
+4. None of the 11 planets that had a transit is worse by the rule. The two values the script marks (55 Cnc e's a/R\*, KELT-11 b's Rp/R\*) are of planets that had none.
+5. **Not met:** KELT-11 b (Rp/R\* 3.6 sigma and 9.6% off), as known beforehand, and WASP-43 b (a/R\* 3.07 sigma and 2.5% off) are both called `no inconsistency found`. 55 Cnc e (a/R\* 19% off) is questioned.

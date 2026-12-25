@@ -14,7 +14,7 @@ Three things are left behind by each run:
 
 ```
 firefly/
-├── folded/WASP-4 b NASA SPOC 19-Dec-2026 09:05:47.zip   TESS-only run: the zip is in a folder named for the fitting mode
+├── folded/WASP-4 b NASA SPOC 25-Dec-2026 02:16:50.zip   TESS-only run: the zip is in a folder named for the fitting mode
 ├── data/spear.csv                                       one row per TESS-only fit, appended after each run
 ├── plots/
 │   ├── density/WASP-4 b.png                             the density plot
@@ -71,15 +71,15 @@ The files below are from a fit of WASP-4 b, using 126 lightcurves and one filter
 
 The values to quote for Rp/R\*, a/R\*, the inclination and b are found in `posterior.csv`. This contains the median of the
 posterior for each parameter, with errors given by the 16th and 84th percentiles. The same values are shown at the end of
-the console output, in `spear.csv` and on the density plot. The example below is for WASP-4 b, using 32 of its 126
+the console output, in `spear.csv` and on the density plot. The example below is for WASP-4 b, using all 126
 lightcurves.
 
 ```
 Parameter,Filter,Median,Lower_error,Upper_error,Best,Below
-a/r*,-,5.400866304879977,0.08031999218274333,0.05966073327628152,5.384336421838222,0.41648397711689183
-inc,-,88.18833088324085,0.8405007571624878,1.0768994312758906,87.95983462022393,0.4016116353457788
-rp/r*,0,0.1517329258878186,0.0006178057196306042,0.0007579545668319199,0.15203867457666204,0.6631450038846043
-b,-,0.17060486061568553,0.1004335821500688,0.07584266475513624,0.1916828027928364,0.5969617533600869
+a/r*,-,5.458137040414695,0.04218395615756876,0.035058905723824196,5.444767678538658,0.37851927140563657
+inc,-,88.57781652467496,0.5686034123377794,0.7886295436325099,88.3917935419058,0.37779561803245837
+rp/r*,0,0.15195339095271712,0.0003766437784858967,0.0004170232458650114,0.15200261077838373,0.5450479847038807
+b,-,0.1354108965913211,0.07470851077636961,0.052957045545621945,0.15280638295469437,0.6197920885318361
 ```
 
 The column `Best` is the value reported by TransitFit, which is the single sample with the highest likelihood. When the
@@ -98,13 +98,13 @@ The remaining parameters are found in `summary_output.csv`, the table created by
 
 ```
 Parameter,Telescope,Filter,Epoch,Best,Error
-a/r*,-,-,-,5.442312323842792,0.03737367784035201
-a/AU,-,-,-,0.023082077300797147,0.0011649382906314168
-inc,-,-,-,88.35029665976803,0.6255094900013486
-rp/r*,-,0,-,0.152196750971277,0.000395389297147012
-q0,-,0,-,0.3429006607031652,0.010248384340353996
-q1,-,0,-,0.2965573663789473,0.008687699498262518
-P,-,-,-,1.3382310048348227,-
+a/r*,-,-,-,5.444767678538658,0.03660022310571716
+a/AU,-,-,-,0.023092491015321133,0.001165012511174197
+inc,-,-,-,88.3917935419058,0.6278959267322562
+rp/r*,-,0,-,0.15200261077838373,0.00038981788307918284
+q0,-,0,-,0.34943545995050085,0.010563586773377815
+q1,-,0,-,0.3020119951377197,0.008912041790451849
+P,-,-,-,1.338231007990055,-
 ```
 
 - A `-` in the Telescope, Filter or Epoch column means that the parameter is shared. In a folded fit, a/R\*, the inclination
@@ -186,13 +186,12 @@ wrong by more than 15% and three times their error, all of which had an impact p
 ## The verdict
 
 A fit can finish without error and still be wrong. For this reason, Firefly looks for signs of a problem in its own output,
-and ends each run with a verdict and the reasons for it. The example below is for HD 3167 b, a small planet whose
-inclination is difficult to measure from its transits.
+and ends each run with a verdict and the reasons for it. The example below is for HAT-P-26 b, for which
+TESS has only 3 transits.
 
 ```
 Verdict: questionable solution.
-- The inclination is weakly constrained by the data: its uncertainty is 0.25 of the prior's width, so it and a/R* may be one of several degenerate solutions.
-- a/R* is weakly constrained by the data: its uncertainty is 0.66 of the prior's width, so it and the inclination may be one of several degenerate solutions.
+- a/R* is poorly constrained by the data. Its error is 0.62 of the width of the prior, so it and the inclination may be one of several equally good solutions.
 Not tested: whether another solution fits equally well (a single run cannot show it).
 ```
 
