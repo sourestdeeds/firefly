@@ -168,4 +168,6 @@ a record of the decisions behind each feature. A summary on a single page is ava
 | Design | [How it works](https://sourestdeeds.github.io/firefly/how-it-works.html), [the design decisions](https://sourestdeeds.github.io/firefly/design-decisions.html), [the roadmap](https://sourestdeeds.github.io/firefly/roadmap.html), [development](https://sourestdeeds.github.io/firefly/development.html) |
 | Citing | [Citing Firefly](https://sourestdeeds.github.io/firefly/citing.html) |
 
-The source of the documentation can be found in `docs/`, and the working rules of the project in `CLAUDE.md`.
+The changes in each version are listed in the [changelog](CHANGELOG.md). To report a problem or propose a change, see the
+[contributing guide](CONTRIBUTING.md). The source of the documentation can be found in `docs/`, and the working rules of the project in
+`CLAUDE.md`.
