@@ -63,9 +63,9 @@ simultaneously fit transit parameters using nested sampling retrieval.
 </p>
 
 #### Installation
-Firefly requires Python 3.10 or newer, and is installed directly from the repository.
+Firefly requires Python 3.10 or newer.
 ```bash
-pip install git+https://github.com/sourestdeeds/firefly.git
+pip install firefly-transitfit
 ```
 As the TransitFit release on PyPI is no longer maintained, Firefly includes a fork of the
 [SPEARNET repository](https://github.com/SPEARNET/TransitFit), with a correction to how the period and t0

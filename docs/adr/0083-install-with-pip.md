@@ -1,6 +1,6 @@
 # 0083: Install Firefly with pip, with TransitFit inside it
 
-- Status: Accepted (2026-12-25, 0.71.0): built and tested; **not yet on PyPI**, which waits for the owner. The test below was written before the code
+- Status: Accepted (2026-12-25, 0.71.0): built and tested, and on PyPI since the same day as an early release (0.71.0), by the owner's decision, since a pending publisher does not hold the name. The test below was written before the code
 - Date: 2026-12-25
 
 ## Feature
