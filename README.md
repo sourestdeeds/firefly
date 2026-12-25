@@ -139,14 +139,16 @@ MAST: 5 TESS light curves for WASP-43 b (TIC 36734222), 120 s cadence, SPOC, sec
 Quality mask 'default': removed 7897 of 94510 cadences (8.4%) in 5 files (from 2.7% in sector 62 to 21.3% in sector 35).
 
 Splitting up the lightcurves into separate epochs:
-Window: +-2.9 h (0.15 of the orbit) around each transit, not +-7.0 h: a longer one would hold the secondary eclipse and the phase curve.
+Window: 2.9 h (0.15 of the orbit) is kept on either side of each transit, rather than 7.0 h, so that the secondary eclipse and phase curve are not included.
 Cut 145 epochs from 5 files: kept 138, discarded 7 with no data within 0.25 x T14 of a predicted transit (sector 9: epochs 13, 29; sector 35: epochs 19; sector 62: epochs 30; sector 89: epochs 33; sector 100: epochs 7, 30).
 Light curves: 138 generated, all used.
+Levels: each lightcurve is divided by its median and kept within 5% of 1, with detrending limits of +-0.168 of the flux per day.
 
-NASA predicts the transit 6.0 min from ExoClock at the data (0.1 sigma, errors inflated): ExoClock kept.
-Ephemeris priors: P sigma 1.00e-07 d (ExoClock uncertainty x2.05, as measured in ADR 0025); t0 moved 2875 epochs from 2457650.4091 to 2459989.1470 to sit on the data.
+NASA predicts the transit 6.0 min from ExoClock at the time of the data (0.1 sigma, after increasing the errors). ExoClock is used.
+Ephemeris priors: P sigma 1.00e-07 d (the ExoClock error increased by a factor of 2.05); t0 moved by 2875 epochs, from 2457650.4091 to 2459989.1470, to the transit closest to the data.
 Ephemeris from the data (138 of 138 curves): P = 0.81347405 +- 1.8e-08 d (archive 0.81347406), T0 = 2459963.92925 +- 2.0e-05.
-Gaussian priors on P and t0 set at the data ephemeris: sigma 1.0e-07 d and 1.0e-04 d (5 x its errors, with a floor).
+Priors on P and t0 centred on the ephemeris from the data, with widths of 1.0e-07 d and 1.0e-04 d (5 times its errors, or a minimum value).
+Transit in the data: TESS, depth 0.99 +- 0.0015 of the expected, S/N 652 from 138 curves, lasting 1.25 h.
 ```
 
 # Documentation
