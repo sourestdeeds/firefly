@@ -155,7 +155,8 @@ Transit in the data: TESS, depth 0.99 +- 0.0015 of the expected, S/N 652 from 13
 
 The documentation is at **<https://sourestdeeds.github.io/firefly/>**. It includes a guide for each telescope and
 for the settings available to the user, a reference for every argument, output file, warning and environment variable, and
-a record of the decisions behind each feature.
+a record of the decisions behind each feature. A summary on a single page is available as a
+[PDF](https://sourestdeeds.github.io/firefly/_static/firefly-infographic.pdf).
 
 | | |
 |---|---|
