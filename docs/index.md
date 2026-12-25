@@ -34,7 +34,8 @@ lightcurves supplied by the user, either separately or together in a single fit.
 
 The aim of Firefly is for a fit of any planet, using only its name and the default settings, to agree with the published
 values. How closely this is currently achieved, and where it is not, is described in [checking a fit](checking-a-fit.md)
-and [the limitations](limitations.md).
+and [the limitations](limitations.md). A summary of Firefly on a single page is also available as a
+[PDF](https://sourestdeeds.github.io/firefly/_static/firefly-infographic.pdf).
 
 ## Where to begin
 
