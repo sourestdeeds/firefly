@@ -65,7 +65,7 @@ Nothing yet.
 - The density plot includes the star and planet to scale.
 - A script no longer requires `if __name__ == '__main__':` to make use of several cores.
 
-## 0.10 to 0.21 (6 to 8 December 2026)
+## 0.10 to 0.21 (29 November to 8 December 2026)
 
 - The code was rewritten. The differences are listed in
   [what differs from the pre-rewrite code](https://sourestdeeds.github.io/firefly/legacy-differences.html).
