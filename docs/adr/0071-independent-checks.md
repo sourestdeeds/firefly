@@ -121,7 +121,7 @@ It is a weak check, and the console says so: the archive's value is often from t
 - Too many rows: a user who sees a disagreement in every run stops reading. The archive's inclination would do that for half of all planets, so it is compared through the duration, and against the data, not against the archive's own duration.
 - A duration measured on a transit distorted by the fit's own baseline.
 
-## Amendment (2026-12-26, written before the code): the duration is not used under an S/N of 20
+## Amendment (2026-12-26, written before the code): the duration is not used under an S/N of 20 (**rejected: 2 not met**)
 **Why.** Step 1 was tested, and met its criterion, for transits with an S/N of 20 or more. The code measures and uses the duration from an S/N of 7.1, the limit for a transit to be seen at all. The 96 injections of ADR 0050 show what it does below: right within 3% or 3 errors for 5 of 14, and eight fits questioned, each for a wrong duration. The limit is the one of the test above, not one chosen on these injections.
 
 **What changes.** Under an S/N of 20 no duration is stated, compared with the archive's, or read by the verdict. Nothing else.
@@ -131,3 +131,10 @@ It is a weak check, and the console says so: the archive's value is often from t
 2. The known failures of criterion 2 above that are flagged stay flagged, and none of the scoreboard's fits near the published values is newly questioned.
 3. The dry run gives the same priors, curves and call; mutations of the limit are caught.
 A fit that is far off and was questioned for the duration alone will no longer be: how many is reported.
+
+**Result (2026-12-26): not adopted.**
+1. Met. Fits over 3 errors off would be questioned 3.8 times as often as the others in the default arm, as now, and 2.7 times with the star's prior (3.2 now). Five fits of that arm would no longer be questioned, two of which are far off.
+2. **Not met.** Of the saved fits, six far from the published values are flagged now and one would be with the limit. The three of HAT-P-26 b with every mission, which the check was made for, have an S/N of 12.5 in the filter that decides, and there the measured duration is right (148 minutes; the archive's 2.46 h are 147.6).
+3. Not reached. The limit itself was built and its mutations caught, and it was taken out again.
+
+**What was learned.** The S/N does not separate the right from the wrong: HD 3167 b's duration is wrong at an S/N of 12.8 and HAT-P-26 b's right at 12.5. What is particular to HD 3167 b is not known; its depth is 300 ppm, and slow variation of the star of that size next to a transit would make it look longer. Until that is understood a question about the duration of a very shallow transit is weak evidence, and the page on the results says so.

@@ -174,7 +174,8 @@ properties of the star or TransitFit, and so provides an independent check on al
 - If the transit found by the fit differs by more than 5%, the verdict is `questionable solution`, since the fitted geometry is unlikely
   to be correct.
 
-In tests using transits of a known duration, 99% were measured to within 3% or three times their error. It is not measured for long
+In tests using transits of a known duration, 99% were measured to within 3% or three times their error. This is for an S/N of 20 or more.
+For very shallow transits the duration can be wrong, as for HD 3167 b, where it was too long by 45%. It is not measured for long
 exposures, such as the long cadence data from Kepler. A fit can also have the correct duration but the wrong geometry, in which case this
 check gives no warning ([ADR 0071](adr/0071-independent-checks.md)).
 

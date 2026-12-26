@@ -17,6 +17,11 @@ Setting `level_bound=0.05` prevented this in every case it was tried on with TES
 The same problem occurs with precise lightcurves provided by the user. It affected all eight stars in a test using simulated PLATO data
 ([ADR 0059](adr/0059-firefly-on-plato-like-curves.md)), so `level_bound=0.05` is recommended for these.
 
+### A shallow transit can be questioned without cause
+
+The duration of the transit in the data is used to check the fit. For HD 3167 b, with an S/N of around 9, the duration was often measured incorrectly, and some
+fits were questioned as a result ([ADR 0050](adr/0050-injection-and-recovery.md)).
+
 ### Not every wrong fit is recognised
 
 Of 29 fits which were far from the published values, 11 showed no sign of a problem ([ADR 0049](adr/0049-a-verdict-on-every-fit.md)). The check for
