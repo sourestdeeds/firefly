@@ -57,4 +57,7 @@ So the condition for proposing it as the default (1 and 3) is not fulfilled.
 ## Results of criterion 4 (2026-12-21)
 **4. Half met.** Option off (0.40.0 against 0.37.0): 0 differences in four settings and a joint fit. Option on: **not met as written** ("only the row of `a`"). P and t0 move as well, because the mid-times are measured with a transit shape that uses a/R\*, so the data ephemeris comes out at a neighbouring reference epoch. WASP-4 b and WASP-43 b: the same period to 3e-9 d, and the same line. TrES-2 b: P moves by 1.7e-7 d (0.4 of its error), its error halves and one more curve is kept. The criterion overlooked that step; nothing else changed.
 
+## What the injections add (2026-12-26, criterion 4 of ADR 0050: met)
+On the same 96 injections b is within 0.2 of the truth in 96% of the fits with the star's prior and 86% without; by the medians a run reports, 96 and 93%. The fit is nearer to the truth in 57 of 96 for Rp/R\*, 64 for a/R\* and 56 for b, and its errors are 7 to 11% smaller without holding the truth less often. HD 3167 b's Rp/R\* is still too large, by 4% in place of 5%. The caveat written beforehand holds: a/R\* was drawn from this very width, so this says what the prior does when the star is right. **It stays an option:** criteria 1 and 2 above were not met, and the gain in what is reported is small.
+
 **Seen on the way:** for TrES-2 b the archive's a and stellar radius give a/R\* 6.85 (its composite row mixes papers), the star's mass and radius 7.61; the published median is 7.94.

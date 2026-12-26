@@ -1,6 +1,6 @@
 # 0050: Injection and recovery: are the values and the errors honest?
 
-- Status: **Proposed** (2026-12-21); acceptance test written before the runs
+- Status: **Accepted** (2026-12-26): run on 0.69.2, 96 injections an arm. Criterion 1 not met (the errors of Rp/R\* are too small by about a third), 2 to 5 met; acceptance test written before the runs
 - Date: 2026-12-21
 
 ## Feature
@@ -27,6 +27,30 @@ At least 80 injections an arm. For Rp/R\*, a/R\* and b, z = (fitted - injected) 
 5. **The tool is checked first:** a transit injected with no noise added to a flat curve and read back by batman differs by under 1e-9; the real transit is outside every window; an injection of depth zero gives `do not use`.
 
 **Amended 2026-12-24, before the two arms were run:** they are made with 0.69.2 and not 0.39.0. The default has changed since: `level_bound=0.05`, and the verdict's words (`no valid solution` for `do not use`, `questionable solution` for `caution`). The criteria read the same.
+
+## Results (2026-12-26; 0.69.2, 96 injections an arm, no tracebacks)
+**Two ways to read them.** The script scores TransitFit's highest-likelihood sample with its symmetric error (`report_best_2026-12-26.txt`), which was what a run reported when it was written. Since 0.52.0 a run reports the median with an error on either side (`reported.py`, `report_reported_2026-12-26.txt`). Both are given, and no criterion changes with the choice, except the part of 1 on a/R\* and b.
+
+| Default arm, 95 fits | Within 1 error (68%) | Within 2 (95%) | Median z | Median offset | Errors too small by |
+|---|---|---|---|---|---|
+| Rp/R\*, as reported | 53% | 84% | -0.02 | -0.01% | 1.34 |
+| a/R\*, as reported | 60% | 93% | +0.07 | +0.2% | 1.12 |
+| b, as reported | 68% | 97% | -0.15 | -0.003 | 1.00 |
+| Rp/R\*, best sample | 48% | 79% | +0.06 | +0.02% | |
+| a/R\*, best sample | 56% | 88% | -0.09 | -0.1% | |
+| b, best sample | 69% | 88% | -0.04 | -0.001 | |
+
+1. **Not met.** The errors of Rp/R\* are overconfident: they would have to be a third larger for 68% of them to hold the truth. By what is reported a/R\* and b meet it; by the best sample none of the three does. With the star's prior it is the same (Rp/R\* 53 and 85%). The injections of one star share its noise: with the stars drawn again at random the 53% could be anything from 43 to 63%, which still leaves out 68%.
+2. **Met** in both arms: Rp/R\* is not biased over the eight stars. **One star is:** HD 3167 b's comes out 5% too large (median z +1.4), as shallow transits do when b runs high. Without it the numbers above are 55 and 88%.
+3. **Met, but for a part that was not tested.** `no valid solution` was given to 1 of 85 fits within 3 errors (none of 86 by the medians), and a fit over 3 errors off is questioned 4 times as often as the others (9 of 11 against 17 of 85; by the medians 8 of 10 against 18 of 86). No fit ended with a planet that misses the star, so whether 95% of those are recognised could not be seen (the three that broke down, below, are counted among those over 3 errors).
+4. **Met.** b is within 0.2 of the truth in 96% of the fits with the star's prior and 86% without (96 and 93% by the medians), and Rp/R\* is not worse. See ADR 0051.
+5. **Met.** The injected curve read back differs from the model by 1e-16, no window comes nearer to the real transit than 0.095 of the period, and a depth of zero gave `do not use` (0.39.0). One thing said above is not quite so: the windows of the planet nearest to its star reach the eclipse by 0.005 of the period.
+
+**Looked at afterwards, so an indication and no test.** The four stars whose scatter is over 1.4 in chi-squared per point (HD 3167, 55 Cnc, KELT-11, WASP-127) have Rp/R\* within 1 error in 45% of the fits, the four at about 1 in 60%. Errors made larger by the root of that chi-squared would give 57% (Rp/R\*), 72% (a/R\*) and 76% (b): it mends some of Rp/R\* and makes the others too cautious. The rest is probably noise that is correlated in time and spots on the star (WASP-43 b has a chi-squared of 1 and still 42%).
+
+**Three injections broke down in both arms:** numbers 17, 33 and 41, all of 55 Cnc e with the planet near the edge of the star (b of 0.88, 0.83 and 0.80), though the transit is plain in the data (S/N 38 to 59). The fits give an Rp/R\* of 0.009 to 0.017 for 0.022, in one case with errors of zero, as the sampler ended on a single point at the lower limit. All six are questioned or called `no valid solution`. So `level_bound` does not prevent every failure on the brightest stars, and a planet that crosses near the edge is the case to look at.
+
+**The duration check misleads for shallow transits.** The duration measured from the data (ADR 0071) is right within 3% or 3 errors for 98.6% of the injections with S/N of 20 or more and b under 0.8, as was found before (`durations_2026-12-26.txt`). Under an S/N of 20, for which it was never tested but where the verdict uses it, it is right for 36%: HD 3167 b's comes out 45% too long. All eight fits it questioned there it questioned for a wrong duration. So part of what criterion 3 counts was right for a wrong reason. This goes to ADR 0071.
 
 ## What would make this wrong
 - Eight stars, all with known planets, bright and mostly quiet: not the TESS population.

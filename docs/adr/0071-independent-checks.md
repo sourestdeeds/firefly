@@ -120,3 +120,14 @@ It is a weak check, and the console says so: the archive's value is often from t
 - Two ways that share a source and agree for that reason. The table above says what is shared; the console must not count such an agreement as support.
 - Too many rows: a user who sees a disagreement in every run stops reading. The archive's inclination would do that for half of all planets, so it is compared through the duration, and against the data, not against the archive's own duration.
 - A duration measured on a transit distorted by the fit's own baseline.
+
+## Amendment (2026-12-26, written before the code): the duration is not used under an S/N of 20
+**Why.** Step 1 was tested, and met its criterion, for transits with an S/N of 20 or more. The code measures and uses the duration at any S/N. The 96 injections of ADR 0050 show what it does below: right within 3% or 3 errors for 5 of 14, and eight fits questioned, each for a wrong duration. The limit is the one of the test above, not one chosen on these injections.
+
+**What changes.** Under an S/N of 20 no duration is stated, compared with the archive's, or read by the verdict. Nothing else.
+
+**Test:**
+1. On the injections (worked out from the saved runs) the verdict still questions fits over 3 errors off at least twice as often as the others, in both arms (criterion 3 of ADR 0050).
+2. The known failures of criterion 2 above that are flagged stay flagged, and none of the scoreboard's fits near the published values is newly questioned.
+3. The dry run gives the same priors, curves and call; mutations of the limit are caught.
+A fit that is far off and was questioned for the duration alone will no longer be: how many is reported.
