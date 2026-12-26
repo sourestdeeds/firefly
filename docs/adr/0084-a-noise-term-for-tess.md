@@ -11,6 +11,8 @@
 - **Hayes et al., arXiv:2103.12139** describe TransitFit's error scaling (read as ADR 0029 and `docs/literature.md` say; not read again). The limits `[1e-7, 1e-2]` of the flux are Firefly's own, from the fits with JWST.
 - **ADR 0047, part 2:** on three planets with a chi-squared of about 1 the term changed neither values nor errors, and it was not adopted for want of a reason. ADR 0040: for 55 Cnc e it made the errors 1.5 times larger and left the geometry.
 
+**How it reaches the result** (seen in the output of a trial, 2026-12-26): the term is fitted in the first stage, in batches. The points then go into the folded stage with errors made larger by it, and the final fit has no noise term of its own.
+
 **What it cannot mend.** The term is white noise. It does nothing for noise that is correlated in time (ADR 0081), and the folded stage of TransitFit holds the baseline of each curve fixed, which leaves its uncertainty out. After the fact (ADR 0050) errors made larger by the excess scatter gave 57% for Rp/R\*, 72% for a/R\* and 76% for b. So **I expect criterion 1 to be missed**, with an improvement of about five points.
 
 ## Acceptance test (written before the code and the runs)
