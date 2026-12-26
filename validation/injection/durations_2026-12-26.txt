@@ -1,0 +1,28 @@
+fits questioned for the duration, both arms: 24 ; the fitted geometry has the true duration within 5% in 7 , of them with S/N under 20 3
+             n  measured    off  right      snr  flagged
+star                                                    
+55 Cnc e    12        12  0.003     10   53.325        3
+HD 3167 b   12        12  0.445      3    9.580        8
+KELT-11 b   12        12  0.000     11   80.038        0
+TrES-2 b    12        12 -0.002     11  123.302        0
+WASP-127 b  12        12  0.003     12   86.384        0
+WASP-39 b   12        12  0.004     12   76.575        0
+WASP-4 b    12        12 -0.001     11  148.933        1
+WASP-43 b   12        12 -0.003     12  160.752        0
+S/N under 20: 14, right within 3% or 3 errors 35.7%; questioned for the duration 8, of them with a right duration 0
+S/N of 20 or more and b under 0.8: 73, right within 3% or 3 errors 98.6%
+    number       star     b    true   found  error    snr  flagged
+0        0  HD 3167 b  0.42   93.99  127.79   7.14  12.78     True
+8        8  HD 3167 b  0.20  103.24  147.63   9.84   9.06     True
+16      16  HD 3167 b  0.32   91.63  138.94  10.71   9.21     True
+17      17   55 Cnc e  0.88   58.98   56.47   0.65  38.08     True
+21      21   WASP-4 b  0.89   88.94   83.52   1.41  48.12     True
+23      23   TrES-2 b  0.82  123.24  117.87   1.01  96.17    False
+24      24  HD 3167 b  0.33   95.79  139.81   9.25  10.55     True
+48      48  HD 3167 b  0.85   59.67  159.23  18.06   8.84     True
+56      56  HD 3167 b  0.41   84.28   97.46   3.81  17.34    False
+64      64  HD 3167 b  0.13   95.37  139.25   9.70   9.95     True
+72      72  HD 3167 b  0.80   61.19  161.71  21.12   7.86     True
+73      73   55 Cnc e  0.54   81.52   86.74   1.16  50.85     True
+74      74  KELT-11 b  0.89  266.13  275.52   1.49  59.11    False
+88      88  HD 3167 b  0.78   65.74  168.36  19.86   8.83     True

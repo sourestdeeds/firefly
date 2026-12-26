@@ -24,6 +24,10 @@ correlated noise uses 10 minute bins, and so will miss noise which varies over s
 
 ### The errors are probably too small
 
+- In a test where 96 transits of a known size were added to real TESS data, the true Rp/R\* was within the error in 53% of the fits, where 68% is
+  expected. The errors on Rp/R\* should therefore be around a third larger. Those on a/R\* were too small by around a tenth, and those on the impact
+  parameter were correct ([ADR 0050](adr/0050-injection-and-recovery.md)). The values themselves were correct on average, except for HD 3167 b, for which
+  Rp/R\* was 5% too large.
 - Correlated noise is not included in the model.
 - Where the eccentricity is fixed at 0, the errors assume that the orbit is circular.
 - Fits which use only TESS do not allow for additional scatter. For 55 Cnc e, which has a chi-squared per point of 2 to 3, the errors are too small by a

@@ -1,0 +1,34 @@
+inject_1221/default
+96 injections, 96 fits; grades: no inconsistency found 70, questionable solution 25, no valid solution 1
+  Rp/R*  n= 95  |z|<1 48%  <2 79%  <3 89%  median z +0.06  median offset +0.02%  uniform p-values: KS p = 0.042
+  a/R*   n= 95  |z|<1 56%  <2 88%  <3 95%  median z -0.09  median offset -0.13%  uniform p-values: KS p = 0.125
+  b      n= 95  |z|<1 69%  <2 88%  <3 95%  median z -0.04  median difference -0.12%  uniform p-values: KS p = 0.633
+  b within 0.2 of the truth: 86%
+  no transit found     0: no valid solution 0, questionable solution 0, no inconsistency found 0
+  within 3 errors     85: no valid solution 1, questionable solution 16, no inconsistency found 68
+  over 3 errors off   11: no valid solution 0, questionable solution 9, no inconsistency found 2
+  55 Cnc e     12 fits, 0 without a transit, median z of Rp/R* -0.63, median 45 min
+  HD 3167 b    12 fits, 0 without a transit, median z of Rp/R* +2.81, median 31 min
+  KELT-11 b    12 fits, 0 without a transit, median z of Rp/R* +0.80, median 16 min
+  TrES-2 b     12 fits, 0 without a transit, median z of Rp/R* -0.43, median 28 min
+  WASP-127 b   12 fits, 0 without a transit, median z of Rp/R* -0.64, median 13 min
+  WASP-39 b    12 fits, 0 without a transit, median z of Rp/R* +0.49, median 6 min
+  WASP-4 b     12 fits, 0 without a transit, median z of Rp/R* -0.20, median 35 min
+  WASP-43 b    12 fits, 0 without a transit, median z of Rp/R* -0.92, median 47 min
+inject_1221/star
+96 injections, 96 fits; grades: no inconsistency found 68, questionable solution 26, no valid solution 2
+  Rp/R*  n= 94  |z|<1 50%  <2 85%  <3 93%  median z +0.05  median offset +0.10%  uniform p-values: KS p = 0.076
+  a/R*   n= 94  |z|<1 52%  <2 91%  <3 97%  median z +0.08  median offset +0.09%  uniform p-values: KS p = 0.092
+  b      n= 94  |z|<1 73%  <2 90%  <3 98%  median z -0.16  median difference -0.66%  uniform p-values: KS p = 0.081
+  b within 0.2 of the truth: 96%
+  no transit found     0: no valid solution 0, questionable solution 0, no inconsistency found 0
+  within 3 errors     88: no valid solution 2, questionable solution 19, no inconsistency found 67
+  over 3 errors off    8: no valid solution 0, questionable solution 7, no inconsistency found 1
+  55 Cnc e     12 fits, 0 without a transit, median z of Rp/R* -0.72, median 44 min
+  HD 3167 b    12 fits, 0 without a transit, median z of Rp/R* +2.28, median 30 min
+  KELT-11 b    12 fits, 0 without a transit, median z of Rp/R* +0.92, median 16 min
+  TrES-2 b     12 fits, 0 without a transit, median z of Rp/R* -0.90, median 27 min
+  WASP-127 b   12 fits, 0 without a transit, median z of Rp/R* -0.71, median 13 min
+  WASP-39 b    12 fits, 0 without a transit, median z of Rp/R* +0.55, median 6 min
+  WASP-4 b     12 fits, 0 without a transit, median z of Rp/R* -0.73, median 34 min
+  WASP-43 b    12 fits, 0 without a transit, median z of Rp/R* -0.58, median 46 min
