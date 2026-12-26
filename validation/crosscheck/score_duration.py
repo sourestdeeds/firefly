@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 
 HERE = Path(__file__).resolve().parent
+LIMIT = 20.
 sys.path[:0] = [str(HERE.parents[1]), str(HERE.parent / 'injection')]
 from firefly.analysis import duration  # noqa: E402
 
@@ -79,7 +80,7 @@ def of_run(path):
             fitted = duration.of_geometry(P, float(rp.Best.iloc[0]), a, inc, ecc, w)
             found = duration.measure(curves, P, t0, fitted if math.isfinite(fitted) else 120.)
             if found and found['snr'] > 7.1 and math.isfinite(fitted) and (worst is None or abs(fitted / found['duration'] - 1) > abs(worst[0] / worst[1] - 1)):
-                worst = (fitted, found['duration'], found['error'])
+                worst = (fitted, found['duration'], found['error'], found['snr'])
         return worst
 
 
@@ -105,9 +106,11 @@ if __name__ == '__main__':
                 continue
             if got:
                 far = r.true_a == r.true_a and ((abs(r.a / r.true_a - 1) > .10) or (abs(r.k / r.true_k - 1) > .05) or (abs(r.inc - r.true_inc) > 5))
-                rows.append(dict(run=r.run, planet=r.planet, a=r.a, fitted=got[0], measured=got[1], error=got[2], ratio=got[0] / got[1], flagged=duration.differs(got[0], dict(duration=got[1], error=got[2])),
+                rows.append(dict(run=r.run, planet=r.planet, a=r.a, fitted=got[0], measured=got[1], error=got[2], snr=got[3], ratio=got[0] / got[1], flagged=duration.differs(got[0], dict(duration=got[1], error=got[2])),
                                  truth='no consensus' if r.true_a != r.true_a else 'far' if far else 'near'))
         d = pd.DataFrame(rows)
         d.to_csv(sys.argv[4], index=False)
         print(pd.crosstab(d.truth, d.flagged).to_string())
+        print(f'with S/N of {LIMIT:g} or more, the limit that ADR 0071's amendment tried and gave up:')
+        print(pd.crosstab(d.truth, d.flagged & (d.snr >= LIMIT)).to_string())
         print(d[d.flagged].round(3).to_string(index=False, max_colwidth=50))

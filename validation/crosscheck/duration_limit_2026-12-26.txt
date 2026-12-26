@@ -1,0 +1,4 @@
+  File "/Users/scharles/DEV/firefly-wt/results1225/validation/crosscheck/score_duration.py", line 114
+    print(f'with S/N of {LIMIT:g} or more, the limit that ADR 0071's amendment tried and gave up:')
+                                                                                                 ^
+SyntaxError: unterminated string literal (detected at line 114)
