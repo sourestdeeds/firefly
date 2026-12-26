@@ -96,6 +96,12 @@ If the white-light curve provided by MAST cannot be used, one of the following i
 | `only NRS2 has usable white-light flux; its curve is used` | The other detector could not be recovered from the spectra, and is left out |
 | `Could not retrieve <observation>: ... Its spectra do not help: ...` | Neither could be used, so the observation is left out |
 
+If MAST itself does not respond, the observation is also left out, and the following is shown before the fit and again after the verdict:
+
+| Message | Meaning |
+|---|---|
+| `Warning: 4 JWST observations could not be downloaded and are not included in this fit (...)` | The fit continued with the remaining data, which may be from only one of the telescopes requested. Repeat the fit later to include the rest. The names are also saved to `verdict.json`, as `not_downloaded` |
+
 ## Radial velocities
 
 The following are only printed by [`velocities()`](../guide/radial-velocities.md).

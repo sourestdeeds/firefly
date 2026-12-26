@@ -110,7 +110,7 @@ def test_json_files_hold_no_nan():
 def test_a_verdict_with_a_missing_number_is_valid_json(tmp_path, monkeypatch):
     from firefly import retrieval
     from firefly.retrieval import Retrieval
-    run = types.SimpleNamespace(exo_folder=str(tmp_path), config=types.SimpleNamespace(detrending_limits=[[-1, 1]], a_prior_width=0.2),
+    run = types.SimpleNamespace(warn_of_lost=lambda: None, exo_folder=str(tmp_path), config=types.SimpleNamespace(detrending_limits=[[-1, 1]], a_prior_width=0.2),
                                 transitfit_options=dict)
     monkeypatch.setattr(retrieval.checks.verdict, 'gather', lambda *a, **k: {'pull': float('nan')})
     monkeypatch.setattr(retrieval.checks.verdict, 'judge', lambda facts: dict(grade=retrieval.checks.verdict.CLEAR, reasons=[], unchecked=['all']))

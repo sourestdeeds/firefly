@@ -10,6 +10,11 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.72.1 (26 December 2026)
+
+- A warning is given if any JWST observations could not be downloaded, both before the fit and next to the verdict. Previously, a fit of TESS and JWST could
+  continue with only the TESS data, with little to indicate this at the end.
+
 ## 0.72.0 (26 December 2026)
 
 - An additional scatter term can be fitted for each TESS lightcurve with `error_scaling=True`, for stars which scatter by more than their errors allow. It was

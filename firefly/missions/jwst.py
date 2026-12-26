@@ -299,6 +299,18 @@ def jwst_curves(obs_id, instrument, filters, out_dir='firefly/jwst', order=1):
     return curves
 
 
+def download_failed(error):
+    '''
+    Whether an observation was left out because MAST did not deliver it, rather than for what is in it. Our own refusals are ValueError, KeyError and FileNotFoundError; anything else, also as
+    the cause of one of these, came from the download.
+    '''
+    while error is not None:
+        if not isinstance(error, (ValueError, KeyError, FileNotFoundError)):
+            return True
+        error = error.__cause__ or error.__context__
+    return False
+
+
 class JwstMission(Mission):
     '''Every public observation with a known bandpass, one filter per mode.'''
 
@@ -363,6 +375,8 @@ class JwstMission(Mission):
                 curves = jwst_curves(row['obs_id'], row['instrument_name'], row['filters'], out_dir=f'{self.exo_folder}/jwst')
             except Exception as e:
                 print(f"Could not retrieve {row['obs_id']}: {e}")
+                if download_failed(e):
+                    self.lost = [*self.lost, row['obs_id']]
                 continue
             for csv, detectors, band, note in curves:
                 if note:
