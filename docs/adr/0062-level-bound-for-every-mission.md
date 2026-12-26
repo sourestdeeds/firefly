@@ -93,6 +93,8 @@ Asked for by the owner. Five planets, each with the bound off (today's default) 
 
 **What it does not decide:** JWST, HST, Kepler, CHEOPS or the user's own curves without TESS (runs 1, 2, 4 and 5 above). One pair a planet shows a failure and not a small bias.
 
+**State on 2026-12-26: nine of the ten fits are good and one has to be repeated, so nothing is decided.** GJ 3470 b without the bound was made on a day on which MAST delivered none of its four JWST observations, and is a fit of TESS alone (33 curves in 1 filter, against 37 in 5 of its partner). It is no pair, and this is no failure of the planet as meant above: that one fit is made again on the same version. `validation/level_bound/pairs.py` reads the pairs.
+
 These fits are also of two filters or more, so they count in the trial of ADR 0079, **each pair as one fit, since both arms are of the same data**.
 
 ## Expected behaviour
