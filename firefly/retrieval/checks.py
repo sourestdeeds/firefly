@@ -364,6 +364,15 @@ class Checks:
         except Exception as e:
             say(f'Unable to compare the radii of the filters ({type(e).__name__}: {e}).')
 
+    def warn_of_lost(self):
+        '''
+        Warn of the observations that were found but could not be downloaded, so that the fit is without them. It is said before the fit and again beside the verdict: a fit asked of TESS and JWST once
+        ran for two hours on TESS alone, since MAST gave nothing, and ended with "no inconsistency found".
+        '''
+        for mission, names in getattr(self, 'lost', {}).items():
+            print(f'Warning: {plural(len(names), f"{mission} observation")} could not be downloaded and {"is" if len(names) == 1 else "are"} not included in this fit ({", ".join(names)}). '
+                  'This is usually temporary, so repeat the fit later to include the missing data.')
+
     def show_verdict(self):
         '''
         Say in one of three grades what the run's own files say about the fit, with the reasons (ADR 0049), and write it to verdict.json in the
@@ -377,7 +386,7 @@ class Checks:
                                    stars=getattr(self, 'stars', None), orbit=getattr(self, 'orbit', None), orbit_seen=getattr(self, 'orbit_check', None))
             found = verdict.judge(facts)
             with open(f'{self.exo_folder}/verdict.json', 'w') as f:
-                json.dump(finite({**found, 'facts': facts}), f, indent=1)
+                json.dump(finite({**found, 'facts': facts, 'not_downloaded': getattr(self, 'lost', {})}), f, indent=1)
         except Exception as e:                  # a check must never turn a finished fit into a failed run
             say(f'Unable to give a verdict on the fit ({type(e).__name__}: {e}).')
             return None
@@ -387,4 +396,5 @@ class Checks:
         for reason in found['reasons']:
             say_parts([(f'- {reason}', '')])
         say_parts([(f"Not tested: {'; '.join(found['unchecked'])}.", 'dim')])
+        self.warn_of_lost()
         return {**found, 'facts': facts}

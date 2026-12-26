@@ -61,8 +61,11 @@ class Inputs:
                                 info=lambda csv, mission=mission: self.curve_info(mission, csv))
             for idx, csv in mission.presplit(filter_set):
                 curves.add(csv, idx, normalised=True, **self.curve_info(mission, csv))
+            if getattr(mission, 'lost', ()):
+                self.lost = {**getattr(self, 'lost', {}), mission.name.upper(): list(mission.lost)}
         if curves.cut_summary():
             say(curves.cut_summary())
+        self.warn_of_lost()
         if not len(curves):
             raise RuntimeError(f'No transits of {self.exoplanet} were found in the lightcurves. Check the ephemeris, cutoff and window.'
                                if self.as_before else

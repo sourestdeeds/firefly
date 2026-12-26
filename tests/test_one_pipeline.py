@@ -70,18 +70,20 @@ def test_the_tess_only_path_takes_its_curves_through_fetch_and_does_not_normalis
                                           ('/x/tess-s0002-a.csv', 0, False, 'sector 2')]
 
 
-def test_the_multi_mission_path_normalises_and_passes_each_missions_facts(monkeypatch, tmp_path):
+def test_the_multi_mission_path_normalises_and_passes_each_missions_facts(monkeypatch, tmp_path, capsys):
     rec = Recorder()
 
     class Mission:
         name = 'fake'
         exposure = None
         timed = True
+        lost = ()
 
         def settings(self):
             return None
 
         def fetch(self, filters):
+            self.lost = ['night 2']                      # found, and not delivered
             yield filters.add('F', 'f.csv', '', 'F', self), '/x/a.csv'
 
         def presplit(self, filters):
@@ -99,6 +101,7 @@ def test_the_multi_mission_path_normalises_and_passes_each_missions_facts(monkey
     retrieval = Retrieval('WASP-39 b', FitConfig(mission=['tess', 'jwst']))
     retrieval.prepare_curves()
     assert rec.calls == [('/x/a.csv', 0, True, None, {'source_epoch': 7})]
+    assert retrieval.lost == {'FAKE': ['night 2']} and 'Warning: 1 FAKE observation could not be downloaded' in ' '.join(capsys.readouterr().out.split())
 
 
 # --- step 2: one adapt_priors ---------------------------------------------------------------------------
