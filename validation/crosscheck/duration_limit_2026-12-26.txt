@@ -1,4 +1,21 @@
-  File "/Users/scharles/DEV/firefly-wt/results1225/validation/crosscheck/score_duration.py", line 114
-    print(f'with S/N of {LIMIT:g} or more, the limit that ADR 0071's amendment tried and gave up:')
-                                                                                                 ^
-SyntaxError: unterminated string literal (detected at line 114)
+flagged       False  True 
+truth                     
+far              28      6
+near            123      3
+no consensus      9      0
+with S/N of 20 or more, the limit that the amendment of ADR 0071 tried and gave up:
+col_0         False  True 
+truth                     
+far              33      1
+near            123      3
+no consensus      9      0
+                      run     planet       a  fitted  measured  error     snr  ratio  flagged truth
+examples/08_every_mission HAT-P-26 b   7.079 179.725   148.072  3.437  12.469  1.214     True   far
+         exp_all_allmodes  WASP-39 b  11.416 169.393   155.357  1.449  32.341  1.090     True  near
+                     jwst  WASP-39 b  10.490 174.252   155.357  1.449  32.341  1.122     True  near
+       overnight/rerun_A2 HAT-P-26 b   9.755 158.769   148.028  3.452  12.458  1.073     True   far
+       plato_1222/runs/B3  KELT-11 b 107.781 513.676   542.491  9.038  16.406  0.947     True   far
+               rerun_ecc0 HAT-P-26 b   7.316 185.134   148.070  3.448  12.473  1.250     True   far
+shallow_1219/KELT-11_b_D1  KELT-11 b   2.298 312.780   468.496  1.327 101.618  0.668     True   far
+          wasp39_jwst_all  WASP-39 b  10.729 173.055   155.360  1.449  32.336  1.114     True  near
+            wasp43_legacy  WASP-43 b   1.103 586.159  1125.222  9.378  13.127  0.521     True   far

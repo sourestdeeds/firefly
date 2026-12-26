@@ -111,6 +111,6 @@ if __name__ == '__main__':
         d = pd.DataFrame(rows)
         d.to_csv(sys.argv[4], index=False)
         print(pd.crosstab(d.truth, d.flagged).to_string())
-        print(f'with S/N of {LIMIT:g} or more, the limit that ADR 0071's amendment tried and gave up:')
+        print(f'with S/N of {LIMIT:g} or more, the limit that the amendment of ADR 0071 tried and gave up:')
         print(pd.crosstab(d.truth, d.flagged & (d.snr >= LIMIT)).to_string())
         print(d[d.flagged].round(3).to_string(index=False, max_colwidth=50))
