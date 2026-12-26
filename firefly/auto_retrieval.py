@@ -309,8 +309,9 @@ def firefly(
         10 if JWST or HST is included, and 1 otherwise. The TransitFit paper uses 10 for
         all of its systems.
     error_scaling : bool, optional
-        If True, fit an additional scatter term for each lightcurve. This is not available
-        for TESS alone. The default is None, which uses True for all other fits.
+        If True, fit an additional scatter term for each lightcurve, for data which scatter
+        more than their errors allow. The default is None, which uses False for TESS alone
+        and True for all other fits.
     external_curves : list of dict or str, optional
         Lightcurves provided by the user, either as a list of dictionaries or as the
         location of a JSON file containing one. 'external' must also be included in

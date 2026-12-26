@@ -114,8 +114,12 @@ To keep the circular orbit, set `fit_eccentricity=False`. To fit the eccentricit
 ## Detrending and normalisation
 
 To remove slow trends from the star and the instrument, a quadratic baseline is fitted to each lightcurve along with the
-transit. This is set by `detrending_list=[['nth order', 2]]`. The options `error_scaling` and `ldtk_uncertainty_multiplier` are
-not used for fits with only TESS.
+transit. This is set by `detrending_list=[['nth order', 2]]`. The option `ldtk_uncertainty_multiplier` is not
+used for fits with only TESS.
+
+For some stars, the lightcurves scatter by more than their errors allow, which the verdict reports as a chi-squared per point above 1. By setting
+`error_scaling=True`, an additional scatter term is fitted for each lightcurve, so that the errors on the results increase to match. This is not used by
+default for TESS, and is currently being tested ([ADR 0084](../adr/0084-a-noise-term-for-tess.md)).
 
 TransitFit also fits the level of each lightcurve. If this is left free to vary widely, a fit of a bright star, or of very
 precise data, can finish without having found the transit. To prevent this, Firefly divides each lightcurve by its median, and
