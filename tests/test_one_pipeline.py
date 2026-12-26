@@ -213,7 +213,7 @@ def test_the_run_folder_goes_always_for_a_tess_only_run_and_only_when_clean_for_
 # Step 4 of ADR 0029: the defaults that depend on the missions are properties of the missions
 # ---------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize('missions, limits, multiplier, jitter', [
-    (['tess'], None, None, None),                          # the limits follow the curves (ADR 0055), the two options ignored
+    (['tess'], None, None, False),                         # the limits follow the curves (ADR 0055), the multiplier ignored, the noise term on request (ADR 0084)
     (['jwst'], [[-1, 1]], 10., True), (['hst'], [[-1, 1]], 10., True),
     (['tess', 'jwst'], [[-1, 1]], 10., True), (['tess', 'hst'], [[-1, 1]], 10., True),
     (['kepler'], [[-1, 1]], 1., True), (['k2'], [[-1, 1]], 1., True), (['cheops'], [[-1, 1]], 1., True),
@@ -227,12 +227,22 @@ def test_the_defaults_follow_the_missions_as_they_did_when_they_were_read_off_th
     assert config.as_before is (missions == ['tess'])
 
 
-def test_a_given_setting_is_kept_and_a_lone_tess_run_says_it_ignores_the_two_options(capsys):
+def test_a_given_setting_is_kept_and_a_lone_tess_run_says_that_it_ignores_the_multiplier(capsys):
     config = FitConfig(mission=['jwst'], detrending_limits=[[-5, 5]], ldtk_uncertainty_multiplier=3., error_scaling=False)
     config.resolve()
     assert config.detrending_limits == [[-5, 5]] and config.ldtk_uncertainty_multiplier == 3. and config.error_scaling is False
     FitConfig(ldtk_uncertainty_multiplier=3.).resolve()
-    assert 'only apply to fits which include a mission other than TESS' in ' '.join(capsys.readouterr().out.split())
+    assert 'ldtk_uncertainty_multiplier only applies to fits which include a mission other than TESS' in ' '.join(capsys.readouterr().out.split())
+
+
+@pytest.mark.parametrize('given, there', [(None, False), (False, False), (True, True)])
+def test_the_noise_term_of_a_lone_tess_run_is_used_only_if_it_is_asked_for(given, there, capsys):
+    """ADR 0084: until 0.72.0 it was ignored with a message. Without it the call to TransitFit is as before: the argument is not in it."""
+    config = FitConfig(error_scaling=given)
+    config.resolve()
+    options = Retrieval('X b', config).transitfit_options()
+    assert ('error_scaling' in options) == there and options.get('error_scaling_limits') == ([1e-7, 1e-2] if there else None)
+    assert set(options) - {'error_scaling', 'error_scaling_limits'} == {'allow_ttv', 'normalise_limits'} and capsys.readouterr().out == ''
 
 
 def test_the_two_attributes_live_on_the_missions():

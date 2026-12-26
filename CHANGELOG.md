@@ -10,6 +10,11 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.72.0 (26 December 2026)
+
+- An additional scatter term can be fitted for each TESS lightcurve with `error_scaling=True`, for stars which scatter by more than their errors allow. It was
+  previously ignored for fits which use only TESS. The default is unchanged.
+
 ## 0.71.1 (25 December 2026)
 
 - The NASA archive is downloaded again if the saved copy is from an older version of Firefly and lacks values which are now needed. Previously,

@@ -152,8 +152,9 @@ class FitConfig:
             self.detrending_limits = [[-TESS_LIMIT, TESS_LIMIT]] if self.as_before \
                 else [[-1, 1]]
         if self.as_before:
-            if self.ldtk_uncertainty_multiplier is not None or self.error_scaling is not None:
-                print('error_scaling and ldtk_uncertainty_multiplier only apply to fits which include a mission other than TESS, and will be ignored.')
+            if self.ldtk_uncertainty_multiplier is not None:
+                print('ldtk_uncertainty_multiplier only applies to fits which include a mission other than TESS, and will be ignored.')
+            self.error_scaling = bool(self.error_scaling)           # an option for TESS alone (ADR 0084)
         else:
             if self.ldtk_uncertainty_multiplier is None:
                 # the TransitFit paper used 10 for all five of its systems, ground-based and TESS included

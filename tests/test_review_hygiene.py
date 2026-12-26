@@ -54,7 +54,7 @@ def test_a_missing_iraclis_keeps_its_cause(tmp_path, monkeypatch):
 
 
 def test_the_note_on_ignored_settings_does_not_name_only_jwst(capsys):
-    FitConfig(error_scaling=True).resolve()
+    FitConfig(ldtk_uncertainty_multiplier=10.).resolve()
     out = ' '.join(capsys.readouterr().out.split())
     assert 'other than TESS' in out and "includes 'jwst'" not in out
 

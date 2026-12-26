@@ -201,7 +201,8 @@ def test_a_worker_killed_in_a_real_retrieval_ends_the_run_with_a_message_not_a_h
     raw, screen, scrollback, status = run_in_terminal(tmp_path, method, timeout=600, driver=DRIVER_KILL)
     seen = ' '.join((screen + '\n' + scrollback).split())
     assert status is not None and os.WIFEXITED(status) and os.WEXITSTATUS(status) != 0, seen[-1500:]      # it stopped, with an error
-    assert 'One of the processes ended during the fit' in seen and 'exited with code 9' in seen, seen[-1500:]
+    solid = ''.join(seen.split())            # the terminal breaks the traceback at its edge, in the middle of a word that depends on the length of the process number
+    assert 'Oneoftheprocessesendedduringthefit' in solid and 'exitedwithcode9' in solid, seen[-1500:]
     assert 'worker_logs' in seen and 'nprocs' in seen
     assert time.time() - began < 400
     assert (tmp_path / 'worker_logs' / 'killed').exists()
