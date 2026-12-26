@@ -122,7 +122,7 @@ It is a weak check, and the console says so: the archive's value is often from t
 - A duration measured on a transit distorted by the fit's own baseline.
 
 ## Amendment (2026-12-26, written before the code): the duration is not used under an S/N of 20
-**Why.** Step 1 was tested, and met its criterion, for transits with an S/N of 20 or more. The code measures and uses the duration at any S/N. The 96 injections of ADR 0050 show what it does below: right within 3% or 3 errors for 5 of 14, and eight fits questioned, each for a wrong duration. The limit is the one of the test above, not one chosen on these injections.
+**Why.** Step 1 was tested, and met its criterion, for transits with an S/N of 20 or more. The code measures and uses the duration from an S/N of 7.1, the limit for a transit to be seen at all. The 96 injections of ADR 0050 show what it does below: right within 3% or 3 errors for 5 of 14, and eight fits questioned, each for a wrong duration. The limit is the one of the test above, not one chosen on these injections.
 
 **What changes.** Under an S/N of 20 no duration is stated, compared with the archive's, or read by the verdict. Nothing else.
 
