@@ -89,6 +89,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0082](0082-which-kepler-points-to-drop.md) | Which flagged points of a Kepler lightcurve to drop | Rejected: all are still dropped (test not met) | 2026-12-25 | missions/kepler, validation/quality |
 | [0083](0083-install-with-pip.md) | Install Firefly with pip, with TransitFit inside it | Accepted | 2026-12-25 | transitfit, pyproject.toml, validation/packaging |
 | [0084](0084-a-noise-term-for-tess.md) | A noise term for each TESS lightcurve | Accepted as an option (errors of Rp/R\* better, not yet right) | 2026-12-26 | config, retrieval, validation/injection |
+| [0085](0085-the-baseline-of-the-folded-stage.md) | Is the fixed baseline of the folded stage why the errors are too small? | Nothing built (its test settles nothing; probably not) | 2026-12-27 | validation/injection |
 
 ## References used across ADRs
 
