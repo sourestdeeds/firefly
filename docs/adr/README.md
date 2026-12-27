@@ -67,7 +67,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0059](0059-firefly-on-plato-like-curves.md) | Firefly on simulated PLATO light curves | Accepted as an experiment (criterion 2 met, 1 and 3 not met; nothing extended) | 2026-12-22 | validation/plato |
 | [0060](0060-find-the-transit-when-the-time-is-not-known.md) | Look for the transit when the ephemeris does not know the time | Accepted (all criteria met) | 2026-12-22 | analysis, retrieval |
 | [0061](0061-white-light-from-the-spectra.md) | A JWST white-light curve built from the spectra where MAST's own is unusable | Accepted (one criterion of the fits not met: slow noise in the data) | 2026-12-22 | missions/jwst, missions/jwst_spectra, validation/jwst |
-| [0062](0062-level-bound-for-every-mission.md) | `level_bound` for every choice of missions, and the exposure of a user's own curves | Proposed (option built, off by default; criteria 2, 3 and 4 not met as written; no fit made) | 2026-12-22 | config, curves, missions, retrieval, verdict |
+| [0062](0062-level-bound-for-every-mission.md) | `level_bound` for every choice of missions, and the exposure of a user's own curves | An option, off by default (the test for a joint default is met; no transit was lost without it; the owner decides) | 2026-12-22 | config, curves, missions, retrieval, verdict |
 | [0063](0063-does-another-solution-fit.md) | Does another solution fit as well? | Rejected by its own acceptance test (criteria 1 and 2 not met); tool kept | 2026-12-22 | validation/verdict |
 | [0064](0064-radial-velocities.md) | Radial velocities beside the transit fit | Proposed (research and a prototype; its rule failed test A1) | 2026-12-22 | none yet |
 | [0065](0065-report-the-middle-of-the-posterior.md) | Report the middle of the posterior, not its highest-likelihood sample | Accepted (all criteria met) | 2026-12-22 | analysis, console, results, plotting, validation/posterior |
@@ -88,7 +88,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0080](0080-leave-out-bad-points.md) | Leave out the bad points of JWST and CHEOPS curves | Accepted in part: reported, left out only on request (test not met) | 2026-12-24 | analysis/outliers, retrieval/checks, validation/outliers |
 | [0082](0082-which-kepler-points-to-drop.md) | Which flagged points of a Kepler lightcurve to drop | Rejected: all are still dropped (test not met) | 2026-12-25 | missions/kepler, validation/quality |
 | [0083](0083-install-with-pip.md) | Install Firefly with pip, with TransitFit inside it | Accepted | 2026-12-25 | transitfit, pyproject.toml, validation/packaging |
-| [0084](0084-a-noise-term-for-tess.md) | A noise term for each TESS lightcurve | Proposed | 2026-12-26 | config, retrieval, validation/injection |
+| [0084](0084-a-noise-term-for-tess.md) | A noise term for each TESS lightcurve | Accepted as an option (errors of Rp/R\* better, not yet right) | 2026-12-26 | config, retrieval, validation/injection |
 
 ## References used across ADRs
 

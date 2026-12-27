@@ -1,0 +1,54 @@
+=== WASP-39 b: TESS, JWST NIRISS/SOSS CLEAR;GR700XD
+  off b 0.443 against 1.145: a transit; curves at a wrong level 0 of 9; 48 min; no inconsistency found; traceback False; repeated False
+  on  b 0.443 against 1.145: a transit; curves at a wrong level 0 of 9; 41 min; questionable solution; traceback False; repeated False
+        - One of the filters does not agree with the ephemeris used to fold it, as shown in the warning above.
+  a/r*                                      11.44561 -> 11.44350   published 11.37: +0.7% -> +0.6%; further off by -0.05 combined errors 
+  inc                                       87.78231 -> 87.78026   published 87.765: +0.0% -> +0.0%; further off by -0.04 combined errors 
+  rp/r*  TESS                               0.14305 -> 0.14304   published 0.1457: -1.8% -> -1.8%; further off by +0.01 combined errors 
+  rp/r*  JWST NIRISS/SOSS CLEAR;GR700XD     0.14497 -> 0.14502   moved by +0.15 combined errors
+  limits with the bound: 0 of 2 coefficients of the other filters beyond 90% (largest 0.00); TESS 0 of 24; levels within 0.005 of the edge 0 of 13
+=== HAT-P-26 b: TESS, JWST NIRISS/SOSS CLEAR;GR700XD
+  off b 0.485 against 1.072: a transit; curves at a wrong level 0 of 4; 34 min; no inconsistency found; traceback False; repeated False
+  on  b 0.485 against 1.072: a transit; curves at a wrong level 0 of 4; 29 min; no inconsistency found; traceback False; repeated False
+  a/r*                                      12.54749 -> 12.55067   published 13.075: -4.0% -> -4.0%; further off by -0.01 combined errors 
+  inc                                       87.78274 -> 87.78298   published 88.6: -0.9% -> -0.9%; further off by -0.00 combined errors 
+  rp/r*  TESS                               0.07170 -> 0.07190   published 0.0737: -2.7% -> -2.4%; further off by -0.15 combined errors 
+  rp/r*  JWST NIRISS/SOSS CLEAR;GR700XD     0.07167 -> 0.07166   moved by -0.04 combined errors
+  limits with the bound: 0 of 2 coefficients of the other filters beyond 90% (largest 0.00); TESS 0 of 6; levels within 0.005 of the edge 0 of 4
+=== WASP-127 b: TESS, JWST NIRISS/SOSS CLEAR;GR700XD, JWST NIRSPEC/SLIT F290LP;G395H NRS1, JWST NIRSPEC/SLIT F290LP;G395H NRS2
+  off b 0.252 against 1.101: a transit; curves at a wrong level 0 of 33; 141 min; questionable solution; traceback False; repeated False
+        - The residuals contain correlated noise. In 10 minute bins the scatter is 2.8 times that expected of random noise (beta), so the model does not describe everything in the 
+        - One of the filters does not agree with the ephemeris used to fold it, as shown in the warning above.
+  on  b 0.252 against 1.102: a transit; curves at a wrong level 0 of 33; 121 min; questionable solution; traceback False; repeated False
+        - The residuals contain correlated noise. In 10 minute bins the scatter is 2.8 times that expected of random noise (beta), so the model does not describe everything in the 
+        - One of the filters does not agree with the ephemeris used to fold it, as shown in the warning above.
+  a/r*                                      7.94457 -> 7.94471   published 7.95: -0.1% -> -0.1%; further off by -0.00 combined errors 
+  inc                                       88.17995 -> 88.18246   published 88.2: -0.0% -> -0.0%; further off by -0.02 combined errors 
+  rp/r*  TESS                               0.09983 -> 0.09991   published 0.1004: -0.6% -> -0.5%; further off by -0.37 combined errors 
+  rp/r*  JWST NIRISS/SOSS CLEAR;GR700XD     0.10037 -> 0.10037   moved by +0.04 combined errors
+  rp/r*  JWST NIRSPEC/SLIT F290LP;G395H NRS 0.10062 -> 0.10037   moved by -0.43 combined errors
+  rp/r*  JWST NIRSPEC/SLIT F290LP;G395H NRS 0.10128 -> 0.10214   moved by +0.63 combined errors
+  limits with the bound: 0 of 6 coefficients of the other filters beyond 90% (largest 0.60); TESS 2 of 112; levels within 0.005 of the edge 0 of 59
+=== KELT-11 b: TESS, CHEOPS
+  off b 0.395 against 1.046: a transit; curves at a wrong level 0 of 22; 95 min; no inconsistency found; traceback False; repeated False
+  on  b 0.396 against 1.047: a transit; curves at a wrong level 0 of 22; 70 min; no inconsistency found; traceback False; repeated False
+  a/r*                                      4.98518 -> 4.98379   published 4.93: +1.1% -> +1.1%; further off by -0.01 combined errors 
+  inc                                       85.45531 -> 85.44398   published 85.3: +0.2% -> +0.2%; further off by -0.01 combined errors 
+  rp/r*  TESS                               0.04625 -> 0.04626   published 0.0512: -9.7% -> -9.6%; further off by -0.04 combined errors 
+  rp/r*  CHEOPS                             0.04627 -> 0.04672   moved by +0.73 combined errors
+  limits with the bound: 0 of 2 coefficients of the other filters beyond 90% (largest 0.01); TESS 0 of 78; levels within 0.005 of the edge 0 of 40
+=== GJ 3470 b: TESS, JWST NIRCAM/GRISM F322W2;GRISMR, JWST NIRCAM/GRISM F444W;GRISMR, JWST NIRSPEC/SLIT F290LP;G395H NRS1, JWST NIRSPEC/SLIT F290LP;G395H NRS2
+  off b 0.306 against 1.078: a transit; curves at a wrong level 0 of 37; 140 min; questionable solution; traceback False; repeated False
+        - The residuals contain correlated noise. In 10 minute bins the scatter is 2.5 times that expected of random noise (beta), so the model does not describe everything in the 
+  on  b 0.305 against 1.078: a transit; curves at a wrong level 0 of 37; 131 min; questionable solution; traceback False; repeated False
+        - The residuals contain correlated noise. In 10 minute bins the scatter is 2.5 times that expected of random noise (beta), so the model does not describe everything in the 
+  a/r*                                      14.00074 -> 14.00252   published 13.96: +0.3% -> +0.3%; further off by +0.02 combined errors 
+  inc                                       88.74660 -> 88.75059   published 88.88: -0.2% -> -0.1%; further off by -0.04 combined errors 
+  rp/r*  TESS                               0.07642 -> 0.07644   published 0.07642: -0.0% -> +0.0%; further off by +0.05 combined errors 
+  rp/r*  JWST NIRCAM/GRISM F322W2;GRISMR    0.07709 -> 0.07706   moved by -0.16 combined errors
+  rp/r*  JWST NIRCAM/GRISM F444W;GRISMR     0.07691 -> 0.07675   moved by -0.60 combined errors
+  rp/r*  JWST NIRSPEC/SLIT F290LP;G395H NRS 0.07758 -> 0.07758   moved by +0.03 combined errors
+  rp/r*  JWST NIRSPEC/SLIT F290LP;G395H NRS 0.07693 -> 0.07696   moved by +0.32 combined errors
+  limits with the bound: 0 of 8 coefficients of the other filters beyond 90% (largest 0.01); TESS 0 of 126; levels within 0.005 of the edge 0 of 67
+
+time: 457 min off, 392 on, 0.86 times
