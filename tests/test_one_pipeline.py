@@ -218,9 +218,9 @@ def test_the_run_folder_goes_always_for_a_tess_only_run_and_only_when_clean_for_
 @pytest.mark.parametrize('missions, limits, multiplier, jitter', [
     (['tess'], None, None, False),                         # the limits follow the curves (ADR 0055), the multiplier ignored, the noise term on request (ADR 0084)
     (['jwst'], [[-1, 1]], 10., True), (['hst'], [[-1, 1]], 10., True),
-    (['tess', 'jwst'], [[-1, 1]], 10., True), (['tess', 'hst'], [[-1, 1]], 10., True),
+    (['tess', 'jwst'], None, 10., True), (['tess', 'hst'], None, 10., True),                     # and with TESS among others (ADR 0062)
     (['kepler'], [[-1, 1]], 1., True), (['k2'], [[-1, 1]], 1., True), (['cheops'], [[-1, 1]], 1., True),
-    (['tess', 'kepler'], [[-1, 1]], 1., True), (['tess', 'cheops', 'jwst'], [[-1, 1]], 10., True),
+    (['tess', 'kepler'], None, 1., True), (['tess', 'cheops', 'jwst'], None, 10., True), (['kepler', 'jwst'], [[-1, 1]], 10., True),
 ])
 def test_the_defaults_follow_the_missions_as_they_did_when_they_were_read_off_the_names(missions, limits, multiplier, jitter):
     config = FitConfig(mission=missions)
@@ -364,7 +364,7 @@ def test_tess_alone_gives_transitfit_its_own_defaults_for_the_options_that_do_no
     config = FitConfig(mission=['tess', 'jwst'])
     config.resolve()
     assert Retrieval('WASP-39 b', config).transitfit_options() == dict(
-        allow_ttv=False, ldtk_uncertainty_multiplier=10., error_scaling=True, error_scaling_limits=[1e-7, 1e-2])
+        allow_ttv=False, ldtk_uncertainty_multiplier=10., error_scaling=True, error_scaling_limits=[1e-7, 1e-2], normalise_limits=[0.95, 1.05])
 
 
 def test_a_single_filter_is_sampled_as_it_was_when_the_curves_were_pooled():

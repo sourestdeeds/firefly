@@ -10,6 +10,12 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.73.0 (27 December 2026)
+
+- The level of each lightcurve is now kept within 5% of its median by default for fits of TESS with another mission, as it already was for TESS alone. This
+  prevents a flat line from being fitted instead of the transit. In a test on five planets the results were the same, and the fits took slightly less time. To
+  turn it off, set `level_bound=False`.
+
 ## 0.72.1 (26 December 2026)
 
 - A warning is given if any JWST observations could not be downloaded, both before the fit and next to the verdict. Previously, a fit of TESS and JWST could

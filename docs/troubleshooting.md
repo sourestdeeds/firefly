@@ -47,7 +47,7 @@ with the closest alternatives. To avoid any ambiguity, use the exact name, for e
 ### The impact parameter is above 1 + Rp/R\*, or the levels are wrong
 
 The fit did not find the transit. If it includes any mission other than TESS, or uses `fit_ttv`, repeat it with
-`level_bound=0.05`. For fits which use only TESS this is already the default, and so the cause is likely to be different. The cause is explained in
+`level_bound=0.05`. For fits which include TESS this is already the default, and so the cause is likely to be different. The cause is explained in
 [checking a fit](checking-a-fit.md#a-fit-without-a-transit).
 
 ### `Warning: TESS: no transit can be seen at the predicted times`

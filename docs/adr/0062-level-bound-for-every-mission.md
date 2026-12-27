@@ -1,6 +1,6 @@
 # 0062: `level_bound` for every choice of missions, and the exposure of a user's own curves
 
-- Status: An option, off by default. The test for making it the default of fits of TESS with another mission (written 2026-12-24) is met in all four criteria (2026-12-27), but no transit was lost without it either, so the owner decides
+- Status: An option, and since 0.73.0 the default where TESS is one of the missions. The test for making it the default of fits of TESS with another mission (written 2026-12-24) is met in all four criteria (2026-12-27). No transit was lost without it either; the owner made it the default for every fit that includes TESS the same day (0.73.0)
 - Date: 2026-12-22
 
 ## Feature
@@ -101,7 +101,7 @@ Asked for by the owner. Five planets, each with the bound off (today's default) 
 3. **Met.** None of the 20 detrending coefficients of the other filters is beyond 90% of its limit (the largest is at 60%, WASP-127 b), and no level is within 0.005 of the edge.
 4. **Met.** It takes 0.86 times as long.
 
-**It has done no harm, and it has not shown its worth:** no transit is lost without the bound on any of the five. WASP-127 b and KELT-11 b, whose fits of TESS alone lose theirs, keep them in a joint fit, where the curves are divided by their median and have a noise term. As written above the owner decides whether harmless is enough.
+**It has done no harm, and it has not shown its worth:** no transit is lost without the bound on any of the five. WASP-127 b and KELT-11 b, whose fits of TESS alone lose theirs, keep them in a joint fit, where the curves are divided by their median and have a noise term. As written above the owner decides whether harmless is enough. **The owner's choice, 2026-12-27: it is the default (0.73.0)**, since it costs nothing and guards against a failure that is a bad one. The five pairs had JWST or CHEOPS beside TESS; with HST, Kepler, K2 or a user's own curves beside it no fit has been made.
 
 These fits are also of two filters or more, so they count in the trial of ADR 0079, **each pair as one fit, since both arms are of the same data**.
 

@@ -280,7 +280,7 @@ def firefly(
         prevents a flat line from being fitted instead of the transit, which can occur for
         bright stars. The detrending limits are then calculated from the lightcurves, unless
         given by the user as a fraction of the flux per day. The default is None, which uses
-        0.05 for fits with only TESS, unless detrending_limits, normalise=False, fit_ttv or a
+        0.05 for all fits which include TESS, unless detrending_limits, normalise=False, fit_ttv or a
         baseline which is not a polynomial is used, and applies no restriction otherwise. To turn it off, use False. See ADR 0055
         and 0062.
     repair : bool

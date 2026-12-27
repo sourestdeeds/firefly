@@ -10,9 +10,10 @@ describes which of these are planned to be improved.
 For very precise data, a fit can finish with a flat line instead of a transit. The lightcurves are then at the wrong level, and the impact parameter is
 above 1 + Rp/R\*. This is recognised by the verdict, `no valid solution` ([ADR 0034](adr/0034-wrong-level-curve-check.md)).
 
-Setting `level_bound=0.05` prevented this in every case it was tried on with TESS, and it is the default for fits with only TESS
-([ADR 0055](adr/0055-bound-each-curves-level.md)). It is not used with `fit_ttv`. With other missions it has not yet been tested, and must be set by the user
-([ADR 0062](adr/0062-level-bound-for-every-mission.md)).
+Setting `level_bound=0.05` prevented this in every published planet it was tried on with TESS, and it is the default for all fits which include TESS
+([ADR 0055](adr/0055-bound-each-curves-level.md), [ADR 0062](adr/0062-level-bound-for-every-mission.md)). It is not used with `fit_ttv`, and must be set by the
+user for fits without TESS. It does not prevent every failure. When transits near the edge of the star were added to the data of 55 Cnc, three of them were still
+lost ([ADR 0050](adr/0050-injection-and-recovery.md)).
 
 The same problem occurs with precise lightcurves provided by the user. It affected all eight stars in a test using simulated PLATO data
 ([ADR 0059](adr/0059-firefly-on-plato-like-curves.md)), so `level_bound=0.05` is recommended for these.
