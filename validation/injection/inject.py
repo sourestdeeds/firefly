@@ -20,7 +20,7 @@ import zipfile
 
 import numpy as np
 
-SHIFT = 0.3                    # of a period: where the transit goes, after the real one
+SHIFT = float(os.environ.get('SHIFT', 0.3))        # of a period: where the transit goes, after the real one (the second set of ADR 0086 uses 0.7)
 AU_RS = 215.032
 # the grades of a verdict, and the words runs of 0.38 to 0.49 wrote for them
 GRADES = ('no valid solution', 'questionable solution', 'no inconsistency found')
@@ -95,7 +95,7 @@ def one(number, code, store_folder, out, stars=None, **settings):
             r = self.nasa[rows].iloc[0]
             P, t0 = float(r.pl_orbper), float(r.pl_tranmid) + SHIFT * float(r.pl_orbper)
             from firefly.utils.constants import AU, R_JUP, R_SUN
-            truth.update(shape(number, float(r.pl_radj) * R_JUP / (float(r.st_rad) * R_SUN), float(r.pl_orbsmax) * AU / (float(r.st_rad) * R_SUN)), P=P, t0=t0, star=star,
+            truth.update(shape(number, float(r.pl_radj) * R_JUP / (float(r.st_rad) * R_SUN), float(r.pl_orbsmax) * AU / (float(r.st_rad) * R_SUN)), P=P, t0=t0, star=star, shift=SHIFT,
                          sector=os.path.basename(sector), number=number, settings={k: str(v) for k, v in settings.items()})
             if os.environ.get('DEPTH_ZERO'):
                 truth['k'] = 1e-9
