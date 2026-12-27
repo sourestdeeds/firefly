@@ -1,0 +1,12 @@
+spread: scatter of single depths over their stated errors; white: what the scatter of the points alone explains; slow: what is left, noise on the length of a transit; together: the same for all epochs of a sector as one depth
+            injections  sectors  epochs  spread  white  together  slow
+star                                                                  
+55 Cnc e            12        4    29.0    1.79   1.47      1.35  1.22
+HD 3167 b           12        1    20.5    1.55   1.25      1.30  1.24
+KELT-11 b           12        4     5.0    2.55   1.16      3.65  2.19
+TrES-2 b            12        7    10.0    1.13   0.97      1.34  1.16
+WASP-127 b          12        6     4.0    2.61   1.28      2.78  2.04
+WASP-39 b           12        2     3.0    0.84   0.96      0.76  0.88
+WASP-4 b            12        8    15.0    0.94   0.96      0.75  0.99
+WASP-43 b           12        5    26.0    1.11   0.98      1.57  1.13
+all {'spread': 1.7, 'white': 1.16, 'together': 1.93}

@@ -1,0 +1,31 @@
+# default arm
+95 fits. 1. the stand-in, baseline fixed, against the run: error of Rp/R* 0.934 times (16 to 84%: 0.81 to 1.06); median within 0.25 errors for 70.5%
+Rp/R*  within 1 error: run 52.6%, fixed 53.7%, free 53.7%; within 2: 84.2%, 77.9%, 84.2%; errors free / fixed 1.029; into the error 9, out 9
+a/R*   within 1 error: run 60.0%, fixed 58.9%, free 61.1%; within 2: 92.6%, 91.6%, 90.5%; errors free / fixed 0.968; into the error 6, out 4
+b      within 1 error: run 68.4%, fixed 65.3%, free 64.2%; within 2: 96.8%, 93.7%, 93.7%; errors free / fixed 0.998; into the error 5, out 6
+             n   run  fixed  free  errors
+star                                     
+55 Cnc e    11  0.55   0.64  0.55    0.94
+HD 3167 b   12  0.33   0.33  0.42    1.08
+KELT-11 b   12  0.42   0.42  0.42    1.06
+TrES-2 b    12  0.50   0.50  0.58    0.98
+WASP-127 b  12  0.50   0.42  0.50    1.01
+WASP-39 b   12  0.75   0.92  0.75    0.99
+WASP-4 b    12  0.75   0.75  0.67    1.18
+WASP-43 b   12  0.42   0.33  0.42    0.99
+
+# noise arm (ADR 0084)
+96 fits. 1. the stand-in, baseline fixed, against the run: error of Rp/R* 0.954 times (16 to 84%: 0.80 to 1.08); median within 0.25 errors for 74.0%
+Rp/R*  within 1 error: run 58.3%, fixed 56.2%, free 58.3%; within 2: 85.4%, 82.3%, 85.4%; errors free / fixed 1.060; into the error 6, out 4
+a/R*   within 1 error: run 66.7%, fixed 64.6%, free 65.6%; within 2: 94.8%, 93.8%, 92.7%; errors free / fixed 1.012; into the error 5, out 4
+b      within 1 error: run 68.8%, fixed 66.7%, free 67.7%; within 2: 95.8%, 94.8%, 94.8%; errors free / fixed 1.006; into the error 7, out 6
+             n   run  fixed  free  errors
+star                                     
+55 Cnc e    12  0.67   0.67  0.67    1.26
+HD 3167 b   12  0.33   0.33  0.50    1.15
+KELT-11 b   12  0.58   0.58  0.58    1.08
+TrES-2 b    12  0.50   0.50  0.42    1.06
+WASP-127 b  12  0.58   0.58  0.58    1.06
+WASP-39 b   12  0.83   0.75  0.75    1.04
+WASP-4 b    12  0.75   0.67  0.75    0.99
+WASP-43 b   12  0.42   0.42  0.42    0.95
