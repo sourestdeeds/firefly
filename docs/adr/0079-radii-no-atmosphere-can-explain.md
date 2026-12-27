@@ -73,6 +73,8 @@ The owner asked for a review against the papers and for the check as a warning, 
 - E. Mutations of the limit, the errors, the share, the reference and the mass are caught.
 
 **The trial.** `validation/atmosphere/monitor.py <folders>` reads `atmosphere.json` and the verdict of every finished run and lists what was named. The limit is not changed during the trial. It ends at 30 new fits of two filters or more, of at least 5 planets, made with this version or a later one:
+
+**State on 2026-12-27: 5 fits of 30, 5 planets, no filter named** (the pairs of ADR 0062, each counted once: WASP-39 b, HAT-P-26 b, WASP-127 b, KELT-11 b and GJ 3470 b). The furthest filter is TESS at 1.1 scale heights, for WASP-39 b and GJ 3470 b.
 - **Kept** if at least half of the named filters turn out to have a fault that something else shows (the plot, a published radius, the same filter fitted alone), and at least one of them had no other warning.
 - **Taken out** if fewer have.
 - If nothing is named in 30 fits, it does no harm and has not helped, and the owner decides.

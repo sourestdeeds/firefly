@@ -1,6 +1,6 @@
 # 0062: `level_bound` for every choice of missions, and the exposure of a user's own curves
 
-- Status: Proposed (an option, off by default; no run of it has been made). The test for making it the default of fits of TESS with another mission is written below (2026-12-24)
+- Status: An option, off by default. The test for making it the default of fits of TESS with another mission (written 2026-12-24) is met in all four criteria (2026-12-27), but no transit was lost without it either, so the owner decides
 - Date: 2026-12-22
 
 ## Feature
@@ -94,6 +94,14 @@ Asked for by the owner. Five planets, each with the bound off (today's default) 
 **What it does not decide:** JWST, HST, Kepler, CHEOPS or the user's own curves without TESS (runs 1, 2, 4 and 5 above). One pair a planet shows a failure and not a small bias.
 
 **State on 2026-12-26: nine of the ten fits are good and one has to be repeated, so nothing is decided.** GJ 3470 b without the bound was made on a day on which MAST delivered none of its four JWST observations, and is a fit of TESS alone (33 curves in 1 filter, against 37 in 5 of its partner). It is no pair, and this is no failure of the planet as meant above: that one fit is made again on the same version. `validation/level_bound/pairs.py` reads the pairs.
+
+**Result (2026-12-27, `validation/level_bound/pairs_2026-12-27.txt`).** GJ 3470 b was made again with all its data (37 curves in 5 filters).
+1. **Met.** Every one of the five has a transit with the bound, and no curve is at a wrong level.
+2. **Met.** No parameter is further from its published median than in the other arm by more than 0.05 combined errors. Rp/R\* of the other filters moves by 0.73 combined errors at most (KELT-11 b, CHEOPS).
+3. **Met.** None of the 20 detrending coefficients of the other filters is beyond 90% of its limit (the largest is at 60%, WASP-127 b), and no level is within 0.005 of the edge.
+4. **Met.** It takes 0.86 times as long.
+
+**It has done no harm, and it has not shown its worth:** no transit is lost without the bound on any of the five. WASP-127 b and KELT-11 b, whose fits of TESS alone lose theirs, keep them in a joint fit, where the curves are divided by their median and have a noise term. As written above the owner decides whether harmless is enough.
 
 These fits are also of two filters or more, so they count in the trial of ADR 0079, **each pair as one fit, since both arms are of the same data**.
 

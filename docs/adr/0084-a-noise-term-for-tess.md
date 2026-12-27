@@ -1,6 +1,6 @@
 # 0084: A noise term for each TESS lightcurve
 
-- Status: Proposed (2026-12-26): the test below was written before the code and the runs; the owner asked for it the same day
+- Status: **Accepted as an option, off by default** (2026-12-27): criterion 1 not met, 2 to 6 met, 3 narrowly. The test below was written before the code and the runs; the owner asked for it on 2026-12-26
 - Date: 2026-12-26
 
 ## Feature
@@ -30,6 +30,26 @@ The 96 injections of ADR 0050 again, each with `error_scaling=True`, nlive 400, 
 - Otherwise it stays an option, and the errors have to be sought elsewhere: the baseline in the folded stage is the next suspect.
 
 **A difference that is of chance:** the 96 share the noise of eight stars. Both arms have the same injections, so the change is also given as the number of fits that move into the error and out of it.
+
+## Result (2026-12-27; 0.72.0, 96 injections, no tracebacks; `validation/injection/report_noise_2026-12-27.txt`)
+| By the medians | Rp/R\*, default | with the term | a/R\*, default | with the term | b, default | with the term |
+|---|---|---|---|---|---|---|
+| Within 1 error (68%) | 52.6% | **58.3%** | 60.0% | 66.7% | 68.4% | 68.8% |
+| Within 2 (95%) | 84.2% | **85.4%** | 92.6% | 94.8% | 96.8% | 95.8% |
+| Errors too small by | 1.34 | 1.20 | 1.12 | 1.01 | 1.00 | 0.97 |
+
+1. **Not met.** 58.3% within 1 error is just inside the 58 to 78% asked, but 85.4% within 2 is under the 90%.
+2. **Met** for both.
+3. **Met, narrowly, and it was written carelessly.** The median z of Rp/R\* is -0.07. Its median distance from the truth grows by 4.4% over the 96 injections and by 4.6% over the 95 fits that are valid in both arms, which are the like-for-like comparisons; over each arm's own valid fits it is 6.4%, which would not be met. The criterion did not say which. The difference is far within chance (68% range -6 to +22%). For a/R\* the distance falls by 5%.
+4. **Met.** Fits over 3 errors off are questioned 4.0 times as often as the others (7 of 9 against 17 of 87), as without the term (3.8).
+5. **Met.** The median fit takes 40 minutes in place of 30, 1.32 times. For the first 40 minutes tests of the code ran beside them, so this is rather too high than too low. For 55 Cnc e it is 1.75 times.
+6. **Met** (0.72.0's pull request).
+
+**Of the 95 fits in both arms, 8 come within the error of Rp/R\* and 2 leave it;** 10 and 3 for a/R\*, 5 and 4 for b. The gain in Rp/R\* is 5.7 points (95% range with the stars drawn again: 1 to 9). It is where it was expected: the four stars with excess scatter go from 45 to 54%, the others from 60 to 63%. The errors themselves are only 6% larger in the median.
+
+**So by the rule above it stays an option,** since 1 is not met and Rp/R\* gains over 5 points with 2 to 6 met, and whether a scoreboard of 11 hours is worth it is the owner's to say. **My advice is not yet:** the larger part of what is missing is not white noise, WASP-43 b's 42% did not move at all, and HD 3167 b's radius is still too large (6.5%). The next suspect is the baseline, which the folded stage holds fixed (ADR 0081 has code that frees it, on a branch). If that helps, the two should be judged together in one scoreboard.
+
+**Not mended:** 55 Cnc e's three injections near the edge of the star are lost with the term as well.
 
 ## What would make this wrong
 - The arm there was run with 0.69.2 and this one is run with the version that has the option. Between them no change concerns TESS alone but the copy of TransitFit (ADR 0083), which gave the same fit to the last digit.

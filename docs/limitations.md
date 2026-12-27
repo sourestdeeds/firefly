@@ -35,7 +35,8 @@ correlated noise uses 10 minute bins, and so will miss noise which varies over s
   Rp/R\* was 5% too large.
 - Correlated noise is not included in the model.
 - Where the eccentricity is fixed at 0, the errors assume that the orbit is circular.
-- Fits which use only TESS do not allow for additional scatter. For 55 Cnc e, which has a chi-squared per point of 2 to 3, the errors are too small by a
+- By default, fits which use only TESS do not allow for additional scatter. This can be enabled with `error_scaling=True`, which corrects only part of the
+  problem ([ADR 0084](adr/0084-a-noise-term-for-tess.md)). For 55 Cnc e, which has a chi-squared per point of 2 to 3, the errors are too small by a
   factor of 1.4 to 1.7.
 
 For JWST and joint fits in particular, the errors should not be quoted.
