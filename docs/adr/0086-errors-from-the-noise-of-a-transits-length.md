@@ -1,6 +1,6 @@
 # 0086: Errors made larger by the noise on the length of a transit
 
-- Status: Proposed (2026-12-27): the method and the test below were written before anything was measured with them; the owner asked for the test
+- Status: Proposed (2026-12-27): the first set meets all three criteria; the second set, which decides whether anything is built, is running. The method and the test below were written before anything was measured with them
 - Date: 2026-12-27
 
 ## Feature
@@ -30,6 +30,24 @@ On the 95 valid fits of the default arm, by the medians (`validation/injection/t
 - 3 not met: struck from the list.
 
 **Reported without a criterion:** a/R\* and b with the same factor; the noise arm of ADR 0084, where the white part of the excess is counted twice; the factor of each star.
+
+## Result on the first set (2026-12-27; `validation/injection/transit_noise_2026-12-27.txt`)
+| 95 fits | Rp/R\* within 1 error (68%) | within 2 (95%) | Sum over the stars of the distance from 68% |
+|---|---|---|---|
+| As reported | 52.6% | 84.2% | 1.52 |
+| **With the measured factor** | **65.3%** | **90.5%** | **1.06** |
+| With one constant factor, 1.15 | 61.1% | 86.3% | 1.51 |
+
+1. **Met.** 2. **Met** (median f 1.15). 3. **Met** (1.06 against 1.51).
+
+WASP-43 b stays at 42%: its false transits at phase 0.7 are as wide as stated (f 1.02), though those at 0.3 were not (ADR 0085), so what is wrong there is not measured by this. b becomes rather too cautious (68 to 82%); the factor is for Rp/R\* alone, as written.
+
+**Checks of the tool, not criteria:** with white noise of the stated errors in place of the flux the median f is 1.000 and the scatter of z is 0.96 over 6,320 false transits; the largest single f there is 2.18, so a factor from few transits is uncertain. One fit (55 Cnc e, a broken one) had no false transit and keeps f = 1.
+**A difference from a real run:** each injection was fitted with one sector, but its factor was measured from every sector of the star. With the fitted sector alone the three results are 63.2%, 90.5% and 1.09 against 1.59, so the criteria would be met as well; 19 fits then have fewer than 5 false transits.
+**The noise arm** (no criterion): 70.8% and 92.7%, but criterion 3 would fail (1.47 against 1.28): the excess of white noise is counted twice. An option built on this must not be added on top of `error_scaling` as it is.
+
+## The second set (written before it was run)
+96 new injections, numbers 96 to 191 (the same eight stars, other sectors and shapes), **put in at phase 0.7 of the real planet, with the noise measured at phase 0.15 to 0.45**, the mirror of the first set. Fitted with 0.69.2 as the default arm was, `nlive` 400. Read by criteria 1 to 3 as they stand, the constant being the median f of that set; the factor from every sector, as above, and the fitted sector alone reported. **If all three are met an option goes into the package, by an ADR of its own; if 3 fails it is struck.**
 
 ## What would make this wrong
 - A star's noise changes between phase 0.7 and phase 0.3 (a spot, a rotation): then the factor is of another time.

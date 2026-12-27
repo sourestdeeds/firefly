@@ -1,0 +1,39 @@
+default: 95 fits; median factor 1.15 (16 to 84%: 1.02 to 1.86); false transits per fit: median 34, fewest 0
+  as reported      Rp/R* within 1: 52.6%, within 2: 84.2%; sum over the stars of the distance from 68%: 1.519
+  measured factor  Rp/R* within 1: 65.3%, within 2: 90.5%; sum over the stars of the distance from 68%: 1.061
+  constant factor  Rp/R* within 1: 61.1%, within 2: 86.3%; sum over the stars of the distance from 68%: 1.511
+  a/R* with the factor: within 1: 75.8% (reported 60.0%), within 2: 95.8% (92.6%)
+  b with the factor: within 1: 82.1% (reported 68.4%), within 2: 97.9% (96.8%)
+            fits  false_transits  factor  reported  measured  constant
+star                                                                  
+55 Cnc e      11           118.0    1.99      0.55      0.73      0.64
+HD 3167 b     12            20.0    1.67      0.33      0.50      0.33
+KELT-11 b     12            19.0    1.74      0.42      0.67      0.42
+TrES-2 b      12            94.0    1.10      0.50      0.50      0.58
+WASP-127 b    12            34.0    1.43      0.50      0.75      0.67
+WASP-39 b     12             6.0    1.00      0.75      0.92      1.00
+WASP-4 b      12           120.0    1.07      0.75      0.75      0.83
+WASP-43 b     12           135.0    1.02      0.42      0.42      0.42
+
+# checks
+white noise: median f 1.000, largest 2.18, rms of z 0.961 over 6320
+fewer than 5 false transits: {'55 Cnc e': 1} of which none: {'55 Cnc e': 1}
+the fitted sector alone: median f 1.21, within 1 63.2%, within 2 90.5%, sum 1.093; constant 1.594; false transits median 11, fits under 5: 19
+
+# the noise arm of ADR 0084 (no criterion)
+noise: 96 fits; median factor 1.14 (16 to 84%: 1.01 to 1.84); false transits per fit: median 34, fewest 0
+  as reported      Rp/R* within 1: 58.3%, within 2: 85.4%; sum over the stars of the distance from 68%: 1.231
+  measured factor  Rp/R* within 1: 70.8%, within 2: 92.7%; sum over the stars of the distance from 68%: 1.468
+  constant factor  Rp/R* within 1: 65.6%, within 2: 88.5%; sum over the stars of the distance from 68%: 1.282
+  a/R* with the factor: within 1: 77.1% (reported 66.7%), within 2: 95.8% (94.8%)
+  b with the factor: within 1: 80.2% (reported 68.8%), within 2: 96.9% (95.8%)
+            fits  false_transits  factor  reported  measured  constant
+star                                                                  
+55 Cnc e      12           118.0    1.94      0.67      0.75      0.67
+HD 3167 b     12            20.0    1.66      0.33      0.50      0.42
+KELT-11 b     12            19.0    1.74      0.58      0.83      0.58
+TrES-2 b      12            94.0    1.09      0.50      0.50      0.58
+WASP-127 b    12            34.0    1.43      0.58      0.92      0.75
+WASP-39 b     12             6.0    1.00      0.83      1.00      1.00
+WASP-4 b      12           120.0    1.07      0.75      0.75      0.83
+WASP-43 b     12           135.0    1.01      0.42      0.42      0.42
