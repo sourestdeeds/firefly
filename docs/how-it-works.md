@@ -60,8 +60,9 @@ which describes it.
 
 Some options are included in Firefly but disabled by default, until they have been tested on more planets:
 
-- `level_bound` for missions other than TESS, which restricts the level of each lightcurve
-  ([ADR 0062](adr/0062-level-bound-for-every-mission.md)). For TESS alone it is the default.
+- `level_bound` for fits without TESS, which restricts the level of each lightcurve
+  ([ADR 0062](adr/0062-level-bound-for-every-mission.md)). If TESS is included, it is the default.
+- `error_scaling` for TESS alone, which fits an additional scatter term for each lightcurve ([ADR 0084](adr/0084-a-noise-term-for-tess.md)).
 - `a_prior_width='star'`, which calculates the prior on a from the star ([ADR 0051](adr/0051-a-prior-on-a-from-the-star.md)).
 - `prior_start='fit'`, which begins from a fast fit ([ADR 0045](adr/0045-a-fast-fit-sets-the-prior.md)).
 

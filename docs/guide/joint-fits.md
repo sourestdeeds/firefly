@@ -24,7 +24,8 @@ As the data from each mission differ in units and precision, several defaults ch
 | Setting | Value | Reason |
 |---|---|---|
 | Lightcurves | Each is divided by its median | The flux from each mission is in different units |
-| `detrending_limits` | `[[-1, 1]]`, or a value for each filter if `level_bound` is used | With wider limits the baseline becomes unstable for flux normalised to 1 |
+| `level_bound` | 0.05 if TESS is included | Prevents a flat line from being fitted instead of the transit, as described [below](#holding-the-levels) |
+| `detrending_limits` | A value for each filter if `level_bound` is used, and `[[-1, 1]]` otherwise | With wider limits the baseline becomes unstable for flux normalised to 1 |
 | `error_scaling` | Enabled, within `[1e-7, 1e-2]` | Allows for additional scatter in each lightcurve |
 | `ldtk_uncertainty_multiplier` | 10 if JWST or HST is included | The TransitFit paper uses this for all five of its systems. Applying it only with JWST or HST is a choice made by Firefly |
 | Eccentricity | Fixed at 0, unless the archive value is at least 2.45 times its error | It cannot be measured from transits ([ADR 0020](../adr/0020-eccentricity-in-joint-fits.md)) |
@@ -34,19 +35,20 @@ As the data from each mission differ in units and precision, several defaults ch
 ## Holding the levels
 
 For very precise data, a flat line can fit better than the transit, as explained in
-[the sampler](sampler.md#detrending-and-normalisation). Setting `level_bound=0.05` prevents this by keeping the level of each lightcurve
-within 5% of its median.
+[the sampler](sampler.md#detrending-and-normalisation). To prevent this, `level_bound` keeps the level of each lightcurve within 5% of its
+median. It is used by default if TESS is one of the missions, and can be turned off with `level_bound=False`. For a joint fit without TESS it must be set by
+the user, with `level_bound=0.05`. In a test with JWST or CHEOPS on five planets, the results with and without it were the same
+([ADR 0062](../adr/0062-level-bound-for-every-mission.md)).
 
 The detrending limits are then calculated for each filter. For TESS these are equivalent to 1000 electrons per second, and for all
 others they allow the flux to change by around 2% by the end of a lightcurve, up to a maximum of 1. The values are shown in the
 output, for example for WASP-39 b with TESS and NIRISS:
 
 ```text
-Levels: the normalisation of each curve is held within 5% of 1; detrending limits, of the flux per day: TESS +-0.222, JWST NIRISS/SOSS CLEAR;GR700XD +-0.552 (ADR 0062).
+Levels: each lightcurve is kept within 5% of 1, with detrending limits, as a fraction of the flux per day, of TESS +-0.222, JWST NIRISS/SOSS CLEAR;GR700XD +-0.552.
 ```
 
-The option is disabled by default, and has not yet been tested in a fit of several missions
-([ADR 0062](../adr/0062-level-bound-for-every-mission.md)).
+It has not yet been tested in a fit of TESS with HST, Kepler, K2 or lightcurves provided by the user.
 
 ## Checks made on the fit
 

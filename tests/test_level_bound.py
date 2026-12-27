@@ -31,9 +31,18 @@ def test_it_is_the_default_for_tess_alone():
     assert config.level_bound == 0.05 and config.detrending_limits is None
 
 
+@pytest.mark.parametrize('others', [['jwst'], ['cheops'], ['hst', 'jwst']])
+def test_it_is_the_default_for_tess_with_another_mission(others):
+    """ADR 0062: five pairs of fits with JWST or CHEOPS, the owner's choice of 2026-12-27."""
+    config = resolved(mission=['tess', *others])
+    assert config.level_bound == 0.05 and config.detrending_limits is None and config.error_scaling is True
+    assert Retrieval('X b', config).transitfit_options()['normalise_limits'] == [0.95, 1.05]
+
+
 @pytest.mark.parametrize('settings, limits', [
     (dict(level_bound=False), [[-1000, 1000]]), (dict(fit_ttv=True), [[-1000, 1000]]), (dict(normalise=False), [[-1000, 1000]]), (dict(detrending_limits=[[-500, 500]]), [[-500, 500]]),
-    (dict(detrending_list=[['custom', np.polyval]]), [[-1000, 1000]]), (dict(mission='jwst'), [[-1, 1]]), (dict(mission=['tess', 'jwst']), [[-1, 1]])])
+    (dict(detrending_list=[['custom', np.polyval]]), [[-1000, 1000]]), (dict(mission='jwst'), [[-1, 1]]), (dict(mission=['kepler', 'jwst']), [[-1, 1]]),
+    (dict(mission=['tess', 'jwst'], level_bound=False), [[-1, 1]]), (dict(mission=['tess', 'jwst'], detrending_limits=[[-1, 1]]), [[-1, 1]]), (dict(mission=['tess', 'jwst'], normalise=False), [[-1, 1]])])
 def test_it_is_off_where_it_was_turned_off_or_was_not_tested(settings, limits):
     config = resolved(**settings)
     assert config.level_bound is False and config.detrending_limits == limits
@@ -212,7 +221,7 @@ def test_transitfit_gives_every_curve_the_limits_of_its_filter(tmp_path, monkeyp
 
 
 def test_a_joint_fit_without_it_is_what_it_was(tmp_path, monkeypatch, capsys):
-    r, curves, rows, labels, owners = joint(tmp_path, monkeypatch)
+    r, curves, rows, labels, owners = joint(tmp_path, monkeypatch, level_bound=False)
     models, limits = r.detrending_models()
     assert models == [['nth order', 2], ['off']] and limits == [[-1, 1], [-1, 1]] and r.trend_limits == {} and 'normalise_limits' not in r.transitfit_options()
     assert [curves.meta[p]['detrending'] for p in curves.paths] == [1 if labels[f] == 'clean' else 0 for _, f in curves.curves] and 'Levels' not in capsys.readouterr().out
@@ -267,6 +276,6 @@ def test_a_run_judges_its_fit_by_the_limits_of_each_filter(tmp_path, monkeypatch
     monkeypatch.setattr(retrieval.checks.verdict, 'gather', lambda folder, detrending_limit=None, **rest: seen.append(detrending_limit) or 1 / 0)
     assert r.show_verdict() is None and seen == [r.trend_limits]
     assert seen[0] == {k: limits[1] for k, limits in enumerate(r.detrending_models()[1]) if k > 1} and len(seen[0]) == 4
-    plain, *_ = joint(tmp_path, monkeypatch)
+    plain, *_ = joint(tmp_path, monkeypatch, level_bound=False)
     plain.show_verdict()
     assert seen[1] == 1

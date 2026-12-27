@@ -69,7 +69,7 @@ so two fits with the same seed will still differ slightly.
 | Argument | Default | Meaning |
 |---|---|---|
 | `detrending_list` | `[['nth order', 2]]` | The baseline fitted to each lightcurve. The default is a quadratic |
-| `detrending_limits` | `None` | The limits on the coefficients. `None` calculates these from the lightcurves if `level_bound` is used, which is the default for TESS alone. Otherwise it uses ±1, or ±1000 for TESS alone |
+| `detrending_limits` | `None` | The limits on the coefficients. `None` calculates these from the lightcurves if `level_bound` is used, which is the default for fits which include TESS. Otherwise it uses ±1, or ±1000 for TESS alone |
 | `normalise`, `detrend` | `True` | Passed to TransitFit |
 
 TransitFit also fits the level of each lightcurve, and allows this to vary widely, from 0.5 divided by the maximum flux to 1.5 divided by
@@ -77,8 +77,8 @@ the minimum. For very precise data this can prevent the transit from being found
 the wrong level, and the sampler becomes stuck. The result has lightcurves at the wrong level, and an impact parameter above 1 + Rp/R\*
 ([ADR 0040](../adr/0040-bound-the-normalisation-constant.md)).
 
-To prevent this, `level_bound=0.05` keeps the level of each lightcurve within 5% of its median. It is the default for fits with only TESS, and
-must be set by the user for all others. It is described further for [TESS](tess.md#detrending-and-normalisation) and for [several missions](joint-fits.md#holding-the-levels). Firefly
+To prevent this, `level_bound=0.05` keeps the level of each lightcurve within 5% of its median. It is the default for all fits which
+include TESS, and must be set by the user for all others. It is described further for [TESS](tess.md#detrending-and-normalisation) and for [several missions](joint-fits.md#holding-the-levels). Firefly
 gives [a warning](../reference/warnings.md) if any lightcurve is found to be at the wrong level.
 
 ## Plot settings
