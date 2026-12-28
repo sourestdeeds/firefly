@@ -1,0 +1,48 @@
+fresh: 96 fits; median factor 1.22 (16 to 84%: 1.00 to 2.81); false transits per fit: median 61, fewest 7
+  as reported      Rp/R* within 1: 63.5%, within 2: 93.8%; sum over the stars of the distance from 68%: 0.949
+  measured factor  Rp/R* within 1: 79.2%, within 2: 96.9%; sum over the stars of the distance from 68%: 1.103
+  constant factor  Rp/R* within 1: 71.9%, within 2: 94.8%; sum over the stars of the distance from 68%: 0.750
+  a/R* with the factor: within 1: 85.4% (reported 71.9%), within 2: 99.0% (92.7%)
+  b with the factor: within 1: 84.4% (reported 67.7%), within 2: 99.0% (93.8%)
+            fits  false_transits  factor  reported  measured  constant
+star                                                                  
+55 Cnc e      12           121.0    1.51      0.67      0.92      0.83
+HD 3167 b     12            20.5    1.51      0.83      0.83      0.83
+KELT-11 b     12            20.0    2.70      0.58      0.92      0.58
+TrES-2 b      12            95.0    1.00      0.75      0.75      0.83
+WASP-127 b    12            27.0    3.17      0.50      0.92      0.58
+WASP-39 b     12             7.0    1.02      0.58      0.58      0.67
+WASP-4 b      12           120.5    1.00      0.75      0.75      0.75
+WASP-43 b     12           132.0    1.16      0.42      0.67      0.67
+
+the fitted sector alone: median f 1.21; within 1 72.9%, within 2 93.8%; sum 0.968 against constant 0.750; false transits median 12, fits under 5: 21
+grades: {'no inconsistency found': 66, 'questionable solution': 30} ; more than 3 errors off in Rp/R*, a/R* or b: 4
+median offset of Rp/R* by star, %: {'55 Cnc e': -1.29, 'HD 3167 b': 0.76, 'KELT-11 b': -0.58, 'TrES-2 b': -0.16, 'WASP-127 b': -0.04, 'WASP-39 b': -0.2, 'WASP-4 b': -0.28, 'WASP-43 b': -0.32}
+bias: median z of Rp/R* -0.33
+
+# both sets together
+default 95
+   k: within 1 52.6%, within 2 84.2%, too small by 1.34, median z -0.02
+   a: within 1 60.0%, within 2 92.6%, too small by 1.12, median z +0.07
+   b: within 1 68.4%, within 2 96.8%, too small by 1.00, median z -0.15
+fresh 96
+   k: within 1 63.5%, within 2 93.8%, too small by 1.12, median z -0.33
+   a: within 1 71.9%, within 2 92.7%, too small by 0.88, median z +0.31
+   b: within 1 67.7%, within 2 93.8%, too small by 1.01, median z -0.43
+both 191
+   k: within 1 58.1%, within 2 89.0%, too small by 1.24, median z -0.17
+   a: within 1 66.0%, within 2 92.7%, too small by 1.04, median z +0.16
+   b: within 1 68.1%, within 2 95.3%, too small by 1.01, median z -0.32
+            default  fresh  both
+star                            
+55 Cnc e       55.0   67.0  61.0
+HD 3167 b      33.0   83.0  58.0
+KELT-11 b      42.0   58.0  50.0
+TrES-2 b       50.0   75.0  62.0
+WASP-127 b     50.0   50.0  50.0
+WASP-39 b      75.0   58.0  67.0
+WASP-4 b       75.0   75.0  75.0
+WASP-43 b      42.0   42.0  42.0
+default stars drawn again, 68% region of within 1: [0.479 0.579] 95%: [0.432 0.632]
+fresh stars drawn again, 68% region of within 1: [0.594 0.677] 95%: [0.542 0.719]
+both stars drawn again, 68% region of within 1: [0.545 0.618] 95%: [0.51  0.649]

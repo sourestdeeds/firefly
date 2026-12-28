@@ -55,7 +55,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0047](0047-which-half-of-b5-failed.md) | Which half of B5 failed, the limits or the normalisation; and a jitter term on the planets that were right | Accepted (both parts met) | 2026-12-21 | validation, TESS |
 | [0048](0048-progress-during-the-fit.md) | Progress during the fit, with one process and with several | Accepted | 2026-12-21 | console |
 | [0049](0049-a-verdict-on-every-fit.md) | A verdict on every fit: do not use, caution, no problem found | Built (out-of-sample and injection tests pending) | 2026-12-21 | analysis, retrieval, validation/verdict |
-| [0050](0050-injection-and-recovery.md) | Injection and recovery: are the values and the errors honest? | Accepted (errors of Rp/R\* too small by a third; the rest met) | 2026-12-21 | validation/injection |
+| [0050](0050-injection-and-recovery.md) | Injection and recovery: are the values and the errors honest? | Accepted (errors of Rp/R\* too small: by a quarter over two sets; the rest met) | 2026-12-21 | validation/injection |
 | [0051](0051-a-prior-on-a-from-the-star.md) | The width of the prior on a/R\* from the star | Accepted as an option (criteria 1 and 2 not met) | 2026-12-21 | prior_builder |
 | [0052](0052-editing-the-priors-in-every-run.md) | `auto=False` waits for the user's priors in every run | Accepted | 2026-12-21 | retrieval |
 | [0053](0053-is-the-period-changing.md) | Is the period changing? | Accepted (all criteria met) | 2026-12-21 | analysis, retrieval, validation/timing |
@@ -90,7 +90,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0083](0083-install-with-pip.md) | Install Firefly with pip, with TransitFit inside it | Accepted | 2026-12-25 | transitfit, pyproject.toml, validation/packaging |
 | [0084](0084-a-noise-term-for-tess.md) | A noise term for each TESS lightcurve | Accepted as an option (errors of Rp/R\* better, not yet right) | 2026-12-26 | config, retrieval, validation/injection |
 | [0085](0085-the-baseline-of-the-folded-stage.md) | Is the fixed baseline of the folded stage why the errors are too small? | Nothing built (its test settles nothing; probably not) | 2026-12-27 | validation/injection |
-| [0086](0086-errors-from-the-noise-of-a-transits-length.md) | Errors made larger by the noise on the length of a transit | Proposed | 2026-12-27 | validation/injection |
+| [0086](0086-errors-from-the-noise-of-a-transits-length.md) | Errors made larger by the noise on the length of a transit | Rejected (passed on the first set, failed on the second) | 2026-12-27 | validation/injection |
 
 ## References used across ADRs
 

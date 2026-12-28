@@ -1,6 +1,6 @@
 # 0086: Errors made larger by the noise on the length of a transit
 
-- Status: Proposed (2026-12-27): the first set meets all three criteria; the second set, which decides whether anything is built, is running. The method and the test below were written before anything was measured with them
+- Status: **Rejected** (2026-12-28): met on the first set, and criteria 1 and 3 not met on the second, which decides. Nothing is built. The method and the test below were written before anything was measured with them
 - Date: 2026-12-27
 
 ## Feature
@@ -48,6 +48,21 @@ WASP-43 b stays at 42%: its false transits at phase 0.7 are as wide as stated (f
 
 ## The second set (written before it was run)
 96 new injections, numbers 96 to 191 (the same eight stars, other sectors and shapes), **put in at phase 0.7 of the real planet, with the noise measured at phase 0.15 to 0.45**, the mirror of the first set. Fitted with 0.69.2 as the default arm was, `nlive` 400. Read by criteria 1 to 3 as they stand, the constant being the median f of that set; the factor from every sector, as above, and the fitted sector alone reported. **If all three are met an option goes into the package, by an ADR of its own; if 3 fails it is struck.**
+
+## Result on the second set (2026-12-28; `validation/injection/transit_noise_second_2026-12-28.txt`)
+96 new injections at phase 0.7, the noise measured at phase 0.3; no tracebacks. (The runs were paused for four hours at the owner's wish and resumed; finished fits were kept.)
+
+| 96 fits | Rp/R\* within 1 error (68%) | within 2 (95%) | Sum over the stars of the distance from 68% |
+|---|---|---|---|
+| As reported | **63.5%** | **93.8%** | 0.95 |
+| With the measured factor | 79.2% | 96.9% | 1.10 |
+| With one constant factor, 1.22 | 71.9% | 94.8% | **0.75** |
+
+1. **Not met:** 79.2% is over the 78% allowed, so the errors become too cautious. 2. Met (median f 1.22). 3. **Not met:** a constant does better (0.75 against 1.10). With the fitted sector alone 72.9%, 93.8%, and 0.97 against 0.75.
+
+**So it is struck, as written above.** What passed on the first set was in part the fit of an idea to the fits it came from, which is why the second set was asked for.
+
+**The second finding is the larger one: as reported, these errors were far better than the first set's** (63.5% and 93.8% within 1 and 2 errors, against 52.6% and 84.2%), and would have met criteria 1 of ADR 0050 for Rp/R\*. Same stars and code; other sectors, shapes and phase. See the addendum to ADR 0050.
 
 ## What would make this wrong
 - A star's noise changes between phase 0.7 and phase 0.3 (a spot, a rotation): then the factor is of another time.
