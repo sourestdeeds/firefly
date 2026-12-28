@@ -120,7 +120,7 @@ used for fits with only TESS.
 For some stars, the lightcurves scatter by more than their errors allow, which the verdict reports as a chi-squared per point above 1. By setting
 `error_scaling=True`, an additional scatter term is fitted for each lightcurve, so that the errors on the results increase to match. This is not used by
 default for TESS. In a test with 96 transits of a known size, the true Rp/R\* was within the error in 58% of the fits, compared with 53% without it, where
-68% is expected. The errors are therefore improved but remain too small, and each fit takes around a third longer
+68% is expected. A second test without it gave 64%, so how much is gained is uncertain. The errors are therefore improved but remain too small, and each fit takes around a third longer
 ([ADR 0084](../adr/0084-a-noise-term-for-tess.md)).
 
 TransitFit also fits the level of each lightcurve. If this is left free to vary widely, a fit of a bright star, or of very

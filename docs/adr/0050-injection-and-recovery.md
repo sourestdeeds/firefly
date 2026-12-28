@@ -52,6 +52,22 @@ At least 80 injections an arm. For Rp/R\*, a/R\* and b, z = (fitted - injected) 
 
 **The duration check misleads for shallow transits.** The duration measured from the data (ADR 0071) is right within 3% or 3 errors for 98.6% of the injections with S/N of 20 or more and b under 0.8, as was found before (`durations_2026-12-26.txt`). Under an S/N of 20, for which it was never tested but where the verdict uses it, it is right for 36%: HD 3167 b's comes out 45% too long. All eight fits it questioned there it questioned for a wrong duration. So part of what criterion 3 counts was right for a wrong reason. Leaving the check out below that limit was tried and rejected, as it would no longer find the failed fits of HAT-P-26 b (ADR 0071, amendment).
 
+## Addendum (2026-12-28): a second set, and how far the first can be taken
+ADR 0086 needed new injections: 96 of them, the same eight stars, other sectors and shapes, at phase 0.7 of the real planet, with the same code (0.69.2) and settings.
+
+| Within 1 error (68%), within 2 (95%) | First set, 95 fits | Second, 96 | **Both, 191** | Both: errors too small by |
+|---|---|---|---|---|
+| Rp/R\* | 52.6%, 84.2% | 63.5%, 93.8% | **58.1%, 89.0%** | 1.24 |
+| a/R\* | 60.0%, 92.6% | 71.9%, 92.7% | **66.0%, 92.7%** | 1.04 |
+| b | 68.4%, 96.8% | 67.7%, 93.8% | **68.1%, 95.3%** | 1.01 |
+
+- **The errors of Rp/R\* are too small by about a quarter, not a third.** With the eight stars drawn again, the share within 1 error of both sets lies between 51 and 65% (95%): still too small, but the first set was a poor draw of it. a/R\* and b are right.
+- **The values of the second set are a little off centre:** the median z is -0.33 for Rp/R\*, +0.31 for a/R\* and -0.43 for b, past the 0.25 of criterion 2, though Rp/R\* is off by at most 1.3% for any star. Over both sets they are -0.17, +0.16 and -0.32.
+- HD 3167 b, whose radius came out 5% too large, is off by 0.8% in the second set. WASP-43 b is within 1 error in 42% of its fits in both.
+- **The lesson for later tests:** 96 injections from eight stars carry about 10 points of luck in the share within 1 error. A change judged on one set should be judged again on another.
+
+The criteria of this ADR are reported as they were read on the first set; they are not re-decided on the two together.
+
 ## What would make this wrong
 - Eight stars, all with known planets, bright and mostly quiet: not the TESS population.
 - The same limb-darkening law is injected and fitted, so an error of the law itself does not show.
