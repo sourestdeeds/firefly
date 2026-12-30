@@ -14,7 +14,7 @@ there step by step is the first section of `docs/roadmap.md`.
 Firefly is a pipeline that fits transit light curves with
 [TransitFit](https://github.com/SPEARNET/TransitFit). It started as TESS only and
 now also fits public JWST white-light curves, HST WFC3 G141 white-light curves, Kepler, K2 and CHEOPS, and the user's own
-curves, alone or jointly. This file
+curves, alone or jointly. It is on PyPI as `firefly-transitfit` (imported as `firefly`), with an announced release, 0.80, planned for mid-January 2027. This file
 records what was learned while building and checking that, so new work does not
 repeat it. User-facing docs are in `README.md` and `docs/`.
 
@@ -78,6 +78,9 @@ matches their description; the rules below do not depend on them.
   b against 1 + Rp/R\* and chi-squared per point (`validation/scoreboard/norm_arms.py`).
 - **Cap the curves of a test run at about one batch for each process** (owner, 2026-12-22): `curve_sample` for 32 curves with a fixed `seed`, the same curves in every arm, when two settings are compared or a feature is shown to work. Batches run side by side, so fewer than `nprocs` of them save nothing. Not for shallow planets, which need every transit, nor for a
   last check against published values: a capped fit's wider errors hide a small bias.
+- **Heavy runs only from 00:00 to 09:00 local time** (owner, 2026-12-30), as the machine is needed in the day. Short checks are all right. A long queue should wait for the window by itself and be able to restart.
+- **A change judged on one set of injections is judged again on another before it is believed** (2026-12-28: a correction passed on 96 planets and failed on 96 new ones; they share the noise of only eight stars).
+- **Parse every script and read every output file before merging** (a validation script which did not parse was merged, PR #238).
 ## Layout
 
 | Path | Role |
@@ -111,6 +114,8 @@ matches their description; the rules below do not depend on them.
 | `firefly/analysis/posterior.py` | What a run reports (ADR 0065): the weighted median and the 16th and 84th percentiles of Rp/R\*, a/R\*, i and b, from the pickles TransitFit leaves in `quicksaves/`, read before they are deleted; `posterior.csv`. TransitFit's own `median` is unweighted. |
 | `firefly/analysis/verdict.py` | The verdict on a finished fit (ADR 0049): `gather` reads numbers from the run folder, `judge` turns them into `no valid solution`, `questionable solution` or `no inconsistency found` (before 0.50 `do not use`, `caution`, `no problem found`) with reasons, and holds every threshold. Never call the top grade "trust": 11 of 29 fits far from the published values get it. Scored with `validation/verdict/`. |
 | `firefly/analysis/repair.py` | `remedy`: whether a failed fit is made once more and with what (ADR 0057; `FireflyRun.fit_again` does it). Only remedies with evidence: so far `level_bound` for a TESS fit that lost a transit that is in the data. |
+| `firefly/analysis/duration.py`, `analysis/stars.py`, `analysis/orbit_check.py` | Checks which change nothing (ADR 0071): the transit's duration from the lightcurves alone, a/R\* from the star by Kepler's third law (`utils/star.py`), and the archive's eccentric orbit against radial velocities. |
+| `firefly/analysis/jumps.py`, `analysis/outliers.py` | Sudden jumps in the residuals, as from a JWST mirror segment (ADR 0077), and points far from their neighbours (ADR 0080). A mission asks for each with `jumps` and `outliers`. |
 | `firefly/analysis/find.py` | The transit looked for in the uncut light curves, all epochs stacked, when the ephemeris's error at the data is over a quarter of the duration (ADR 0060; TESS alone, before the cut). |
 | `firefly/analysis/preflight.py` | Before the fit (ADR 0054): the depth of the transit at the predicted times with the archive's shape and its S/N, per filter; two warnings (under 7.1; a depth the Rp/R\* prior cannot reach) and `preflight.json`, which the verdict reads. Advisory: it changes nothing. Biased low for b above 0.6. |
 | `firefly/analysis/atmosphere.py` | After a fit of two filters or more (ADR 0079): a filter whose Rp/R\* is over 6 scale heights, 3 errors and 3% from the best measured one is named, and `late_by` says how far an uneven atmosphere moves the mid-time. **On trial**: do not change the limit; `validation/atmosphere/monitor.py` counts what it names, and the ADR says when it is kept or taken out. It does not find a wrong geometry. |
@@ -120,6 +125,8 @@ matches their description; the rules below do not depend on them.
 | `firefly/prior/archive.py` | `ArchiveCatalog` (shared instance `catalog`), download settings, target lists. |
 | `firefly/prior/builder.py` | `PriorBuilder` and `priors()`. (The folder is `prior`, since `firefly.priors` is the function; ADR 0078.) |
 | `firefly/plotting/` | `density.py` (with the t1/t4 lines and the star and planet inset, ADR 0036), `system.py` (what the inset shows and where each number comes from: fit, archive or illustrative), `orbit.py` (the orbit as Earth sees it, for the inset), `textures.py` (the procedural pictures of the star, planet and Earth), `timing.py` (O-C), `style.py`. |
+| `firefly/plotting/combined.py` | Every filter of a fit in one plot, by point density and by mission (ADR 0076). |
+| `firefly/utils/retry.py` | `asked`: ask an archive again when it does not answer. |
 | `firefly/discovery.py` | `mast`. |
 | `firefly/transitfit/` | A copy of the TransitFit fork, made by `validation/packaging/bundle_transitfit.py` (ADR 0083). **Never edited by hand**: change the fork and copy it again. Import `firefly.transitfit`, never `transitfit`. |
 | `docs/adr/` | Architecture decision records and their index. |
@@ -140,13 +147,9 @@ To add a telescope: subclass `Mission` (`fetch`, and `from_config` /
 Where TESS alone keeps the settings and the output of the earlier TESS-only pipeline (raw flux and +-1000 limits, the priors file the user may
 edit, a quick plot of every split curve, the sensitivity numbers, the `spear.csv` row, the zip under `firefly/<fitting mode>/`, the TTV fit) the
 class asks `self.as_before`, which the missions answer (`Mission.alone_as_before`). **Parity with the old TESS-only pipeline is not a
-constraint (owner, 2026-12-11), and the parity tests and the archived old code were removed on 2026-12-13: TESS behaviour may change where
-that is an improvement.** Such a change needs its ADR and evidence that it is better (the scoreboard of ADR 0023, real-data tests), and a
+constraint (owner, 2026-12-11): TESS behaviour may change where that is an improvement.** Such a change needs its ADR and evidence that it is better (the scoreboard of ADR 0023, real-data tests), and a
 version bump. The record of what already differs from the old code is `docs/legacy-differences.md`. Differences nobody intended are still bugs.
-The aim was one pipeline, not two (owner, 2026-12-13), and it is built: the five steps of ADR 0029 are merged, each shown by the harness
-(`validation/scoreboard/dry_run.py`, which also compares the bound call at `run_retrieval`, and `post_process_compare.py`, which also compares the
-end-of-run console) to change nothing. What remains are the `as_before` branches, which go as ADR 0030, 0040 and roadmap item 4 decide TESS's
-defaults on evidence; each such decision is an edit of an attribute or of one branch, not a merge.
+One pipeline is built (ADR 0029). What remains are the `as_before` branches, each of which goes by an edit of an attribute or of one branch, once evidence decides TESS's default.
 
 ## Decisions that matter, and why
 
@@ -159,10 +162,9 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
   Carter et al. (arXiv:2407.13893, Methods, "White Light Curve Analysis") fitted seven
   JWST white-light curves, six NGTS curves, one TESS light curve and radial velocities in
   one dynesty run (found 2026-12-15). State both wherever the joint mode is described.
-- **Detrending limits.** `firefly(detrending_limits=None)` resolves to
-  `[[-1, 1]]` for several missions or any but TESS (curves divided by their median). TESS alone uses `level_bound=0.05` since 0.66.0: curves divided by their median, limits
-  1000 e-/s as a share of the star's flux. `level_bound=False` gives raw flux and `[[-1000, 1000]]`, as do `fit_ttv`, `normalise=False` and a baseline that is no polynomial.
-  The wide limits let the polynomial run away on flux normalised to 1, giving a steep line.
+- **Level bound and detrending limits.** Curves are divided by their median and the fitted level is held within 5% of 1 (`level_bound`) **by default for every fit which includes TESS, since 0.73.0** (ADR 0055, 0062), where the
+  baseline is a polynomial with no limits of the user's own and no timing fit. TESS alone then has limits of 1000 e-/s as a share of the star's flux. `level_bound=False` gives raw flux and `[[-1000, 1000]]` for TESS alone.
+  Without the bound `detrending_limits` resolves to `[[-1, 1]]` for several missions or any but TESS; wide limits let the polynomial run away on flux normalised to 1.
 - **Period prior.** Both pipelines move the t0 prior to the transit epoch nearest the
   data and narrow P to the archive uncertainty (fixed if there is none)
   (`Retrieval.centre_ephemeris`, ADR 0004). The TESS-style prior (sigma = P x 1e-3,
@@ -173,14 +175,10 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
 - **Normalisation.** Split curves are median-normalised in Firefly, not with
   TransitFit's `median_normalisation`, which crashed on `None.flux` in 3.4.1 when there
   was more than one filter. 4.3.0 skips the empty slots; Firefly's own step is kept.
-- **The normalisation constant's prior is the cause of the no-transit fits (ADR 0040, mechanism read from TransitFit's code and
-  tested on 55 Cnc e, KELT-11 b and WASP-127 b).** TransitFit gives each curve a constant with a uniform prior from 0.5/max to
-  1.5/min of its flux, and a flat model (a planet that misses the star) scores a constant 1e7 in chi-squared; for precise
-  photometry a transit model with a wrong constant scores worse than that, so the sampler sits on the plateau and returns
-  wrong-level curves and b above 1 + Rp/R\*. Bounding the constant to +-5% removed the failure on all three (the owner prefers
-  +-5% as the default, 2026-12-19; the per-curve version is being verified before it is built). **The per-curve version is `level_bound` (0.44.0, ADR 0055; **the default for TESS alone since 0.66.0, the owner's choice although KOI-94 d missed criterion 4 by 1.03 to 1**): curves divided by their median, the constant within 5% of 1, detrending limits 1000 e-/s as a share of the star's flux. With limits of +-1 (B5) it failed on two planets; the limits were the cause (ADR 0047).** For other missions it is an option since 0.51.0 (ADR 0062): each filter has limits that follow the length of its curves (`Mission.trend_limit`; TESS keeps its own rule), and no fit has been made with it yet. An entry of `external_curves` takes `exposure` in minutes. `normalise_limits` is **one pair
-  for the whole retrieval**: set round the median of all curves it breaks when sectors differ by more than the bound
-  (it did at +-1%), so a shipped bound needs curves divided by their own median first.
+- **The normalisation constant's prior is the cause of the no-transit fits (ADR 0040, read from TransitFit's code and tested on 55 Cnc e, KELT-11 b and WASP-127 b).** TransitFit gives each curve a constant with a uniform
+  prior from 0.5/max to 1.5/min of its flux, and a flat model (a planet which misses the star) scores a constant 1e7 in chi-squared; for precise photometry a transit model with a wrong constant scores worse than that, so the sampler
+  sits on the plateau. `level_bound` removes it. With limits of +-1 the bound failed on two planets, and the limits were the cause (ADR 0047). `normalise_limits` is **one pair for the whole retrieval**, so a bound needs curves
+  divided by their own median first. For missions other than TESS it is an option, with limits which follow the length of the curves (`Mission.trend_limit`). An entry of `external_curves` takes `exposure` in minutes.
 - **Window cap (ADR 0037, 0.32.0).** `window_phase=0.15` limits each transit window to 0.15 of the period either side (never
   under 1.5 transit durations), because a whole-orbit window holds the secondary eclipse and phase curve, which a per-epoch
   quadratic cannot follow (WASP-18 b's Rp/R\* 0.0992 became 0.0975, published 0.0972). **Kept as the default by the owner
@@ -189,8 +187,8 @@ defaults on evidence; each such decision is an edit of an attribute or of one br
 - **`error_scaling` and `ldtk_uncertainty_multiplier`.** For JWST-containing fits they
   default to `True` and `10`. `error_scaling` is a per-curve jitter added in quadrature
   as a fraction of the flux, with a log-uniform prior in TransitFit 4.3.0, and the limits are set to
-  `[1e-7, 1e-2]` (TransitFit's default 1e-7 to 10 is far too wide). The TESS-only path
-  ignores both and prints a note.
+  `[1e-7, 1e-2]` (TransitFit's default 1e-7 to 10 is far too wide). For TESS alone `error_scaling` is an option, off by default (ADR 0084), and the multiplier is
+  ignored with a note.
 - **`nlive`.** The dynesty FAQ suggests about 10 live points per dimension for slice
   sampling. `nlive=50` with 19 to 34 parameters gave wrong-phase TESS and joint fits,
   two identical runs even disagreeing. 400 to 800 converged. JWST-only has few
@@ -231,7 +229,7 @@ planets a change touches).
 fetched once, `_tic()` working standalone) with no network.
 `tests/test_transitfit_compat.py` checks Firefly's calls against the installed
 TransitFit signatures and runs a small synthetic retrieval to check the output files
-and columns Firefly reads. Run `python -I -m pytest <repo>/tests` from anywhere. The slow tests carry the `slow` marker (two real TransitFit fits in `tests/test_hst.py`, two in `tests/test_transitfit_compat.py`, three in `tests/test_queue_sharing.py` and four in `tests/test_console_acceptance.py`: a real retrieval in a pseudo-terminal fed to pyte, under spawn and fork, once as it should run and once with a worker killed): `-m 'not slow'` is the quick run (about 4 minutes, 1,208 tests at 0.58.0) and the full suite (about 15 minutes, 1,221) runs before every merge. pytest
+and columns Firefly reads. Run `python -I -m pytest <repo>/tests` from anywhere. The slow tests carry the `slow` marker (two real TransitFit fits in `tests/test_hst.py`, two in `tests/test_transitfit_compat.py`, three in `tests/test_queue_sharing.py` and four in `tests/test_console_acceptance.py`: a real retrieval in a pseudo-terminal fed to pyte, under spawn and fork, once as it should run and once with a worker killed): `-m 'not slow'` is the quick run (about 4 minutes, 1,426 tests at 0.73.0) and the 13 slow tests (about 15 minutes) run from a frozen snapshot before a change to the code is merged. pytest
 and pyte are not project dependencies; install both into the venv (without pyte the five terminal tests are skipped, which happened unnoticed in the
 full run before PR #143: read the skipped count). Neither validates a real fit:
 that is done by running fits and reading the plots (see "Running and checking a fit" in the `firefly-verify-fit` skill).
@@ -268,7 +266,7 @@ mutation check: break the code in a few places and confirm the tests fail.
     alone, unless they ship alongside one of the above, in which case the highest bump
     wins once per pull request.
   Say the new version and the reason in the pull request description. Do not tag or
-  publish a release unless asked.
+  publish a release unless asked: **publishing a GitHub release with a tag `v<version>` uploads it to PyPI** (`release.yml`).
 - **User-facing pages are written in the owner's style** (owner, 2026-12-23): the README, the `docs/*.md` for users, `docs/guide/`, `docs/reference/`, `examples/README.md`. ADRs and dated reports are records and keep theirs. The samples are the
   README and the `firefly()` docstring at `00e1885`, and the owner's Bath dissertation; the pages to imitate are `docs/guide/queue.md` (approved) and `docs/checking-a-fit.md`.
   - Open with a short paragraph on the purpose, then the detail. Where something has steps, list them first and then explain each.
@@ -291,7 +289,9 @@ mutation check: break the code in a few places and confirm the tests fail.
   - **What:** one or two questions of the day and what was found, for a reader who does not know the code: why it was looked at, how it was tested, the result with its numbers, what was not met, what is next. 400 to 900
     words, with one figure from the day's own runs. Not a list of pull requests.
   - **Style:** the owner's own, as for the user pages of the docs (the sample is `git show 00e1885:README.md`, and `docs/guide/queue.md`): purpose first, full and fairly formal British sentences, terms defined in brackets on
-    first use, "we" when walking the reader through something, papers by author and year, no bold for emphasis, no marketing.
+    first first use, "we" when walking the reader through something, papers by author and year, no bold for emphasis, no marketing.
+    Titles and headings are plain ("Testing the Errors of a Fit"; Method, Results, Next steps) and not catchy. No sayings, metaphors, one-line punches or sentences which open with "But" (approved by the owner, 2026-12-30).
+    Where a later result changes an earlier post, a short dated update note at its top links to the newer one.
   - **True:** every number from a run, an ADR or a paper that was read; results that failed are told as such. Nothing private (paths, keys, addresses, other people's work without their name).
   - **How:** `_posts/YYYY-MM-DD-firefly-<topic>.md`, with the front matter of the post before it (`categories: [Firefly]`, `permalink: /blog/:title/`), pictures in `photos/firefly/` with alt text, under about 200 kB. Build it with
     Jekyll, look at it at phone and desktop width, publish it, and check the live page.
