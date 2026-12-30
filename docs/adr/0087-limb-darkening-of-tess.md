@@ -33,4 +33,4 @@ By the medians. "No valid solution" is left out of 1 to 3, as in ADR 0050; compa
 
 ## What would make this wrong
 - The offset is of a quadratic law fitted to data that follow a quadratic law. A real star follows none exactly.
-- The eight stars are from 4,400 to 6,400 K or so; the offsets of cooler and hotter stars are larger.
+- The eight stars are from 4,400 to 5,850 K; the offsets of cooler and hotter stars are larger.

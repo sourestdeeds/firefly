@@ -230,12 +230,20 @@ def test_the_defaults_follow_the_missions_as_they_did_when_they_were_read_off_th
     assert config.as_before is (missions == ['tess'])
 
 
-def test_a_given_setting_is_kept_and_a_lone_tess_run_says_that_it_ignores_the_multiplier(capsys):
+def test_a_given_setting_is_kept():
     config = FitConfig(mission=['jwst'], detrending_limits=[[-5, 5]], ldtk_uncertainty_multiplier=3., error_scaling=False)
     config.resolve()
     assert config.detrending_limits == [[-5, 5]] and config.ldtk_uncertainty_multiplier == 3. and config.error_scaling is False
-    FitConfig(ldtk_uncertainty_multiplier=3.).resolve()
-    assert 'ldtk_uncertainty_multiplier only applies to fits which include a mission other than TESS' in ' '.join(capsys.readouterr().out.split())
+
+
+@pytest.mark.parametrize('given', [None, 10.])
+def test_the_limb_darkening_multiplier_of_a_lone_tess_run_is_used_only_if_it_is_given(given, capsys):
+    """ADR 0087: until 0.74.0 it was ignored with a message. Without it the call to TransitFit is as before."""
+    config = FitConfig(ldtk_uncertainty_multiplier=given)
+    config.resolve()
+    options = Retrieval('X b', config).transitfit_options()
+    assert options.get('ldtk_uncertainty_multiplier', 'left out') == ('left out' if given is None else 10.)
+    assert set(options) - {'ldtk_uncertainty_multiplier'} == {'allow_ttv', 'normalise_limits'} and capsys.readouterr().out == ''
 
 
 @pytest.mark.parametrize('given, there', [(None, False), (False, False), (True, True)])

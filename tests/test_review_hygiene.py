@@ -4,7 +4,6 @@ import sys
 
 import pytest
 
-from firefly.config import FitConfig
 from firefly.missions.hst_reduction import run_iraclis
 from firefly.missions.tess import TessMission
 from firefly.utils.rng import seeded_random
@@ -51,12 +50,6 @@ def test_a_missing_iraclis_keeps_its_cause(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match='not installed') as caught:
         run_iraclis(str(tmp_path), 'iccz30')
     assert isinstance(caught.value.__cause__, ImportError)
-
-
-def test_the_note_on_ignored_settings_does_not_name_only_jwst(capsys):
-    FitConfig(ldtk_uncertainty_multiplier=10.).resolve()
-    out = ' '.join(capsys.readouterr().out.split())
-    assert 'other than TESS' in out and "includes 'jwst'" not in out
 
 
 def test_a_single_column_white_light_curve_gets_the_same_sanity_check_as_a_detector():

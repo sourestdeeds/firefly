@@ -85,6 +85,13 @@ def one(number, code, store_folder, out, stars=None, **settings):
     sectors = sorted(glob.glob(os.path.join(glob.escape(os.path.join(store_folder, star)), '*.csv')))
     sector = sectors[np.random.default_rng(5000 + number).integers(len(sectors))]
     truth = {}
+    u = list(facts['u'])
+    if os.environ.get('LD_OFFSET'):                 # ADR 0087: stars whose limb darkening is not the models', by the mean offset of Patel and Espinoza 2022 times 0 to 2
+        off = float(np.random.default_rng(9000 + number).uniform(0, 2))
+        u = [u[0] + 0.065 * off, u[1] - 0.107 * off]
+        truth_ld = {'u': u, 'u_models': facts['u'], 'ld_offset': off}
+    else:
+        truth_ld = {'u': u}
 
     load = archive.ArchiveCatalog.load
 
@@ -95,7 +102,7 @@ def one(number, code, store_folder, out, stars=None, **settings):
             r = self.nasa[rows].iloc[0]
             P, t0 = float(r.pl_orbper), float(r.pl_tranmid) + SHIFT * float(r.pl_orbper)
             from firefly.utils.constants import AU, R_JUP, R_SUN
-            truth.update(shape(number, float(r.pl_radj) * R_JUP / (float(r.st_rad) * R_SUN), float(r.pl_orbsmax) * AU / (float(r.st_rad) * R_SUN)), P=P, t0=t0, star=star, shift=SHIFT,
+            truth.update(shape(number, float(r.pl_radj) * R_JUP / (float(r.st_rad) * R_SUN), float(r.pl_orbsmax) * AU / (float(r.st_rad) * R_SUN)), P=P, t0=t0, star=star, shift=SHIFT, **truth_ld,
                          sector=os.path.basename(sector), number=number, settings={k: str(v) for k, v in settings.items()})
             if os.environ.get('DEPTH_ZERO'):
                 truth['k'] = 1e-9
@@ -107,7 +114,7 @@ def one(number, code, store_folder, out, stars=None, **settings):
         here = os.path.join(self.exo_folder, 'mastDownload', name)
         os.makedirs(here, exist_ok=True)
         table = pd.read_csv(sector)
-        table['Flux'] = table['Flux'] * transit(table['Time'], truth['t0'], truth['P'], truth, facts['u'])
+        table['Flux'] = table['Flux'] * transit(table['Time'], truth['t0'], truth['P'], truth, u)
         table.to_csv(os.path.join(here, name + '.csv'), index=False, na_rep='nan')
         return [os.path.join(here, name + '.csv')], [0]
 

@@ -208,13 +208,15 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
         Returns the run_retrieval keyword arguments as a dict: whether to fit TTVs, the
         limb darkening uncertainty multiplier, and error scaling with limits
         [1e-7, 1e-2] when it is on (None otherwise). TESS alone gives only the TTV
-        setting, and the error scaling if the user asks for it (ADR 0084): TransitFit's own defaults hold for the rest; and, with
+        setting, and the error scaling (ADR 0084) and the limb darkening multiplier (0087) if the user asks for them: TransitFit's own defaults hold for the rest; and, with
         `level_bound`, the bounds of each curve's normalisation constant (ADR 0055, 0062).
         '''
         if self.as_before:
             options = dict(allow_ttv=self.config.fit_ttv)
             if self.config.error_scaling:
                 options.update(error_scaling=True, error_scaling_limits=[1e-7, 1e-2])
+            if self.config.ldtk_uncertainty_multiplier is not None:
+                options.update(ldtk_uncertainty_multiplier=self.config.ldtk_uncertainty_multiplier)
         else:
             scale = self.config.error_scaling
             options = dict(
