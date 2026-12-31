@@ -10,6 +10,11 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.74.0 (30 December 2026)
+
+- The uncertainty on the limb darkening can be increased for fits which use only TESS, with `ldtk_uncertainty_multiplier`. It was previously ignored for these
+  fits. The default is unchanged.
+
 ## 0.73.0 (27 December 2026)
 
 - The level of each lightcurve is now kept within 5% of its median by default for fits of TESS with another mission, as it already was for TESS alone. This
