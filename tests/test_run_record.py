@@ -37,7 +37,7 @@ def test_a_failed_multi_mission_run_records_its_missions_and_options(tmp_path, m
         raise RuntimeError('a failure')
     except RuntimeError:
         run.record_exception()
-    z = next(Path('firefly/Exception').glob('*.zip'))
+    z = next(Path('firefly_runs/Exception').glob('*.zip'))
     text = zipfile.ZipFile(z).read('WASP-43 b/variables.txt').decode()
     v = parse(text)
     assert v['target'] == 'WASP-43 b' and v['mission'] == "['tess', 'hst']" and v['hst_visits'] == "['iccz30']"

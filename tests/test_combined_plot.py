@@ -90,9 +90,9 @@ def test_fewer_than_two_transits_give_no_plot(filters, tmp_path, monkeypatch):
 def run(tmp_path, monkeypatch, filters):
     '''combined_plot of a run whose filters are `filters`, with their curves on the disk in name only.'''
     monkeypatch.chdir(tmp_path)
-    folder = tmp_path / 'firefly' / 'X b' / 'fitted_lightcurves'
+    folder = tmp_path / 'firefly_runs' / 'X b' / 'fitted_lightcurves'
     folder.mkdir(parents=True)
-    (tmp_path / 'firefly' / 'plots' / 'density').mkdir(parents=True)
+    (tmp_path / 'firefly_runs' / 'plots' / 'density').mkdir(parents=True)
     for i in range(len(filters)):
         for e in (3 * i, 3 * i + 1):
             (folder / f't0_f{i}_e{e}_detrended.csv').write_text('')
@@ -110,7 +110,7 @@ def run(tmp_path, monkeypatch, filters):
     r = Retrieval('X b', config)
     monkeypatch.setattr(r, 'fitted_period', lambda: P)
     r.combined_plot([f'label {i}' for i in range(len(filters))], [types.SimpleNamespace(name=n) for n in ('tess', 'jwst', 'jwst')[:len(filters)]])
-    return tmp_path / 'firefly', asked
+    return tmp_path / 'firefly_runs', asked
 
 
 def test_a_joint_fit_gets_both_plots_both_tables_and_a_line(tmp_path, monkeypatch, capsys):

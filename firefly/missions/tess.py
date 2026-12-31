@@ -22,7 +22,7 @@ from ..console import progress, quiet_progress_bars, quality_mask_line, say, sec
 from ..utils.paths import DATA_DIR
 from .base import Mission
 
-FILTER_PATH = 'firefly/data/TESS_filter_path.csv'
+FILTER_PATH = 'firefly_runs/data/TESS_filter_path.csv'
 
 # QUALITY values that are dropped
 ATTITUDE_TWEAK = 1
@@ -46,7 +46,7 @@ BITMASKS = {'default': DEFAULT_BITMASK, 'hard': DEFAULT_BITMASK + [STRAYLIGHT2]}
 
 def write_filter_path():
     '''Write the filter file that points TransitFit at the TESS transmission curve.'''
-    os.makedirs('firefly/data', exist_ok=True)
+    os.makedirs('firefly_runs/data', exist_ok=True)
     try:
         os.remove(FILTER_PATH)
     except FileNotFoundError:
@@ -128,7 +128,7 @@ class TessMission(Mission):
         if len(links) > 1:
             self._print_products(data)
         csvs = []
-        os.makedirs('firefly/data/cache', exist_ok=True)
+        os.makedirs('firefly_runs/data/cache', exist_ok=True)
         with progress('Reading the TESS light curves') as tick:
             for j, link in enumerate(links):
                 seen = len(self.masked)
@@ -226,7 +226,7 @@ class TessMission(Mission):
         last_error = None
         for attempt in range(self.attempts):
             try:
-                with set_temp_cache('firefly/data/cache'), quiet_progress_bars():
+                with set_temp_cache('firefly_runs/data/cache'), quiet_progress_bars():
                     return Table.read(link, cache=self.cache)
             except Exception as e:
                 last_error = e

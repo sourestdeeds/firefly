@@ -14,7 +14,7 @@ filter as a profile file, {'profile': 'i.csv', 'unit': 'angstrom'}.
 
 With one curve per filter the fit has too few curves to fold (ADR 0010), so it runs in 'all'
 mode and says so. Needs the network for the archive and LDTk. Output:
-firefly/HAT-P-26 b EXTERNAL <date>.zip. Run time: not timed.
+firefly_runs/HAT-P-26 b EXTERNAL <date>.zip. Run time: not timed.
 
 Run:  python examples/05_external_ground.py
 """

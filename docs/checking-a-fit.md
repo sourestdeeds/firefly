@@ -9,8 +9,8 @@ give no indication at all. This page describes how to check a fit, beginning wit
 1. Read [the verdict](reading-results.md#the-verdict) at the end of the output, along with the line beginning
    `Transit in the data` near the start. If there is no verdict, then the fit has failed. To find the cause, save the output
    with `python run_fit.py 2>&1 | tee log.txt` and search it for `Traceback`. The files from a failed fit are saved in
-   `firefly/Exception/`.
-2. Look at the folded plot, found at `firefly/plots/folded/<planet>.png`, or the density plot. The transit should be centred
+   `firefly_runs/Exception/`.
+2. Look at the folded plot, found at `firefly_runs/plots/folded/<planet>.png`, or the density plot. The transit should be centred
    at phase 0, with a flat baseline at 1 and no pattern in the residuals. If several filters were used, check each of them.
 3. Read each line beginning with `Warning:`. Their meanings are listed in [the warnings](reference/warnings.md).
 4. Compare the results with the archive values. Each archive value is taken from a single publication, which may itself

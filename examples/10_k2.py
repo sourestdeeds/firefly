@@ -2,7 +2,7 @@
 K2 only, experimental: K2-237 b from the Kepler team's PDCSAP long cadence light curves (ADR 0028).
 
 Downloads: the planet's K2 light curve files from MAST (one file per campaign: campaigns 111 and 112) and LDTk limb-darkening
-data. Needs the network. Output: ~/firefly-examples/10_k2/firefly/.
+data. Needs the network. Output: ~/firefly-examples/10_k2/firefly_runs/.
 
 **Experimental.** Firefly reads the Kepler team's own K2 product (provenance 'K2' on MAST), and Aigrain et al. 2016 (K2SC,
 arXiv:1603.09167) report that the PDC correction alone is not sufficient for K2: residual systematics from the 6-hour

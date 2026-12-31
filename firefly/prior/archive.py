@@ -240,7 +240,7 @@ def with_columns_of(df, blank):
 
 class ArchiveCatalog:
     '''
-    The exoplanet archives, cached under ./firefly/data and held as data frames
+    The exoplanet archives, cached under ./firefly_runs/data and held as data frames
     with a common column structure once load() has run.
     '''
 
@@ -258,7 +258,7 @@ class ArchiveCatalog:
     # ---- downloading ------------------------------------------------------
     def refresh_one(self, download_link, name):
         '''
-        Cache an archive to firefly/data/{name}.csv.gz, refreshing it when it is
+        Cache an archive to firefly_runs/data/{name}.csv.gz, refreshing it when it is
         missing, older than ARCHIVE_MAX_AGE days or without a column that is needed (`lacks_columns`). If a download fails or times
         out, an existing (stale) cached copy is kept and used. Download errors
         are caught, not raised, and nothing is printed: refresh() reports them all at once.
@@ -269,8 +269,8 @@ class ArchiveCatalog:
         none), 'stale' (the update failed, the old copy stays) or 'missing' (the
         download failed and there is no copy); error is the name of the exception.
         '''
-        os.makedirs('firefly/data', exist_ok=True)
-        csv = f'firefly/data/{name}.csv.gz'
+        os.makedirs('firefly_runs/data', exist_ok=True)
+        csv = f'firefly_runs/data/{name}.csv.gz'
         cached = os.path.exists(csv)
         if cached:
             age = datetime.now() - datetime.fromtimestamp(os.path.getctime(csv))
@@ -311,12 +311,12 @@ class ArchiveCatalog:
         if self._org_ready:
             return
         self._org_ready = True
-        os.makedirs('firefly/data', exist_ok=True)
+        os.makedirs('firefly_runs/data', exist_ok=True)
         status, error = self.refresh_one(ORG_URL, 'org')
         say(ORG_FROZEN + (f' It could not be downloaded again ({error}), so the saved copy is used.' if error else ''))
         if self.nasa is not None:
             blank = DataFrame(columns=self.nasa.columns.tolist())
-            self.org = self._tag(self._read_org('firefly/data/org.csv.gz'), blank, 'ORG')
+            self.org = self._tag(self._read_org('firefly_runs/data/org.csv.gz'), blank, 'ORG')
 
     def refresh(self):
         '''
@@ -344,17 +344,17 @@ class ArchiveCatalog:
         structure.
         '''
         self.refresh()
-        self.nasa = read_csv('firefly/data/nasa.csv.gz')
+        self.nasa = read_csv('firefly_runs/data/nasa.csv.gz')
         cols = self.nasa.columns.tolist()
         blank = DataFrame(columns=cols)
         self.spearnet = self._load_spearnet('spear.csv', 'coupled', cols, blank)
         self.spearnet_uncoupled = self._load_spearnet(
             'spear_uncoupled.csv', 'uncoupled', cols, blank)
-        self.eu = self._tag(self._read_eu('firefly/data/eu.csv.gz'), blank, 'EU')
+        self.eu = self._tag(self._read_eu('firefly_runs/data/eu.csv.gz'), blank, 'EU')
         self.nasa['archive'] = 'NASA'
-        self.oec = self._tag(self._read_oec('firefly/data/oec.csv.gz'), blank, 'OEC')
-        self.org = self._tag(self._read_org('firefly/data/org.csv.gz'), blank, 'ORG')
-        self.exoclock = self._read_exoclock('firefly/data/exoclock.csv.gz')
+        self.oec = self._tag(self._read_oec('firefly_runs/data/oec.csv.gz'), blank, 'OEC')
+        self.org = self._tag(self._read_org('firefly_runs/data/org.csv.gz'), blank, 'ORG')
+        self.exoclock = self._read_exoclock('firefly_runs/data/exoclock.csv.gz')
 
     @staticmethod
     def _read_exoclock(path):
@@ -553,7 +553,7 @@ class ArchiveCatalog:
         '''
         Counts the SPOC TESS products on MAST for every planet in the archive
         and writes the table, with an estimated number of transits, to
-        ML_nasa_tess_viable.csv.xz under DATA_DIR/Targets and firefly/data.
+        ML_nasa_tess_viable.csv.xz under DATA_DIR/Targets and firefly_runs/data.
 
         Parameters
         ----------
@@ -613,7 +613,7 @@ class ArchiveCatalog:
                         categories=natsorted(df['pl_name'].unique()))
         df = df.sort_values('pl_name')
         df.to_csv(f'{DATA_DIR}/Targets/ML_nasa_tess_viable.csv.xz', index=False)
-        df.to_csv('firefly/data/ML_nasa_tess_viable.csv.xz', index=False)
+        df.to_csv('firefly_runs/data/ML_nasa_tess_viable.csv.xz', index=False)
         print('Operation completed.')
 
 
@@ -637,7 +637,7 @@ def gen_tess(archive='nasa', cadence=120):
 
     The SPOC lightcurves on MAST are counted for every planet in the archive, along with an
     estimate of the number of transits. As MAST is searched once for each planet, this can take
-    a long time. The list is saved as ML_nasa_tess_viable.csv.xz, both in firefly/data and
+    a long time. The list is saved as ML_nasa_tess_viable.csv.xz, both in firefly_runs/data and
     within the package.
 
     Parameters

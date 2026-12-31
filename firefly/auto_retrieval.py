@@ -112,10 +112,10 @@ def firefly(
       time stamped.
 
     All output is saved to a folder named firefly in the current directory. Fits
-    which use only TESS are saved to firefly/<fitting_mode>/, and a row is added to
-    firefly/data/spear.csv. All other fits are saved to firefly/.
+    which use only TESS are saved to firefly_runs/<fitting_mode>/, and a row is added to
+    firefly_runs/data/spear.csv. All other fits are saved to firefly_runs/.
 
-    Errors which occur during the fit are printed and saved to firefly/Exception/,
+    Errors which occur during the fit are printed and saved to firefly_runs/Exception/,
     rather than raised. For this reason, the output should always be checked. If
     curve_sample or mission is not valid, SystemExit is raised before the fit begins.
 

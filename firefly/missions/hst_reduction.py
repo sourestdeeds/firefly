@@ -327,7 +327,7 @@ def iraclis_version():
 
 def cache_folder(name):
     '''
-    Where a planet's downloads and reductions are kept: firefly/data/hst/<planet>/iraclis-<version>, under the working
+    Where a planet's downloads and reductions are kept: firefly_runs/data/hst/<planet>/iraclis-<version>, under the working
     directory like the archive tables and outside any run folder, which is zipped and may be deleted (ADR 0032).
     Another Iraclis version gets its own folder, so a reduction is never reused across versions.
     '''
@@ -446,7 +446,7 @@ def reduce_hst(exoplanet, folder=None, archive='nasa', visits=None):
     exoplanet : str
         The name of the planet, which is matched to the closest name in the archive.
     folder : str, optional
-        Where to save the data. The default is firefly/data/hst/<planet>/iraclis-<version>.
+        Where to save the data. The default is firefly_runs/data/hst/<planet>/iraclis-<version>.
     archive : str
         The archive used to predict the transits.
     visits : list of str, optional

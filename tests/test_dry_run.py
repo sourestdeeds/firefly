@@ -23,7 +23,7 @@ def dry():
 def make_run(root, planet='HAT-P-26 b', inc_width=17.7, extra_curve=False, log='Ephemeris from the data (3 of 4 curves)',
              flux=0.99, mode='folded'):
     """A run folder as the pipeline leaves it when it stops before TransitFit, from the real shape of its files."""
-    folder = root / 'firefly' / planet
+    folder = root / 'firefly_runs' / planet
     folder.mkdir(parents=True)
     pd.DataFrame([['P', 'gaussian', 4.2345, 0.0042, None], ['inc', 'gaussian', 88.6, inc_width, None],
                   ['rp', 'uniform', 0.05, 0.15, 0]],
@@ -43,7 +43,7 @@ def make_run(root, planet='HAT-P-26 b', inc_width=17.7, extra_curve=False, log='
 def state(dry, tmp_path, name, fit=None, column=None, **kwargs):
     root, log = make_run(tmp_path / name, **kwargs)
     if column is not None:          # route the curves to other detrending models
-        path = root / 'firefly' / 'HAT-P-26 b' / 'data_paths.csv'
+        path = root / 'firefly_runs' / 'HAT-P-26 b' / 'data_paths.csv'
         data = pd.read_csv(path)
         data['Detrending'] = column
         data.to_csv(path, index=False)
@@ -175,7 +175,7 @@ def test_the_filter_bands_are_read_and_a_changed_band_is_a_change(dry, tmp_path)
     """ADR 0032: the dry run could not see the band of a filter, which is the one place the HST mission and the old
     external route reach TransitFit differently."""
     path = tmp_path / 'filters.csv'
-    path.write_text('filter_idx,low_wl,high_wl\n0,/some/where/firefly/data/Filters/TESS_filter.csv,\n1,1135.0,1158.0\n')
+    path.write_text('filter_idx,low_wl,high_wl\n0,/some/where/firefly_runs/data/Filters/TESS_filter.csv,\n1,1135.0,1158.0\n')
     rows = dry.read_filters(path)
     assert rows == [['0', 'TESS_filter.csv', ''], ['1', '1135.0', '1158.0']]      # the folder of a path is not a difference
     path.write_text('filter_idx,low_wl,high_wl\n0,/else/Filters/TESS_filter.csv,\n1,1100.0,1650.0\n')
@@ -236,9 +236,9 @@ def test_the_call_does_not_depend_on_where_the_code_is_nor_on_how_a_value_is_hel
         def __call__(self):
             pass
 
-    one = dry.describe_call(real_call, ('/a/code/firefly/d.csv', 'p', 'f'), dict(detrending_list=[['custom', Model()]], extra=np.float64(2.0), more=np.array([1, 2])), Path('/a/code'))
-    two = dry.describe_call(real_call, ('/b/other/firefly/d.csv', 'p', 'f'), dict(detrending_list=[['custom', Model()]], extra=2.0, more=[1, 2]), Path('/b/other'))
-    assert one == two and one['data_files'] == '<code>/firefly/d.csv'
+    one = dry.describe_call(real_call, ('/a/code/firefly_runs/d.csv', 'p', 'f'), dict(detrending_list=[['custom', Model()]], extra=np.float64(2.0), more=np.array([1, 2])), Path('/a/code'))
+    two = dry.describe_call(real_call, ('/b/other/firefly_runs/d.csv', 'p', 'f'), dict(detrending_list=[['custom', Model()]], extra=2.0, more=[1, 2]), Path('/b/other'))
+    assert one == two and one['data_files'] == '<code>/firefly_runs/d.csv'
     changed = Model()
     changed.x = np.arange(4.)
     assert dry.describe_call(real_call, ('d', 'p', 'f'), dict(detrending_list=[['custom', changed]]), Path('/a')) != \
@@ -262,6 +262,6 @@ def test_a_changed_call_is_reported_by_the_comparison(dry, tmp_path):
 
 def test_the_fitting_mode_is_read_from_the_fit_when_no_file_says_it(dry, tmp_path):
     root, log = make_run(tmp_path)
-    (root / 'firefly' / 'HAT-P-26 b' / 'fitting_mode.json').unlink()
+    (root / 'firefly_runs' / 'HAT-P-26 b' / 'fitting_mode.json').unlink()
     assert dry.read_state('HAT-P-26 b', root, log)['fitting_mode'] is None
     assert dry.read_state('HAT-P-26 b', root, log, fit=dict(fitting_mode_used='all'))['fitting_mode'] == 'all'

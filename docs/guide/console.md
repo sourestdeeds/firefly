@@ -40,7 +40,7 @@ Sampling batches: 2 of 5 done, 3 at 41-83% · 43:51 · about 5:10 left
 ```
 
 It is too early to give a percentage at the start of a batch, so the number of iterations is shown instead, for example
-`5 running (12,300 it)`. The output of each process is saved to `firefly/<planet>/worker_logs/`.
+`5 running (12,300 it)`. The output of each process is saved to `firefly_runs/<planet>/worker_logs/`.
 
 ### Fitting a single batch
 
@@ -67,7 +67,7 @@ A [queue of planets](queue.md#what-you-see) has its own display, with a line for
 
 ## Hidden messages
 
-Messages from TransitFit, such as `Extracting results dict` and `Quicksaving ...`, are saved to `firefly/<planet>/transitfit.log`.
+Messages from TransitFit, such as `Extracting results dict` and `Quicksaving ...`, are saved to `firefly_runs/<planet>/transitfit.log`.
 
 Three warnings from other packages are also hidden, as they have no effect on the fit. Two are from pandas, on the types of the columns in
 the archives and on how TransitFit reads its files, and one is from dynesty, on `walks` having no effect. All other warnings are shown.

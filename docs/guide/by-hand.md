@@ -4,7 +4,7 @@
 replace a prior with your own, or to use settings of TransitFit which Firefly does not offer. This guide goes through a complete fit of WASP-43 b in eight stages, using the same functions as the pipeline.
 
 The full script is [`examples/12_by_hand.py`](https://github.com/sourestdeeds/firefly/blob/main/examples/12_by_hand.py). Each stage below is one of its functions, and leaves its output in
-`firefly/WASP-43 b/`. This means that they can also be run one after another in a notebook, with a look at the files in between.
+`firefly_runs/WASP-43 b/`. This means that they can also be run one after another in a notebook, with a look at the files in between.
 
 | Stage | What it does | What it leaves |
 |---|---|---|
@@ -29,7 +29,7 @@ import os
 from pandas import DataFrame, read_csv
 
 PLANET = 'WASP-43 b'
-FOLDER = f'firefly/{PLANET}'
+FOLDER = f'firefly_runs/{PLANET}'
 PRIORS = f'{FOLDER}/{PLANET} Priors.csv'
 os.makedirs(FOLDER, exist_ok=True)
 ```
@@ -172,11 +172,11 @@ larger. To use all of them, leave out the first line.
 from firefly.transitfit import run_retrieval
 
 limit = 1000 / curves.median_level()
-os.makedirs('firefly/data/ldtk', exist_ok=True)
+os.makedirs('firefly_runs/data/ldtk', exist_ok=True)
 run_retrieval(
     f'{FOLDER}/data_paths.csv', PRIORS, f'{FOLDER}/filters.csv', **host,
     cadence=2, fitting_mode='folded',
-    ld_fit_method='coupled', limb_darkening_model='quadratic', ldtk_cache='firefly/data/ldtk',
+    ld_fit_method='coupled', limb_darkening_model='quadratic', ldtk_cache='firefly_runs/data/ldtk',
     detrending_list=[['nth order', 2]], detrending_limits=[[-limit, limit]], normalise_limits=[0.95, 1.05],
     nlive=800, dynesty_sample='rslice', slices=10, n_procs=4, plot=True,
     results_output_folder=f'{FOLDER}/output_parameters',
@@ -213,7 +213,7 @@ Parameter         Best                 Error
       inc 8.193643e+01    0.2969722797086282
 ```
 
-The last argument of `density_scatter` is the cadence in seconds. The plot is saved as `firefly/WASP-43 b/WASP-43 b density.png`:
+The last argument of `density_scatter` is the cadence in seconds. The plot is saved as `firefly_runs/WASP-43 b/WASP-43 b density.png`:
 
 ![The density plot of WASP-43 b, fitted by hand](../images/density_by_hand.webp)
 

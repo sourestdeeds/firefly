@@ -82,7 +82,7 @@ def test_a_long_line_is_not_cut_by_the_proxy_and_a_pipe_has_no_escape_codes():
     console, out = make(width=80, terminal=False)
     proxy = RoleProxy(console, io.StringIO())
     long = 'Window: ' + 'word ' * 30 + '[x]'
-    path = '/Users/someone/DEV/firefly-runs/a-very-long-folder-name/firefly/WASP-43 b/plots/posteriors/filter_0_plots/unfolded/batch_0_samples.png'
+    path = '/Users/someone/DEV/firefly-runs/a-very-long-folder-name/firefly_runs/WASP-43 b/plots/posteriors/filter_0_plots/unfolded/batch_0_samples.png'
     proxy.write(long + '\n' + path + '\n')
     assert '\x1b' not in out.getvalue() and out.getvalue() == long + '\n' + path + '\n'    # no newline of the proxy's own in the middle
 
@@ -139,7 +139,7 @@ def test_on_a_terminal_a_long_prose_line_breaks_between_words_and_a_path_or_tabl
     console, out = make(width=60)
     proxy = RoleProxy(console, io.StringIO())
     prose = 'Window: ' + ' '.join(['secondary'] * 6)
-    path = '/Users/someone/DEV/firefly-runs/a-very-long-folder-name/firefly/WASP-43b/plots/posteriors/batch_0.png'
+    path = '/Users/someone/DEV/firefly-runs/a-very-long-folder-name/firefly_runs/WASP-43b/plots/posteriors/batch_0.png'
     row = '| ' + 'x' * 70 + ' |'
     proxy.write(prose + '\n' + path + '\n' + row + '\n')
     plain = re.sub(r'\x1b\[[0-9;]*m', '', out.getvalue()).split('\n')

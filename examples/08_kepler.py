@@ -2,7 +2,7 @@
 Kepler only: TrES-2 b from the Kepler team's PDCSAP long cadence light curves (ADR 0028).
 
 Downloads: the planet's Kepler light curve files from MAST (one tar of every quarter, a few tens of MB) and
-LDTk limb-darkening data. Needs the network. Output: ~/firefly-examples/08_kepler/firefly/.
+LDTk limb-darkening data. Needs the network. Output: ~/firefly-examples/08_kepler/firefly_runs/.
 
 TrES-2 b has a 2.47 d period, so Kepler saw about 600 transits: curve_sample keeps a random tenth and seed makes
 the choice repeatable. Fisher information on the real Kepler-7 b time stamps says about 60 curves give a/R* to

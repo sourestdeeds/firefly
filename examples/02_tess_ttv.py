@@ -2,7 +2,7 @@
 TESS only, with a mid-time per transit (transit timing variations), then the O-C plots.
 
 fit_ttv is refused in multi-mission fits, so it is TESS only. It fits one t0 per curve and
-takes its priors from the SPEARNET archive. Output: firefly/ttv/folded/<planet> ... .zip.
+takes its priors from the SPEARNET archive. Output: firefly_runs/ttv/folded/<planet> ... .zip.
 Needs the network. Run time: not timed. Read the O-C plot with care: the fitted times are
 only as good as the curves, and a few transits give a periodogram with nothing in it.
 

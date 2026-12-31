@@ -14,12 +14,12 @@ A few points should be noted:
 
 - Only TESS can be used.
 - The priors are always taken from the SPEARNET archive, with the period fixed.
-- The zip file is saved to `firefly/ttv/<fitting_mode>/`, and a row is added to `firefly/data/spear_ttv.csv`.
+- The zip file is saved to `firefly_runs/ttv/<fitting_mode>/`, and a row is added to `firefly_runs/data/spear_ttv.csv`.
 
 ## The O-C plots
 
 The difference between the observed and the calculated time of each transit is known as O-C. Once the fit is complete, this is plotted and
-saved to `firefly/plots/oc/<planet>.jpg`, with a second plot covering a longer term in `<planet> long.jpg`. The reduced chi-squared, the
+saved to `firefly_runs/plots/oc/<planet>.jpg`, with a second plot covering a longer term in `<planet> long.jpg`. The reduced chi-squared, the
 significance, the false alarm probability and the strongest period of each are saved to `spear_ttv.csv`.
 
 If the plots cannot be made, the reason is saved to `ttv_traceback.txt`, and the fit still completes.

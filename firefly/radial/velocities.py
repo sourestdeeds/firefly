@@ -336,7 +336,7 @@ def velocities(planet, nlive=400, seed=1):
         The values of K, gravity and mass are those of the eccentric orbit if the planet is found to
         be eccentric, and of a circular orbit otherwise.
 
-    The velocities, results and a plot are saved to firefly/velocities/<planet>/.
+    The velocities, results and a plot are saved to firefly_runs/velocities/<planet>/.
     '''
     catalog = archive.catalog
     if catalog.nasa is None:
@@ -409,7 +409,7 @@ def velocities(planet, nlive=400, seed=1):
     for line in summary(planet, result):
         say(line)
 
-    folder = os.path.join('firefly', 'velocities', planet)
+    folder = os.path.join('firefly_runs', 'velocities', planet)
     os.makedirs(folder, exist_ok=True)
     pd.DataFrame(dict(BJD=t, velocity=v, error=s, instrument=[sets[k].instrument for k in instrument], reference=[sets[k].reference for k in instrument])).to_csv(os.path.join(folder, 'velocities.csv'), index=False)
     with open(os.path.join(folder, 'result.json'), 'w', encoding='utf-8') as f:

@@ -16,13 +16,13 @@ FOLDER = Path(__file__).parent / 'fixtures' / 'verdict' / 'transit' / 'KELT-11 b
 def finish(tmp_path, monkeypatch, **settings):
     '''The end of a finished fit: post_process on a real run folder. Returns the names in the zip and the rows of spear.csv (or None).'''
     monkeypatch.chdir(tmp_path)
-    shutil.copytree(FOLDER, tmp_path / 'firefly' / 'KELT-11 b')
-    (tmp_path / 'firefly' / 'data').mkdir()
+    shutil.copytree(FOLDER, tmp_path / 'firefly_runs' / 'KELT-11 b')
+    (tmp_path / 'firefly_runs' / 'data').mkdir()
     config = FitConfig(**settings)
     config.resolve()
     archive = Retrieval('KELT-11 b', config).post_process(['TESS'], [None], 2)
-    names = zipfile.ZipFile(tmp_path / 'firefly' / f'{archive}.zip').namelist()
-    table = tmp_path / 'firefly' / 'data' / 'spear.csv'
+    names = zipfile.ZipFile(tmp_path / 'firefly_runs' / f'{archive}.zip').namelist()
+    table = tmp_path / 'firefly_runs' / 'data' / 'spear.csv'
     return names, pd.read_csv(table) if table.exists() else None
 
 
@@ -33,7 +33,7 @@ def results_are_in(names):
 def test_a_density_plot_that_fails_costs_only_its_numbers(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(retrieval.output, 'density_scatter', lambda **k: 1 / 0)
     names, rows = finish(tmp_path, monkeypatch)
-    assert results_are_in(names) and not (tmp_path / 'firefly' / 'KELT-11 b').exists()
+    assert results_are_in(names) and not (tmp_path / 'firefly_runs' / 'KELT-11 b').exists()
     assert len(rows) == 1 and rows.pl_name[0] == 'KELT-11 b' and rows.isna()['Unbinned Sigma'][0] and rows['Transit Depth'][0] == pytest.approx(0.046348 ** 2, rel=1e-3)
     assert 'Unable to make the density plot of KELT-11 b: ZeroDivisionError' in capsys.readouterr().out
 

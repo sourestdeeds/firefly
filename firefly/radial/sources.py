@@ -2,7 +2,7 @@
 Where the public radial velocities come from (ADR 0067), and how sets of them are cleaned and chosen.
 
 Each source is a class with `find(star)`, which returns the VelocitySets of that star and raises if the source cannot be used; `find_all` turns that into a line and goes on.
-A new source needs that one method and its place in SOURCES. What is downloaded stays in firefly/data/velocities, outside any run.
+A new source needs that one method and its place in SOURCES. What is downloaded stays in firefly_runs/data/velocities, outside any run.
 """
 import os
 import re
@@ -152,7 +152,7 @@ def targets_of(star, table):
 
 def _cached(name, url, timeout=120, days=np.inf):
     '''The path of the download `name` in the cache, fetched from `url` if it is not there or older than `days`. A download that breaks off leaves nothing.'''
-    path = os.path.join('firefly', 'data', 'velocities', name)
+    path = os.path.join('firefly_runs', 'data', 'velocities', name)
     if not os.path.exists(path) or time.time() - os.path.getmtime(path) > days * 86400:
         os.makedirs(os.path.dirname(path), exist_ok=True)
         content = archive._download(url, timeout, 60)

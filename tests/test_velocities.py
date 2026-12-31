@@ -341,7 +341,7 @@ def test_a_run_from_the_name_to_the_files(made_star, capsys):
     assert r['mass'][0] == pytest.approx(float(V.planet_mass(np.array([r['K'][0]]), 4.1, 1., r['e'][0], np.sin(np.radians(88)))[0]), rel=0.02) and r['mass'][1] / r['mass'][0] > 0.03      # the star's mass has no error: the floor
     assert r['ephemeris']['Tc_err'] * 86400 > 69                    # the sources do not say whether their times are UTC or TDB
     assert 'Orbit: eccentric' in said and 'the planet\'s is 180 away' in said and 'Paper A (X)' in r['references'][0]
-    folder = os.path.join('firefly', 'velocities', 'Made b')
+    folder = os.path.join('firefly_runs', 'velocities', 'Made b')
     assert sorted(os.listdir(folder)) == ['Made b velocities.png', 'result.json', 'velocities.csv']
     with open(os.path.join(folder, 'result.json')) as f:
         text = f.read()
@@ -361,7 +361,7 @@ def test_no_velocities_too_few_and_a_failed_fit_are_sentences(made_star, monkeyp
         raise V.FitFailed('its process was ended by SIGSEGV')
     monkeypatch.setattr(V, 'fit_apart', fails)
     assert run('Made b') is None and 'Unable to fit the velocities: its process was ended by SIGSEGV.' in capsys.readouterr().out
-    assert not os.path.exists(os.path.join('firefly', 'velocities'))
+    assert not os.path.exists(os.path.join('firefly_runs', 'velocities'))
 
 
 def test_what_cannot_be_measured_is_null_in_the_json_and_no_gravity_is_made_up(made_star, monkeypatch, capsys):
@@ -370,7 +370,7 @@ def test_what_cannot_be_measured_is_null_in_the_json_and_no_gravity_is_made_up(m
     monkeypatch.setattr(archive, '_download', lambda *a: (_ for _ in ()).throw(OSError('down')))
     r = V.velocities('Made b', nlive=50)
     assert 'gravity' not in r and 'mass' not in r and r['geometry'] is None and 'Unable to read the transit parameters' in capsys.readouterr().out
-    with open(os.path.join('firefly', 'velocities', 'Made b', 'result.json')) as f:
+    with open(os.path.join('firefly_runs', 'velocities', 'Made b', 'result.json')) as f:
         assert json.load(f)['conditions']['tidal_amplitude'] is None
 
 

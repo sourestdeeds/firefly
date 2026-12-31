@@ -216,7 +216,7 @@ def by_mission(d, path):
 
 
 def read_filter(exoplanet, index, epochs, label, mission):
-    '''One filter of a finished fit below firefly/<exoplanet>/, as the plot of that filter shows it.'''
+    '''One filter of a finished fit below firefly_runs/<exoplanet>/, as the plot of that filter shows it.'''
     phase, flux, _, _, model = read_fitted_lc(exoplanet, len(epochs), index, epochs)
     fine = read_model_curve(exoplanet, index, phase, model)
     order = np.argsort(phase)
@@ -226,7 +226,7 @@ def read_filter(exoplanet, index, epochs, label, mission):
 
 def combined_plots(exoplanet, filters, P):
     '''
-    Make both figures and both tables of the OneFilters `filters` in firefly/<exoplanet>/ and return the CombinedData, or None if fewer than two filters have a transit.
+    Make both figures and both tables of the OneFilters `filters` in firefly_runs/<exoplanet>/ and return the CombinedData, or None if fewer than two filters have a transit.
     '''
     try:
         d = CombinedData(exoplanet, filters, P)
@@ -236,8 +236,8 @@ def combined_plots(exoplanet, filters, P):
     if d.system is not None:
         d.system.shared_only = True
     curve, table = d.tables()
-    curve.to_csv(f'firefly/{exoplanet}/combined_curve.csv', index=False)
-    table.to_csv(f'firefly/{exoplanet}/combined_filters.csv', index=False)
-    by_density(d, f'firefly/{exoplanet}/{exoplanet} density combined.png')
-    by_mission(d, f'firefly/{exoplanet}/{exoplanet} density missions.png')
+    curve.to_csv(f'firefly_runs/{exoplanet}/combined_curve.csv', index=False)
+    table.to_csv(f'firefly_runs/{exoplanet}/combined_filters.csv', index=False)
+    by_density(d, f'firefly_runs/{exoplanet}/{exoplanet} density combined.png')
+    by_mission(d, f'firefly_runs/{exoplanet}/{exoplanet} density missions.png')
     return d

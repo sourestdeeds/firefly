@@ -74,7 +74,7 @@ def test_other_fits_and_other_answers_are_as_they_were():
 def test_a_priors_file_that_exists_is_not_converted(tmp_path, monkeypatch):
     """Its priors are not known to be those of the circular twin."""
     monkeypatch.chdir(tmp_path)
-    (tmp_path / 'firefly' / 'HAT-P-2 b').mkdir(parents=True)
+    (tmp_path / 'firefly_runs' / 'HAT-P-2 b').mkdir(parents=True)
     first, _ = build('HAT-P-2 b', None, rows=ROWS, save=True, transit_only=True)
     again, _ = build('HAT-P-2 b', None, rows=ROWS, save=True, transit_only=True)
     assert first.orbit and again.orbit is None and 'already exists' in again.ecc_note
@@ -137,7 +137,7 @@ def test_the_two_twins_are_inverses_and_keep_b():
 
 
 def test_the_posterior_is_converted_and_the_run_reports_it(tmp_path):
-    circle, folder = leave(tmp_path / 'c', valley()), leave(tmp_path / 'firefly' / 'X b' / 'output_parameters', valley())
+    circle, folder = leave(tmp_path / 'c', valley()), leave(tmp_path / 'firefly_runs' / 'X b' / 'output_parameters', valley())
     posterior.write_posterior(circle)
     posterior.write_posterior(folder, ORBIT)
     before, after = posterior.read_posterior(circle), posterior.read_posterior(folder)
@@ -150,7 +150,7 @@ def test_the_posterior_is_converted_and_the_run_reports_it(tmp_path):
     fitted, plain = FitResults(f'{folder}/Complete_results.csv'), FitResults(f'{circle}/Complete_results.csv')
     assert (fitted.ar, fitted.ecc, fitted.w, fitted.eccerr) == (after['a/r*', '-'][0], ORBIT['ecc'], ORBIT['w'], ORBIT['ecc_err']) and plain.ecc == 0
     assert fitted.a == pytest.approx(plain.a / stretch(ORBIT['ecc'], ORBIT['w']))
-    info = read_fit('X b', 0, str(tmp_path / 'firefly'))
+    info = read_fit('X b', 0, str(tmp_path / 'firefly_runs'))
     assert (info.ecc, info.w, info.a, info.b) == (ORBIT['ecc'], ORBIT['w'], after['a/r*', '-'][0], after['b', '-'][0])
 
 

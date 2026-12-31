@@ -15,7 +15,7 @@ mast('wasp43b')                     # what MAST holds for one planet
 - `mast(target)` shows all of the TESS data available for a single planet, as shown in [the functions](../reference/functions.md#mast).
 - `tess_candidate()` groups all candidates by the number of sectors in which they were observed.
 - `gen_tess(archive='nasa', cadence=120)` creates a new list, by counting the SPOC lightcurves on MAST for every planet in the archive and estimating the
-  number of transits. This is saved as `ML_nasa_tess_viable.csv.xz` in `firefly/data`, and in the package itself. As MAST is searched once for every
+  number of transits. This is saved as `ML_nasa_tess_viable.csv.xz` in `firefly_runs/data`, and in the package itself. As MAST is searched once for every
   planet, it takes a long time.
 
 Before fitting a planet, it is useful to check its priors with `priors('<planet>')`, as described in [priors](priors.md).

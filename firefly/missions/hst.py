@@ -26,7 +26,7 @@ class HstMission(Mission):
     the curves are `presplit`. They are not timed for the data ephemeris (their ramps bias a time), and the limb-darkening
     uncertainty is inflated by 10 as the paper does for HST.
 
-    The downloads and reductions are cached outside the run folder, under firefly/data/hst/<planet>/iraclis-<version>.
+    The downloads and reductions are cached outside the run folder, under firefly_runs/data/hst/<planet>/iraclis-<version>.
     '''
 
     name = 'hst'

@@ -28,7 +28,7 @@ if planet.startswith('good') or os.path.exists('mended'):
     with zipfile.ZipFile(path, 'w') as z:
         z.writestr('x/output_parameters/posterior.csv', 'Parameter,Filter,Median,Lower_error,Upper_error,Best,Below\\na/r*,-,4.5,0.2,0.3,4.4,0.4\\nrp/r*,0,0.1,0.001,0.001,0.1,0.5\\nrp/r*,1,0.2,0.001,0.001,0.2,0.5\\nb,-,0.3,0.1,0.1,0.3,0.5\\n')
     told(zip=path, verdict='no inconsistency found')
-elif planet == 'raises': told(zip='firefly/Exception/x.zip', verdict=None, error='ValueError: no data')
+elif planet == 'raises': told(zip='firefly_runs/Exception/x.zip', verdict=None, error='ValueError: no data')
 elif planet == 'killed': os.kill(os.getpid(), signal.SIGKILL)
 elif planet == 'exits': print('Unknown mission'); sys.exit(3)
 elif planet == 'long':
@@ -87,7 +87,7 @@ def test_a_planet_that_fails_does_not_stop_the_others_and_only_those_without_a_r
     said = ' '.join(capsys.readouterr().out.split())
     assert '5 planets to fit' in said and '3 of 5: killed (nlive=50)' in said and '2 of 5: raises failed after 0 min: ValueError: no data.' in said and '4.50 +0.30 −0.20' in said
     assert '| killed | failed |' in said and 'nan' not in said
-    assert 'working on good1' in open('firefly/queue/queue/1 good1.log').read() and len(pd.read_csv('firefly/queue/queue/summary.csv')) == 5
+    assert 'working on good1' in open('firefly_runs/queue/queue/1 good1.log').read() and len(pd.read_csv('firefly_runs/queue/queue/summary.csv')) == 5
 
     open('mended', 'w').close()                                             # a new queue of the same name, as when the script is started again
     again = Queue('queue', share=False).add('good1').add('raises').add('killed', nlive=50).add('exits').add('good2').run()
@@ -123,7 +123,7 @@ def test_a_record_that_cannot_be_read_starts_the_queue_again(capsys):
 
 
 def test_an_empty_queue_says_so(capsys):
-    assert len(Queue('queue', share=False).run()) == 0 and 'empty' in capsys.readouterr().out and not os.path.exists('firefly')
+    assert len(Queue('queue', share=False).run()) == 0 and 'empty' in capsys.readouterr().out and not os.path.exists('firefly_runs')
 
 
 def alive(pid):
@@ -152,13 +152,13 @@ Queue('queue', share=False).add('good').add('long').add('good2').run()
         time.sleep(0.1)
     pids = [int(open('ran.txt').readlines()[-1].split()[-1]), int(open('child.txt').read())]
     assert all(alive(pid) for pid in pids)
-    assert open('user.out').read().count('2 of 3: long') == 1 and 'working on long' in open('firefly/queue/queue/2 long.log').read()       # written at once, not at the end
+    assert open('user.out').read().count('2 of 3: long') == 1 and 'working on long' in open('firefly_runs/queue/queue/2 long.log').read()       # written at once, not at the end
     p.send_signal(sent)
     p.wait(60)
     out = open('user.out').read()
     time.sleep(0.5)
     assert words in out and p.returncode != 0 and not any(alive(pid) for pid in pids)
-    states = [e['state'] for e in json.load(open('firefly/queue/queue/queue.json'))]
+    states = [e['state'] for e in json.load(open('firefly_runs/queue/queue/queue.json'))]
     assert states == ['done', 'stopped', 'waiting'] and 'stopped' in out
     open('mended', 'w').close()
     assert list(Queue('queue', share=False).add('good').add('long').add('good2').run().state) == ['done'] * 3 and ran() == ['good', 'long', 'long', 'good2']
@@ -176,15 +176,15 @@ def made(monkeypatch, verdict, fail=False, repairs=False):
 
 
 def test_a_run_says_how_it_ended_only_when_it_is_asked(monkeypatch, tmp_path, capsys):
-    os.makedirs('firefly/folded')
-    zipfile.ZipFile('firefly/folded/X b one.zip', 'w').close()
+    os.makedirs('firefly_runs/folded')
+    zipfile.ZipFile('firefly_runs/folded/X b one.zip', 'w').close()
     verdict = dict(grade='questionable solution', reasons=['b is open'])
     made(monkeypatch, verdict).run()
     assert not os.path.exists('told.json') and 'queue' not in capsys.readouterr().out
     monkeypatch.setenv(OUTCOME, str(tmp_path / 'told.json'))
     made(monkeypatch, verdict).run()
     told = json.load(open('told.json'))
-    assert told == dict(planet='X b', zip=f'{os.getcwd()}/firefly/folded/X b one.zip', verdict='questionable solution', reasons=['b is open'])
+    assert told == dict(planet='X b', zip=f'{os.getcwd()}/firefly_runs/folded/X b one.zip', verdict='questionable solution', reasons=['b is open'])
     made(monkeypatch, verdict, repairs=True).run()
     told = json.load(open('told.json'))
     assert told['zip'].endswith('X b two.zip') and told['verdict'] == 'no inconsistency found' and told['repaired'] is True
@@ -211,7 +211,7 @@ def test_the_process_of_a_planet_runs_firefly_with_the_planet_and_its_settings(m
     (package / '__init__.py').write_text('def firefly(targets, **settings): open("given.txt", "w").write(repr((targets, settings)))')
     with open('job.pkl', 'wb') as f:
         pickle.dump(('WASP-43 b', dict(nlive=50)), f)
-    (tmp_path / 'firefly').mkdir()                                              # the output folder, which must not be taken for the package
+    (tmp_path / 'firefly').mkdir()                                                   # an output folder of before 0.75, which must not be taken for the package
     subprocess.run([sys.executable, '-c', start, str(tmp_path / 'p'), 'job.pkl'], check=True)
     assert open('given.txt').read() == "('WASP-43 b', {'nlive': 50})"
 
@@ -219,7 +219,7 @@ def test_the_process_of_a_planet_runs_firefly_with_the_planet_and_its_settings(m
 def test_a_queue_that_does_not_share_gives_each_planet_its_cores(monkeypatch):
     monkeypatch.setattr(planet_queue, 'START', "import pickle, sys; print(pickle.load(open(sys.argv[2], 'rb')))")
     Queue('queue', cores=3).add('A').add('B', nprocs=1).run()
-    assert [open(f'firefly/queue/queue/{log}.log').read().strip() for log in ('1 A', '2 B')] == ["('A', {'nprocs': 3})", "('B', {'nprocs': 1})"]
+    assert [open(f'firefly_runs/queue/queue/{log}.log').read().strip() for log in ('1 A', '2 B')] == ["('A', {'nprocs': 3})", "('B', {'nprocs': 1})"]
 
 
 @pytest.mark.parametrize('share', [False, True])
@@ -239,7 +239,7 @@ def test_a_planet_is_called_by_its_name_in_the_archive_and_not_as_it_was_typed(s
 
 
 def folders():
-    return sorted(os.listdir('firefly/queue')) if os.path.isdir('firefly/queue') else []
+    return sorted(os.listdir('firefly_runs/queue')) if os.path.isdir('firefly_runs/queue') else []
 
 
 def test_a_queue_without_a_name_gets_a_folder_of_its_own_and_never_one_that_would_lose_a_planet(capsys):
@@ -247,16 +247,16 @@ def test_a_queue_without_a_name_gets_a_folder_of_its_own_and_never_one_that_woul
     Queue().add('good').add('exits', nlive=50).run()
     first, = folders()
     assert re.fullmatch(r'good and 1 more \d\d-\S+-\d{4} \d\d:\d\d:\d\d', first) and 'earlier queue' not in capsys.readouterr().out
-    record = open(f'firefly/queue/{first}/queue.json').read()
+    record = open(f'firefly_runs/queue/{first}/queue.json').read()
     Queue().add('good').run()                               # a planet left out
     Queue().add('good').add('exits', nlive=60).run()        # a setting changed
     Queue().add('good5').run()
     Queue('mine').add('good').add('exits', nlive=50).run()
-    assert len(folders()) == 5 and open(f'firefly/queue/{first}/queue.json').read() == record and 'summary.csv' in os.listdir(f'firefly/queue/{first}')
+    assert len(folders()) == 5 and open(f'firefly_runs/queue/{first}/queue.json').read() == record and 'summary.csv' in os.listdir(f'firefly_runs/queue/{first}')
     before = len(ran())
     table = Queue().add('good').add('good9').add('exits', nlive=50).run()       # with a planet more: a new folder, and the result of `good` with it
-    assert len(folders()) == 6 and len(ran()) == before + 2 and list(table.state) == ['done', 'done', 'failed'] and f'1 result carried over from firefly/queue/{first}.' in capsys.readouterr().out
-    assert open(f'firefly/queue/{first}/queue.json').read() == record
+    assert len(folders()) == 6 and len(ran()) == before + 2 and list(table.state) == ['done', 'done', 'failed'] and f'1 result carried over from firefly_runs/queue/{first}.' in capsys.readouterr().out
+    assert open(f'firefly_runs/queue/{first}/queue.json').read() == record
     Queue().add('good').add('good9').add('exits', nlive=50).run()               # started again: only what failed
     assert len(folders()) == 6 and len(ran()) == before + 3 and 'Continuing the earlier queue' in capsys.readouterr().out
     q = Queue().add('good7')
@@ -299,4 +299,4 @@ Queue('queue', share={share}).add('A').run()
     p.wait(15)                      # well under PATIENCE
     out = open('user.out').read()
     assert not alive(int(open('pid').read())) and p.returncode != 0 and 'Ending 1 planet, which can take up to 20 s. Press Ctrl-C again to end it immediately.' in out
-    assert json.load(open('firefly/queue/queue/queue.json'))[0]['state'] == 'stopped'
+    assert json.load(open('firefly_runs/queue/queue/queue.json'))[0]['state'] == 'stopped'

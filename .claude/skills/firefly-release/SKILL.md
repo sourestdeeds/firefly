@@ -61,5 +61,5 @@ Moved here from CLAUDE.md so that it loads when a change is finished or somethin
     Titles and headings are plain ("Testing the Errors of a Fit"; Method, Results, Next steps) and not catchy. No sayings, metaphors, one-line punches or sentences which open with "But" (approved by the owner, 2026-12-30).
     Where a later result changes an earlier post, a short dated update note at its top links to the newer one.
   - **True:** every number from a run, an ADR or a paper that was read; results that failed are told as such. Nothing private (paths, keys, addresses, other people's work without their name).
-  - **How:** `_posts/YYYY-MM-DD-firefly-<topic>.md`, with the front matter of the post before it (`categories: [Firefly]`, `permalink: /blog/:title/`), pictures in `photos/firefly/` with alt text, under about 200 kB. Build it with
+  - **How:** `_posts/YYYY-MM-DD-firefly-<topic>.md`, with the front matter of the post before it (`categories: [Firefly]`, `permalink: /blog/:title/`), pictures in `photos/firefly_runs/` with alt text, under about 200 kB. Build it with
     Jekyll, look at it at phone and desktop width, publish it, and check the live page.

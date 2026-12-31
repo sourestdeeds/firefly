@@ -141,7 +141,7 @@ def test_the_queue_example_adds_the_listed_planets_that_the_archive_still_has_wi
     runpy.run_path(str(path), run_name='__main__')
     q, = seen
     assert q.jobs == [(p, {}) for p in listed if p != gone][:expected] and len(q.jobs) == (expected or 540) and q.share
-    assert q.folder == os.path.join('firefly', 'queue', 'tess') and Path(os.getcwd()) == (tmp_path / 'work' / '11_tess_queue').resolve()
+    assert q.folder == os.path.join('firefly_runs', 'queue', 'tess') and Path(os.getcwd()) == (tmp_path / 'work' / '11_tess_queue').resolve()
 
 
 def test_the_stages_by_hand_reach_transitfit_with_files_it_can_read(monkeypatch, tmp_path, capsys):
@@ -158,7 +158,7 @@ def test_the_stages_by_hand_reach_transitfit_with_files_it_can_read(monkeypatch,
     def priors(planet, save, **settings):
         inspect.signature(builder.priors).bind(planet, save=save, **settings)
         pd.DataFrame([['P', 'gaussian', P, 8e-4, None], ['t0', 'gaussian', t0, 7e-3, None], ['a', 'gaussian', 0.0142, 0.0028, None], ['inc', 'gaussian', 82.6, 16.5, None], ['w', 'fixed', 90, None, None],
-                      ['ecc', 'fixed', 0, None, None], ['rp', 'uniform', 0.08, 0.24, 0]], columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']).to_csv(f'firefly/{planet}/{planet} Priors.csv', index=False)
+                      ['ecc', 'fixed', 0, None, None], ['rp', 'uniform', 0.08, 0.24, 0]], columns=['Parameter', 'Distribution', 'Input_A', 'Input_B', 'Filter']).to_csv(f'firefly_runs/{planet}/{planet} Priors.csv', index=False)
         return (4400., 220.), (-.05, .17), (0.6, 0.03), (4.65, .23), t0, P, t14, 'the printed table', 1., 2., 3., 4.
 
     def fetch(self, filters):

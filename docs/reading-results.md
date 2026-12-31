@@ -9,11 +9,11 @@ returned to Python, so all results are read from files.
 Three things are left behind by each run:
 
 - A zip file containing the whole run.
-- A copy of the main plots, in `firefly/plots/`.
-- A row in `firefly/data/spear.csv`, for fits which use only TESS.
+- A copy of the main plots, in `firefly_runs/plots/`.
+- A row in `firefly_runs/data/spear.csv`, for fits which use only TESS.
 
 ```
-firefly/
+firefly_runs/
 ├── folded/WASP-4 b NASA SPOC 25-Dec-2026 02:16:50.zip   TESS-only run: the zip is in a folder named for the fitting mode
 ├── data/spear.csv                                       one row per TESS-only fit, appended after each run
 ├── plots/
@@ -25,11 +25,11 @@ firefly/
 
 The location of the zip file depends on the type of fit:
 
-- Fits which use only TESS are saved to a folder named after the fitting mode, for example `firefly/folded/`. If `fit_ttv`
-  is used, this becomes `firefly/ttv/folded/`.
-- All other fits are saved directly to `firefly/`, with the missions included in the name, for example
+- Fits which use only TESS are saved to a folder named after the fitting mode, for example `firefly_runs/folded/`. If `fit_ttv`
+  is used, this becomes `firefly_runs/ttv/folded/`.
+- All other fits are saved directly to `firefly_runs/`, with the missions included in the name, for example
   `WASP-39 b TESS+JWST 19-Dec-2026 10:33:56.zip`.
-- If a fit fails, the output up to that point is saved to `firefly/Exception/`, and the traceback is printed.
+- If a fit fails, the output up to that point is saved to `firefly_runs/Exception/`, and the traceback is printed.
 
 By default, the working files are deleted once the zip has been created. To keep them, set `clean=False`.
 
@@ -291,7 +291,7 @@ The averaged curve is saved to `combined_curve.csv`, and the noise, scale and sh
 
 ## The spear.csv table
 
-Each fit which uses only TESS adds a row to `firefly/data/spear.csv`, which allows a large number of planets to be compared.
+Each fit which uses only TESS adds a row to `firefly_runs/data/spear.csv`, which allows a large number of planets to be compared.
 The columns are as follows:
 
 - The archive values: `pl_name`, `pl_orbper`, `pl_tranmid`, `pl_orbsmax`, `pl_radj`, `pl_orbincl`, `pl_orbeccen` and
