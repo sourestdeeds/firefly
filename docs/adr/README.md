@@ -94,6 +94,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0087](0087-limb-darkening-of-tess.md) | How far to trust the model limb darkening of a TESS fit | Accepted as an option | 2026-12-30 | config, retrieval, validation/injection |
 | [0088](0088-the-run-folder.md) | The run folder is called firefly_runs | Accepted | 2026-12-31 | every writer of output |
 | [0089](0089-juliet-on-the-injected-transits.md) | juliet on the injected transits, to see whether its errors are honest | Rejected | 2026-12-31 | validation/juliet |
+| [0090](0090-scoreboard-with-wider-limb-darkening.md) | The scoreboard with a limb darkening multiplier of 10 | Proposed | 2026-12-31 | validation/scoreboard |
 
 ## References used across ADRs
 
