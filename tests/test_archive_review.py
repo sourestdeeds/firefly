@@ -13,7 +13,7 @@ import pytest
 
 from firefly.prior import archive as A
 
-REAL = Path('/Users/scharles/Documents/GitHub/firefly/firefly/data')   # the owner's cached archives, used only if present
+REAL = Path('/Users/scharles/Documents/GitHub/firefly_runs/firefly_runs/data')   # the owner's cached archives, used only if present
 
 
 def write_gz(path, frame):
@@ -83,30 +83,30 @@ def good_nasa(n=120):
                                  pd.DataFrame({'a': range(500), 'b': range(500)})])
 def test_a_download_that_is_not_the_archive_keeps_the_old_cache(tmp_path, monkeypatch, bad):
     monkeypatch.chdir(tmp_path)
-    os.makedirs('firefly/data')
-    write_gz('firefly/data/nasa.csv.gz', good_nasa())
-    old = Path('firefly/data/nasa.csv.gz').read_bytes()
+    os.makedirs('firefly_runs/data')
+    write_gz('firefly_runs/data/nasa.csv.gz', good_nasa())
+    old = Path('firefly_runs/data/nasa.csv.gz').read_bytes()
     monkeypatch.setattr(A, 'ARCHIVE_MAX_AGE', -1)                  # every cache counts as stale, so a refresh is tried
     monkeypatch.setattr(A, '_fetch_csv', lambda *a, **k: bad)
     status, error = A.catalog.refresh_one('http://x/nasa', 'nasa')
-    assert (status, error) == ('stale', 'ValueError') and Path('firefly/data/nasa.csv.gz').read_bytes() == old
+    assert (status, error) == ('stale', 'ValueError') and Path('firefly_runs/data/nasa.csv.gz').read_bytes() == old
 
 
 def test_a_bad_first_download_leaves_no_cache(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(A, '_fetch_csv', lambda *a, **k: pd.DataFrame({'ERROR': []}))
     assert A.catalog.refresh_one('http://x/nasa', 'nasa') == ('missing', 'ValueError')
-    assert not Path('firefly/data/nasa.csv.gz').exists()
+    assert not Path('firefly_runs/data/nasa.csv.gz').exists()
 
 
 def test_a_good_download_still_replaces_a_stale_cache(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    os.makedirs('firefly/data')
-    write_gz('firefly/data/nasa.csv.gz', good_nasa(60))
+    os.makedirs('firefly_runs/data')
+    write_gz('firefly_runs/data/nasa.csv.gz', good_nasa(60))
     monkeypatch.setattr(A, 'ARCHIVE_MAX_AGE', -1)
     monkeypatch.setattr(A, '_fetch_csv', lambda *a, **k: good_nasa(200))
     assert A.catalog.refresh_one('http://x/nasa', 'nasa') == ('updated', '')
-    assert len(pd.read_csv('firefly/data/nasa.csv.gz')) == 200
+    assert len(pd.read_csv('firefly_runs/data/nasa.csv.gz')) == 200
 
 
 COLUMNS = A.NASA_URL.split('query=select+')[1].split('+from+')[0].split(',')
@@ -116,31 +116,31 @@ COLUMNS = A.NASA_URL.split('query=select+')[1].split('+from+')[0].split(',')
 def test_a_young_table_of_an_older_version_is_downloaded_again(tmp_path, monkeypatch, left_out, status):
     """0.69.0 began to read two columns of the mass; with a table saved the day before, its check of the radii said nothing."""
     monkeypatch.chdir(tmp_path)
-    os.makedirs('firefly/data')
+    os.makedirs('firefly_runs/data')
     whole = good_nasa().reindex(columns=COLUMNS)
-    write_gz('firefly/data/nasa.csv.gz', whole.drop(columns=left_out))
+    write_gz('firefly_runs/data/nasa.csv.gz', whole.drop(columns=left_out))
     monkeypatch.setattr(A, '_fetch_csv', lambda *a, **k: whole)
     assert A.catalog.refresh_one('http://x/nasa', 'nasa') == (status, '')
-    assert set(COLUMNS) <= set(pd.read_csv('firefly/data/nasa.csv.gz').columns)
+    assert set(COLUMNS) <= set(pd.read_csv('firefly_runs/data/nasa.csv.gz').columns)
 
 
 def test_a_table_that_lacks_a_column_is_kept_if_the_download_fails(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    os.makedirs('firefly/data')
-    write_gz('firefly/data/nasa.csv.gz', good_nasa())
+    os.makedirs('firefly_runs/data')
+    write_gz('firefly_runs/data/nasa.csv.gz', good_nasa())
 
     def fails(*a, **k):
         raise TimeoutError
     monkeypatch.setattr(A, '_fetch_csv', fails)
     assert A.catalog.refresh_one('http://x/nasa', 'nasa') == ('stale', 'TimeoutError')
-    assert len(pd.read_csv('firefly/data/nasa.csv.gz')) == 120
+    assert len(pd.read_csv('firefly_runs/data/nasa.csv.gz')) == 120
 
 
 def test_an_empty_exoclock_table_does_not_replace_the_cache(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    os.makedirs('firefly/data')
-    write_gz('firefly/data/exoclock.csv.gz', pd.DataFrame({c: [1.0] * 80 for c in A.EXOCLOCK_COLUMNS}))
+    os.makedirs('firefly_runs/data')
+    write_gz('firefly_runs/data/exoclock.csv.gz', pd.DataFrame({c: [1.0] * 80 for c in A.EXOCLOCK_COLUMNS}))
     monkeypatch.setattr(A, 'ARCHIVE_MAX_AGE', -1)
     monkeypatch.setattr(A, '_fetch_exoclock', lambda *a, **k: pd.DataFrame(columns=A.EXOCLOCK_COLUMNS))
     assert A.catalog.refresh_one('http://x/exoclock', 'exoclock') == ('stale', 'ValueError')
-    assert len(pd.read_csv('firefly/data/exoclock.csv.gz')) == 80
+    assert len(pd.read_csv('firefly_runs/data/exoclock.csv.gz')) == 80

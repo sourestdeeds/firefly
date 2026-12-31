@@ -17,7 +17,7 @@ def finished(tmp_path, monkeypatch, folded=True, **settings):
     config = FitConfig(**settings)
     config.resolve()
     r = Retrieval('X b', config)
-    out = tmp_path / 'firefly' / 'X b'
+    out = tmp_path / 'firefly_runs' / 'X b'
     leave(out / 'output_parameters', valley(1, 20000), valley(2, 20000))
     if folded:
         leave(out / 'output_parameters' / 'filter_0_parameters', valley(3, 20000), valley(4, 20000), names=BATCH)
@@ -72,7 +72,7 @@ def test_a_failure_is_one_line_and_no_samples_are_none(tmp_path, monkeypatch, ca
     r = Retrieval('X b', FitConfig())
     r.keep_posteriors()                                     # a fit that left nothing
     assert capsys.readouterr().out == ''
-    folder = tmp_path / 'firefly' / 'X b' / 'output_parameters' / 'quicksaves'
+    folder = tmp_path / 'firefly_runs' / 'X b' / 'output_parameters' / 'quicksaves'
     folder.mkdir(parents=True)
     (folder / 'all_filters_batch_0_results.pkl').write_bytes(b'broken')
     r.keep_posteriors()

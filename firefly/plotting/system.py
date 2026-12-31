@@ -102,7 +102,7 @@ class SystemInfo:
         return self.k * self.rstar * R_SUN_IN_REARTH
 
 
-def read_fit(exoplanet, filter_idx, folder='firefly'):
+def read_fit(exoplanet, filter_idx, folder='firefly_runs'):
     """
     The fit's geometry for one filter from output_parameters/summary_output.csv, as a SystemInfo with the fitted values
     (never the priors), or None if they cannot be read or the limb darkening is not quadratic.
@@ -224,12 +224,12 @@ def chromaticity(teff):
 
 
 def archive_row(exoplanet):
-    """The NASA archive's row of `exoplanet` (the loaded catalogue, else the copy in this folder's firefly/data), or None."""
+    """The NASA archive's row of `exoplanet` (the loaded catalogue, else the copy in this folder's firefly_runs/data), or None."""
     try:
         from ..prior.archive import catalog
         table = catalog.nasa
         if table is None:
-            table = read_csv('firefly/data/nasa.csv.gz', low_memory=False)
+            table = read_csv('firefly_runs/data/nasa.csv.gz', low_memory=False)
         hit = table[table['pl_name'] == exoplanet]
         return hit.iloc[0] if len(hit) else None
     except Exception:

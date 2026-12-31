@@ -4,7 +4,7 @@ JWST only: the white-light curves of public time-series observations of WASP-39 
 Each instrument mode is one TransitFit filter with an approximate boxcar bandpass; P, t0, a/R*
 and the inclination are shared and Rp/R* and limb darkening are fitted per filter. Downloads:
 the stage 3 `_whtlt.ecsv` products (small) and LDTk limb-darkening data. Needs the network.
-Output: firefly/WASP-39 b JWST <date>.zip.
+Output: firefly_runs/WASP-39 b JWST <date>.zip.
 
 Scope: good for geometry, ephemeris and broadband depth. Not for transmission spectra or
 precision depths: the errors are estimated from the scatter, red noise is not modelled and

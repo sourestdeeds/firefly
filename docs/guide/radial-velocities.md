@@ -27,7 +27,7 @@ A circular transit fit gives 0.9738 ± 0.0065 times the true a/R*
 Orbit: eccentric (e is 88.1 times its error and the ln evidence +134.2 (needed: 2.45 and 3.0))
 Gravity 191.0 ± 5.2 m/s2, log g 4.281 ± 0.012 (cgs), from K and the transit of Rusznak et al. 2025; the star is not used
 Mass 13.42 ± 0.45 Jupiter masses, density 7.24 ± 0.95 g/cm3, with the archive's star
-The velocities, the result and a plot are in firefly/velocities/XO-3 b. Please cite: Hebrard et al. 2008 (A&A, 488, 763) (NASA Exoplanet Archive); Johns-Krull et al. 2008 (ApJ, 667, 657) (NASA Exoplanet Archive); Winn et al. 2009 (ApJ, 700, 302) (NASA Exoplanet Archive).
+The velocities, the result and a plot are in firefly_runs/velocities/XO-3 b. Please cite: Hebrard et al. 2008 (A&A, 488, 763) (NASA Exoplanet Archive); Johns-Krull et al. 2008 (ApJ, 667, 657) (NASA Exoplanet Archive); Winn et al. 2009 (ApJ, 700, 302) (NASA Exoplanet Archive).
 ```
 
 ```{image} ../images/velocities_xo3b.webp
@@ -103,6 +103,6 @@ are used.
 
 ## Results
 
-`velocities()` returns a dictionary in which each value is given along with its error. The same values are saved to `firefly/velocities/<planet>/`, as
+`velocities()` returns a dictionary in which each value is given along with its error. The same values are saved to `firefly_runs/velocities/<planet>/`, as
 described in [the output files](../reference/outputs.md). The arguments are described in [the functions](../reference/functions.md#velocities), and
 the method in [ADR 0067](../adr/0067-velocities.md).

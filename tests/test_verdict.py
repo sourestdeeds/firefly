@@ -62,7 +62,7 @@ def test_the_numbers_of_the_real_run_are_those_of_its_files():
 
 def run_on(tmp_path, monkeypatch, name, **settings):
     monkeypatch.chdir(tmp_path)
-    shutil.copytree(os.path.join(FIXTURES, name, 'KELT-11 b'), tmp_path / 'firefly' / 'KELT-11 b')
+    shutil.copytree(os.path.join(FIXTURES, name, 'KELT-11 b'), tmp_path / 'firefly_runs' / 'KELT-11 b')
     from firefly.config import FitConfig
     config = FitConfig(**settings)
     config.resolve()
@@ -74,7 +74,7 @@ def test_a_run_says_its_verdict_and_keeps_it_in_the_zip_folder(tmp_path, monkeyp
     found = run.show_verdict()
     out = ' '.join(capsys.readouterr().out.split())
     assert 'Verdict: no valid solution.' in out and 'does not transit' in out and f'Not tested: {ALWAYS_UNCHECKED}.' in out
-    kept = json.load(open(tmp_path / 'firefly' / 'KELT-11 b' / 'verdict.json'))
+    kept = json.load(open(tmp_path / 'firefly_runs' / 'KELT-11 b' / 'verdict.json'))
     assert kept['grade'] == found['grade'] == FAILED and kept['facts']['wrong_level'] > 0
 
 
@@ -87,7 +87,7 @@ def test_a_joint_run_does_not_compare_the_scatter_with_errors_that_lack_its_jitt
 
 def test_a_verdict_that_cannot_be_made_never_stops_a_run(tmp_path, monkeypatch, capsys):
     run = run_on(tmp_path, monkeypatch, 'transit')
-    os.remove(tmp_path / 'firefly' / 'KELT-11 b' / 'output_parameters' / 'Complete_results.csv')
+    os.remove(tmp_path / 'firefly_runs' / 'KELT-11 b' / 'output_parameters' / 'Complete_results.csv')
     assert run.show_verdict() is None
     assert 'Unable to give a verdict on the fit (FileNotFoundError' in capsys.readouterr().out
 

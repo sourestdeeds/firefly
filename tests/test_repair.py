@@ -53,9 +53,9 @@ class Fit:
         what = Fit.script[len(Fit.made) - 1]
         if isinstance(what, BaseException):
             raise what
-        os.makedirs('firefly/folded', exist_ok=True)
+        os.makedirs('firefly_runs/folded', exist_ok=True)
         name = f'folded/X b {len(Fit.made)}'
-        with open(f'firefly/{name}.zip', 'w') as f:
+        with open(f'firefly_runs/{name}.zip', 'w') as f:
             f.write(str(len(Fit.made)))
         self.verdict = dict(grade=what, reasons=['No transit was fitted.'] if what == FAILED else [], facts=LOST)
         return name
@@ -66,13 +66,13 @@ def play(tmp_path, monkeypatch, *script, **settings):
     monkeypatch.setattr(runner, 'Retrieval', Fit)
     Fit.script, Fit.made = list(script), []
     runner.FireflyRun('X b', FitConfig(**dict(dict(level_bound=False), **settings))).run()
-    return sorted(str(p.relative_to(tmp_path / 'firefly')) for p in (tmp_path / 'firefly').rglob('*.zip'))
+    return sorted(str(p.relative_to(tmp_path / 'firefly_runs')) for p in (tmp_path / 'firefly_runs').rglob('*.zip'))
 
 
 def test_a_failed_fit_is_made_again_and_both_are_kept(tmp_path, monkeypatch, capsys):
     zips = play(tmp_path, monkeypatch, FAILED, CLEAR, nlive=300)
     out = ' '.join(capsys.readouterr().out.split())
-    assert zips == ['folded/X b 1 failed.zip', 'folded/X b 2.zip'] and (tmp_path / 'firefly' / 'folded' / 'X b 1 failed.zip').read_text() == '1'
+    assert zips == ['folded/X b 1 failed.zip', 'folded/X b 2.zip'] and (tmp_path / 'firefly_runs' / 'folded' / 'X b 1 failed.zip').read_text() == '1'
     first, second = Fit.made
     assert first.config.level_bound is False and first.config.detrending_limits == [[-1000, 1000]] and first.repaired is None
     assert second.config.level_bound == 0.05 and second.config.detrending_limits is None and second.config.nlive == 300          # the limits follow the star: the first fit's are not handed on
@@ -110,4 +110,4 @@ def test_the_second_fit_says_in_its_folder_what_it_is(tmp_path, monkeypatch):
     monkeypatch.setattr(r, 'load_priors', lambda *a, **k: 1 / 0)               # stop there
     with pytest.raises(ZeroDivisionError):
         r.run()
-    assert json.load(open(tmp_path / 'firefly' / 'X b' / 'repair.json')) == r.repaired
+    assert json.load(open(tmp_path / 'firefly_runs' / 'X b' / 'repair.json')) == r.repaired

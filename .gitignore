@@ -132,6 +132,9 @@ dmypy.json
 # macOS
 .DS_Store
 
-# the archive caches Firefly downloads into its data folder (never commit them)
+# what a run writes, in whichever folder it is made from (ADR 0088)
+firefly_runs/
+
+# archive caches left in the package by a run made from the root of a clone before 0.75 (never commit them)
 firefly/data/*.csv.gz
 firefly/data/TESS_filter_path.csv

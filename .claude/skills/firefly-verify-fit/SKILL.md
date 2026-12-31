@@ -10,11 +10,11 @@ session (never run fits from the repo root, an exit code of 0 proves nothing) st
 
 ## Running and checking a fit
 
-The pipeline writes to `firefly/` relative to the current directory. A directory named
+The pipeline writes to `firefly_runs/` relative to the current directory. A directory named
 `firefly` in the current directory shadows the package, so:
 
 - run fits from a scratch directory (copy the cached archives into
-  `scratch/firefly/data` to avoid re-downloading), keep driver scripts elsewhere, and
+  `scratch/firefly_runs/data` to avoid re-downloading), keep driver scripts elsewhere, and
   call python with `-I`;
 - never run fits from the repo root.
 
@@ -151,7 +151,7 @@ Cite only numbers read from a paper's text, check arXiv ids against the arXiv AP
   its own** (`multiprocessing.Pool` outside Firefly's `PoolProxy`): keep the guard in every driver, as before.
 - **MAST outages:** MAST returned HTTP 500 for a while on 2026-12-06 and killed several
   runs at the search step. The query is now retried five times (`TessMission._query`);
-  a longer outage still fails, with the real error in `firefly/Exception/`.
+  a longer outage still fails, with the real error in `firefly_runs/Exception/`.
 
 ## Test runs
 

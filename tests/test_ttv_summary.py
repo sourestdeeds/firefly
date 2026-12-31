@@ -1,6 +1,6 @@
 """
 `summarise_ttv` end to end, with the real `oc_fold` on a synthetic transit-timing series (ADR 0029): the O-C step moved between modules without ever
-being exercised by a finished TTV run, so this pins what it writes today: the two O-C figures under firefly/plots/oc, one row in firefly/data/spear_ttv.csv
+being exercised by a finished TTV run, so this pins what it writes today: the two O-C figures under firefly_runs/plots/oc, one row in firefly_runs/data/spear_ttv.csv
 and, when it cannot work, a traceback file instead of an exception. No network, no fit.
 """
 from pathlib import Path
@@ -38,8 +38,8 @@ def ttv_run(tmp_path, monkeypatch):
     data.mkdir()
     pd.DataFrame({'pl_name': [PLANET], 'pl_tranmid': [T0], 'pl_tranmiderr1': [1e-4]}).to_csv(data / 'spear.csv', index=False)
     monkeypatch.setattr(retrieval.output, 'DATA_DIR', str(data))
-    Path('firefly/plots/oc').mkdir(parents=True)
-    Path('firefly/data').mkdir(exist_ok=True)
+    Path('firefly_runs/plots/oc').mkdir(parents=True)
+    Path('firefly_runs/data').mkdir(exist_ok=True)
     results = type('Results', (), dict(P=P))()
     return run, results
 
@@ -48,9 +48,9 @@ def test_it_writes_both_figures_and_one_row_with_the_o_c_numbers(ttv_run):
     run, results = ttv_run
     run.summarise_ttv(results, {'Transits': N, 'Archive': 'SPEARNET'})
     assert not Path(run.exo_folder, 'ttv_traceback.txt').exists()
-    assert Path(f'firefly/plots/oc/{PLANET} long.jpg').stat().st_size > 1000
-    assert Path(f'firefly/plots/oc/{PLANET}.jpg').stat().st_size > 1000
-    table = pd.read_csv('firefly/data/spear_ttv.csv')
+    assert Path(f'firefly_runs/plots/oc/{PLANET} long.jpg').stat().st_size > 1000
+    assert Path(f'firefly_runs/plots/oc/{PLANET}.jpg').stat().st_size > 1000
+    table = pd.read_csv('firefly_runs/data/spear_ttv.csv')
     assert len(table) == 1
     row = table.iloc[0]
     assert list(table.columns)[:8] == ['pl_name', 'red_chi2', 'sigma', 'mean_avg_err', 'fap', 'o-c_period', 'faplong', 'o-c_periodlong']
@@ -65,12 +65,12 @@ def test_a_planet_missing_from_the_spearnet_table_is_written_to_a_file_not_raise
     pd.DataFrame({'pl_name': ['Other b'], 'pl_tranmid': [T0], 'pl_tranmiderr1': [1e-4]}).to_csv(Path(retrieval.output.DATA_DIR) / 'spear.csv', index=False)
     run.summarise_ttv(results, {})
     assert 'KeyError' in Path(run.exo_folder, 'ttv_traceback.txt').read_text() or 'TTV b' in Path(run.exo_folder, 'ttv_traceback.txt').read_text()
-    assert not Path('firefly/data/spear_ttv.csv').exists()
+    assert not Path('firefly_runs/data/spear_ttv.csv').exists()
 
 
 def test_a_second_run_of_the_same_planet_adds_a_row_and_replaces_nothing(ttv_run):
     run, results = ttv_run
     run.summarise_ttv(results, {'Transits': N})
     run.summarise_ttv(results, {'Transits': N + 1})
-    table = pd.read_csv('firefly/data/spear_ttv.csv')
+    table = pd.read_csv('firefly_runs/data/spear_ttv.csv')
     assert list(table.Transits) == [N, N + 1]

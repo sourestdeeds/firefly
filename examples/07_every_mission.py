@@ -31,7 +31,7 @@ What this is and is not:
     darkening follows them.
   * fit_ttv is refused here (it is TESS only).
 
-Needs the network. Output: firefly/HAT-P-26 b TESS+JWST+HST+EXTERNAL <date>.zip. Run time: not
+Needs the network. Output: firefly_runs/HAT-P-26 b TESS+JWST+HST+EXTERNAL <date>.zip. Run time: not
 timed.
 
 Run:  python examples/07_every_mission.py

@@ -59,7 +59,7 @@ The a/R\* is lower than the 4.896 ± 0.005 which A-thano et al. (2026, arXiv:260
 
 ## Reduced data
 
-Reducing the data is slow, so the results are kept in `firefly/data/hst/<planet>/iraclis-<version>/` and used again in later fits.
+Reducing the data is slow, so the results are kept in `firefly_runs/data/hst/<planet>/iraclis-<version>/` and used again in later fits.
 Three visits took 27.6 minutes to download and reduce, using Iraclis 1.5.4. Each visit is around 200 MB, and Iraclis also
 downloads around 530 MB of calibration files to the home folder the first time it is used.
 

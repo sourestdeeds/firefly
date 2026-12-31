@@ -1,6 +1,6 @@
 # 0087: How far to trust the model limb darkening of a TESS fit
 
-- Status: Proposed (2026-12-30): the test below was written before the code and the runs; the owner asked for it
+- Status: Accepted as an option (2026-12-31): criterion 1 not met, so TESS alone keeps a multiplier of 1. The test below was written before the code and the runs
 - Date: 2026-12-30
 
 ## Feature
@@ -30,6 +30,25 @@ By the medians. "No valid solution" is left out of 1 to 3, as in ADR 0050; compa
 **What follows.** All met: a scoreboard of the 14 planets with 10; it becomes the default if every planet has a transit, the median distances of Rp/R\*, a/R\* and i are no more than 5% larger than on 2026-12-25 (1.15%, 2.05%, 0.47%), and no planet gets worse by over 1 sigma. If 1 or 2 fails it stays an option and TESS keeps 1. If only 3, 4 or 5 fails the owner decides. **No value between 1 and 10 is tried on these injections;** that would need others.
 
 **Reported without a criterion:** both arms by s below and above 1, by star, and the fitted coefficients against the true ones.
+
+## Results (2026-12-31; `validation/injection/ld_2026-12-31.txt`, `ld_score.py`)
+192 fits, no tracebacks; all 96 injections are valid in both arms.
+
+| 96 injections | multiplier 1 | 10 |
+|---|---|---|
+| Rp/R\* within 1, 2 errors (68%, 95%) | 51.0%, 70.8% | 57.3%, 85.4% |
+| a/R\* | 64.6%, 86.5% | 59.4%, 90.6% |
+| b | 67.7%, 89.6% | 60.4%, 91.7% |
+| Median distance of Rp/R\*, a/R\* | 0.865%, 1.908% | 0.770%, 2.030% |
+| Median error of Rp/R\* | 0.736% | 0.897% |
+| No valid solution or over 3 errors off | 15 | 8 |
+
+1. **Not met:** 57.3% within 1 error (58% needed; 55 fits of 96, one short) and 85.4% within 2 (90% needed; 82 fits, five short).
+2. **Met:** nearer 68% in each set (54.2 to 56.2%, and 47.9 to 58.3%).
+3. **Not met:** the median distance of a/R\* is 6.4% larger (5% allowed). a/R\* and b are within their ranges, and Rp/R\* is 11% nearer the truth.
+4. **Met.** 5. **Met** (1.27 times). 6. **Met** (#248).
+
+**So, as written:** it stays an option and TESS alone keeps 1. No value between 1 and 10 is tried on these injections. The fitted coefficients hardly move towards the true ones (u1 -0.035 to -0.037, u2 +0.091 to +0.082).
 
 ## What would make this wrong
 - The offset is of a quadratic law fitted to data that follow a quadratic law. A real star follows none exactly.

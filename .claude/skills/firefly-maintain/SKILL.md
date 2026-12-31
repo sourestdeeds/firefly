@@ -12,10 +12,10 @@ Moved here from CLAUDE.md so it loads only when the dependencies change or a kno
 **Keep TransitFit as close to unmodified as possible** (owner, 2026-12-31): build a change on Firefly's side where it can be; a change to the fork is the smallest which works, and its ADR says why Firefly could not do it.
 
 The PyPI release (3.4.1) is no longer maintained (user, 2026-12-05). Firefly carries a copy of a **fork**, https://github.com/sourestdeeds/TransitFit-firefly
-(since 2026-12-11), in `firefly/transitfit` (since 0.71.0, ADR 0083). The fork is SPEARNET's `6bb8ce9` plus one fix (ADR 0022: folded mode combines P and t0
+(since 2026-12-11), in `firefly_runs/transitfit` (since 0.71.0, ADR 0083). The fork is SPEARNET's `6bb8ce9` plus one fix (ADR 0022: folded mode combines P and t0
 together); branch `fix/joint-folding-ephemeris`, commit `2f38e2f`, tag `firefly-folding-1`, and its `MODIFICATIONS.md` is the GPL notice. Upstream has no tags or
 releases, and its `setup.cfg` version is stale; the real one is `transitfit.__version__` (4.3.0 at commit `6bb8ce9`). If SPEARNET releases the fix on PyPI, depend on
-that and drop the copy. **Never edit `firefly/transitfit` by hand** (`tests/test_bundled_transitfit.py` fails): change the fork, commit, then
+that and drop the copy. **Never edit `firefly_runs/transitfit` by hand** (`tests/test_bundled_transitfit.py` fails): change the fork, commit, then
 
 1. Read the upstream diff from the old commit, especially `retriever.py`, `_likelihood.py`, `io.py` and `output_handler.py`.
 2. Run `python -I validation/packaging/bundle_transitfit.py <clean checkout of the fork>`, then `tests/test_transitfit_compat.py`. A new dependency of TransitFit goes into `pyproject.toml`.
@@ -45,7 +45,7 @@ Check what applies where you are running before copying any of this.
   that matter: pandas 3.x, plus numpy, astropy, astroquery, dynesty and ldtk. This is a
   recent stack, so old pandas idioms break (see the traps below). Re-check these before
   assuming they still hold.
-- Fits write to `firefly/` relative to the current directory. See "Running and
+- Fits write to `firefly_runs/` relative to the current directory. See "Running and
   checking a fit" in the `firefly-verify-fit` skill.
 
 **Notes**

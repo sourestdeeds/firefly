@@ -2,16 +2,16 @@
 The stages of a fit one at a time, by hand: WASP-43 b with TESS, from the archive to the density plot (docs/guide/by-hand.md).
 
 firefly('wasp43b') does all of this and more: it checks the result and gives a verdict on it. Take this script instead to look at, or change, what goes from one stage to the next. Each stage is a
-function that hands its result to the next, and leaves a file in firefly/WASP-43 b/, so that they can also be run one after another in a notebook.
+function that hands its result to the next, and leaves a file in firefly_runs/WASP-43 b/, so that they can also be run one after another in a notebook.
 
-Downloads: the TESS light curves from MAST, the exoplanet archives and the stellar models for the limb darkening. Needs the network. Output: ~/firefly-examples/12_by_hand/firefly/WASP-43 b/.
+Downloads: the TESS light curves from MAST, the exoplanet archives and the stellar models for the limb darkening. Needs the network. Output: ~/firefly-examples/12_by_hand/firefly_runs/WASP-43 b/.
 
 Run:  python examples/12_by_hand.py
 """
 from _setup import start
 
 PLANET = 'WASP-43 b'                # the name as the archive writes it: nothing is matched here
-FOLDER = f'firefly/{PLANET}'
+FOLDER = f'firefly_runs/{PLANET}'
 PRIORS = f'{FOLDER}/{PLANET} Priors.csv'
 TRANSITS = 8                        # fitted here, of some 140: enough to see how it works
 
@@ -94,9 +94,9 @@ def fit(curves, host):
 
     from firefly.transitfit import run_retrieval
     limit = 1000 / curves.median_level()                            # 1000 e-/s, as a fraction of the flux of the star
-    os.makedirs('firefly/data/ldtk', exist_ok=True)
+    os.makedirs('firefly_runs/data/ldtk', exist_ok=True)
     run_retrieval(f'{FOLDER}/data_paths.csv', PRIORS, f'{FOLDER}/filters.csv', **host, cadence=2, fitting_mode='folded',
-                  ld_fit_method='coupled', limb_darkening_model='quadratic', ldtk_cache='firefly/data/ldtk',
+                  ld_fit_method='coupled', limb_darkening_model='quadratic', ldtk_cache='firefly_runs/data/ldtk',
                   detrending_list=[['nth order', 2]], detrending_limits=[[-limit, limit]], normalise_limits=[0.95, 1.05],
                   nlive=800, dynesty_sample='rslice', slices=10, n_procs=4, plot=True,
                   results_output_folder=f'{FOLDER}/output_parameters', final_lightcurve_folder=f'{FOLDER}/fitted_lightcurves', plot_folder=f'{FOLDER}/plots')

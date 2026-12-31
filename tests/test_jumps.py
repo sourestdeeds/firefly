@@ -74,7 +74,7 @@ def test_ten_minutes_are_compared_whatever_the_cadence_and_eight_points_at_least
 
 def fitted(tmp_path, monkeypatch, names=('tess', 'jwst'), step=5e-4, wrong=False, at=360):
     monkeypatch.chdir(tmp_path)
-    folder = tmp_path / 'firefly' / 'X b' / 'fitted_lightcurves'
+    folder = tmp_path / 'firefly_runs' / 'X b' / 'fitted_lightcurves'
     folder.mkdir(parents=True)
     for i, name in enumerate(names):
         t, r = curve(step=step, at=at)
@@ -86,7 +86,7 @@ def fitted(tmp_path, monkeypatch, names=('tess', 'jwst'), step=5e-4, wrong=False
     r = Retrieval('X b', config)
     monkeypatch.setattr(r, 'fitted_period', lambda: 4.)
     r.check_jumps([f'{n.upper()} label' for n in names], [types.SimpleNamespace(jumps=MISSIONS[n].jumps) for n in names])
-    return tmp_path / 'firefly' / 'X b' / 'jumps.csv'
+    return tmp_path / 'firefly_runs' / 'X b' / 'jumps.csv'
 
 
 def test_a_jwst_filter_with_a_jump_is_named_with_its_size_and_time(tmp_path, monkeypatch, capsys):

@@ -1,7 +1,7 @@
 """
 A verdict on a finished fit (ADR 0049): what its own files say about it, as one of three grades with the reasons.
 
-    facts = gather('firefly/WASP-43 b', detrending_limit=1000.)
+    facts = gather('firefly_runs/WASP-43 b', detrending_limit=1000.)
     judge(facts)      # {'grade': 'questionable solution', 'reasons': [...], 'unchecked': [...]}
 
 `gather` reads the run folder and computes numbers; `judge` turns the numbers into words, and is the only place with thresholds. Only

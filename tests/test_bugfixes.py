@@ -27,7 +27,7 @@ FIXTURES = Path(__file__).parent / 'fixtures' / 'archives'
 def run_folder(tmp_path, monkeypatch):
     """An empty run folder with small cached archives and a fresh catalog."""
     monkeypatch.chdir(tmp_path)
-    shutil.copytree(FIXTURES, tmp_path / 'firefly/data', copy_function=shutil.copyfile)
+    shutil.copytree(FIXTURES, tmp_path / 'firefly_runs/data', copy_function=shutil.copyfile)
     monkeypatch.setattr(archive, 'catalog', ArchiveCatalog())
     monkeypatch.setattr(archive, '_fetch_csv',
                         lambda *a: pytest.fail('tried to download'))
@@ -70,15 +70,15 @@ def test_ttv_results_use_the_first_t0(tmp_path, n):
 
 def test_oc_fold_runs(run_folder):
     e = np.arange(12)
-    Path('firefly/X b').mkdir()
+    Path('firefly_runs/X b').mkdir()
     pd.DataFrame({'Parameter': 't0', 'Telescope': 0, 'Filter': 0, 'Epoch': e,
                   'Best': 2458000 + 1e-3 * np.sin(e), 'Error': 2e-4 + 1e-5 * e}
-                 ).to_csv('firefly/X b/r.csv', index=False)
+                 ).to_csv('firefly_runs/X b/r.csv', index=False)
     for i in e:
-        pd.DataFrame({'Time': [2458000 + 6.0 * i]}).to_csv(f'firefly/X b/{i}.csv')
-    pd.DataFrame({'Path': [f'firefly/X b/{i}.csv' for i in e], 'Epochs': e}
-                 ).to_csv('firefly/X b/data_paths.csv', index=False)
-    result = oc_fold(2458000, 1e-4, 3.0, file='firefly/X b/r.csv', exoplanet='X b')
+        pd.DataFrame({'Time': [2458000 + 6.0 * i]}).to_csv(f'firefly_runs/X b/{i}.csv')
+    pd.DataFrame({'Path': [f'firefly_runs/X b/{i}.csv' for i in e], 'Epochs': e}
+                 ).to_csv('firefly_runs/X b/data_paths.csv', index=False)
+    result = oc_fold(2458000, 1e-4, 3.0, file='firefly_runs/X b/r.csv', exoplanet='X b')
     assert len(result) == 5
     # residuals and errors in the same units
     expected = np.mean((1e-3 * np.sin(e) / (2e-4 + 1e-5 * e)) ** 2)
@@ -91,19 +91,19 @@ def test_short_term_oc_failure_still_writes_the_ttv_summary(run_folder, monkeypa
     def fake_oc_fold(*a, longterm=True, **k):
         if not longterm:
             raise ValueError('too few points')    # so no short-term figure either
-        Path('firefly/WASP-18 b/WASP-18 b o-c longterm.jpg').write_bytes(b'x')
+        Path('firefly_runs/WASP-18 b/WASP-18 b o-c longterm.jpg').write_bytes(b'x')
         return 1, 2, 3, 4, 5
 
     monkeypatch.setattr(retrieval.output, 'oc_fold', fake_oc_fold)
     run = Retrieval('WASP-18 b', FitConfig(fit_ttv=True))
     Path(run.exo_folder).mkdir()
-    Path('firefly/plots/oc').mkdir(parents=True)
+    Path('firefly_runs/plots/oc').mkdir(parents=True)
     results = type('R', (), dict(P=1, Perr=0, t0=2, t0err=0, a=1, aerr=0, rp=1,
                                  rperr=0, inc=1, incerr=0, ecc=0, eccerr=0, w=90,
                                  werr=0))()
     run.summarise_ttv(results, {})
     assert not Path(run.exo_folder, 'ttv_traceback.txt').exists()
-    table = pd.read_csv('firefly/data/spear_ttv.csv')
+    table = pd.read_csv('firefly_runs/data/spear_ttv.csv')
     assert table.faplong[0] == 4
     assert table.isna()[['red_chi2', 'fap', 'o-c_period']].all(axis=None)
 
@@ -154,7 +154,7 @@ def test_a_failure_before_the_run_folder_exists_records_the_real_error(run_folde
     run = FireflyRun('WASP-39 b', FitConfig())
     run.pipeline = lambda: Broken()
     run.run()
-    [archive_path] = Path('firefly/Exception').glob('*.zip')
+    [archive_path] = Path('firefly_runs/Exception').glob('*.zip')
     with zipfile.ZipFile(archive_path) as z:
         assert 'the real problem' in z.read('WASP-39 b/traceback.txt').decode()
 
@@ -162,7 +162,7 @@ def test_a_failure_before_the_run_folder_exists_records_the_real_error(run_folde
 @pytest.mark.parametrize('name', ['oec', 'org'])
 def test_a_missing_optional_archive_loads_empty(run_folder, monkeypatch, name):
     monkeypatch.setattr(archive.ArchiveCatalog, 'refresh', lambda self: None)
-    Path(f'firefly/data/{name}.csv.gz').unlink()
+    Path(f'firefly_runs/data/{name}.csv.gz').unlink()
     archive.catalog.load()
     assert getattr(archive.catalog, name).empty
 
@@ -198,7 +198,7 @@ def test_a_transient_mast_error_is_retried(monkeypatch):
 
     monkeypatch.setattr(tess.obs, 'query_criteria', flaky)
     monkeypatch.setattr(tess.time, 'sleep', lambda s: None)
-    mission = tess.TessMission('WASP-18 b', 'firefly/WASP-18 b', tic_id='1')
+    mission = tess.TessMission('WASP-18 b', 'firefly_runs/WASP-18 b', tic_id='1')
     assert mission._query() == 'table' and len(calls) == 3
 
     def broken(**kwargs):
@@ -259,7 +259,7 @@ def test_ttv_and_hand_edited_priors_are_left_alone(run_folder):
 
 def test_jwst_modes_are_listed_and_a_mixed_fit_is_warned_about(capsys):
     from firefly.missions.jwst import JwstMission
-    mission = JwstMission('WASP-39 b', 'firefly/WASP-39 b')
+    mission = JwstMission('WASP-39 b', 'firefly_runs/WASP-39 b')
     mission.report_modes([('a', 2e-4), ('b', 1e-2)])
     out = capsys.readouterr().out
     assert 'a: 2.0e-04' in out and 'b: 1.0e-02' in out and 'Warning' in out

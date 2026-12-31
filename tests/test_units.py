@@ -41,7 +41,7 @@ def test_a_missing_archive_is_downloaded_with_the_patient_timeout(downloads, mon
     monkeypatch.setattr(archive, 'ARCHIVE_FIRST_TIMEOUT', 5)
     archive.catalog.refresh_one('url', 'eu')
     assert downloads == [(5, 120)]
-    assert pd.read_csv('firefly/data/eu.csv.gz').a.tolist() == [1] * 60
+    assert pd.read_csv('firefly_runs/data/eu.csv.gz').a.tolist() == [1] * 60
 
 
 def test_a_fresh_cache_is_not_downloaded_and_a_stale_one_is(downloads, monkeypatch):
@@ -49,20 +49,20 @@ def test_a_fresh_cache_is_not_downloaded_and_a_stale_one_is(downloads, monkeypat
     downloads.clear()
     archive.catalog.refresh_one('url', 'eu')
     assert downloads == []
-    _age('firefly/data/eu.csv.gz', monkeypatch, archive.ARCHIVE_MAX_AGE + 1)
+    _age('firefly_runs/data/eu.csv.gz', monkeypatch, archive.ARCHIVE_MAX_AGE + 1)
     archive.catalog.refresh_one('url', 'eu')
     assert downloads == [(archive.ARCHIVE_TIMEOUT, 15)]
 
 
 def test_a_failed_update_keeps_the_stale_copy(downloads, monkeypatch, capsys):
     archive.catalog.refresh_one('url', 'eu')
-    _age('firefly/data/eu.csv.gz', monkeypatch, 30)
+    _age('firefly_runs/data/eu.csv.gz', monkeypatch, 30)
     status = archive.catalog.refresh_one('down', 'eu')
-    assert pd.read_csv('firefly/data/eu.csv.gz').a.tolist() == [1] * 60
+    assert pd.read_csv('firefly_runs/data/eu.csv.gz').a.tolist() == [1] * 60
     assert status[0] == 'stale' and status[1]
     assert capsys.readouterr().out == ''          # refresh() reports, not refresh_one
     assert archive.catalog.refresh_one('down', 'oec')[0] == 'missing'
-    assert not os.path.exists('firefly/data/oec.csv.gz')
+    assert not os.path.exists('firefly_runs/data/oec.csv.gz')
 
 
 @pytest.mark.parametrize('reader, columns', [
@@ -115,7 +115,7 @@ def test_the_tess_search_does_not_set_columns_on_a_slice():
     search = pd.DataFrame({'obs_id': ['a-s0001-x', 'b-s0002-x'], 'target_name': ['1', '1'],
                            'dataURL': ['mast:a.fits', 'mast:b_dvt.fits'], 't_exptime': [120, 120],
                            'provenance_name': ['SPOC'] * 2, 'project': ['TESS'] * 2, 'sequence_number': [1, 2]})
-    mission = TessMission('X b', 'firefly/X b', tic_id='1')
+    mission = TessMission('X b', 'firefly_runs/X b', tic_id='1')
     mission._query = lambda: SimpleNamespace(to_pandas=lambda: search)
     with warnings.catch_warnings():
         warnings.simplefilter('error')

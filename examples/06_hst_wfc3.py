@@ -5,7 +5,7 @@ mission='hst' finds the G141 visits on MAST, downloads them, reduces them with I
 Firefly, run in this process; ADR 0012, revised 2026-12-13) and fits them with Eq. 29 of Hayes et al.,
 arXiv:2103.12139, per visit, dropping the first orbit and the first exposure of each later one (ADR 0032).
 The first time Iraclis fetches about 529 MB of calibration files into your home folder with its own
-downloader. Each visit is about 200 MB. The downloads and reductions are kept in firefly/data/hst/<planet>/,
+downloader. Each visit is about 200 MB. The downloads and reductions are kept in firefly_runs/data/hst/<planet>/,
 outside the run folder, so a second run (a different nlive, say) skips them. Measured, with the earlier
 isolated run: 20.8 minutes for the three visits, including the calibration files.
 

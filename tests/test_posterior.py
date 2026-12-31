@@ -85,14 +85,14 @@ def test_batches_are_averaged_as_transitfit_does_and_not_pooled(tmp_path):
 
 
 def test_the_run_reports_the_middle(tmp_path):
-    folder = leave(tmp_path / 'firefly' / 'X b' / 'output_parameters', valley())
+    folder = leave(tmp_path / 'firefly_runs' / 'X b' / 'output_parameters', valley())
     before = FitResults(f'{folder}/Complete_results.csv')
     posterior.write_posterior(folder)
     after, middle = FitResults(f'{folder}/Complete_results.csv'), posterior.read_posterior(folder)
     assert before.ar == pytest.approx(2.8, abs=0.01) and after.ar == middle['a/r*', '-'][0] and after.a == pytest.approx(after.ar / 250)
     assert after.rp == middle['rp/r*', '0'][0] and after.inc == middle['inc', '-'][0] and after.q0 == before.q0 and after.P == before.P
     assert after.asymmetric['a_rs_lower'] == -middle['a/r*', '-'][1] and after.asymmetric['a_rs_upper'] == middle['a/r*', '-'][2]
-    info = read_fit('X b', 0, str(tmp_path / 'firefly'))
+    info = read_fit('X b', 0, str(tmp_path / 'firefly_runs'))
     assert (info.a, info.k, info.b) == (middle['a/r*', '-'][0], middle['rp/r*', '0'][0], middle['b', '-'][0])
 
 

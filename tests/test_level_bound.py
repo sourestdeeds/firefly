@@ -190,9 +190,9 @@ def test_each_filter_of_a_joint_fit_gets_the_limit_of_its_own_curves(tmp_path, m
     assert options['normalise_limits'] == [0.95, 1.05] and options['error_scaling'] is True and options['ldtk_uncertainty_multiplier'] == 10
     out = ' '.join(capsys.readouterr().out.split())
     assert 'Levels: each lightcurve is kept within 5% of 1, with detrending limits, as a fraction of the flux per day, of TESS +-0.01, space +-0.0167, g +-0.5, r +-1.' in out
-    (tmp_path / 'firefly' / 'X b').mkdir(parents=True, exist_ok=True)
+    (tmp_path / 'firefly_runs' / 'X b').mkdir(parents=True, exist_ok=True)
     r.write_variables()
-    assert "detrending_limits_by_filter={'filter 0, TESS': 0.0" in (tmp_path / 'firefly' / 'X b' / 'variables.txt').read_text().replace('\n', '')
+    assert "detrending_limits_by_filter={'filter 0, TESS': 0.0" in (tmp_path / 'firefly_runs' / 'X b' / 'variables.txt').read_text().replace('\n', '')
 
 
 def test_transitfit_gives_every_curve_the_limits_of_its_filter(tmp_path, monkeypatch):

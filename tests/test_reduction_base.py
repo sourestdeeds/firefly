@@ -38,7 +38,7 @@ def fresh(monkeypatch, tmp_path):
 
 
 def test_the_cache_is_under_firefly_data_keyed_by_kind_planet_and_tool_version(tmp_path):
-    assert Toy.cache_folder('Planet b') == str(tmp_path.resolve() / 'firefly' / 'data' / 'toy' / 'Planet_b' / 'reducer-2.0')
+    assert Toy.cache_folder('Planet b') == str(tmp_path.resolve() / 'firefly_runs' / 'data' / 'toy' / 'Planet_b' / 'reducer-2.0')
     Toy.version = '2.1'
     assert Toy.cache_folder('Planet b').endswith('reducer-2.1')          # a new version never reuses a reduction
 

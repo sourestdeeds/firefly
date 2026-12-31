@@ -55,14 +55,14 @@ def _ttv_files(folder, offsets, errors, spacing=6.0, t0=2458000.0):
     """A TTV results file and the epoch files for oc_fold: one fitted t0 per epoch, as TransitFit writes them."""
     import os
     n = len(offsets)
-    os.makedirs(f'{folder}/firefly/X b', exist_ok=True)
+    os.makedirs(f'{folder}/firefly_runs/X b', exist_ok=True)
     pd.DataFrame({'Parameter': 't0', 'Telescope': 0, 'Filter': 0, 'Epoch': np.arange(n),
                   'Best': t0 + np.asarray(offsets), 'Error': errors}
-                 ).to_csv(f'{folder}/firefly/X b/r.csv', index=False)
+                 ).to_csv(f'{folder}/firefly_runs/X b/r.csv', index=False)
     for i in range(n):
-        pd.DataFrame({'Time': [t0 + spacing * i]}).to_csv(f'{folder}/firefly/X b/{i}.csv')
-    pd.DataFrame({'Path': [f'firefly/X b/{i}.csv' for i in range(n)], 'Epochs': np.arange(n)}
-                 ).to_csv(f'{folder}/firefly/X b/data_paths.csv', index=False)
+        pd.DataFrame({'Time': [t0 + spacing * i]}).to_csv(f'{folder}/firefly_runs/X b/{i}.csv')
+    pd.DataFrame({'Path': [f'firefly_runs/X b/{i}.csv' for i in range(n)], 'Epochs': np.arange(n)}
+                 ).to_csv(f'{folder}/firefly_runs/X b/data_paths.csv', index=False)
 
 
 def _points(ax):
@@ -74,7 +74,7 @@ def test_oc_fold_a_late_transit_is_a_positive_o_c(tmp_path, monkeypatch, figures
     """O-C is observed (fitted) minus calculated (reference), as in oc(): a transit 2 minutes late plots above zero."""
     monkeypatch.chdir(tmp_path)
     _ttv_files(tmp_path, np.full(10, 2 / 1440), np.full(10, 1e-4))
-    oc_fold(2458000.0, 1e-4, 3.0, file='firefly/X b/r.csv', exoplanet='X b')
+    oc_fold(2458000.0, 1e-4, 3.0, file='firefly_runs/X b/r.csv', exoplanet='X b')
     y = _points(figures[-1].axes[0])[:, 1]
     assert y.mean() == pytest.approx(2.0, abs=1e-6)
     low, high = figures[-1].axes[0].get_ylim()
@@ -87,7 +87,7 @@ def test_oc_fold_periodogram_is_drawn_in_days_and_peaks_at_the_returned_period(t
     n = 30
     offsets = 0.004 * np.sin(2 * np.pi * (6.0 * np.arange(n)) / 30.0)
     _ttv_files(tmp_path, offsets, np.full(n, 1e-4))
-    *_, best_P = oc_fold(2458000.0, 1e-4, 3.0, file='firefly/X b/r.csv', exoplanet='X b')
+    *_, best_P = oc_fold(2458000.0, 1e-4, 3.0, file='firefly_runs/X b/r.csv', exoplanet='X b')
     assert best_P == pytest.approx(30.0, rel=0.05)
     ls_ax = figures[-1].axes[2]
     line = ls_ax.get_lines()[0]
@@ -102,8 +102,8 @@ def test_oc_and_oc_fold_close_their_figures(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     _ttv_files(tmp_path, 0.001 * np.sin(np.arange(12)), np.full(12, 2e-4))
     before = len(plt.get_fignums())
-    oc_fold(2458000.0, 1e-4, 3.0, file='firefly/X b/r.csv', exoplanet='X b')
-    oc(2458000.0, 1e-3, file='firefly/X b/r.csv', exoplanet='X b')
+    oc_fold(2458000.0, 1e-4, 3.0, file='firefly_runs/X b/r.csv', exoplanet='X b')
+    oc(2458000.0, 1e-3, file='firefly_runs/X b/r.csv', exoplanet='X b')
     assert len(plt.get_fignums()) == before
 
 
@@ -111,7 +111,7 @@ def test_oc_combines_the_two_errors_in_quadrature(tmp_path, monkeypatch, figures
     """Fitted error 2e-4 d and reference error 1e-3 d: the old code subtracted them and got a negative error."""
     monkeypatch.chdir(tmp_path)
     _ttv_files(tmp_path, 0.001 * np.sin(np.arange(12)), np.full(12, 2e-4))
-    oc(2458000.0, 1e-3, file='firefly/X b/r.csv', exoplanet='X b')
+    oc(2458000.0, 1e-3, file='firefly_runs/X b/r.csv', exoplanet='X b')
     ax = figures[-1].axes[0]
     bars = [c for c in ax.collections if c.__class__.__name__ == 'LineCollection'][0]
     half = np.abs(np.diff([seg[:, 1] for seg in bars.get_segments()], axis=1)).ravel() / 2

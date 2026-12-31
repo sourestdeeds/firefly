@@ -1,0 +1,22 @@
+
+first (0 to 95): 96 injections with a transit in all three; left out: {}
+  Firefly  Rp/R* within 1 49.0%, within 2 79.2%, median z +0.06, median |fitted/true-1| 0.656%, median error 0.665%, sum over stars 1.80
+           a/R* 55.2%, 88.5%;  b 69.8%, 88.5%
+           by star, Rp/R* within 1: 55 Cnc e 50%, HD 3167 b 17%, KELT-11 b 33%, TrES-2 b 67%, WASP-127 b 33%, WASP-39 b 75%, WASP-4 b 75%, WASP-43 b 42%
+  W        Rp/R* within 1 68.8%, within 2 92.7%, median z -0.06, median |fitted/true-1| 0.898%, median error 1.655%, sum over stars 0.86
+           a/R* 72.9%, 97.9%;  b 75.0%, 97.9%
+           by star, Rp/R* within 1: 55 Cnc e 67%, HD 3167 b 50%, KELT-11 b 67%, TrES-2 b 75%, WASP-127 b 58%, WASP-39 b 92%, WASP-4 b 83%, WASP-43 b 58%
+  G        Rp/R* within 1 82.3%, within 2 97.9%, median z -0.34, median |fitted/true-1| 1.455%, median error 2.826%, sum over stars 1.86
+           a/R* 77.1%, 97.9%;  b 79.2%, 99.0%
+           by star, Rp/R* within 1: 55 Cnc e 92%, HD 3167 b 33%, KELT-11 b 100%, TrES-2 b 67%, WASP-127 b 100%, WASP-39 b 100%, WASP-4 b 92%, WASP-43 b 75%
+
+second (96 to 191): 96 injections with a transit in all three; left out: {}
+  Firefly  Rp/R* within 1 56.2%, within 2 88.5%, median z -0.42, median |fitted/true-1| 0.642%, median error 0.673%, sum over stars 1.22
+           a/R* 60.4%, 85.4%;  b 70.8%, 94.8%
+           by star, Rp/R* within 1: 55 Cnc e 58%, HD 3167 b 33%, KELT-11 b 50%, TrES-2 b 75%, WASP-127 b 58%, WASP-39 b 75%, WASP-4 b 50%, WASP-43 b 50%
+  W        Rp/R* within 1 79.2%, within 2 95.8%, median z -0.05, median |fitted/true-1| 0.941%, median error 1.522%, sum over stars 1.11
+           a/R* 71.9%, 97.9%;  b 79.2%, 97.9%
+           by star, Rp/R* within 1: 55 Cnc e 75%, HD 3167 b 92%, KELT-11 b 58%, TrES-2 b 92%, WASP-127 b 67%, WASP-39 b 83%, WASP-4 b 83%, WASP-43 b 83%
+  G        Rp/R* within 1 86.5%, within 2 100.0%, median z -0.30, median |fitted/true-1| 1.083%, median error 2.532%, sum over stars 1.50
+           a/R* 78.1%, 97.9%;  b 82.3%, 99.0%
+           by star, Rp/R* within 1: 55 Cnc e 83%, HD 3167 b 75%, KELT-11 b 67%, TrES-2 b 92%, WASP-127 b 100%, WASP-39 b 100%, WASP-4 b 100%, WASP-43 b 75%

@@ -48,12 +48,12 @@ def test_the_window_holds_neither_the_real_transit_nor_the_eclipse(tool):
 
 def row(tool, tmp_path, number, k, b, grade, truth_k=0.1, err=0.001):
     folder = tmp_path / f'{number:04d}'
-    (folder / 'firefly' / 'folded').mkdir(parents=True)
+    (folder / 'firefly_runs' / 'folded').mkdir(parents=True)
     truth = dict(k=truth_k, a=8., b=0.3, inc=math.degrees(math.acos(0.3 / 8)), star='X b', minutes=1., number=number)
     (folder / 'truth.json').write_text(json.dumps(truth))
     inc = math.degrees(math.acos(b / 8))
     text = f'Parameter,Telescope,Filter,Epoch,Best,Error\nrp/r*,-,0,-,{k},{err}\na/r*,-,-,-,8.0,0.1\ninc,-,-,-,{inc},0.5\n'
-    with zipfile.ZipFile(folder / 'firefly' / 'folded' / 'x.zip', 'w') as z:
+    with zipfile.ZipFile(folder / 'firefly_runs' / 'folded' / 'x.zip', 'w') as z:
         z.writestr('X b/output_parameters/Complete_results.csv', text)
         z.writestr('X b/verdict.json', json.dumps({'grade': grade, 'reasons': [], 'facts': {}}))
     return tool.recovered(str(folder))

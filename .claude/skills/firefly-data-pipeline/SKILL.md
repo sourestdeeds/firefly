@@ -58,7 +58,7 @@ curve is folded. Anything over 2 minutes is integrated with a factor that depend
 
 ## Where files go
 
-- The run folder `firefly/<planet>/` is zipped whole and then deleted. Small csv files belong there. **Raw data, reductions and big products do not**: they go to `firefly/data/<kind>/<planet>/<tool>-<version>/` through `Reduction`
+- The run folder `firefly_runs/<planet>/` is zipped whole and then deleted. Small csv files belong there. **Raw data, reductions and big products do not**: they go to `firefly_runs/data/<kind>/<planet>/<tool>-<version>/` through `Reduction`
   (`missions/reduction.py`), which keys the cache by the software's version and skips what is done.
 - For products of 100 MB and more: hold in memory, extract the light curve and its errors, discard the rest (the owner, roadmap 0c).
 - An archive table replaces a cached one only if `check_table` finds 50 rows and the columns: a short error page parses as a csv.

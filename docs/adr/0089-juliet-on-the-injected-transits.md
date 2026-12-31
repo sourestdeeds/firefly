@@ -1,6 +1,6 @@
 # 0089: Juliet on the injected transits, to see whether its errors are honest
 
-- Status: Proposed
+- Status: Rejected (2026-12-31): none of the three criteria met
 - Date: 2026-12-31
 
 ## Feature
@@ -36,6 +36,25 @@ On the injections which both Firefly and juliet fitted with a transit (b not ove
 - 1 not met: a Gaussian process is not the remedy as juliet uses it, and it is struck from the list until there is a new reason.
 
 **Reported without a criterion:** a/R\* and b; Firefly's and W's shares; times; the fits left out and why.
+
+## Results (2026-12-31; `validation/juliet/result_2026-12-31.txt`)
+192 injections in both arms, no tracebacks, none left out.
+
+| Rp/R\* | first set: Firefly, W, G | second set: Firefly, W, G |
+|---|---|---|
+| Within 1 error (68%) | 49.0%, 68.8%, 82.3% | 56.2%, 79.2%, 86.5% |
+| Within 2 (95%) | 79.2%, 92.7%, 97.9% | 88.5%, 95.8%, 100% |
+| Median error | 0.67%, 1.66%, 2.83% | 0.67%, 1.52%, 2.53% |
+| Median distance from the truth | 0.66%, 0.90%, 1.46% | 0.64%, 0.94%, 1.08% |
+| Sum over stars of the distance from 68% | 1.80, 0.86, 1.86 | 1.22, 1.11, 1.50 |
+
+1. **Not met:** G is within 1 error in 82.3% and 86.5%, over the 78% allowed: its errors are too large.
+2. **Not met:** W is nearer to 68% than G, star by star, in both sets.
+3. **Not met:** G's distance from the truth is 2.2 and 1.7 times Firefly's (1.2 allowed).
+
+**So, as written:** a Gaussian process as juliet uses it is not the remedy, and it is struck from the list until there is a new reason.
+
+**Seen, not tested:** W, without a Gaussian process and with the baseline held fixed, has errors near honest, but they are some 2.4 times Firefly's and its values about 40% further from the truth. It differs from Firefly in its limb darkening prior (uniform) and in using b, and which of these widens the errors is not known from these runs.
 
 ## What would make this wrong
 - Arms G and W differ in two things from Firefly besides the noise: the limb darkening prior (uniform, against Firefly's model-based one) and b in place of inclination. Both can widen juliet's errors. A pass of G against Firefly alone therefore means little, which is why criterion 2 is against W.

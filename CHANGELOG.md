@@ -10,6 +10,12 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.75.0 (31 December 2026)
+
+- **Breaking:** the folder which a run writes to is named `firefly_runs/` in place of `firefly/`, so that it is not confused with the package. The old folder is no longer
+  read. To keep the downloaded data and reductions, rename it with `mv firefly firefly_runs` in the directory from which fits are run (not in a clone of the repository,
+  where `firefly/` is the code). Scripts which read results from `firefly/` will need the new name.
+
 ## 0.74.0 (30 December 2026)
 
 - The uncertainty on the limb darkening can be increased for fits which use only TESS, with `ldtk_uncertainty_multiplier`. It was previously ignored for these

@@ -145,20 +145,20 @@ def capture_fit(retrieval, filter_file):
 
 def normalise_console(text):
     '''The console of a dry run as a list of lines, with what changes from run to run (folders, times) made constant. Compared line by line.'''
-    text = re.sub(r'/[^\s]*/firefly/', '<run>/firefly/', text)
+    text = re.sub(r'/[^\s]*/(firefly(?:_runs)?)/', r'<run>/\1/', text)      # the run's folder, and the package's own data
     text = re.sub(r'\d{2}-[A-Z][a-z]{2}-\d{4} \d{2}:\d{2}:\d{2}', '<time>', text)
     return [line.rstrip() for line in text.splitlines()]
 
 
 def read_state(planet, workdir, log_text, fit=None, call=None):
     '''
-    What the pipeline left in `workdir` (the run folder firefly/<planet>/) once it stopped before TransitFit:
+    What the pipeline left in `workdir` (the run folder firefly_runs/<planet>/) once it stopped before TransitFit:
     a dict that is written to dry.json. `log_text` is the console output of the run and `fit` what the stopped
     fit call was about to give TransitFit (from describe_models, with the limb-darkening multiplier), or None. Raises
     FileNotFoundError if the priors or data files are missing, which means the run stopped earlier.
     '''
     import pandas as pd
-    folder = Path(workdir) / 'firefly' / planet
+    folder = Path(workdir) / 'firefly_runs' / planet
     priors_path = folder / f'{planet} Priors.csv'
     priors = pd.read_csv(priors_path)
     data = pd.read_csv(folder / 'data_paths.csv')
@@ -239,7 +239,7 @@ def child(args):
 
 def prepare(workdir, data, cache):
     '''Make the planet's folder: a copy of the archive tables, and the shared cache of curves linked in.'''
-    folder = Path(workdir) / 'firefly'
+    folder = Path(workdir) / 'firefly_runs'
     (folder).mkdir(parents=True, exist_ok=True)
     if data and not (folder / 'data').exists():
         shutil.copytree(Path(data).expanduser(), folder / 'data', symlinks=True)
@@ -263,7 +263,7 @@ def run_all(args):
         if (workdir / 'dry.json').exists() and not args.again:
             print(f'{planet}: done already')
             continue
-        shutil.rmtree(workdir / 'firefly' / planet, ignore_errors=True)
+        shutil.rmtree(workdir / 'firefly_runs' / planet, ignore_errors=True)
         prepare(workdir, args.data, args.cache)
         command = [sys.executable, '-I', str(Path(__file__).resolve()), '--child', '--code', args.code,
                    '--planet', planet, '--kwargs', args.kwargs]
@@ -346,7 +346,7 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('--code', help='folder holding the firefly package to test')
     p.add_argument('--out', help='folder for the dry runs')
-    p.add_argument('--data', help='folder of cached archive tables (firefly/data) copied into each planet folder')
+    p.add_argument('--data', help='folder of cached archive tables (firefly_runs/data) copied into each planet folder')
     p.add_argument('--cache', help='folder shared by every run for downloaded curves')
     p.add_argument('--planets', help='comma separated, default the 14 of the scoreboard')
     p.add_argument('--kwargs', default='{}', help='JSON of firefly() arguments to set')

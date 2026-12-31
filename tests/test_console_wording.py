@@ -42,6 +42,6 @@ def test_no_message_has_the_number_of_a_design_record():
     ('note', 'NASA predicts the transit 1.6 min from ExoClock at the time of the data (0.8 sigma, after increasing the errors). ExoClock is used.'),
     ('note', 'Priors on P and t0 centred on the ephemeris from the data, with widths of 2.3e-07 d and 1.9e-04 d (5 times its errors, or a minimum value).'),
     ('bold', 'Priors generated from the NASA Archive for WASP-4 b (TIC 402026209).'),
-    ('dim', 'Sampling the batches using 8 processes. Their output is saved in firefly/WASP-4 b/worker_logs.')])
+    ('dim', 'Sampling the batches using 8 processes. Their output is saved in firefly_runs/WASP-4 b/worker_logs.')])
 def test_a_message_keeps_its_colour(role, line):
     assert LineStyler().style(line) == ROLES[role]

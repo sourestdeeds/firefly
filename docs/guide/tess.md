@@ -118,7 +118,7 @@ transit. This is set by `detrending_list=[['nth order', 2]]`.
 
 The limb darkening is kept close to the values given by stellar models. These are known to differ slightly from those measured with TESS (Patel & Espinoza,
 2022). By setting `ldtk_uncertainty_multiplier=10`, the fit is allowed to move further from the models, at the cost of larger errors. This is used by default
-with JWST and HST, but not for TESS alone, for which it is currently being tested ([ADR 0087](../adr/0087-limb-darkening-of-tess.md)).
+with JWST and HST, but not for TESS alone. In a test on 96 injected planets it improved the errors, yet not by enough to be made the default ([ADR 0087](../adr/0087-limb-darkening-of-tess.md)).
 
 For some stars, the lightcurves scatter by more than their errors allow, which the verdict reports as a chi-squared per point above 1. By setting
 `error_scaling=True`, an additional scatter term is fitted for each lightcurve, so that the errors on the results increase to match. This is not used by
@@ -154,10 +154,10 @@ Firefly then uses `fitting_mode='all'` instead, and states this in the output.
 ## Using multiple cores
 
 The batches are fitted at the same time, using two fewer cores than the machine has, up to a maximum of 8. This can be changed
-with `nprocs`. The output of each process is saved to `firefly/<planet>/worker_logs/`. Further details are given in
+with `nprocs`. The output of each process is saved to `firefly_runs/<planet>/worker_logs/`. Further details are given in
 [installation](../install.md#using-multiple-cores).
 
 ## Output
 
-The zip file is saved to `firefly/folded/`, or `firefly/all/`, and a row is added to `firefly/data/spear.csv`. All of the files
+The zip file is saved to `firefly_runs/folded/`, or `firefly_runs/all/`, and a row is added to `firefly_runs/data/spear.csv`. All of the files
 are described in [reading the results](../reading-results.md).

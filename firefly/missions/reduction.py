@@ -16,13 +16,13 @@ class Reduction(ABC):
     '''
     The reduction of one planet's data by one piece of software, cached. To add one, subclass this:
 
-    1. set `kind`, the folder under firefly/data (for example 'hst'), and `tool`, the software's name;
+    1. set `kind`, the folder under firefly_runs/data (for example 'hst'), and `tool`, the software's name;
     2. write `tool_version` (a classmethod, so that the cache folder can be named without a run), `find`, `fetch`
        and `reduce`, and override `unit_name` if a unit has no 'name' key;
     3. a unit is reduced when `<unit name>.csv` is in the cache folder; override `is_reduced` if it is not.
     '''
 
-    kind = None     # the folder under firefly/data
+    kind = None     # the folder under firefly_runs/data
     tool = None     # the reducing software; with its version it names the cache folder
 
     def __init__(self, exoplanet, archive='nasa', units=None):
@@ -40,10 +40,10 @@ class Reduction(ABC):
     @classmethod
     def cache_folder(cls, name):
         '''
-        Where a planet's downloads and reductions are kept: firefly/data/<kind>/<planet>/<tool>-<version>, under the
+        Where a planet's downloads and reductions are kept: firefly_runs/data/<kind>/<planet>/<tool>-<version>, under the
         working directory like the archive tables. Another version gets its own folder. Returns an absolute path.
         '''
-        return os.path.abspath(os.path.join('firefly', 'data', cls.kind, name.replace(' ', '_'),
+        return os.path.abspath(os.path.join('firefly_runs', 'data', cls.kind, name.replace(' ', '_'),
                                             f'{cls.tool}-{cls.tool_version()}'))
 
     @abstractmethod

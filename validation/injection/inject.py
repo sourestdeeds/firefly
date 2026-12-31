@@ -76,10 +76,11 @@ def one(number, code, store_folder, out, stars=None, **settings):
     if os.path.exists(os.path.join(folder, 'done')):
         return
     shutil.rmtree(folder, ignore_errors=True)
-    os.makedirs(os.path.join(folder, 'firefly', 'data'))
+    home = 'firefly_runs' if tuple(int(x) for x in firefly.__version__.split('.')[:2]) >= (0, 75) else 'firefly'      # ADR 0088; frozen snapshots of before
+    os.makedirs(os.path.join(folder, home, 'data'))
     for f in glob.glob(os.path.join(store_folder, 'archives', '*')):
-        shutil.copy(f, os.path.join(folder, 'firefly', 'data'))
-    os.symlink(os.path.join(store_folder, 'ldtk'), os.path.join(folder, 'firefly', 'data', 'ldtk'))       # one cache of stellar spectra for all
+        shutil.copy(f, os.path.join(folder, home, 'data'))
+    os.symlink(os.path.join(store_folder, 'ldtk'), os.path.join(folder, home, 'data', 'ldtk'))       # one cache of stellar spectra for all
     os.chdir(folder)
     facts = json.load(open(os.path.join(store_folder, star, 'star.json')))
     sectors = sorted(glob.glob(os.path.join(glob.escape(os.path.join(store_folder, star)), '*.csv')))
@@ -136,7 +137,7 @@ def recovered(folder):
     truth = json.load(open(os.path.join(folder, 'truth.json')))
     shape_of = ('k', 'a', 'b', 'inc')
     row = {**{k: v for k, v in truth.items() if k not in ('settings', *shape_of)}, **{f'true_{k}': truth[k] for k in shape_of}}
-    zips = glob.glob(os.path.join(glob.escape(folder), 'firefly', 'folded', '*.zip'))
+    zips = glob.glob(os.path.join(glob.escape(folder), 'firefly*', 'folded', '*.zip'))
     if not zips:
         return {**row, 'grade': 'no result'}
     with zipfile.ZipFile(zips[0]) as z:

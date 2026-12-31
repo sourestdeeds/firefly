@@ -47,7 +47,7 @@ MOST_OPEN = 3           # planets at once, unless the queue is told otherwise: e
 SETTLED = 15.           # seconds that a core has to stay free before the next planet is opened: the workers of a planet do not all ask at the same moment
 LOOK = 0.5              # seconds between two looks at the planets that are running
 PATIENCE = 20           # seconds that a planet gets to end by itself after Ctrl-C
-HOME = os.path.join('firefly', 'queue')         # below the working directory: a folder for each queue
+HOME = os.path.join('firefly_runs', 'queue')         # below the working directory: a folder for each queue
 UNNAMED = re.compile(r' \d\d-\S+-\d{4} \d\d:\d\d:\d\d$')         # how the folder of a queue without a name ends: timestamp()
 SHOWN = ('Rp/R*', 'rp/r*'), ('a/R*', 'a/r*'), ('inclination', 'inc'), ('b', 'b')
 
@@ -68,7 +68,7 @@ class Queue:
     Parameters
     ----------
     name : str, optional
-        The name of the folder in firefly/queue/ used to save the progress. The default
+        The name of the folder in firefly_runs/queue/ used to save the progress. The default
         is None, which creates a new folder for each different list of planets. If a name
         is given, the same folder is always used.
     share : bool, optional

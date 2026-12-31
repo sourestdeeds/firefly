@@ -152,7 +152,7 @@ def archives(tmp_path, monkeypatch):
     from firefly.prior import archive
     from firefly.prior.archive import ArchiveCatalog
     monkeypatch.chdir(tmp_path)
-    shutil.copytree(os.path.join(os.path.dirname(__file__), 'fixtures', 'archives'), tmp_path / 'firefly/data', copy_function=shutil.copyfile)
+    shutil.copytree(os.path.join(os.path.dirname(__file__), 'fixtures', 'archives'), tmp_path / 'firefly_runs/data', copy_function=shutil.copyfile)
     monkeypatch.setattr(archive, 'catalog', ArchiveCatalog())
     monkeypatch.setattr(archive, '_fetch_csv', lambda *a: pytest.fail('tried to download'))
     return tmp_path

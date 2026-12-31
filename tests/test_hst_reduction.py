@@ -225,10 +225,10 @@ def test_the_cache_is_outside_any_run_folder_and_keyed_by_the_iraclis_version(tm
     monkeypatch.chdir(tmp_path)
     monkeypatch.setattr(hst_reduction, 'iraclis_version', lambda: '1.5.4')
     a = cache_folder('WASP-43 b')
-    assert a == str(tmp_path.resolve() / 'firefly' / 'data' / 'hst' / 'WASP-43_b' / 'iraclis-1.5.4')
+    assert a == str(tmp_path.resolve() / 'firefly_runs' / 'data' / 'hst' / 'WASP-43_b' / 'iraclis-1.5.4')
     monkeypatch.setattr(hst_reduction, 'iraclis_version', lambda: '1.6.0')
     assert cache_folder('WASP-43 b') != a and cache_folder('WASP-43 b').endswith('iraclis-1.6.0')
-    assert '/firefly/WASP-43 b/' not in a                       # the run folder is zipped and may be deleted
+    assert '/firefly_runs/WASP-43 b/' not in a                       # the run folder is zipped and may be deleted
 
 
 def test_the_iraclis_version_is_asked_of_the_installed_package(monkeypatch):

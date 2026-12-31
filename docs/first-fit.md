@@ -103,7 +103,7 @@ Passing 126 curves in 1 filter to TransitFit: nlive 800, 8 processes.
 Starting transitfit
 Running pre-folding retrievals:
 Filter 1 of 1
-Sampling the batches using 8 processes. Their output is saved in firefly/WASP-4 b/worker_logs.
+Sampling the batches using 8 processes. Their output is saved in firefly_runs/WASP-4 b/worker_logs.
 Sampling batches: 0 of 31 done, 4 running (to 60%), 10:00 elapsed, about 1:06:09 left, 8 processes.
 Sampling batches: 0 of 31 done, 8 running (to 94%), 20:00 elapsed, about 1:08:28 left, 8 processes.
 ...
@@ -118,7 +118,7 @@ Running batch 1 of 1
   5 fitting parameters, 1 epoch.
 Folded fit 64%, 12,013 it, 10:00, 5:35 left, dlogz 36.1 → 0.81.
 Sampling done: 17,845 iterations in 16:33, logz -16088.102.
-The messages from TransitFit (124 lines) are saved in firefly/WASP-4 b/transitfit.log.
+The messages from TransitFit (124 lines) are saved in firefly_runs/WASP-4 b/transitfit.log.
 ```
 
 By default, TransitFit fits the lightcurves in two stages. The lightcurves are first divided into batches, which limits the
@@ -146,7 +146,7 @@ Verdict: no inconsistency found.
 Not tested: whether another solution fits equally well (a single run cannot show it).
 
 Data location: 
-~/transits/firefly/folded/WASP-4 b 
+~/transits/firefly_runs/folded/WASP-4 b 
 NASA SPOC 25-Dec-2026 02:16:50.zip
 A new target has been fully retrieved across all available TESS Sectors.
 ```
@@ -166,7 +166,7 @@ Before relying on a result, check the output for `Traceback` and look at the fol
 ## The density plot
 
 A number of plots are saved with the results. The density plot shows all of the transits folded together, along with the
-fitted model. The example below is from the fit of all 126 transits, and was saved as `firefly/plots/density/WASP-4 b.png`.
+fitted model. The example below is from the fit of all 126 transits, and was saved as `firefly_runs/plots/density/WASP-4 b.png`.
 
 ![The density plot of WASP-4 b from the run above, with the star and the planet inset](images/density_wasp4b.webp)
 

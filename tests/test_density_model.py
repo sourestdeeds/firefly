@@ -19,7 +19,7 @@ P = 0.8134751838223923
 
 @pytest.fixture
 def run(tmp_path, monkeypatch):
-    shutil.copytree(FIX / 'firefly', tmp_path / 'firefly')
+    shutil.copytree(FIX / 'firefly', tmp_path / 'firefly_runs')
     monkeypatch.chdir(tmp_path)
     return tmp_path
 
@@ -69,7 +69,7 @@ def test_a_model_that_is_not_the_fitted_one_is_not_drawn(run):
 
 
 def test_a_fit_it_cannot_rebuild_falls_back_to_the_data_phases(run):
-    path = run / 'firefly' / 'WASP-43 b' / 'output_parameters' / 'summary_output.csv'
+    path = run / 'firefly_runs' / 'WASP-43 b' / 'output_parameters' / 'summary_output.csv'
     table = pd.read_csv(path)
     table[table['Parameter'] != 'u1'].to_csv(path, index=False)     # not a quadratic fit
     x, y = fitted()
@@ -80,7 +80,7 @@ def test_a_fit_it_cannot_rebuild_falls_back_to_the_data_phases(run):
 
 
 def test_the_filter_picks_its_own_depth(run):
-    path = run / 'firefly' / 'WASP-43 b' / 'output_parameters' / 'summary_output.csv'
+    path = run / 'firefly_runs' / 'WASP-43 b' / 'output_parameters' / 'summary_output.csv'
     table = pd.read_csv(path, dtype=str)
     other = table[table['Parameter'] == 'rp/r*'].assign(Filter='1', Best='0.2')
     pd.concat([table, other]).to_csv(path, index=False)
@@ -158,8 +158,8 @@ def test_the_figures_are_written_in_both_colourings(run, monkeypatch):
         density_scatter('WASP-43 b', 3, P, 112, suffix=f' {threshold}')
     for name in ('density', 'density noerr', 'density noresiderr', 'density noresid'):
         for threshold in (1000, 10):
-            assert (run / 'firefly' / 'WASP-43 b' / f'WASP-43 b {name} {threshold}.png').exists()
-    assert not list((run / 'firefly' / 'WASP-43 b').glob('*system*'))     # the system figure was dropped (ADR 0036)
+            assert (run / 'firefly_runs' / 'WASP-43 b' / f'WASP-43 b {name} {threshold}.png').exists()
+    assert not list((run / 'firefly_runs' / 'WASP-43 b').glob('*system*'))     # the system figure was dropped (ADR 0036)
 
 
 def test_beta_is_the_binned_scatter_over_the_white_noise_expectation(run):
@@ -190,7 +190,7 @@ def test_saving_a_figure_closes_it(tmp_path):
 
 def test_the_transit_is_in_the_middle_when_the_data_are_mostly_on_one_side(run, monkeypatch):
     from matplotlib.figure import Figure
-    for path in Path('firefly/WASP-43 b/fitted_lightcurves').glob('*_detrended.csv'):
+    for path in Path('firefly_runs/WASP-43 b/fitted_lightcurves').glob('*_detrended.csv'):
         table = pd.read_csv(path)
         table[table['Phase'] < 0.03].to_csv(path, index=False)
     x = read_fitted_lc('WASP-43 b', 3)[0]
