@@ -95,4 +95,4 @@ The dry run stops at TransitFit: `post_process_compare.py --code --zip --planet 
   the second kind is a regression check and proves no value.
 - Test the times against something Firefly did not make, then mutate: offset, mask, filter key.
 - A new mission needs its row in `docs/reference/missions.md`, a new message or output file its line there (`tests/test_docs.py`).
-- A fit that shows a mechanism works needs about 32 curves: `curve_sample=32/N, seed=1`, the same in every arm (CLAUDE.md). Not for shallow planets, nor for the last check against published values.
+- A fit that shows a mechanism works needs about 32 curves: `curve_sample=32/N, seed=1`, the same in every arm (`firefly-release`). Not for shallow planets, nor for the last check against published values.

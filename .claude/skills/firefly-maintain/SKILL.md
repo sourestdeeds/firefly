@@ -1,6 +1,6 @@
 ---
 name: firefly-maintain
-description: Use when updating the pinned TransitFit commit, setting up or repairing the Python environment, or asking what is known broken or already ruled out in Firefly. Holds the TransitFit update procedure, the environment notes, the known problems and the traps in dependencies and downloads, and how the third-party astropy skill was installed and is updated. The decisions behind the fit defaults are in CLAUDE.md.
+description: Use when updating the pinned TransitFit commit, setting up or repairing the Python environment, or asking what is known broken or already ruled out in Firefly. Holds the TransitFit update procedure, the environment notes, the known problems and the traps in dependencies and downloads, and how the third-party astropy skill was installed and is updated. The decisions behind the fit defaults are in firefly-decisions.
 ---
 
 # Maintaining Firefly: the TransitFit pin, the environment, known problems
