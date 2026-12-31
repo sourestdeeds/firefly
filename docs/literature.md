@@ -31,6 +31,7 @@ Where those disagreed about what was read, the row follows the latest and best-e
 | 2409.07865 | Yang et al. 2024, K2-237 b timing | **raw**: method (2026-12-07), detrending and 30-minute cadence passages (2026-12-13) | Constant, quadratic and sinusoid compared by BIC (decay 11.1, constant 25.2); its own MCMC, not TransitFit; 30-minute exposures need smearing | ADR 0028; roadmap 2.1 |
 | 2501.03019 | Ivashtenko and Zackay 2025, Kepler small-planet search | **id only**, found through the citation lists | Cites TransitFit once as an example of a polynomial trend fit; not a user | `literature-notes` Sec. 3 |
 | 1812.08549 | Espinoza, Kossakowski & Brahm 2019, juliet (MNRAS) | **raw** (PDF text, 2026-12-30): abstract, Section 1 and Section 2 up to Table 1; its documentation at juliet.readthedocs.io as `agent`, no quote checked | A toolkit for transits and radial velocities: a jitter and linear or Gaussian-process noise for each instrument, b fitted directly (the (r1, r2) form is no longer recommended by its documentation), stellar density in place of a/R\*, evidence for model choice. Not used in the code; an independent check of Firefly's errors is the idea it suggests | here only |
+| 1703.09710 | Foreman-Mackey et al. 2017, celerite | **id only** (title and authors checked against the arXiv API, 2026-12-31) | The approximate Matern kernel which juliet uses in ADR 0089 | ADR 0089 |
 
 No independent published use of TransitFit was confirmed (`literature-notes` Sec. 3: OpenAlex lists 11 citing works, Semantic Scholar 6;
 a lower bound).
