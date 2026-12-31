@@ -256,14 +256,14 @@ def test_the_end_of_the_queue_ends_every_open_planet(here, tmp_path):
     script = f"import signal, sys; signal.signal(signal.SIGINT, signal.default_int_handler); sys.path.insert(0, {planet_queue.PACKAGE!r})\nfrom firefly import Queue, planet_queue\nplanet_queue.START, planet_queue.PATIENCE = {STAND_IN!r}, 2\nplanet_queue.resolved, planet_queue.SETTLED = str, 0.5\nQueue('queue', share=True, cores=4).add('A 1 600 0').add('B 1 600 0').run()\n"
     (tmp_path / 'user.py').write_text(script)
     p = subprocess.Popen([sys.executable, 'user.py'], stdout=open('user.out', 'w'), stderr=subprocess.STDOUT)
-    s, began = Slots(tmp_path / 'firefly' / 'queue' / 'queue' / 'cores', 4), time.time()
+    s, began = Slots(tmp_path / 'firefly_runs' / 'queue' / 'queue' / 'cores', 4), time.time()
     while s.free() > 2:
         assert time.time() - began < 60 and p.poll() is None, open('user.out').read()
         time.sleep(0.1)
     p.send_signal(signal.SIGINT)
     p.wait(30)
     time.sleep(0.3)
-    assert s.free() == 4 and [e['state'] for e in json.load(open('firefly/queue/queue/queue.json'))] == ['stopped', 'stopped']
+    assert s.free() == 4 and [e['state'] for e in json.load(open('firefly_runs/queue/queue/queue.json'))] == ['stopped', 'stopped']
 
 
 def test_those_that_count_the_free_cores_do_not_count_each_other(tmp_path):

@@ -39,8 +39,8 @@ Mistakes in the arguments are reported before anything is downloaded:
 - `SystemExit` is raised if `curve_sample` is out of range, if a mission is not recognised, or if only one of `'external'` and `external_curves` is given.
 - `ValueError` is raised if an entry in `external_curves` is not valid, and names the entry.
 
-Any error which occurs during the fit is not raised. The traceback is printed, and the output is saved to `firefly/Exception/`. It is therefore important to check the output,
+Any error which occurs during the fit is not raised. The traceback is printed, and the output is saved to `firefly_runs/Exception/`. It is therefore important to check the output,
 rather than assume that a script which finishes was successful.
 
 If one of the processes is ended by the system, most often because it ran out of memory, then `WorkerDied` is reported. This names the signal received and the location of the
-logs, `firefly/<planet>/worker_logs/`.
+logs, `firefly_runs/<planet>/worker_logs/`.

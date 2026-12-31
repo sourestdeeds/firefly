@@ -92,6 +92,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0085](0085-the-baseline-of-the-folded-stage.md) | Is the fixed baseline of the folded stage why the errors are too small? | Nothing built (its test settles nothing; probably not) | 2026-12-27 | validation/injection |
 | [0086](0086-errors-from-the-noise-of-a-transits-length.md) | Errors made larger by the noise on the length of a transit | Rejected (passed on the first set, failed on the second) | 2026-12-27 | validation/injection |
 | [0087](0087-limb-darkening-of-tess.md) | How far to trust the model limb darkening of a TESS fit | Proposed | 2026-12-30 | config, retrieval, validation/injection |
+| [0088](0088-the-run-folder.md) | The run folder is called firefly_runs | Proposed | 2026-12-31 | every writer of output |
 
 ## References used across ADRs
 

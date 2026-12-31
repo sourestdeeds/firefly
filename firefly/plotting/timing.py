@@ -24,7 +24,7 @@ def oc(t0, t0_err, file='Complete_Results.csv', exoplanet=None):
         TransitFit results csv with one t0 row per epoch. The default is
         'Complete_Results.csv'.
     exoplanet : str, optional
-        Planet name. If given, the figure is saved under firefly/<exoplanet>/,
+        Planet name. If given, the figure is saved under firefly_runs/<exoplanet>/,
         otherwise to 'O-C.jpg' in the current directory. The default is None.
 
     Writes the figure and returns nothing. The O-C values are the fitted t0 of
@@ -105,7 +105,7 @@ def oc(t0, t0_err, file='Complete_Results.csv', exoplanet=None):
     if exoplanet==None:
         fig.savefig('O-C.jpg', bbox_inches='tight')
     else:
-        fig.savefig(f"firefly/{exoplanet}/{exoplanet.lower().replace(' ', '')}_o-c.jpg",
+        fig.savefig(f"firefly_runs/{exoplanet}/{exoplanet.lower().replace(' ', '')}_o-c.jpg",
                     bbox_inches='tight')
     plt.close(fig)
 
@@ -126,11 +126,11 @@ def make_epoch_converter(exoplanet):
     Converts between the epoch idx used in TF and the epoch idx used in
     file naming (they don't match because we removed some things)
 
-    `exoplanet` is the planet name; firefly/<exoplanet>/data_paths.csv is read.
+    `exoplanet` is the planet name; firefly_runs/<exoplanet>/data_paths.csv is read.
     Returns a dict {epoch index: curve csv path}, from the Epochs and Path
     columns of that file.
     '''
-    data = pd.read_csv(f'firefly/{exoplanet}/data_paths.csv')
+    data = pd.read_csv(f'firefly_runs/{exoplanet}/data_paths.csv')
     #print(data.columns)
     converter = {}
 
@@ -193,7 +193,7 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
     file : str
         TransitFit results csv with one t0 row per epoch.
     exoplanet : str
-        Planet name. Required: firefly/<exoplanet>/data_paths.csv is read to find
+        Planet name. Required: firefly_runs/<exoplanet>/data_paths.csv is read to find
         each epoch.
     longterm : bool
         If True, the periodogram is sampled at 75 points per peak over its
@@ -201,7 +201,7 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
         and periods longer than P x (number of epochs // 2) days are not
         searched.
 
-    Writes firefly/<exoplanet>/<exoplanet> o-c longterm.jpg, or '... o-c.jpg'
+    Writes firefly_runs/<exoplanet>/<exoplanet> o-c longterm.jpg, or '... o-c.jpg'
     when longterm is False.
 
     Returns
@@ -342,10 +342,10 @@ def oc_fold(t0, t0err, P, file='Complete_results.csv', exoplanet=None, longterm=
         fig.savefig('O-C_fold.jpg', bbox_inches='tight')
     else:
         if longterm==True:
-            fig.savefig(f"firefly/{exoplanet}/{exoplanet} o-c longterm.jpg",
+            fig.savefig(f"firefly_runs/{exoplanet}/{exoplanet} o-c longterm.jpg",
                     bbox_inches='tight')
         else:
-            fig.savefig(f"firefly/{exoplanet}/{exoplanet} o-c.jpg",
+            fig.savefig(f"firefly_runs/{exoplanet}/{exoplanet} o-c.jpg",
                     bbox_inches='tight')
     plt.close(fig)
     return chi2_red, nsig, loss, fap, best_P

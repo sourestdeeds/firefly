@@ -25,7 +25,7 @@ Check the plan, each finished piece and the whole change with the advisor, where
 
 ## Running and judging fits
 
-- Run fits from a scratch folder outside the repo (a folder named `firefly` shadows the package), with `python -I`. Long fits run from a frozen snapshot (`git worktree add --detach ~/DEV/firefly-snap-<name> <sha>`), in `~/DEV/firefly-runs/<name>`.
+- Run fits from a scratch folder outside the repo, as they write `firefly_runs/` where they are started, with `python -I`. Long fits run from a frozen snapshot (`git worktree add --detach ~/DEV/firefly-snap-<name> <sha>`), in `~/DEV/firefly-runs/<name>`.
 - **Heavy runs only from 00:00 to 09:00 local time** unless the owner says otherwise.
 - An exit code of 0 proves nothing: `firefly()` catches exceptions. Grep the log for `Traceback` and look at the plots.
 - Write the acceptance test before the runs; report criteria as met or not met as written. A change judged on one set of injections is judged again on another. One run proves little for a shallow planet.

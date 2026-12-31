@@ -179,7 +179,7 @@ def _read_whtlt(t, order=1):
             np.where(ok, fluxes.sum(axis=0), np.nan), dets if bad else [])
 
 
-def jwst_whitelight(obs_id, out_dir='firefly/jwst', order=1):
+def jwst_whitelight(obs_id, out_dir='firefly_runs/jwst', order=1):
     '''
     Download one observation's white-light curve and write
     {out_dir}/{obs_id}/{obs_id}.csv with columns Time, Flux, Flux err.
@@ -224,7 +224,7 @@ def _write_curve(csv, time, flux, error):
     return csv
 
 
-def curves_from_spectra(obs_id, instrument, filters, out_dir='firefly/jwst', order=1, without=()):
+def curves_from_spectra(obs_id, instrument, filters, out_dir='firefly_runs/jwst', order=1, without=()):
     '''
     The white-light curves of an observation summed from its stage 3 spectra (ADR 0061), a list of JwstCurve: one for each detector, or one in the
     band of the mode if there is one detector.
@@ -270,7 +270,7 @@ def curves_from_spectra(obs_id, instrument, filters, out_dir='firefly/jwst', ord
     return curves
 
 
-def jwst_curves(obs_id, instrument, filters, out_dir='firefly/jwst', order=1):
+def jwst_curves(obs_id, instrument, filters, out_dir='firefly_runs/jwst', order=1):
     '''
     Every white-light curve that one observation gives, a list of JwstCurve: MAST's ready-made one, and one summed here from the spectra for what of it is
     unusable (the whole of it, or one detector). The arguments are those of `curves_from_spectra`.

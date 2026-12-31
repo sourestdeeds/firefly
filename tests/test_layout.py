@@ -2,6 +2,8 @@
 the console that have no state import nothing from Firefly at the top, and a test that patches the console's state reaches the functions that read it."""
 import ast
 import os
+import re
+from pathlib import Path
 
 import pytest
 
@@ -58,9 +60,9 @@ def test_a_patch_of_the_consoles_state_reaches_the_functions_that_read_it(monkey
 
 def test_the_old_top_level_modules_are_gone_not_left_as_copies():
     for name in ('console.py', 'styling.py', 'flicker.py', 'results_block.py', 'workers.py'):
-        assert not os.path.exists(os.path.join(PACKAGE, name)), f'firefly/{name} should live in firefly/console/'
+        assert not os.path.exists(os.path.join(PACKAGE, name)), f'firefly_runs/{name} should live in firefly/console/'
     for name in ('paths.py', 'binning.py'):
-        assert not os.path.exists(os.path.join(PACKAGE, name)), f'firefly/{name} should live in firefly/utils/'
+        assert not os.path.exists(os.path.join(PACKAGE, name)), f'firefly_runs/{name} should live in firefly/utils/'
 
 
 def test_utils_imports_nothing_from_firefly_anywhere_and_the_console_only_utils():
@@ -119,3 +121,13 @@ def test_no_file_of_the_package_is_too_long():
         for n in names:
             if n.endswith('.py') and os.path.basename(folder) != 'transitfit':             # the copy of TransitFit is not ours to divide (ADR 0083)
                 assert sum(1 for _ in open(os.path.join(folder, n), encoding='utf-8')) <= 800, n
+
+
+def test_nothing_in_the_package_writes_to_the_folder_named_as_the_package():
+    '''ADR 0088: a run writes to firefly_runs/. A path into firefly/ would put output beside, or among, the code.'''
+    old = re.compile(r"""(?<![\w./-])firefly/(data/(?![Tt]arget)|queue|velocities/|plots|ttv|jwst/|Exception|<|\{)|['"]firefly['"], ?['"](data|queue|velocities)|['"]firefly/['"]""")
+    package = Path(PACKAGE)
+    found = [f'{p.relative_to(package)}:{n}' for p in package.rglob('*.py') if 'transitfit' not in p.parts
+             for n, line in enumerate(p.read_text().splitlines(), 1) if old.search(line)]
+    assert not found, found
+

@@ -2,7 +2,7 @@
 TESS only: WASP-43 b from SPOC 120 s light curves.
 
 Downloads: the TESS light curves from MAST and the exoplanet archives (re-downloaded after
-7 days). Needs the network. Output: ~/firefly-examples/01_tess/firefly/.
+7 days). Needs the network. Output: ~/firefly-examples/01_tess/firefly_runs/.
 
 WASP-43 b has a 0.81 d period, so there are 138 transits in the data. Fitting every one is
 slow, so curve_sample keeps a random tenth and seed makes the choice repeatable (the same
@@ -29,9 +29,9 @@ if __name__ == '__main__':
 
     # firefly() catches exceptions and archives them, so an exit code of 0 proves nothing.
     # After the run:
-    #   * the results zip is firefly/folded/WASP-43 b NASA SPOC <date>.zip, and the row of
-    #     the fit is appended to firefly/data/spear.csv;
-    #   * firefly/plots/folded/WASP-43 b.png: the transit centred at phase 0, a flat baseline
+    #   * the results zip is firefly_runs/folded/WASP-43 b NASA SPOC <date>.zip, and the row of
+    #     the fit is appended to firefly_runs/data/spear.csv;
+    #   * firefly_runs/plots/folded/WASP-43 b.png: the transit centred at phase 0, a flat baseline
     #     at 1, residuals with no structure;
-    #   * firefly/plots/density/WASP-43 b.png: the same points with the residual scatter;
+    #   * firefly_runs/plots/density/WASP-43 b.png: the same points with the residual scatter;
     #   * look in the log for 'Traceback' (python examples/01_tess.py 2>&1 | tee log.txt).

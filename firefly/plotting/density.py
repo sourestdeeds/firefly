@@ -432,13 +432,13 @@ def density_scatter(exoplanet, transits, P, cadence, filter_idx=0,
                     epochs=None, suffix=''):
     """
     Folded light curve coloured by point density. Writes four figures to
-    firefly/<exoplanet>/ (named '<exoplanet> density<suffix>.png' and the
+    firefly_runs/<exoplanet>/ (named '<exoplanet> density<suffix>.png' and the
     'noerr', 'noresiderr' and 'noresid' variants) and returns four numbers.
 
     Parameters
     ----------
     exoplanet : str
-        Planet name; the fitted curves are read from firefly/<exoplanet>/.
+        Planet name; the fitted curves are read from firefly_runs/<exoplanet>/.
     transits : int
         Number of fitted transit curves to read (see read_fitted_lc).
     P : float
@@ -463,7 +463,7 @@ def density_scatter(exoplanet, transits, P, cadence, filter_idx=0,
     """
     d = DensityData(exoplanet, transits, P, cadence, filter_idx, epochs,
                     system_info(exoplanet, filter_idx))
-    prefix = f'firefly/{exoplanet}/{exoplanet} density'
+    prefix = f'firefly_runs/{exoplanet}/{exoplanet} density'
     _with_errorbars(d, f'{prefix}{suffix}.png')
     _without_errorbars(d, f'{prefix} noerr{suffix}.png')
     _without_residuals_or_errorbars(d, f'{prefix} noresiderr{suffix}.png')

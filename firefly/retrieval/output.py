@@ -34,11 +34,11 @@ def write_variables(path, variables):
 
 def zip_target(archive_name, exoplanet):
     '''
-    Zip the folder firefly/<exoplanet> to <archive_name>.zip, where
+    Zip the folder firefly_runs/<exoplanet> to <archive_name>.zip, where
     `archive_name` is a path without the extension.
     '''
     make_archive(archive_name, format='zip',
-                 root_dir=f'{os.getcwd()}/firefly/',
+                 root_dir=f'{os.getcwd()}/firefly_runs/',
                  base_dir=exoplanet)
 
 
@@ -115,7 +115,7 @@ class Output:
         The end of a finished fit, the same steps for every pipeline (ADR 0029, step 3): plots (`make_plots`), the variables file,
         the archive's name and where it goes (`archive_name`), the quicksaves cleared if `clean`, the summaries (`summarise`), the zip and
         the run folder removed (`remove_run_folder`). `labels` names the filters, `owners` is the Mission of each and `transits` the
-        number of curves fitted. An error in the plots or the summaries is printed and the fit is still zipped. Returns the archive's name below firefly/ without the extension (a str).
+        number of curves fitted. An error in the plots or the summaries is printed and the fit is still zipped. Returns the archive's name below firefly_runs/ without the extension (a str).
         '''
         self.write_variables()
         try:                        # hours of sampling are done by now: nothing after it may keep the fit from its zip
@@ -132,9 +132,9 @@ class Output:
         except Exception as e:
             print(f'Unable to add the fit to the summary table ({type(e).__name__}: {e}). Its values are saved in the zip file.')
         if group:
-            os.makedirs(f'firefly/{group}', exist_ok=True)
+            os.makedirs(f'firefly_runs/{group}', exist_ok=True)
         archive = f'{group}/{name}' if group else name
-        zip_target(f'firefly/{archive}', self.exoplanet)
+        zip_target(f'firefly_runs/{archive}', self.exoplanet)
         self.remove_run_folder()
         return archive
 
@@ -153,16 +153,16 @@ class Output:
 
     def make_plots_as_before(self, transits):
         '''
-        TESS alone: the folded and density plots copied below firefly/plots, and the sensitivity numbers of the density plot. Returns
+        TESS alone: the folded and density plots copied below firefly_runs/plots, and the sensitivity numbers of the density plot. Returns
         (FitResults, the sensitivity dict).
         '''
         c = self.config
         exoplanet, exo_folder = self.exoplanet, self.exo_folder
         for kind in ['', '/folded', '/density', '/densitynoerr', '/oc']:
-            os.makedirs(f'firefly/plots{kind}', exist_ok=True)
+            os.makedirs(f'firefly_runs/plots{kind}', exist_ok=True)
         try:
             copy(f'{self.plot_folder}/folded_curves/with_errorbars/filter_0.png',
-                 f'firefly/plots/folded/{exoplanet}.png')
+                 f'firefly_runs/plots/folded/{exoplanet}.png')
         except OSError as e:
             print(f'Unable to copy the folded plot of {exoplanet}: {e}')
         results = FitResults(f'{self.results_folder}/Complete_results.csv', c.fit_ttv)
@@ -171,9 +171,9 @@ class Output:
                 exoplanet=exoplanet, transits=int(transits), P=results.P,
                 cadence=c.cadence)
             copy(f'{exo_folder}/{exoplanet} density.png',
-                 f'firefly/plots/density/{exoplanet}.png')
+                 f'firefly_runs/plots/density/{exoplanet}.png')
             copy(f'{exo_folder}/{exoplanet} density noerr.png',
-                 f'firefly/plots/densitynoerr/{exoplanet}.png')
+                 f'firefly_runs/plots/densitynoerr/{exoplanet}.png')
         except Exception as e:                  # as in density_plots: the row of the summary is still written, without these numbers
             print(f'Unable to make the density plot of {exoplanet}: {type(e).__name__}: {e}')
             mad = madbin = obs_depth = cadences = np.nan
@@ -196,8 +196,8 @@ class Output:
         one filter is printed, not raised. Returns nothing.
         '''
         exoplanet, exo_folder = self.exoplanet, self.exo_folder
-        os.makedirs('firefly/plots/density', exist_ok=True)
-        os.makedirs('firefly/plots/densitynoerr', exist_ok=True)
+        os.makedirs('firefly_runs/plots/density', exist_ok=True)
+        os.makedirs('firefly_runs/plots/densitynoerr', exist_ok=True)
         P = self.fitted_period()
         for i, mission in enumerate(owners):
             files = glob.glob(f'{self.lightcurve_folder}/t0_f{i}_e*_detrended.csv')
@@ -211,9 +211,9 @@ class Output:
                                 cadence=cadence, filter_idx=i, epochs=epochs,
                                 suffix=f' filter_{i}')
                 copy(f'{exo_folder}/{exoplanet} density filter_{i}.png',
-                     f'firefly/plots/density/{exoplanet} filter_{i}.png')
+                     f'firefly_runs/plots/density/{exoplanet} filter_{i}.png')
                 copy(f'{exo_folder}/{exoplanet} density noerr filter_{i}.png',
-                     f'firefly/plots/densitynoerr/{exoplanet} filter_{i}.png')
+                     f'firefly_runs/plots/densitynoerr/{exoplanet} filter_{i}.png')
             except Exception as e:
                 print(f'Unable to make the density plot for filter {i}: {e}')
 
@@ -234,7 +234,7 @@ class Output:
             if d is None:
                 return
             for kind in ('combined', 'missions'):
-                copy(f'{self.exo_folder}/{exoplanet} density {kind}.png', f'firefly/plots/density/{exoplanet} {kind}.png')
+                copy(f'{self.exo_folder}/{exoplanet} density {kind}.png', f'firefly_runs/plots/density/{exoplanet} {kind}.png')
             say(f'All {len(d.filters)} filters together: the residuals scatter by {1e6 * d.madbin:.0f} ppm in {d.bin_minutes} minute bins, {d.ratio:.2f} times that expected. '
                 'Weight: ' + ', '.join(f'{m} {percent(s)}' for m, (s, _) in d.missions().items()) + '.')
         except Exception as e:
@@ -242,14 +242,14 @@ class Output:
 
     def collect_folded_plots(self, n_filters):
         '''
-        Copy each filter's folded plot to firefly/plots/folded. `n_filters` is
+        Copy each filter's folded plot to firefly_runs/plots/folded. `n_filters` is
         the number of filters, indexed from 0. Returns nothing.
         '''
-        os.makedirs('firefly/plots/folded', exist_ok=True)
+        os.makedirs('firefly_runs/plots/folded', exist_ok=True)
         for i in range(n_filters):
             try:
                 copy(f'{self.plot_folder}/folded_curves/with_errorbars/filter_{i}.png',
-                     f'firefly/plots/folded/{self.exoplanet} filter_{i}.png')
+                     f'firefly_runs/plots/folded/{self.exoplanet} filter_{i}.png')
             except Exception:
                 print(f'Unable to copy folded plot for filter {i}.')
 
@@ -280,8 +280,8 @@ class Output:
 
     def archive_name(self, now):
         '''
-        The zip goes in firefly/, named for the planet and the missions. TESS alone: in firefly/<fitting mode>/
-        (firefly/ttv/<mode>/ for a TTV fit), named for the archive and the HLSP.
+        The zip goes in firefly_runs/, named for the planet and the missions. TESS alone: in firefly_runs/<fitting mode>/
+        (firefly_runs/ttv/<mode>/ for a TTV fit), named for the archive and the HLSP.
         '''
         if self.as_before:
             c = self.config
@@ -290,7 +290,7 @@ class Output:
         return '', f"{self.exoplanet} {'+'.join(m.upper() for m in self.missions)} {now}"
 
     def summarise(self, made, transits, now):
-        '''TESS alone: one row in firefly/data/spear.csv, or the O-C plots and firefly/data/spear_ttv.csv for a TTV fit. None otherwise.'''
+        '''TESS alone: one row in firefly_runs/data/spear.csv, or the O-C plots and firefly_runs/data/spear_ttv.csv for a TTV fit. None otherwise.'''
         if not self.as_before or made is None:          # None: the plots failed before the results were read
             return
         results, sensitivity = made
@@ -299,9 +299,9 @@ class Output:
                **results.asymmetric}        # last, so older files keep their order
         if self.config.fit_ttv == True:
             self.summarise_ttv(results, row)
-            os.makedirs('firefly/ttv', exist_ok=True)
+            os.makedirs('firefly_runs/ttv', exist_ok=True)
         else:
-            append_summary('firefly/data/spear.csv', {'pl_name': self.exoplanet, **row})
+            append_summary('firefly_runs/data/spear.csv', {'pl_name': self.exoplanet, **row})
 
     def summarise_ttv(self, results, row):
         '''
@@ -328,12 +328,12 @@ class Output:
                 print(f'Unable to calculate the short-term O-C: {type(e).__name__}: {e}')
                 chi2_red, nsig, loss, fap, period = (float('nan'),) * 5
             copy(f'{exo_folder}/{exoplanet} o-c longterm.jpg',
-                 f'firefly/plots/oc/{exoplanet} long.jpg')
+                 f'firefly_runs/plots/oc/{exoplanet} long.jpg')
             # absent if the short-term O-C failed
             if os.path.exists(f'{exo_folder}/{exoplanet} o-c.jpg'):
                 copy(f'{exo_folder}/{exoplanet} o-c.jpg',
-                     f'firefly/plots/oc/{exoplanet}.jpg')
-            append_summary('firefly/data/spear_ttv.csv', {
+                     f'firefly_runs/plots/oc/{exoplanet}.jpg')
+            append_summary('firefly_runs/data/spear_ttv.csv', {
                 'pl_name': exoplanet, 'red_chi2': chi2_red, 'sigma': nsig,
                 'mean_avg_err': loss,
                 'fap': fap, 'o-c_period': period,

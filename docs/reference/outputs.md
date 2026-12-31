@@ -7,26 +7,26 @@ directory in which the fit was started.
 
 | Path | Created by | Contents |
 |---|---|---|
-| `firefly/<planet>/` | Every fit | The working files, which are added to the zip and then deleted if `clean=True` |
-| `firefly/<fitting_mode>/<planet> <archive> <hlsp> <date>.zip` | Fits with only TESS | The zip file of the fit. With `fit_ttv`, this is in `firefly/ttv/<fitting_mode>/` |
-| `firefly/<planet> <missions> <date>.zip` | All other fits | The zip file of the fit |
-| `firefly/Exception/` | Fits which failed | The files created before the error occurred |
-| `firefly/plots/density/`, `densitynoerr/`, `folded/` | Every fit | Copies of the density plots, with and without error bars, and the folded plots. With several filters there is one for each (`<planet> filter_N.png`) |
-| `firefly/plots/oc/` | `fit_ttv` | The O-C plots |
-| `firefly/queue/<planets> <date>/`, or `firefly/queue/<name>/` if named | [`Queue`](../guide/queue.md) | The progress of the queue (`queue.json`), the table of results (`summary.csv`), a log for each planet, and the files used to share the cores (`cores/`) |
-| `firefly/velocities/<planet>/` | `velocities()` | The velocities used (`velocities.csv`), the results (`result.json`) and a plot (`<planet> velocities.png`) |
+| `firefly_runs/<planet>/` | Every fit | The working files, which are added to the zip and then deleted if `clean=True` |
+| `firefly_runs/<fitting_mode>/<planet> <archive> <hlsp> <date>.zip` | Fits with only TESS | The zip file of the fit. With `fit_ttv`, this is in `firefly_runs/ttv/<fitting_mode>/` |
+| `firefly_runs/<planet> <missions> <date>.zip` | All other fits | The zip file of the fit |
+| `firefly_runs/Exception/` | Fits which failed | The files created before the error occurred |
+| `firefly_runs/plots/density/`, `densitynoerr/`, `folded/` | Every fit | Copies of the density plots, with and without error bars, and the folded plots. With several filters there is one for each (`<planet> filter_N.png`) |
+| `firefly_runs/plots/oc/` | `fit_ttv` | The O-C plots |
+| `firefly_runs/queue/<planets> <date>/`, or `firefly_runs/queue/<name>/` if named | [`Queue`](../guide/queue.md) | The progress of the queue (`queue.json`), the table of results (`summary.csv`), a log for each planet, and the files used to share the cores (`cores/`) |
+| `firefly_runs/velocities/<planet>/` | `velocities()` | The velocities used (`velocities.csv`), the results (`result.json`) and a plot (`<planet> velocities.png`) |
 
 ## Tables and downloaded data
 
 | Path | Created by | Contents |
 |---|---|---|
-| `firefly/data/spear.csv` | Fits with only TESS | A row for each fit, containing the archive values, the results and their errors, the limb darkening, and the values from the density plot. Since version 0.52.0, Rp/R\*, a and the inclination are the median of the posterior. In older rows they are the single best sample |
-| `firefly/data/spear_ttv.csv` | `fit_ttv` | The same, along with the statistics from the O-C plots |
-| `firefly/data/*.csv.gz` | Every fit | The exoplanet archives (`nasa`, `eu`, `org`, `oec`, `exoclock`), which are downloaded again after 7 days |
-| `firefly/data/TESS_filter_path.csv`, `firefly/data/cache/`, `firefly/data/ldtk/` | Every fit | The TESS filter, and data saved by astropy and LDTk |
-| `firefly/data/hst/<planet>/iraclis-<version>/` | `mission='hst'` | The HST data before and after reduction, which is used again in later fits |
-| `firefly/data/velocities/` | `velocities()` | The downloaded velocities, of which HARPS is 45 MB, and the published transit parameters, which are kept for 7 days |
-| `firefly/data/ML_nasa_tess_viable.csv.xz` | `gen_tess()` | The list of TESS planets |
+| `firefly_runs/data/spear.csv` | Fits with only TESS | A row for each fit, containing the archive values, the results and their errors, the limb darkening, and the values from the density plot. Since version 0.52.0, Rp/R\*, a and the inclination are the median of the posterior. In older rows they are the single best sample |
+| `firefly_runs/data/spear_ttv.csv` | `fit_ttv` | The same, along with the statistics from the O-C plots |
+| `firefly_runs/data/*.csv.gz` | Every fit | The exoplanet archives (`nasa`, `eu`, `org`, `oec`, `exoclock`), which are downloaded again after 7 days |
+| `firefly_runs/data/TESS_filter_path.csv`, `firefly_runs/data/cache/`, `firefly_runs/data/ldtk/` | Every fit | The TESS filter, and data saved by astropy and LDTk |
+| `firefly_runs/data/hst/<planet>/iraclis-<version>/` | `mission='hst'` | The HST data before and after reduction, which is used again in later fits |
+| `firefly_runs/data/velocities/` | `velocities()` | The downloaded velocities, of which HARPS is 45 MB, and the published transit parameters, which are kept for 7 days |
+| `firefly_runs/data/ML_nasa_tess_viable.csv.xz` | `gen_tess()` | The list of TESS planets |
 
 ## Files within the zip
 

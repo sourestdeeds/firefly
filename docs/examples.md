@@ -44,7 +44,7 @@ Scripts 04 and 07 combine several missions in a single fit, which goes further t
 ## Checking the result
 
 Errors during a fit are saved rather than raised, so a script can finish without having produced a result. Save the output with
-`python examples/01_tess.py 2>&1 | tee log.txt` and search it for `Traceback`. Then look at the folded plot in `firefly/plots/folded/`, which should show the transit centred at
+`python examples/01_tess.py 2>&1 | tee log.txt` and search it for `Traceback`. Then look at the folded plot in `firefly_runs/plots/folded/`, which should show the transit centred at
 phase 0, with a flat baseline at 1 and no pattern in the residuals. Further checks are described in [checking a fit](checking-a-fit.md).
 
 Unless they are given the same `seed`, each run will use different lightcurves. Even with the same `seed`, the results will differ slightly.

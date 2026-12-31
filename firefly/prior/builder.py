@@ -239,7 +239,7 @@ class PriorBuilder:
                             categories=natsorted(exo_archive['pl_name'].unique()))
             exo_archive = exo_archive.sort_values('pl_name').set_index('pl_name') \
                           .drop(columns=['Archive', 'archive'], errors='ignore')
-            exo_archive.to_csv('firefly/data/all.csv.gz')
+            exo_archive.to_csv('firefly_runs/data/all.csv.gz')
         return exo_archive
 
     def select(self):
@@ -517,7 +517,7 @@ class PriorBuilder:
         '''Write the TransitFit priors file, keeping one that already exists.'''
         table = DataFrame(self.rows, columns=['Parameter', 'Distribution',
                                               'Input_A', 'Input_B', 'Filter'])
-        path = f'firefly/{self.exoplanet}/{self.exoplanet} Priors.csv'
+        path = f'firefly_runs/{self.exoplanet}/{self.exoplanet} Priors.csv'
         if not os.path.exists(path):
             table.to_csv(path, index=False, header=True)
             return
@@ -639,7 +639,7 @@ def priors(exoplanet, archive='eu', save=False, user=True, fit_ttv=False,
         The archive to generate the priors from. 'all' uses the mean of all archives after
         outliers are removed. The default is 'eu'.
     save : bool
-        If True, save the priors to firefly/<planet>/<planet> Priors.csv, unless this
+        If True, save the priors to firefly_runs/<planet>/<planet> Priors.csv, unless this
         already exists. The folder must exist.
     user : bool
         If True, load the archives and print the priors. False is used by the pipeline.

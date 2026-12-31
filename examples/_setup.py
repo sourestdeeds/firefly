@@ -17,7 +17,7 @@ def start(name):
     Make and enter the work directory for example `name` (default
     ~/firefly-examples/<name>; FIREFLY_EXAMPLES changes the root) and return it.
 
-    firefly() writes everything to ./firefly/ in the current directory, so a directory inside
+    firefly() writes everything to ./firefly_runs/ in the current directory, so a directory inside
     the repository is refused: the output would land in the package source. The BLAS threads
     are set to 1 because forked TransitFit workers hang otherwise (CLAUDE.md, "Multiprocess
     hang"); this only works before numpy is imported. ARCHIVE_FIRST_TIMEOUT stops the first

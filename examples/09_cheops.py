@@ -3,7 +3,7 @@ CHEOPS only: KELT-11 b, the reference transit of 2020-03-09 from the DACE archiv
 
 Downloads: the planet's public CHEOPS visits from DACE (14 visits, 13 of them eclipse or phase curve visits that hold no
 transit and are cut away; the dace-query package is needed, `pip install dace-query`) and LDTk limb-darkening
-data. Needs the network. Output: ~/firefly-examples/09_cheops/firefly/.
+data. Needs the network. Output: ~/firefly-examples/09_cheops/firefly_runs/.
 
 One transit of 1,512 points of 30 s remains. What is NOT modelled: the roll-angle trends, the moonlight glint that Benz
 et al. (arXiv:2009.11633) removed 101 exposures for, and the stellar granulation (about 200 ppm, correlated over

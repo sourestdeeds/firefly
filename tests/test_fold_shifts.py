@@ -56,7 +56,7 @@ def test_check_fold_reports_the_late_filters_and_writes_the_shifts(tmp_path, mon
     from firefly.retrieval import Retrieval
     import firefly.retrieval as retrieval
     monkeypatch.chdir(tmp_path)
-    shutil.copytree(RUNS / 'hatp26b_all_missions', tmp_path / 'firefly' / 'HAT-P-26 b')
+    shutil.copytree(RUNS / 'hatp26b_all_missions', tmp_path / 'firefly_runs' / 'HAT-P-26 b')
     run = Retrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst', 'external']))
     run._fitting_mode = 'folded'
     # the per-filter comparison of ADR 0010 passes everything, as it did on the real run
@@ -67,7 +67,7 @@ def test_check_fold_reports_the_late_filters_and_writes_the_shifts(tmp_path, mon
     out = ' '.join(capsys.readouterr().out.split())
     assert out.count("its folded curve is") == 3         # the three late filters (the batches add three more)
     assert "fitting_mode='all'" in out
-    written = pd.read_csv(tmp_path / 'firefly' / 'HAT-P-26 b' / 'fold_alignment.csv')
+    written = pd.read_csv(tmp_path / 'firefly_runs' / 'HAT-P-26 b' / 'fold_alignment.csv')
     assert {'shift_s', 'shift_err_s', 'shift_sigma'} <= set(written.columns) and len(written) == 9
     assert written.loc[written['filter'] == 8, 'shift_sigma'].iloc[0] < -10
 
@@ -76,7 +76,7 @@ def test_check_fold_still_reports_when_the_per_filter_results_are_missing(tmp_pa
     from firefly.config import FitConfig
     from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
-    shutil.copytree(RUNS / 'hatp26b_all_missions', tmp_path / 'firefly' / 'HAT-P-26 b')
+    shutil.copytree(RUNS / 'hatp26b_all_missions', tmp_path / 'firefly_runs' / 'HAT-P-26 b')
     run = Retrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst', 'external']))
     run._fitting_mode = 'folded'
     run.check_fold(LABELS_26, 19)
@@ -133,13 +133,13 @@ def test_check_fold_flags_the_disagreeing_batches_and_writes_them(tmp_path, monk
     from firefly.config import FitConfig
     from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
-    shutil.copytree(RUNS / 'hatp26b_all_missions', tmp_path / 'firefly' / 'HAT-P-26 b')
+    shutil.copytree(RUNS / 'hatp26b_all_missions', tmp_path / 'firefly_runs' / 'HAT-P-26 b')
     run = Retrieval('HAT-P-26 b', FitConfig(mission=['tess', 'jwst', 'external']))
     run._fitting_mode = 'folded'
     run.check_fold(LABELS_26, 19)
     out = ' '.join(capsys.readouterr().out.split())
     assert "The folded batches 0 and 1 disagree about 'a'" in out and 'a single batch' in out
-    table = pd.read_csv(tmp_path / 'firefly' / 'HAT-P-26 b' / 'batch_consistency.csv')
+    table = pd.read_csv(tmp_path / 'firefly_runs' / 'HAT-P-26 b' / 'batch_consistency.csv')
     assert table.flagged.sum() == 3 and len(table) == 4
 
 
@@ -147,12 +147,12 @@ def test_a_run_without_batch_files_is_not_disturbed(tmp_path, monkeypatch, capsy
     from firefly.config import FitConfig
     from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
-    shutil.copytree(RUNS / 'wasp39b_tess_niriss', tmp_path / 'firefly' / 'WASP-39 b')
+    shutil.copytree(RUNS / 'wasp39b_tess_niriss', tmp_path / 'firefly_runs' / 'WASP-39 b')
     run = Retrieval('WASP-39 b', FitConfig(mission=['tess', 'jwst']))
     run._fitting_mode = 'folded'
     run.check_fold(['TESS', 'JWST NIRISS/SOSS'], 9)
     assert 'disagree' not in capsys.readouterr().out
-    assert not (tmp_path / 'firefly' / 'WASP-39 b' / 'batch_consistency.csv').exists()
+    assert not (tmp_path / 'firefly_runs' / 'WASP-39 b' / 'batch_consistency.csv').exists()
 
 
 def test_without_plots_there_are_no_batch_tables_and_it_says_so(tmp_path, monkeypatch, capsys):
@@ -160,8 +160,8 @@ def test_without_plots_there_are_no_batch_tables_and_it_says_so(tmp_path, monkey
     from firefly.config import FitConfig
     from firefly.retrieval import Retrieval
     monkeypatch.chdir(tmp_path)
-    shutil.copytree(RUNS / 'wasp39b_tess_niriss', tmp_path / 'firefly' / 'WASP-39 b')
-    shutil.rmtree(tmp_path / 'firefly' / 'WASP-39 b' / 'plots')
+    shutil.copytree(RUNS / 'wasp39b_tess_niriss', tmp_path / 'firefly_runs' / 'WASP-39 b')
+    shutil.rmtree(tmp_path / 'firefly_runs' / 'WASP-39 b' / 'plots')
     for plot, said in ((False, True), (True, False)):
         run = Retrieval('WASP-39 b', FitConfig(mission=['tess', 'jwst'], plot=plot))
         run._fitting_mode = 'folded'

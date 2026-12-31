@@ -154,10 +154,10 @@ Firefly then uses `fitting_mode='all'` instead, and states this in the output.
 ## Using multiple cores
 
 The batches are fitted at the same time, using two fewer cores than the machine has, up to a maximum of 8. This can be changed
-with `nprocs`. The output of each process is saved to `firefly/<planet>/worker_logs/`. Further details are given in
+with `nprocs`. The output of each process is saved to `firefly_runs/<planet>/worker_logs/`. Further details are given in
 [installation](../install.md#using-multiple-cores).
 
 ## Output
 
-The zip file is saved to `firefly/folded/`, or `firefly/all/`, and a row is added to `firefly/data/spear.csv`. All of the files
+The zip file is saved to `firefly_runs/folded/`, or `firefly_runs/all/`, and a row is added to `firefly_runs/data/spear.csv`. All of the files
 are described in [reading the results](../reading-results.md).

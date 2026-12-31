@@ -20,7 +20,7 @@ received, and the location of the logs. To use less memory, reduce `nprocs` or `
 
 In early versions, the processes were seen to do nothing for 20 to 35 minutes after the message `TransitFit is spawning`. The
 likely cause was a conflict with the threads used by the numerical libraries, which Firefly has limited since version 0.35.
-It has not been seen since. Should it occur again, look in `firefly/<planet>/worker_logs/`.
+It has not been seen since. Should it occur again, look in `firefly_runs/<planet>/worker_logs/`.
 
 ### The whole script runs again in each process
 
@@ -32,7 +32,7 @@ prevent this, place the call to `firefly()` within `if __name__ == '__main__':`.
 ### The script finished but there is no result
 
 Errors are saved rather than raised. Search the output for `Traceback`, and look for the saved files in
-`firefly/Exception/`.
+`firefly_runs/Exception/`.
 
 ### `The curve sample must be in the range 0 < curve_sample <= 1.`
 

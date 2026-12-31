@@ -29,7 +29,7 @@ class FireflyRun:
         '''exoplanet is the resolved planet name, config a FitConfig.'''
         self.exoplanet = exoplanet
         self.config = config
-        self.exo_folder = f'firefly/{exoplanet}'
+        self.exo_folder = f'firefly_runs/{exoplanet}'
 
     def pipeline(self):
         '''
@@ -70,8 +70,8 @@ class FireflyRun:
         A missing or unknown mission raises SystemExit from pipeline(), before
         the try block, so it is raised and nothing is archived. Anything raised
         while fitting (including SystemExit from inside the retrieval) is
-        archived to firefly/Exception/ and its traceback printed, not raised.
-        A keyboard interrupt is archived to firefly/KeyboardInterrupt/ and
+        archived to firefly_runs/Exception/ and its traceback printed, not raised.
+        A keyboard interrupt is archived to firefly_runs/KeyboardInterrupt/ and
         re-raised. Returns nothing.
         '''
         given = replace(self.config)            # as the user gave it: pipeline() fills in the defaults
@@ -94,14 +94,14 @@ class FireflyRun:
     def fit_again(self, archive, verdict, given, changes, why):
         '''
         Fit the planet once more with `changes` ({setting: value}) because its fit failed (ADR 0057), and say which of the two is the result. `archive` is the failed fit's zip below
-        firefly/ without the extension, which is kept and named as failed, `verdict` what was said of it, `given` the settings as the user gave them and `why` the sentence that
+        firefly_runs/ without the extension, which is kept and named as failed, `verdict` what was said of it, `given` the settings as the user gave them and `why` the sentence that
         announces it. There is never a third fit. An error in the second is archived like any other; the first fit's zip is not touched by it.
         '''
         failed = f'{archive} failed'
-        os.replace(f'firefly/{archive}.zip', f'firefly/{failed}.zip')
+        os.replace(f'firefly_runs/{archive}.zip', f'firefly_runs/{failed}.zip')
         stage('Fitting again')
         say(why)
-        say(f'The failed fit has been kept: firefly/{failed}.zip')
+        say(f'The failed fit has been kept: firefly_runs/{failed}.zip')
         self.config = replace(given, **changes)
         again = self.pipeline()
         again.repaired = dict(failed_fit=f'{failed}.zip', reasons=verdict['reasons'], changed=changes, why=why)
@@ -116,13 +116,13 @@ class FireflyRun:
     def tell(self, archive, verdict=None, **more):
         '''
         Write how the run ended to the file that the environment variable FIREFLY_OUTCOME names, for the Queue that started this process (ADR 0069); nothing without it. `archive` is the
-        zip below firefly/ without the extension, `verdict` the run's verdict or None, and `more` is added as it is. It never stops a run.
+        zip below firefly_runs/ without the extension, `verdict` the run's verdict or None, and `more` is added as it is. It never stops a run.
         '''
         path = os.environ.get(OUTCOME)
         if not path:
             return
         try:
-            told = dict(planet=self.exoplanet, zip=f'{os.getcwd()}/firefly/{archive}.zip', verdict=verdict['grade'] if verdict else None, reasons=verdict['reasons'] if verdict else [], **more)
+            told = dict(planet=self.exoplanet, zip=f'{os.getcwd()}/firefly_runs/{archive}.zip', verdict=verdict['grade'] if verdict else None, reasons=verdict['reasons'] if verdict else [], **more)
             with open(path, 'w', encoding='utf-8') as f:
                 json.dump(finite(told), f, indent=2, allow_nan=False)
         except Exception as e:
@@ -141,10 +141,10 @@ class FireflyRun:
     def report_success(self, archive_name):
         '''
         Print where the zip is. `archive_name` is what the retrieval returned:
-        the zip's path under firefly/ without the extension (a TESS-only run
+        the zip's path under firefly_runs/ without the extension (a TESS-only run
         zips into a fitting-mode subfolder).
         '''
-        success = f'{os.getcwd()}/firefly/{archive_name}.zip'
+        success = f'{os.getcwd()}/firefly_runs/{archive_name}.zip'
         data = 'TESS Sectors.' if self.config.tess_only \
             else f"{'/'.join(m.upper() for m in self.config.missions)} data."
         print(f'\nData location: {success}\n'
@@ -152,10 +152,10 @@ class FireflyRun:
               'all available ' + data)
 
     def archive_failure(self, kind):
-        '''Zip what there is into firefly/<kind>/ and remove the folder. Returns the zip below firefly/ without the extension.'''
+        '''Zip what there is into firefly_runs/<kind>/ and remove the folder. Returns the zip below firefly_runs/ without the extension.'''
         os.makedirs(self.exo_folder, exist_ok=True)
         archive = f'{kind}/{self.exoplanet} {timestamp()} {kind}'
-        zip_target(f'firefly/{archive}', self.exoplanet)
+        zip_target(f'firefly_runs/{archive}', self.exoplanet)
         rmtree(self.exo_folder)
         return archive
 

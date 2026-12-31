@@ -24,7 +24,7 @@ be relied upon, and serves only as an example. The second planet begins while th
 
 ```
 Archives: EU, EXOCLOCK, KEP, NASA, OEC downloaded.
-2 planets to fit, up to 3 at a time, sharing 8 cores. Logs in firefly/queue/HAT-P-26 b and 1 more 24-Dec-2026 00:14:19.
+2 planets to fit, up to 3 at a time, sharing 8 cores. Logs in firefly_runs/queue/HAT-P-26 b and 1 more 24-Dec-2026 00:14:19.
 1 of 2: HAT-P-26 b (nlive=100, nprocs=3)
 2 of 2: WASP-43 b (curve_sample=0.03, nlive=60, nprocs=3, seed=2)
 1 of 2: HAT-P-26 b done in 8 min: questionable solution.
@@ -35,7 +35,7 @@ Archives: EU, EXOCLOCK, KEP, NASA, OEC downloaded.
 | HAT-P-26 b | questionable solution  | 0.0721 +0.0023 −0.0019 | 12.8 +1.4 −1.7      | 0.49 +0.16 −0.24    | 8         |
 | WASP-43 b  | no inconsistency found | 0.1585 +0.0011 −0.0013 | 4.892 +0.112 −0.099 | 0.663 +0.018 −0.024 | 5         |
 +------------+------------------------+------------------------+---------------------+---------------------+-----------+
-All values, zips and logs are in firefly/queue/HAT-P-26 b and 1 more 24-Dec-2026 00:14:19/summary.csv.
+All values, zips and logs are in firefly_runs/queue/HAT-P-26 b and 1 more 24-Dec-2026 00:14:19/summary.csv.
 ```
 
 ## Fitting every TESS planet
@@ -72,7 +72,7 @@ continue from where it stopped. Planets which already have a result are skipped,
 interrupted are fitted again.
 
 Each queue is given its own folder, named after the planets and the time it was started, for example
-`firefly/queue/WASP-100 b and 2 more 23-Dec-2026 15:31:50/`. Which folder is used depends on what has changed since the
+`firefly_runs/queue/WASP-100 b and 2 more 23-Dec-2026 15:31:50/`. Which folder is used depends on what has changed since the
 last run:
 
 - If the planets and settings are the same, the queue resumes in the same folder.
@@ -86,7 +86,7 @@ Ctrl-C a second time will end them immediately.
 
 A result is only reused while its zip file exists, so to fit a planet again, delete the zip. This includes fits which
 completed with the verdict `no valid solution`. The same planet should not be fitted by two queues, or by a queue
-and `firefly()`, from the same directory at the same time, as both would write to `firefly/<planet>/`.
+and `firefly()`, from the same directory at the same time, as both would write to `firefly_runs/<planet>/`.
 
 ## Results
 

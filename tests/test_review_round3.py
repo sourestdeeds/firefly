@@ -84,7 +84,7 @@ def test_a_real_omega_is_unchanged():
 
 def fake_run(edit_priors=False):
     from firefly.retrieval import Retrieval
-    run = SimpleNamespace(config=SimpleNamespace(edit_priors=edit_priors), exo_folder='firefly/X b', priors_edited=False)
+    run = SimpleNamespace(config=SimpleNamespace(edit_priors=edit_priors), exo_folder='firefly_runs/X b', priors_edited=False)
     return run, lambda repack: Retrieval.check_priors(run, repack)
 
 
@@ -207,7 +207,7 @@ def test_a_folder_without_curves_has_no_levels():
 def test_the_check_writes_the_levels_and_warns(tmp_path, capsys):
     import shutil
     from firefly.retrieval import Retrieval
-    folder = tmp_path / 'firefly' / 'X b'
+    folder = tmp_path / 'firefly_runs' / 'X b'
     shutil.copytree(LEVELS / 'wasp127b', folder)
     for bound in (None, 0.05):              # the advice to use it is not given to a fit that did
         run = SimpleNamespace(exo_folder=str(folder), config=SimpleNamespace(level_bound=bound))

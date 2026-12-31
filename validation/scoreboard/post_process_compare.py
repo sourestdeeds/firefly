@@ -1,10 +1,10 @@
 """
 What the end of a TESS-only run leaves behind, for ADR 0029 (one pipeline): the dry run stops at TransitFit and does not see this.
 
-Takes a finished run's zip (the planet's folder as zip_target made it), puts it back as <scratch>/firefly/<planet>, runs the Retrieval's
+Takes a finished run's zip (the planet's folder as zip_target made it), puts it back as <scratch>/firefly_runs/<planet>, runs the Retrieval's
 post-processing of the code given (`--code`, a worktree or snapshot) in that folder with the config the run had, and writes `tree.json`:
-the console of the Results stage and of the end, and every file under the scratch `firefly/` folder (path, size, and a hash of the contents for text files), the returned archive name with its
-timestamp made constant, and the row `append_summary` added to firefly/data/spear.csv with its Date removed. Two such outputs are compared
+the console of the Results stage and of the end, and every file under the scratch `firefly_runs/` folder (path, size, and a hash of the contents for text files), the returned archive name with its
+timestamp made constant, and the row `append_summary` added to firefly_runs/data/spear.csv with its Date removed. Two such outputs are compared
 with `--compare A B`. Images are compared by presence and by their size in pixels, not byte for byte (matplotlib output carries no
 guarantee). `--kwargs` is the FitConfig of the run (default: the TESS-only default).
 
@@ -68,7 +68,7 @@ def child(args):
     post = retrieval.post_process
     import inspect
     names = list(inspect.signature(post).parameters)
-    labels_file = Path(f'firefly/{args.planet}/filter_labels.csv')
+    labels_file = Path(f'firefly_runs/{args.planet}/filter_labels.csv')
     if hasattr(retrieval, 'chosen_missions') and labels_file.exists():        # a multi-mission run: the labels are in the folder, the owner of each is its mission
         import pandas as pd
         labels = pd.read_csv(labels_file)['label'].tolist()
@@ -93,18 +93,18 @@ def child(args):
 def run(args):
     out = Path(args.out).expanduser()
     shutil.rmtree(out, ignore_errors=True)
-    (out / 'firefly').mkdir(parents=True)
-    zipfile.ZipFile(args.zip).extractall(out / 'firefly')
-    (out / 'firefly' / 'data').mkdir(exist_ok=True)
+    (out / 'firefly_runs').mkdir(parents=True)
+    zipfile.ZipFile(args.zip).extractall(out / 'firefly_runs')
+    (out / 'firefly_runs' / 'data').mkdir(exist_ok=True)
     if args.data:
-        shutil.copytree(Path(args.data).expanduser(), out / 'firefly' / 'data', dirs_exist_ok=True)
+        shutil.copytree(Path(args.data).expanduser(), out / 'firefly_runs' / 'data', dirs_exist_ok=True)
     env = {**os.environ, 'OPENBLAS_NUM_THREADS': '1', 'MKL_NUM_THREADS': '1', 'OMP_NUM_THREADS': '1', 'MPLBACKEND': 'Agg'}
     command = [sys.executable, '-I', str(Path(__file__).resolve()), '--child', '--code', args.code, '--planet', args.planet,
                '--kwargs', args.kwargs, '--transits', str(args.transits)]
     done = subprocess.run(command, cwd=out, capture_output=True, text=True, env=env)
     (out / 'child.log').write_text(done.stdout + done.stderr)
     state = json.loads((out / 'result.json').read_text()) if (out / 'result.json').exists() else {'archive': None}
-    summary = out / 'firefly' / 'data' / 'spear.csv'
+    summary = out / 'firefly_runs' / 'data' / 'spear.csv'
     state['console'] = normalise_console(done.stdout + done.stderr)
     state['spear_last_row'] = None
     if summary.exists():
@@ -112,7 +112,7 @@ def run(args):
         rows = list(csv.DictReader(summary.open()))
         if rows:
             state['spear_last_row'] = {k: ('<date>' if k == 'Date' else v) for k, v in rows[-1].items()}
-    state['tree'] = tree(out / 'firefly')
+    state['tree'] = tree(out / 'firefly_runs')
     (out / 'tree.json').write_text(json.dumps(state, indent=1))
     print(f'{args.out}: exit {done.returncode}, {len(state["tree"])} files, archive {state["archive"]}')
 
@@ -142,7 +142,7 @@ if __name__ == '__main__':
     p.add_argument('--zip')
     p.add_argument('--planet')
     p.add_argument('--out')
-    p.add_argument('--data', default=None, help='a folder of archive tables to copy to firefly/data (optional)')
+    p.add_argument('--data', default=None, help='a folder of archive tables to copy to firefly_runs/data (optional)')
     p.add_argument('--kwargs', default='{}')
     p.add_argument('--transits', default=121)
     p.add_argument('--compare', nargs=2)

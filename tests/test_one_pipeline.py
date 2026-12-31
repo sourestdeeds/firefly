@@ -187,8 +187,8 @@ def test_the_shell_runs_its_steps_in_order_and_returns_the_archive_below_firefly
     monkeypatch.setattr(retrieval.output, 'timestamp', lambda: 'NOW')
     run = Steps('WASP-43 b', FitConfig())
     assert run.post_process(['TESS'], [None], 9) == 'folded/WASP-43 b NOW'
-    assert seen == ['variables', ('plots', ['TESS'], 9), 'name', 'clear', ('summary', 'made', 9), ('zip', 'firefly/folded/WASP-43 b NOW'), 'remove']
-    assert (tmp_path / 'firefly' / 'folded').is_dir()
+    assert seen == ['variables', ('plots', ['TESS'], 9), 'name', 'clear', ('summary', 'made', 9), ('zip', 'firefly_runs/folded/WASP-43 b NOW'), 'remove']
+    assert (tmp_path / 'firefly_runs' / 'folded').is_dir()
 
 
 def test_the_zip_is_named_and_placed_as_each_pipeline_always_did():

@@ -298,8 +298,8 @@ def test_two_archives_that_cannot_be_compared_do_not_disagree():
 
 def test_an_existing_priors_file_is_used_as_it_is_and_says_so(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    (tmp_path / 'firefly' / 'HAT-P-26 b').mkdir(parents=True)
-    path = tmp_path / 'firefly' / 'HAT-P-26 b' / 'HAT-P-26 b Priors.csv'
+    (tmp_path / 'firefly_runs' / 'HAT-P-26 b').mkdir(parents=True)
+    path = tmp_path / 'firefly_runs' / 'HAT-P-26 b' / 'HAT-P-26 b Priors.csv'
     b = PriorBuilder('HAT-P-26 b', archive='nasa', catalog=builder_catalog(), fit_eccentricity=True)
     b.build(save=True)
     assert path.exists() and 'already exists' not in b.ephemeris_note             # a new file: nothing to say

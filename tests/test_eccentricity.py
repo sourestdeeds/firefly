@@ -83,8 +83,8 @@ def test_false_fixes_even_a_detected_eccentricity():
 
 @pytest.mark.parametrize('archive', ['org', 'all', 'spearnet'])
 def test_the_test_is_only_applied_where_the_error_belongs_to_the_value(archive, tmp_path, monkeypatch):
-    monkeypatch.chdir(tmp_path)                       # 'all' writes firefly/data/all.csv.gz
-    (tmp_path / 'firefly' / 'data').mkdir(parents=True)
+    monkeypatch.chdir(tmp_path)                       # 'all' writes firefly_runs/data/all.csv.gz
+    (tmp_path / 'firefly_runs' / 'data').mkdir(parents=True)
     # the frame here does carry an error, so it is the archive's name that stops the rule
     b, priors = build(NOT_SIGNIFICANT, None, archive=archive)
     assert priors['ecc'][0] == 'gaussian' and f"'{archive}' archive" in b.ecc_note
@@ -108,7 +108,7 @@ def test_priors_called_by_hand_is_the_old_behaviour(monkeypatch):
 @pytest.mark.parametrize('mode', [None, False])
 def test_a_priors_file_that_exists_is_kept_and_the_note_says_so(tmp_path, monkeypatch, mode):
     monkeypatch.chdir(tmp_path)
-    folder = tmp_path / 'firefly' / NOT_SIGNIFICANT
+    folder = tmp_path / 'firefly_runs' / NOT_SIGNIFICANT
     folder.mkdir(parents=True)
     mine = 'Parameter,Distribution,Input_A,Input_B,Filter\necc,gaussian,0.2,0.1,\n'
     path = folder / f'{NOT_SIGNIFICANT} Priors.csv'
@@ -121,7 +121,7 @@ def test_a_priors_file_that_exists_is_kept_and_the_note_says_so(tmp_path, monkey
 @pytest.mark.parametrize('mode', [None, False])
 def test_a_circular_planet_has_nothing_to_say_about_an_existing_file(tmp_path, monkeypatch, mode):
     monkeypatch.chdir(tmp_path)
-    (tmp_path / 'firefly' / NOT_SIGNIFICANT).mkdir(parents=True)
+    (tmp_path / 'firefly_runs' / NOT_SIGNIFICANT).mkdir(parents=True)
     rows = ROWS.assign(pl_orbeccen=0.0)
     build(NOT_SIGNIFICANT, mode, rows=rows, save=True)
     assert build(NOT_SIGNIFICANT, mode, rows=rows, save=True)[0].ecc_note == ''
@@ -129,9 +129,9 @@ def test_a_circular_planet_has_nothing_to_say_about_an_existing_file(tmp_path, m
 
 def test_a_new_priors_file_holds_the_circular_orbit(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
-    (tmp_path / 'firefly' / NOT_SIGNIFICANT).mkdir(parents=True)
+    (tmp_path / 'firefly_runs' / NOT_SIGNIFICANT).mkdir(parents=True)
     build(NOT_SIGNIFICANT, None, save=True)
-    saved = pd.read_csv(tmp_path / 'firefly' / NOT_SIGNIFICANT / f'{NOT_SIGNIFICANT} Priors.csv'
+    saved = pd.read_csv(tmp_path / 'firefly_runs' / NOT_SIGNIFICANT / f'{NOT_SIGNIFICANT} Priors.csv'
                         ).set_index('Parameter')
     assert tuple(saved.loc['ecc', ['Distribution', 'Input_A']]) == ('fixed', 0)
     assert tuple(saved.loc['w', ['Distribution', 'Input_A']]) == ('fixed', 90)

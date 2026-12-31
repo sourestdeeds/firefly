@@ -13,7 +13,7 @@ FIX = os.path.join(os.path.dirname(__file__), 'fixtures')
 
 @pytest.fixture
 def fit_folder(tmp_path, monkeypatch):
-    out = tmp_path / 'firefly' / 'WASP-43 b' / 'output_parameters'
+    out = tmp_path / 'firefly_runs' / 'WASP-43 b' / 'output_parameters'
     out.mkdir(parents=True)
     shutil.copy(f'{FIX}/wasp43b_summary_output.csv', out / 'summary_output.csv')
     monkeypatch.chdir(tmp_path)

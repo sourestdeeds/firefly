@@ -3,7 +3,7 @@ One planet's retrieval: priors, light curves, TransitFit, then post-processing.
 
 Retrieval is the one pipeline (ADR 0029): any missions, TESS alone included. Where TESS alone keeps the settings and the
 output of the earlier TESS-only pipeline it asks `self.as_before`, which the missions answer (`Mission.alone_as_before`).
-run() returns the name of the zip written to firefly/.
+run() returns the name of the zip written to firefly_runs/.
 """
 import json
 import os
@@ -24,7 +24,7 @@ from .ephemeris import Ephemeris
 from .inputs import Inputs
 from .output import Output
 
-LDTK_CACHE = 'firefly/data/ldtk'
+LDTK_CACHE = 'firefly_runs/data/ldtk'
 
 
 def _clean_ldtk_cache(path=LDTK_CACHE):
@@ -67,14 +67,14 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
 
     With TESS alone (`as_before`) the settings and the output of the earlier TESS-only pipeline hold (ADR 0029, step 5): raw flux,
     the user may be asked to edit the priors, a quick plot of every split curve, the sensitivity numbers, the row of spear.csv, the zip
-    under firefly/<fitting mode>/ and the TTV fit.
+    under firefly_runs/<fitting mode>/ and the TTV fit.
     '''
 
     def __init__(self, exoplanet, config):
         '''config is a resolved FitConfig. fit_ttv forces the SPEARNET archive (TESS alone).'''
         self.exoplanet = exoplanet
         self.config = config
-        self.exo_folder = f'firefly/{exoplanet}'
+        self.exo_folder = f'firefly_runs/{exoplanet}'
         self.results_folder = f'{self.exo_folder}/output_parameters'
         self.lightcurve_folder = f'{self.exo_folder}/fitted_lightcurves'
         self.plot_folder = f'{self.exo_folder}/plots'
@@ -95,7 +95,7 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
 
     def run(self):
         '''
-        Do the whole fit and return the zip's path under firefly/ without the extension (str).
+        Do the whole fit and return the zip's path under firefly_runs/ without the extension (str).
 
         Raises
         ------

@@ -205,7 +205,7 @@ def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None, with_epoch=Fa
     Parameters
     ----------
     exoplanet : str
-        Planet name; files are read from firefly/<exoplanet>/fitted_lightcurves/.
+        Planet name; files are read from firefly_runs/<exoplanet>/fitted_lightcurves/.
     transits : int
         Number of epochs to read when `epochs` is None.
     filter_idx : int, optional
@@ -236,7 +236,7 @@ def read_fitted_lc(exoplanet, transits, filter_idx=0, epochs=None, with_epoch=Fa
     # every column as object dtype in newer pandas, which breaks sigma_clip.
     frames = []
     for i in epoch_list:
-        file = f'firefly/{exoplanet}/fitted_lightcurves/t0_f{filter_idx}_e{i}_detrended.csv'
+        file = f'firefly_runs/{exoplanet}/fitted_lightcurves/t0_f{filter_idx}_e{i}_detrended.csv'
         frames.append(pd.read_csv(file)[['Phase', 'Normalised flux',
                                          'Flux uncertainty','Best fit curve']].assign(Epoch=i))
     df = pd.concat(frames, ignore_index=True)
@@ -292,7 +292,7 @@ def read_model_curve(exoplanet, filter_idx, phase, model, n=MODEL_POINTS):
     through them joins points with straight segments across any gap: the occultation gaps
     and sparse ingress and egress of HST visits, as against TransitFit's own plot, which
     evaluates the model on a fine grid. This rebuilds the model with batman from the
-    quadratic limb-darkening fit in firefly/<exoplanet>/output_parameters/summary_output.csv
+    quadratic limb-darkening fit in firefly_runs/<exoplanet>/output_parameters/summary_output.csv
     (P, a/R*, inclination, eccentricity, w, and the filter's Rp/R*, u0 and u1) and checks
     it against `model`, the model column at `phase`, before using it.
 
@@ -315,7 +315,7 @@ def read_model_curve(exoplanet, filter_idx, phase, model, n=MODEL_POINTS):
     '''
     import batman
     try:
-        table = read_csv(f'firefly/{exoplanet}/output_parameters/summary_output.csv',
+        table = read_csv(f'firefly_runs/{exoplanet}/output_parameters/summary_output.csv',
                          dtype=str)
         rows = table[table['Filter'].isin(['-', str(filter_idx)])]
         value = lambda name: float(rows[rows['Parameter'] == name]['Best'].iloc[0])

@@ -200,7 +200,7 @@ The SPEARNET analysis (A-thano et al., arXiv:2604.05907) found an a/R\* of 4.83 
 
 ## Plots
 
-Each filter is given its own folded and density plots, for example `firefly/plots/density/WASP-39 b filter_1.png`, where filter
+Each filter is given its own folded and density plots, for example `firefly_runs/plots/density/WASP-39 b filter_1.png`, where filter
 0 belongs to the first mission in the list. The plots below are from the WASP-39 b fits above.
 
 The first is from TESS alone, using 8 transits from 2 sectors:
