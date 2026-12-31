@@ -91,8 +91,9 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0084](0084-a-noise-term-for-tess.md) | A noise term for each TESS lightcurve | Accepted as an option (errors of Rp/R\* better, not yet right) | 2026-12-26 | config, retrieval, validation/injection |
 | [0085](0085-the-baseline-of-the-folded-stage.md) | Is the fixed baseline of the folded stage why the errors are too small? | Nothing built (its test settles nothing; probably not) | 2026-12-27 | validation/injection |
 | [0086](0086-errors-from-the-noise-of-a-transits-length.md) | Errors made larger by the noise on the length of a transit | Rejected (passed on the first set, failed on the second) | 2026-12-27 | validation/injection |
-| [0087](0087-limb-darkening-of-tess.md) | How far to trust the model limb darkening of a TESS fit | Proposed | 2026-12-30 | config, retrieval, validation/injection |
+| [0087](0087-limb-darkening-of-tess.md) | How far to trust the model limb darkening of a TESS fit | Accepted as an option | 2026-12-30 | config, retrieval, validation/injection |
 | [0088](0088-the-run-folder.md) | The run folder is called firefly_runs | Accepted | 2026-12-31 | every writer of output |
+| [0089](0089-juliet-on-the-injected-transits.md) | juliet on the injected transits, to see whether its errors are honest | Rejected | 2026-12-31 | validation/juliet |
 
 ## References used across ADRs
 
@@ -155,3 +156,5 @@ gave, is kept in `docs/literature.md`**, which is the authority where this table
 | [1609.02144](https://arxiv.org/abs/1609.02144) | Vallisneri & van Haasteren, "Taming outliers in pulsar-timing datasets with hierarchical likelihoods and Hamiltonian sampling" | no | 2026-12-24 | 0080 |
 | [1002.1957](https://arxiv.org/abs/1002.1957) | Offringa et al., "Post-correlation radio frequency interference classification methods" | no | 2026-12-24 | 0080 |
 | [1409.1366](https://arxiv.org/abs/1409.1366) | Handberg & Lund, "Automated preparation of Kepler time series of planet hosts for asteroseismic analysis" | no | 2026-12-25 | 0082 |
+| [1812.08549](https://arxiv.org/abs/1812.08549) | Espinoza, Kossakowski & Brahm, "juliet: a versatile modelling tool for transiting and non-transiting exoplanetary systems" | yes, in part | 2026-12-31 | 0089 |
+| [1703.09710](https://arxiv.org/abs/1703.09710) | Foreman-Mackey et al., "Fast and scalable Gaussian process modeling with applications to astronomical time series" | no | 2026-12-31 | 0089 |
