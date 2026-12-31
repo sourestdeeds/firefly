@@ -75,7 +75,7 @@ Read these before re-researching. Local first:
 - `docs/literature-review-2026-12-21.md`: what limits the precision; `docs/priors-in-the-literature.md`: how published fits choose priors (two passes, 23 papers). The TransitFit authors' own prior
   tables are in the Manchester thesis, Tables B.1 (WASP-127 b: inclination 20% of the value, t0 0.007 d, P 1e-3 P: Firefly's
   defaults) and C.1 (WASP-126 b, TESS: inclination 1%, a/R* 8%, circular).
-- `validation/scoreboard/`: the tools that read and compare runs (see CLAUDE.md, Layout).
+- `validation/scoreboard/`: the tools that read and compare runs (see `firefly-layout`).
 - The installed TransitFit source in `.venv/lib/python3.11/site-packages/transitfit/`
   (the pinned GitHub commit)
   answers most "what does this argument do" questions faster than the web. Useful
@@ -152,3 +152,16 @@ Cite only numbers read from a paper's text, check arXiv ids against the arXiv AP
 - **MAST outages:** MAST returned HTTP 500 for a while on 2026-12-06 and killed several
   runs at the search step. The query is now retried five times (`TessMission._query`);
   a longer outage still fails, with the real error in `firefly/Exception/`.
+
+## Test runs
+
+- **One run proves little for a shallow planet.** Before 0.52.0 HD 3167 b was reported at a/R\* 2.5 to 4.8 from one posterior: TransitFit's `Best` is the sample of highest likelihood, which leaves the prior out (ADR 0063). A run now reports the weighted median (`posterior.csv`, ADR 0065); TransitFit's tables and the verdict still hold `Best`, so **compare runs by `posterior.csv`**.
+  Repeat a run before concluding, and read the per-curve levels,
+  b against 1 + Rp/R\* and chi-squared per point (`validation/scoreboard/norm_arms.py`).
+- **Cap the curves of a test run at about one batch for each process** (owner, 2026-12-22): `curve_sample` for 32 curves with a fixed `seed`, the same curves in every arm, when two settings are compared or a feature is shown to work. Batches run side by side, so fewer than `nprocs` of them save nothing. Not for shallow planets, which need every transit, nor for a
+  last check against published values: a capped fit's wider errors hide a small bias.
+- **Long fits run from a frozen snapshot** (`git worktree add --detach ~/DEV/firefly-snap-<name> <sha>`, the run script
+  asserting `firefly.__file__` and `__version__`), one fit at a time, so that editing the package while they run changes
+  nothing (workers import whatever `firefly` is on `sys.path`). Do not edit the package while a dry run or a test that
+  reads the working tree is running. Scheduled follow-ups read the results after the run (the machine sleeps with the lid
+  closed even under Amphetamine: compare CPU time with wall time).

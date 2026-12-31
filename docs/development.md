@@ -2,7 +2,7 @@
 
 This page is intended for anyone who wishes to change or extend Firefly. It describes how the code is organised, how to add a telescope, and how changes are
 tested. For how to report a problem or propose a change, see the
-[contributing guide](https://github.com/sourestdeeds/firefly/blob/main/CONTRIBUTING.md). The full set of working rules is found in `CLAUDE.md`, at the root of
+[contributing guide](https://github.com/sourestdeeds/firefly/blob/main/CONTRIBUTING.md). The working rules are found in `CLAUDE.md` and the skills in `.claude/skills/`, from the root of
 the repository.
 
 ## Structure of the code

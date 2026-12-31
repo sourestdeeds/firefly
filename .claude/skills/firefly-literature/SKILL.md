@@ -89,3 +89,10 @@ examples: ADR 0054 (7.1 comes from a blind search and is kept for another reason
 - The last few papers gave nothing new for the question. Say how many were read, by which rule.
 - Our own data can answer faster: an offline check on saved curves or the NASA table (`validation/priors/`) is often an hour, and more to the point.
 - The text cannot be had: record it as not read and go on. Never fill the gap from an abstract, a search snippet or memory.
+
+## Long papers
+
+- **Long papers may be skimmed by cheap subagents** (Haiku, one page range each, read-only, told to quote exactly with page
+  numbers); the lead then checks the quotes that carry weight against the extracted text and records the paper in
+  `docs/literature.md` as `agent`, naming which quotes were checked. An agent's inference is not the paper's statement
+  (one report suggested a link to our failure mode that the text does not make).
