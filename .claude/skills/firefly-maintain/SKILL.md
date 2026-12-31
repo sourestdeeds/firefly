@@ -9,6 +9,8 @@ Moved here from CLAUDE.md so it loads only when the dependencies change or a kno
 
 ## Updating TransitFit
 
+**Keep TransitFit as close to unmodified as possible** (owner, 2026-12-31): build a change on Firefly's side where it can be; a change to the fork is the smallest which works, and its ADR says why Firefly could not do it.
+
 The PyPI release (3.4.1) is no longer maintained (user, 2026-12-05). Firefly carries a copy of a **fork**, https://github.com/sourestdeeds/TransitFit-firefly
 (since 2026-12-11), in `firefly/transitfit` (since 0.71.0, ADR 0083). The fork is SPEARNET's `6bb8ce9` plus one fix (ADR 0022: folded mode combines P and t0
 together); branch `fix/joint-folding-ephemeris`, commit `2f38e2f`, tag `firefly-folding-1`, and its `MODIFICATIONS.md` is the GPL notice. Upstream has no tags or

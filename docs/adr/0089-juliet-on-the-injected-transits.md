@@ -22,6 +22,7 @@ transit, which Firefly cannot. Before anything of the kind is built, juliet is r
 
 ## Decisions
 - **juliet is a reference for improving Firefly and TransitFit, not a second fitting engine** (the owner, 2026-12-31). Much of Firefly is built on what TransitFit does and writes, and a second engine would need each change to be tested twice. It is not made a dependency; a method which proves itself here is brought into Firefly or TransitFit.
+- **The bundled TransitFit is kept as close to unmodified as possible** (the owner, 2026-12-31). A method is built on Firefly's side where it can be; a change to the TransitFit fork has to be the smallest which works, and its ADR says why Firefly could not do it.
 
 ## Acceptance test (written before the runs)
 On the injections which both Firefly and juliet fitted with a transit (b not over 1 + Rp/R\*), each set by itself. The script is `validation/juliet/score.py`.
