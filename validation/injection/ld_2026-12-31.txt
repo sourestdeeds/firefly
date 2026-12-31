@@ -1,0 +1,33 @@
+valid: multiplier 1 96 of 96, 10 96 of 96, both 96
+
+| Both sets, valid in both | Rp/R* 1, 2 errors | a/R* | b |
+| multiplier 1 | 51.0%, 70.8% | 64.6%, 86.5% | 67.7%, 89.6% |  median distance Rp/R* 0.865%, a/R* 1.908%; median error of Rp/R* 0.736%; median z of Rp/R* -0.46
+| multiplier 10 | 57.3%, 85.4% | 59.4%, 90.6% | 60.4%, 91.7% |  median distance Rp/R* 0.770%, a/R* 2.030%; median error of Rp/R* 0.897%; median z of Rp/R* -0.31
+
+1. with 10, 96 fits: within 1 57.3%, within 2 85.4%: NOT MET
+2. first set, 48 fits: within 1 with 1 54.2%, with 10 56.2%: met
+2. second set, 48 fits: within 1 with 1 47.9%, with 10 58.3%: met
+2. met
+3. a/R* with 10: within 1 59.4%, within 2 90.6%: met
+3. b with 10: within 1 60.4%, within 2 91.7%: met
+3. median distance of Rp/R*, 10 over 1: 0.890: met
+3. median distance of a/R*, 10 over 1: 1.064: NOT MET
+3. NOT MET
+4. no valid solution or over 3 errors off: 15 with 1, 8 with 10: met
+5. median error of Rp/R*, 10 over 1: 1.27 (median of the ratios 1.25): met
+
+By s, valid in both (Rp/R* within 1 error, median z):
+  s below 1 (51): 1: 55%, -0.23; 10: 59%, -0.07
+  s above 1 (45): 1: 47%, -0.74; 10: 56%, -0.67
+By star:
+  55 Cnc e    12: within 1 42% -> 50%, median z +0.86 -> +0.22
+  HD 3167 b   12: within 1 33% -> 50%, median z +0.33 -> -0.37
+  KELT-11 b   12: within 1 33% -> 25%, median z -1.12 -> -1.17
+  TrES-2 b    12: within 1 75% -> 58%, median z -0.52 -> -0.29
+  WASP-127 b  12: within 1 42% -> 67%, median z -1.23 -> -0.34
+  WASP-39 b   12: within 1 67% -> 75%, median z -0.17 -> -0.10
+  WASP-4 b    12: within 1 67% -> 58%, median z -0.82 -> -0.14
+  WASP-43 b   12: within 1 50% -> 75%, median z -1.19 -> -0.51
+Fitted minus true limb darkening, median (u1, u2):
+  multiplier 1: -0.035, +0.091
+  multiplier 10: -0.037, +0.082
