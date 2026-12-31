@@ -145,7 +145,7 @@ def capture_fit(retrieval, filter_file):
 
 def normalise_console(text):
     '''The console of a dry run as a list of lines, with what changes from run to run (folders, times) made constant. Compared line by line.'''
-    text = re.sub(r'/[^\s]*/firefly_runs/', '<run>/firefly_runs/', text)
+    text = re.sub(r'/[^\s]*/(firefly(?:_runs)?)/', r'<run>/\1/', text)      # the run's folder, and the package's own data
     text = re.sub(r'\d{2}-[A-Z][a-z]{2}-\d{4} \d{2}:\d{2}:\d{2}', '<time>', text)
     return [line.rstrip() for line in text.splitlines()]
 
