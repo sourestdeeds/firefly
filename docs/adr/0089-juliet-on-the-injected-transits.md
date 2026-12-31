@@ -20,6 +20,9 @@ transit, which Firefly cannot. Before anything of the kind is built, juliet is r
 - **Arm W (without):** the points of Firefly's own windows (its `split_curve` files), each window divided by a quadratic fitted outside the transit before the fit, then the transit and a jitter. The baseline is thus held fixed.
 - dynesty, 500 live points. Values are the posterior medians and errors half the 16th to 84th percentile range.
 
+## Decisions
+- **juliet is a reference for improving Firefly and TransitFit, not a second fitting engine** (the owner, 2026-12-31). Much of Firefly is built on what TransitFit does and writes, and a second engine would need each change to be tested twice. It is not made a dependency; a method which proves itself here is brought into Firefly or TransitFit.
+
 ## Acceptance test (written before the runs)
 On the injections which both Firefly and juliet fitted with a transit (b not over 1 + Rp/R\*), each set by itself. The script is `validation/juliet/score.py`.
 1. **Honest errors:** arm G has the true Rp/R\* within 1 error in 58 to 78% and within 2 in at least 90%, **in both sets**.
