@@ -175,7 +175,7 @@ def test_the_filter_bands_are_read_and_a_changed_band_is_a_change(dry, tmp_path)
     """ADR 0032: the dry run could not see the band of a filter, which is the one place the HST mission and the old
     external route reach TransitFit differently."""
     path = tmp_path / 'filters.csv'
-    path.write_text('filter_idx,low_wl,high_wl\n0,/some/where/firefly_runs/data/Filters/TESS_filter.csv,\n1,1135.0,1158.0\n')
+    path.write_text('filter_idx,low_wl,high_wl\n0,/some/where/firefly/data/Filters/TESS_filter.csv,\n1,1135.0,1158.0\n')
     rows = dry.read_filters(path)
     assert rows == [['0', 'TESS_filter.csv', ''], ['1', '1135.0', '1158.0']]      # the folder of a path is not a difference
     path.write_text('filter_idx,low_wl,high_wl\n0,/else/Filters/TESS_filter.csv,\n1,1100.0,1650.0\n')
