@@ -1,6 +1,6 @@
 # 0088: The run folder is called firefly_runs
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-12-31
 
 ## Feature
@@ -26,6 +26,11 @@ Results, zips, plots and caches appear below `firefly_runs/`. Their names inside
 
 ## Verification
 By the criteria above. Scripts of users which read `firefly/...` need that name changed; this cannot be checked here.
+
+## Results (2026-12-31)
+1. **Met.** A fit of WASP-43 b (5% of its curves, 60 live points) in an empty directory left `firefly_runs/` there and nothing else, with no traceback.
+2. **Met.** The new test in `tests/test_layout.py` passes, and fails when one line is put back.
+3. **Not met as written: the slow tests were not run**, as the owner held that a rename of a folder does not need them. `dry_run.py` for WASP-43 b, HAT-P-26 b and HD 3167 b, 0.74.0 against 0.75.0, differs only in the folder's name; the hashes of the priors are the same. The quick tests: a full run had four failures (the new test's imports, a missing row in the index, and two test stand-ins renamed by mistake), which were mended and their files run again; the Linux checks run the quick tests in full.
 
 ## What would make this wrong
 A path written by the bundled TransitFit relative to the working directory, which a search of Firefly's own code would not show. Criterion 1 would find it.
