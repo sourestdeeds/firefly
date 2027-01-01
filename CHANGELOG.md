@@ -10,6 +10,11 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.80.0 (2 January 2027)
+
+- Fits with TESS alone now allow the limb darkening to move further from the stellar models, with `ldtk_uncertainty_multiplier=10` by default as for JWST and HST. Across 14 well studied planets, the radius, distance and inclination came closer to the
+  published values, above all the radius. Errors are a little larger. Set `ldtk_uncertainty_multiplier=1` for the earlier behaviour.
+
 ## 0.79.0 (1 January 2027)
 
 - The status line looks as it did before 0.78.0 by default. The colours which go from white through yellow and orange to red are now chosen with `FIREFLY_COLOURS=warm`, and the words still flash bold with them. The stars of the banner keep

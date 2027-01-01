@@ -351,7 +351,7 @@ def test_hst_is_registered_after_jwst_and_before_external():
 
 
 @pytest.mark.parametrize('missions, multiplier', [('hst', 10.), (['tess', 'hst'], 10.), (['jwst', 'hst'], 10.),
-                                                  (['tess', 'jwst'], 10.), ('tess', None)])
+                                                  (['tess', 'jwst'], 10.), ('tess', 10.)])
 def test_hst_inflates_the_limb_darkening_uncertainty_as_the_paper_does(missions, multiplier):
     """ADR 0014, now a property of the mission and not a match on an external entry's key."""
     from firefly.config import FitConfig

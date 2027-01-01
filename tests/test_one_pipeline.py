@@ -216,7 +216,7 @@ def test_the_run_folder_goes_always_for_a_tess_only_run_and_only_when_clean_for_
 # Step 4 of ADR 0029: the defaults that depend on the missions are properties of the missions
 # ---------------------------------------------------------------------------------------------------------
 @pytest.mark.parametrize('missions, limits, multiplier, jitter', [
-    (['tess'], None, None, False),                         # the limits follow the curves (ADR 0055), the multiplier ignored, the noise term on request (ADR 0084)
+    (['tess'], None, 10., False),                          # the limits follow the curves (ADR 0055), the multiplier 10 (ADR 0090), the noise term on request (ADR 0084)
     (['jwst'], [[-1, 1]], 10., True), (['hst'], [[-1, 1]], 10., True),
     (['tess', 'jwst'], None, 10., True), (['tess', 'hst'], None, 10., True),                     # and with TESS among others (ADR 0062)
     (['kepler'], [[-1, 1]], 1., True), (['k2'], [[-1, 1]], 1., True), (['cheops'], [[-1, 1]], 1., True),
@@ -236,13 +236,13 @@ def test_a_given_setting_is_kept():
     assert config.detrending_limits == [[-5, 5]] and config.ldtk_uncertainty_multiplier == 3. and config.error_scaling is False
 
 
-@pytest.mark.parametrize('given', [None, 10.])
-def test_the_limb_darkening_multiplier_of_a_lone_tess_run_is_used_only_if_it_is_given(given, capsys):
-    """ADR 0087: until 0.74.0 it was ignored with a message. Without it the call to TransitFit is as before."""
+@pytest.mark.parametrize('given, used', [(None, 10.), (1., 1.), (3., 3.)])
+def test_the_limb_darkening_multiplier_of_a_lone_tess_run_is_ten_unless_one_is_given(given, used, capsys):
+    """ADR 0090: 10 since 0.80.0, where the fourteen planets came closer to the published values; before, TransitFit's own 1 held."""
     config = FitConfig(ldtk_uncertainty_multiplier=given)
     config.resolve()
     options = Retrieval('X b', config).transitfit_options()
-    assert options.get('ldtk_uncertainty_multiplier', 'left out') == ('left out' if given is None else 10.)
+    assert options['ldtk_uncertainty_multiplier'] == used
     assert set(options) - {'ldtk_uncertainty_multiplier'} == {'allow_ttv', 'normalise_limits'} and capsys.readouterr().out == ''
 
 
@@ -253,7 +253,7 @@ def test_the_noise_term_of_a_lone_tess_run_is_used_only_if_it_is_asked_for(given
     config.resolve()
     options = Retrieval('X b', config).transitfit_options()
     assert ('error_scaling' in options) == there and options.get('error_scaling_limits') == ([1e-7, 1e-2] if there else None)
-    assert set(options) - {'error_scaling', 'error_scaling_limits'} == {'allow_ttv', 'normalise_limits'} and capsys.readouterr().out == ''
+    assert set(options) - {'error_scaling', 'error_scaling_limits'} == {'allow_ttv', 'normalise_limits', 'ldtk_uncertainty_multiplier'} and capsys.readouterr().out == ''
 
 
 def test_the_two_attributes_live_on_the_missions():
@@ -366,8 +366,9 @@ def test_tess_alone_gives_transitfit_its_own_defaults_for_the_options_that_do_no
         config = FitConfig(**settings)
         config.resolve()
         given = Retrieval('WASP-43 b', config).transitfit_options()
-        assert set(given) == {'allow_ttv'} and given['allow_ttv'] is ('fit_ttv' in settings)
-        for name in ('ldtk_uncertainty_multiplier', 'error_scaling', 'error_scaling_limits'):
+        assert set(given) == {'allow_ttv', 'ldtk_uncertainty_multiplier'} and given['allow_ttv'] is ('fit_ttv' in settings)
+        assert given['ldtk_uncertainty_multiplier'] == 10.                          # ADR 0090
+        for name in ('error_scaling', 'error_scaling_limits'):
             assert name not in given and defaults[name] in (1.0, False, None)
     config = FitConfig(mission=['tess', 'jwst'])
     config.resolve()

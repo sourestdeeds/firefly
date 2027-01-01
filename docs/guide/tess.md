@@ -117,8 +117,9 @@ To remove slow trends from the star and the instrument, a quadratic baseline is 
 transit. This is set by `detrending_list=[['nth order', 2]]`.
 
 The limb darkening is kept close to the values given by stellar models. These are known to differ slightly from those measured with TESS (Patel & Espinoza,
-2022). By setting `ldtk_uncertainty_multiplier=10`, the fit is allowed to move further from the models, at the cost of larger errors. This is used by default
-with JWST and HST, but not for TESS alone. In a test on 96 injected planets it improved the errors, yet not by enough to be made the default ([ADR 0087](../adr/0087-limb-darkening-of-tess.md)).
+2022). For this reason, the fit is allowed to move further from the models, with errors ten times those which the models state
+(`ldtk_uncertainty_multiplier=10`). Across 14 well studied planets, this brought the results closer to the published values
+([ADR 0090](../adr/0090-scoreboard-with-wider-limb-darkening.md)). The earlier behaviour is given by `ldtk_uncertainty_multiplier=1`.
 
 For some stars, the lightcurves scatter by more than their errors allow, which the verdict reports as a chi-squared per point above 1. By setting
 `error_scaling=True`, an additional scatter term is fitted for each lightcurve, so that the errors on the results increase to match. This is not used by

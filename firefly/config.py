@@ -10,6 +10,7 @@ from .utils.processes import default_processes
 
 # The limit of TESS's detrending coefficients in raw flux, e-/s per day: large because the flux is (ADR 0030)
 TESS_LIMIT = 1000
+TESS_ALONE_LDTK = 10.          # how much wider than LDTk states the limb darkening of a fit with TESS alone may be (ADR 0090)
 # With `level_bound`, how much one detrending term may change the flux at the end of a curve that is not TESS's (ADR 0062)
 TREND_SHARE = 0.02
 
@@ -152,7 +153,9 @@ class FitConfig:
             self.detrending_limits = [[-TESS_LIMIT, TESS_LIMIT]] if self.as_before \
                 else [[-1, 1]]
         if self.as_before:
-            self.error_scaling = bool(self.error_scaling)           # an option for TESS alone (ADR 0084), as is ldtk_uncertainty_multiplier (0087): left at None, TransitFit's own 1 holds
+            self.error_scaling = bool(self.error_scaling)           # an option for TESS alone (ADR 0084)
+            if self.ldtk_uncertainty_multiplier is None:            # 10 since 0.80.0: the fourteen planets came closer to the published values (ADR 0090)
+                self.ldtk_uncertainty_multiplier = TESS_ALONE_LDTK
         else:
             if self.ldtk_uncertainty_multiplier is None:
                 # the TransitFit paper used 10 for all five of its systems, ground-based and TESS included

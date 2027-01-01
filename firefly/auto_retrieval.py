@@ -306,8 +306,8 @@ def firefly(
         which uses all visits dedicated to a transit. See ADR 0032.
     ldtk_uncertainty_multiplier : float, optional
         Multiplies the uncertainty on the limb darkening. The default is None, which uses
-        10 if JWST or HST is included, and 1 otherwise. The TransitFit paper uses 10 for
-        all of its systems.
+        10 for TESS alone and if JWST or HST is included, and 1 otherwise. The TransitFit
+        paper uses 10 for all of its systems.
     error_scaling : bool, optional
         If True, fit an additional scatter term for each lightcurve, for data which scatter
         more than their errors allow. The default is None, which uses False for TESS alone

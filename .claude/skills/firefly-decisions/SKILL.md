@@ -44,7 +44,7 @@ Moved here from CLAUDE.md so that it loads only when a default is looked at. A d
   default to `True` and `10`. `error_scaling` is a per-curve jitter added in quadrature
   as a fraction of the flux, with a log-uniform prior in TransitFit 4.3.0, and the limits are set to
   `[1e-7, 1e-2]` (TransitFit's default 1e-7 to 10 is far too wide). For TESS alone `error_scaling` is an option, off by default (ADR 0084), and the multiplier is
-  ignored with a note.
+  10 since 0.80.0 (ADR 0090: the 14 planets came closer; on injections (0087) the errors stayed too small).
 - **`nlive`.** The dynesty FAQ suggests about 10 live points per dimension for slice
   sampling. `nlive=50` with 19 to 34 parameters gave wrong-phase TESS and joint fits,
   two identical runs even disagreeing. 400 to 800 converged. JWST-only has few
