@@ -17,7 +17,7 @@ None: where a file is kept.
 4. The tests never read or write the user's cache, and the quick tests pass.
 
 ## Decisions
-- **Where:** `~/Library/Caches/firefly` on macOS, `%LOCALAPPDATA%\firefly\Cache` on Windows, otherwise `$XDG_CACHE_HOME/firefly` or `~/.cache/firefly`. `FIREFLY_CACHE` names another folder, and `off` (or empty) turns it off.
+- **Where:** `~/.firefly`, the same on every system (the owner, 2027-01-01; 0.77.0 used each system's own cache folder). `FIREFLY_CACHE` names another folder, and `off` (or empty) turns it off.
 - **Archive tables** are still read from the run folder, as tools and users expect. When one there is missing or too old, a fresh one is copied from the cache, and each download is copied to it. A copy keeps the file's modification time, by which its age is now judged.
 - **Limb darkening files** are read from and written to the cache itself, as they do not change and are large. Those already in a run folder are left, and not used.
 - **Not shared:** lightcurves, HST reductions and radial velocities, which stay with the run folder.

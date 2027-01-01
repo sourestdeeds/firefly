@@ -82,3 +82,11 @@ def test_the_ldtk_folder_is_the_shared_one_unless_it_cannot_be_made(tmp_path, mo
     (tmp_path / 'f').write_text('a file, so no folder can be made in it')
     monkeypatch.setenv('FIREFLY_CACHE', str(tmp_path / 'f'))
     assert ldtk_cache() == LDTK_CACHE
+
+
+def test_the_default_is_dot_firefly_in_the_home_folder(tmp_path, monkeypatch):
+    monkeypatch.delenv('FIREFLY_CACHE')
+    monkeypatch.setenv('HOME', str(tmp_path))
+    monkeypatch.setenv('USERPROFILE', str(tmp_path))         # what expanduser reads on Windows
+    assert cache.shared_dir() == os.path.join(str(tmp_path), '.firefly')
+

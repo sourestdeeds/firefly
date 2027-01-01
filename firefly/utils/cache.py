@@ -1,10 +1,9 @@
 '''
-The cache of downloads which run folders share (ADR 0094): archive tables and the limb darkening files of LDTk. FIREFLY_CACHE names the
-folder, and `off` or an empty value turns it off.
+The cache of downloads which run folders share (ADR 0094): archive tables and the limb darkening files of LDTk. It is `.firefly` in the
+user's home folder, on every system. FIREFLY_CACHE names another folder, and `off` or an empty value turns it off.
 '''
 import os
 import shutil
-import sys
 
 VARIABLE = 'FIREFLY_CACHE'
 
@@ -14,11 +13,7 @@ def shared_dir():
     given = os.environ.get(VARIABLE)
     if given is not None:
         return None if given.strip().lower() in ('', 'off') else os.path.abspath(os.path.expanduser(given))
-    if sys.platform == 'darwin':
-        return os.path.expanduser('~/Library/Caches/firefly')
-    if os.name == 'nt' and os.environ.get('LOCALAPPDATA'):
-        return os.path.join(os.environ['LOCALAPPDATA'], 'firefly', 'Cache')
-    return os.path.join(os.environ.get('XDG_CACHE_HOME') or os.path.expanduser('~/.cache'), 'firefly')
+    return os.path.join(os.path.expanduser('~'), '.firefly')
 
 
 def usable_dir(name, fallback):
