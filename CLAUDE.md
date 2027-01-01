@@ -2,7 +2,7 @@
 
 **Goal (owner, 2026-12-10): `firefly('<planet>')`, with nothing hand-edited, fits the planet accurately.** Judge a change by whether it moves fits closer to published values. The plan is in `docs/roadmap.md`.
 
-Firefly fits transit light curves (TESS, JWST, HST, Kepler, K2, CHEOPS and the user's own) with a bundled copy of TransitFit. On PyPI as `firefly-transitfit`, imported as `firefly`; an announced release, 0.80, is planned for mid-January 2027.
+Firefly fits transit light curves (TESS, JWST, HST, Kepler, K2, CHEOPS and the user's own) with a bundled copy of TransitFit. On PyPI as `firefly-transitfit`, imported as `firefly`; an announced release is planned for mid-January 2027, with whatever version `main` has then (0.80.0 was used on the way).
 
 ## Skills: load the one the task needs
 
