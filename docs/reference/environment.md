@@ -11,6 +11,8 @@ Some aspects of Firefly are controlled by environment variables, rather than by 
 | `FIREFLY_THEME` | Set to `light` or `dark` to suit the background of the terminal. If this is not given, `COLORFGBG` is used, and otherwise `dark` |
 | `COLORFGBG` | Provided by some terminals to describe their colours. A background of 7 or 15 is treated as light. This is only read by Firefly, and never changed |
 | `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS` | The number of threads used by the numerical libraries. Any which are set by the user are left unchanged |
+| `FIREFLY_CACHE` | The folder of downloads which are shared between run folders (the exoplanet archives and the limb darkening files). The default is `~/Library/Caches/firefly` on macOS, `%LOCALAPPDATA%\firefly\Cache` on Windows, and otherwise `$XDG_CACHE_HOME/firefly` or `~/.cache/firefly`. With `off`, each run folder downloads its own |
+| `LOCALAPPDATA`, `XDG_CACHE_HOME` | Provided by the system, and used to place the shared downloads |
 | `FIREFLY_EXAMPLES` | Where the scripts in `examples` save their output. The default is `~/firefly-examples` |
 
 ## Set by Firefly

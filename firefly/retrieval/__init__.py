@@ -18,6 +18,7 @@ from ..console import plural, say, stage, transitfit_figures, transitfit_output
 from ..console.workers import defined_in_main
 from ..prior.builder import priors
 from ..supersample import supersampled
+from ..utils import cache
 from ..utils.rng import seeded_random
 from .checks import Checks
 from .ephemeris import Ephemeris
@@ -25,6 +26,11 @@ from .inputs import Inputs
 from .output import Output
 
 LDTK_CACHE = 'firefly_runs/data/ldtk'
+
+
+def ldtk_cache():
+    '''The folder of LDTk's files: the shared one (ADR 0094), else LDTK_CACHE in the run folder.'''
+    return cache.usable_dir('ldtk', LDTK_CACHE)
 
 
 def _clean_ldtk_cache(path=LDTK_CACHE):
@@ -130,8 +136,8 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
         self.filter_exposures = self.smearing_factors(owners, curves)
         if self.as_before:
             self.quick_plots(curves)
-        os.makedirs(LDTK_CACHE, exist_ok=True)
-        _clean_ldtk_cache(LDTK_CACHE)
+        os.makedirs(ldtk_cache(), exist_ok=True)
+        _clean_ldtk_cache(ldtk_cache())
         stage('Fitting')
         say(self.fit_plan(curves))
         self.fit(self.filter_csv)
@@ -280,7 +286,7 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
                 fitting_mode=self.fitting_mode(),
                 limb_darkening_model=c.limb_darkening_model,
                 ld_fit_method=c.ld_fit_method,
-                ldtk_cache=LDTK_CACHE,
+                ldtk_cache=ldtk_cache(),
                 max_batch_parameters=c.max_batch_parameters,
                 batch_overlap=c.batch_overlap,
                 dlogz=c.dlogz,
