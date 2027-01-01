@@ -196,16 +196,18 @@ class _PinnedLine:
 def firefly_line(fly, seconds, text, light=False):
     '''
     The pinned line at `seconds` into the run: the firefly (a glyph in one of five columns, coloured by how bright its flash is, ADR 0038)
-    and the task's `text`, dim in the dark, plain in a flash and bold at its peak. `fly` is a Flicker. Returns a rich Text.
+    and the task's `text`, whose colours go slowly round from white through yellow and orange to red, moving to the right (ADR 0095).
+    `fly` is a Flicker. Returns a rich Text.
     '''
     from rich.text import Text
     i, column = fly.at(seconds), fly.column(seconds)
     line = Text(no_wrap=True, overflow='ellipsis')
     line.append(' ' * column)
-    line.append(_flicker.glyph(i), style=f'bold {_flicker.colour(i, light)}' if i >= 0.6 else _flicker.colour(i, light))
+    star = _flicker.flash_colour(i, column, seconds, light)
+    line.append(_flicker.glyph(i), style=f'bold {star}' if i >= 0.6 else star)
     line.append(' ' * (_flicker.COLUMNS - column))
-    weight = _flicker.weight(i)
-    line.append(text, style=GLOW if weight == 'normal' else f'{weight} {GLOW}')
+    for at, character in enumerate(text, _flicker.COLUMNS + 1):
+        line.append(character, style=_flicker.shade(at, seconds, light))
     return line
 
 
