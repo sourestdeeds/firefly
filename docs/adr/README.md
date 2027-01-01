@@ -95,6 +95,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0088](0088-the-run-folder.md) | The run folder is called firefly_runs | Accepted | 2026-12-31 | every writer of output |
 | [0089](0089-juliet-on-the-injected-transits.md) | juliet on the injected transits, to see whether its errors are honest | Rejected | 2026-12-31 | validation/juliet |
 | [0091](0091-a-faster-check-for-a-flat-model.md) | A faster check for a model without a transit | Proposed | 2027-01-01 | bundled TransitFit |
+| [0092](0092-spearnets-performance-changes.md) | SPEARNET's three performance changes to TransitFit | Proposed | 2027-01-01 | bundled TransitFit, console/workers |
 
 ## References used across ADRs
 
