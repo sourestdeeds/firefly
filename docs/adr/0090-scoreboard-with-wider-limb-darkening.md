@@ -1,6 +1,6 @@
 # 0090: The scoreboard with a limb darkening multiplier of 10
 
-- Status: Proposed
+- Status: Accepted (2027-01-01): all three criteria met, the third by a small margin
 - Date: 2026-12-31
 
 ## Feature
@@ -30,6 +30,23 @@ By `validation/scoreboard/reported.py`, on the means of the two rounds, against 
 **What follows:** all met, 10 becomes the default for TESS (a change of behaviour, with its own version); any not met, it stays an option.
 
 **Reported without a criterion:** the values within 1 and 2 sigma (wider errors raise these by themselves), the sizes of the errors, the verdicts.
+
+## Results (2027-01-01; `validation/scoreboard/reported_ld10_both_rounds_2027-01-01.txt`)
+Both rounds finished, with no traceback. Round one was made with 0.75.0 and round two with 0.77.1.
+
+| Middle distance from the target | 2026-12-25 (multiplier 1) | Now (10) | Allowed |
+|---|---|---|---|
+| Rp/R\* | 1.15% | 0.76% | 1.21% |
+| a/R\* | 2.05% | 1.91% | 2.15% |
+| i | 0.47% | 0.41% | 0.49% |
+
+1. **Met.** All 14 planets have a transit in both rounds.
+2. **Met.** All three are smaller than on 2026-12-25, above all Rp/R\*.
+3. **Met, by a small margin.** No planet is worse by over 1 sigma on the means. The nearest is 55 Cnc e's a/R\*, 6.8 to 7.7 sigma (20% to 24% from the target). **Round one alone had it at 8.5 sigma, which would have failed**; round two put it back.
+
+So, as written, 10 becomes the default for TESS alone. The two rounds agree within 1 error everywhere. 44 of 56 values are within 1 sigma and 52 within 2 (42 and 50 before), and the errors are a median 1.08 times as large.
+
+**What speaks against it, and stays so:** on injected transits (ADR 0087) the errors with 10 were still too small (57% within 1 error), and a/R\* was 6% further from the truth.
 
 ## What would make this wrong
 - Wider errors make every distance in sigma smaller, which is why criterion 2 is in percent. Criterion 3 is in sigma and so is easier to meet with wider errors.

@@ -175,7 +175,7 @@ def test_workers_are_quiet_and_the_batches_are_counted_in_a_real_terminal(tmp_pa
     assert batches >= 3
     assert 'Extracting results dict' in (tmp_path / 'transitfit.log').read_text()
     # the status line counted them, and one line says what was done
-    printed = raw.decode(errors='replace')
+    printed = re.sub(r'\x1b\[[0-9;]*m', '', raw.decode(errors='replace'))     # each letter of the status line has a colour of its own (ADR 0095)
     assert re.search(rf'Sampled {batches} batches in \d+:\d\d \(2 processes\)', seen), seen[-1500:]
     assert re.search(rf'Sampling batches: \d+ of {batches} done', printed) or f'Sampled {batches} batches' in seen
     assert re.search(r"The messages from TransitFit \(\d+ lines\) are saved in transitfit.log", seen)

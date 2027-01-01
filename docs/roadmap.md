@@ -163,6 +163,15 @@ What `PriorBuilder` and `FitConfig` do today.
    - **First step, before any ADR for the mission:** a feasibility spike on three planets (WASP-43 b and WASP-18 b from SuperWASP, HAT-P-26 b from HATNet) done by hand: fetch the files, record the time system, cadence, points per transit, scatter and the apertures, fold them on the TESS ephemeris and see whether the transit is there by eye and at what depth against the published depth; no Firefly code. If the transit is recovered, the ADR proposes `mission='wasp'` and `'hatnet'` as `Mission`s that fetch through the archive and convert times, with folded, pre-detrended fitting, and says what is and is not claimed. If it is not, the roadmap records why and stops.
 
 
+## After 0.80: a neural network as a second opinion (the owner, 2026-12-31)
+
+A network which predicts the posterior of a fit from the lightcurve and the priors (neural posterior estimation). It is not to replace the sampler.
+
+- **Trained on simulated transits put into real noise, not on Firefly's own posteriors,** which would teach it our errors, too small as they are, and are far too few.
+- **Judged on the injected planets,** by how often the truth is within 1 and 2 errors, as Firefly is. Firefly's fits of real planets are a comparison.
+- **First uses:** a starting prior, a flag on a fit which disagrees with it, and the order of a long queue. It needs no change to TransitFit.
+- **The literature** is reviewed in [literature-review-2027-01-01-neural.md](literature-review-2027-01-01-neural.md). What is next is an ADR with its test, for a small trial on one-sector TESS data.
+
 ## Carried over from the 2026-12-07 plan and the earlier ones
 
 The numbers are kept so that references such as "roadmap 0.5" in `validation/README.md` still resolve.
