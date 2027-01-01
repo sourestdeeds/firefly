@@ -18,6 +18,9 @@ had already written for the scoreboard which was to follow a pass. It does not c
 `Queue(..., share=True)` with the 14 planets and `ldtk_uncertainty_multiplier=10`, no other setting, on a frozen 0.75.0; twice, each in a folder of its own. **With a multiplier of 1:** the two rounds of 2026-12-25 on 0.66.0 (ADR 0031).
 Before these runs, `dry_run.py` on four planets showed 0.66.0 and 0.75.0 to give a fit the same priors, curves and detrending.
 
+**A change made before round two began (2027-01-01, the owner):** round two is made with 0.77.1, which is faster (ADR 0092, 0094), and round one was made with 0.75.0. `dry_run.py` for 55 Cnc e, HAT-P-26 b and HD 3167 b with the multiplier at 10 shows the two to give a fit
+the same priors and lightcurves. It is used only if the two versions agree within 1 error for WASP-43 b in ADR 0092's timing fits; otherwise round two is made with 0.75.0. The criteria are unchanged. A difference between the rounds could then be from the version as well as from chance.
+
 ## Acceptance test (written before the runs)
 By `validation/scoreboard/reported.py`, on the means of the two rounds, against the targets of 2026-12-11:
 1. **Every planet has a transit in both rounds.**
