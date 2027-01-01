@@ -10,10 +10,13 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.77.1 (1 January 2027)
+
+- The shared downloads of 0.77.0 are kept in `.firefly` in the home folder, the same on every system.
+
 ## 0.77.0 (1 January 2027)
 
-- The exoplanet archives and the limb darkening files are now shared between the folders which fits are run from, so that a fit in a new folder does not download them again. They are kept in `~/Library/Caches/firefly` on
-  macOS (`~/.cache/firefly` on Linux); `FIREFLY_CACHE` names another folder, or turns this off with `off`. Limb darkening files which are already in a run folder are no longer used.
+- The exoplanet archives and the limb darkening files are now shared between the folders which fits are run from, so that a fit in a new folder does not download them again. `FIREFLY_CACHE` names another folder, or turns this off with `off`. Limb darkening files which are already in a run folder are no longer used.
 
 ## 0.76.0 (1 January 2027)
 
