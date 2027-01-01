@@ -59,7 +59,7 @@ def test_a_bound_that_is_asked_for_is_used_in_a_timing_fit():
 def test_the_bound_reaches_transitfit_under_a_name_it_has(bound):
     from firefly.transitfit import run_retrieval
     options = Retrieval('X b', resolved(level_bound=bound)).transitfit_options()
-    assert options == dict(allow_ttv=False, normalise_limits=[pytest.approx(1 - bound), pytest.approx(1 + bound)])
+    assert options == dict(allow_ttv=False, normalise_limits=[pytest.approx(1 - bound), pytest.approx(1 + bound)], ldtk_uncertainty_multiplier=10.)
     assert 'normalise_limits' in inspect.signature(run_retrieval).parameters
     from firefly.transitfit.lightcurve import LightCurve
     light = LightCurve(np.arange(5.), np.ones(5), np.full(5, 1e-3))
