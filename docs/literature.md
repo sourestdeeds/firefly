@@ -44,6 +44,9 @@ Where those disagreed about what was read, the row follows the latest and best-e
 | 2110.06581 | Hermans et al. 2021, a trust crisis in simulation-based inference | **raw**: abstract and the passages on ensembles | Posteriors can be too narrow; ensembles help | literature-review-2027-01-01-neural.md |
 | 2209.01845 | Cannon et al. 2022, model misspecification in neural simulation-based inference | **raw**: abstract and the passages on remedies | Severe effect; no remedy tried prevents all failures | literature-review-2027-01-01-neural.md |
 | 2509.05724 | O'Callaghan et al. 2025, learned error models | **raw**: abstract | A remedy in research | literature-review-2027-01-01-neural.md |
+| 1908.04655 | Chen, Feroz & Hobson 2019, Bayesian posterior repartitioning | **raw**: abstract (arXiv API, 2027-01-01) | A guess speeds nested sampling and leaves the posterior unchanged | literature-review-2027-01-01-neural.md |
+| 2212.01760 | Petrosyan & Handley 2022, SuperNest | **raw**: abstract (arXiv API, 2027-01-01) | Repartitioning with a supplied proposal | literature-review-2027-01-01-neural.md |
+| 2102.11056 | Williams et al. 2021, nessai | **raw**: abstract (arXiv API, 2027-01-01) | A flow trained during nested sampling; half the evaluations, for costly likelihoods | literature-review-2027-01-01-neural.md |
 
 No independent published use of TransitFit was confirmed (`literature-notes` Sec. 3: OpenAlex lists 11 citing works, Semantic Scholar 6;
 a lower bound).
