@@ -24,6 +24,7 @@ from ..console import progress, say, waiting
 from rich import print
 from thefuzz import process
 
+from ..utils import cache
 from ..utils.paths import DATA_DIR
 
 
@@ -271,11 +272,19 @@ class ArchiveCatalog:
         '''
         os.makedirs('firefly_runs/data', exist_ok=True)
         csv = f'firefly_runs/data/{name}.csv.gz'
+        shared = cache.shared_dir() and os.path.join(cache.shared_dir(), f'{name}.csv.gz')
+
+        def current(path):
+            age = datetime.now() - datetime.fromtimestamp(os.path.getmtime(path))
+            return age <= timedelta(days=ARCHIVE_MAX_AGE) and not lacks_columns(name, path)
+
         cached = os.path.exists(csv)
-        if cached:
-            age = datetime.now() - datetime.fromtimestamp(os.path.getctime(csv))
-            if age <= timedelta(days=ARCHIVE_MAX_AGE) and not lacks_columns(name, csv):
+        if cached and current(csv):
+            return 'current', ''
+        if shared and os.path.exists(shared):           # another folder may have it (ADR 0094)
+            if current(shared) and cache.copy(shared, csv):
                 return 'current', ''
+            cached = cached or cache.copy(shared, csv)  # an old copy is better than none if the download fails
         try:
             with waiting(f'Downloading the {name.upper()} archive'):
                 fetch = _fetch_exoclock if name == 'exoclock' else _fetch_csv
@@ -289,6 +298,8 @@ class ArchiveCatalog:
             tmp = f'{csv}.tmp'
             df.to_csv(tmp, index=False, compression='gzip')
             os.replace(tmp, csv)
+            if shared:
+                cache.copy(csv, shared)
             return ('updated' if cached else 'downloaded'), ''
         except Exception as e:
             return ('stale' if cached else 'missing'), type(e).__name__

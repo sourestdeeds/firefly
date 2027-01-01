@@ -10,6 +10,11 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.77.0 (1 January 2027)
+
+- The exoplanet archives and the limb darkening files are now shared between the folders which fits are run from, so that a fit in a new folder does not download them again. They are kept in `~/Library/Caches/firefly` on
+  macOS (`~/.cache/firefly` on Linux); `FIREFLY_CACHE` names another folder, or turns this off with `off`. Limb darkening files which are already in a run folder are no longer used.
+
 ## 0.76.0 (1 January 2027)
 
 - Fits are faster and use much less memory. In two planets timed with 8 processes, HD 3167 b took 14% less time and KELT-11 b 18% less, with about a third of the memory, and the results agree. The changes are those proposed to

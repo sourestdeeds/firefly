@@ -1,6 +1,6 @@
 # 0094: Downloads are shared between run folders
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2027-01-01
 
 ## Feature
@@ -27,6 +27,12 @@ The first fit from a new folder starts sooner. Deleting the cache only means tha
 
 ## Verification
 By the criteria; the time saved on a new folder is measured and reported.
+
+## Results (2027-01-01)
+1. **Met.** With one cache, a small fit of WASP-43 b was run from a new folder and then from another. The first downloaded 207 limb darkening files (141 MB); the second none, and no archive table which the first had got (exoplanet.eu failed in the first, and so was fetched by the second). The runs took 207 and 95 s.
+2. **Met.** `dry_run.py` for HAT-P-26 b and HD 3167 b differs from 0.76.0 only in the folder of the limb darkening files (and the run's own path).
+3. **Met,** by tests in `tests/test_shared_cache.py`.
+4. **Met.** `tests/conftest.py` turns the cache off; the user's cache did not exist after the tests. The full quick run had two failures (the variables to document, and the list of files in `utils/`), which were mended and their files run again; the Linux checks run them all.
 
 ## What would make this wrong
 A download which was cut short and is kept: it would now reach every folder. The tables are checked and written whole; LDTk's files are cleaned by the check which was already there. Two fits writing one LDTk file at once could happen before, in one folder, and can still.

@@ -97,7 +97,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0091](0091-a-faster-check-for-a-flat-model.md) | A faster check for a model without a transit | Accepted | 2027-01-01 | bundled TransitFit |
 | [0092](0092-spearnets-performance-changes.md) | SPEARNET's three performance changes to TransitFit | Accepted | 2027-01-01 | bundled TransitFit, console/workers |
 | [0093](0093-semi-major-axis-error-and-weighted-medians.md) | The error of a/AU and weighted medians in TransitFit's full output | Accepted | 2027-01-01 | bundled TransitFit |
-| [0094](0094-a-shared-cache-of-downloads.md) | Downloads are shared between run folders | Proposed | 2027-01-01 | utils, prior/archive, retrieval |
+| [0094](0094-a-shared-cache-of-downloads.md) | Downloads are shared between run folders | Accepted | 2027-01-01 | utils, prior/archive, retrieval |
 
 ## References used across ADRs
 

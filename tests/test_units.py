@@ -34,7 +34,7 @@ def downloads(tmp_path, monkeypatch):
 
 def _age(path, monkeypatch, days):
     then = time.time() - days * 86400
-    monkeypatch.setattr(os.path, 'getctime', lambda p: then)
+    monkeypatch.setattr(os.path, 'getmtime', lambda p: then)
 
 
 def test_a_missing_archive_is_downloaded_with_the_patient_timeout(downloads, monkeypatch):

@@ -22,8 +22,8 @@ directory in which the fit was started.
 |---|---|---|
 | `firefly_runs/data/spear.csv` | Fits with only TESS | A row for each fit, containing the archive values, the results and their errors, the limb darkening, and the values from the density plot. Since version 0.52.0, Rp/R\*, a and the inclination are the median of the posterior. In older rows they are the single best sample |
 | `firefly_runs/data/spear_ttv.csv` | `fit_ttv` | The same, along with the statistics from the O-C plots |
-| `firefly_runs/data/*.csv.gz` | Every fit | The exoplanet archives (`nasa`, `eu`, `org`, `oec`, `exoclock`), which are downloaded again after 7 days |
-| `firefly_runs/data/TESS_filter_path.csv`, `firefly_runs/data/cache/`, `firefly_runs/data/ldtk/` | Every fit | The TESS filter, and data saved by astropy and LDTk |
+| `firefly_runs/data/*.csv.gz` | Every fit | The exoplanet archives (`nasa`, `eu`, `org`, `oec`, `exoclock`), which are downloaded again after 7 days. A new run folder copies them from the shared cache (see [environment variables](environment.md)) |
+| `firefly_runs/data/TESS_filter_path.csv`, `firefly_runs/data/cache/` | Every fit | The TESS filter, and data saved by astropy. The limb darkening files of LDTk are kept in the shared cache, or in `firefly_runs/data/ldtk/` if that is off |
 | `firefly_runs/data/hst/<planet>/iraclis-<version>/` | `mission='hst'` | The HST data before and after reduction, which is used again in later fits |
 | `firefly_runs/data/velocities/` | `velocities()` | The downloaded velocities, of which HARPS is 45 MB, and the published transit parameters, which are kept for 7 days |
 | `firefly_runs/data/ML_nasa_tess_viable.csv.xz` | `gen_tess()` | The list of TESS planets |
