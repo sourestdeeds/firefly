@@ -39,21 +39,39 @@ def test_the_line_is_a_glyph_in_its_column_and_the_text_after_five_columns():
     assert look.firefly_line(Fixed(0.0, column=0), 0, 'x').plain == '·     x'
 
 
-def test_the_glyph_and_the_text_follow_the_intensity():
+def colours(line):
+    '''The style of each character of a line.'''
+    out = [''] * len(line.plain)
+    for s in line.spans:
+        out[s.start:s.end] = [str(s.style)] * (s.end - s.start)
+    return out
+
+
+def test_the_glyph_follows_the_intensity_and_the_text_does_not():
     def styles(i):
-        line = look.firefly_line(Fixed(i), 0, 'task')
-        return {line.plain[s.start:s.end]: str(s.style) for s in line.spans}
-    dark, flash, peak = styles(0.0), styles(0.5), styles(1.0)
-    assert dark['task'] == 'dim yellow' and flash['task'] == 'yellow' and peak['task'] == 'bold yellow'
-    assert dark['·'] != peak['✦'] and 'bold' in peak['✦'] and 'bold' not in dark['·']
-    assert flicker.colour(1.0) in peak['✦'] and flicker.colour(0.0) in dark['·']
+        return colours(look.firefly_line(Fixed(i), 0, 'task'))
+    dark, peak = styles(0.0), styles(1.0)
+    assert dark[-4:] == peak[-4:] == [flicker.shade(at, 0) for at in range(6, 10)]         # the words neither dim nor brighten with a flash
+    assert dark[2] == flicker.flash_colour(0.0, 2, 0) and peak[2] == 'bold ' + flicker.flash_colour(1.0, 2, 0) and dark[2] != peak[2]
 
 
-def test_a_light_terminal_gets_the_other_ramp(monkeypatch):
+def test_the_colours_go_from_white_through_yellow_and_orange_to_red_and_move_to_the_right():
+    assert [flicker.warm(k / 4) for k in range(5)] == [*flicker.WARM, flicker.WARM[0]]
+    step = flicker.CYCLE / flicker.SPREAD                    # the time in which a colour moves on by one character
+    for at in (0, 7, 30):
+        moved, here = flicker.shade(at + 1, 100 + step), flicker.shade(at, 100)
+        assert all(abs(int(moved[k:k + 2], 16) - int(here[k:k + 2], 16)) <= 1 for k in (1, 3, 5))       # to rounding
+    assert flicker.shade(5, 0) == flicker.shade(5, flicker.CYCLE) != flicker.shade(5, flicker.CYCLE / 2)
+    line = look.firefly_line(Fixed(1.0), 0, 'x' * flicker.SPREAD)
+    assert len(set(colours(line)[6:])) > 20 and line.plain.endswith('x' * flicker.SPREAD)
+
+
+def test_a_light_terminal_gets_the_darker_colours(monkeypatch):
     monkeypatch.setenv('FIREFLY_THEME', 'light')
     assert look._PinnedLine(look.PinnedStatus()).light is True
     line = look.firefly_line(Fixed(1.0), 0, 't', light=True)
-    assert flicker.colour(1.0, light=True) in str(line.spans[0].style)
+    assert colours(line)[-1] == flicker.shade(6, 0, light=True) != flicker.shade(6, 0)
+    assert all(sum(c) < sum(d) for c, d in zip(flicker.WARM_LIGHT, flicker.WARM))
 
 
 @pytest.mark.parametrize('theme, fgbg, light', [

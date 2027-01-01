@@ -10,6 +10,10 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.78.0 (1 January 2027)
+
+- The colours of the status line now go slowly round from white through yellow and orange to red, moving from left to right, in place of pulsing bold and dim with the firefly. The stars of the banner go through the same colours.
+
 ## 0.77.1 (1 January 2027)
 
 - The shared downloads of 0.77.0 are kept in `.firefly` in the home folder, the same on every system.

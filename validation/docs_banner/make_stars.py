@@ -20,11 +20,12 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 
-from firefly.console.flicker import Flicker, colour  # noqa: E402
+from firefly.console.flicker import WARM, Flicker  # noqa: E402
 
 W, H = 288, 90
 MARGIN = 24                    # room round the picture, so that a star's glow at the edge is not cut off
 LOOP = 6.0                     # seconds
+ROUND = 12.0                   # seconds for a star to go through the colours
 STARS = [(36, 24), (90, 60), (141, 27), (198, 62), (246, 22), (66, 74), (174, 13)]    # where the stars are
 
 
@@ -65,26 +66,29 @@ def build(stars=STARS, view=None, seeds=None, label='Flashing stars', on_light=F
     flickers = [Flicker(seed_for(k + 1) if seeds is None else seeds[k]) for k in range(len(stars))]
     n = int(LOOP * 20)
     start = max(range(n), key=lambda k: sum(f.at(k / 20) for f in flickers)) / 20      # the busiest moment
-    css = ['.s{opacity:%g;animation-duration:%gs;animation-iteration-count:infinite;animation-timing-function:linear;animation-delay:-%gs}'
-           '.s polygon{fill:currentColor}' % (resting, LOOP, start)]
+    css = ['.s{opacity:%g;animation-duration:%gs,%gs;animation-iteration-count:infinite;animation-timing-function:linear}'
+           '.s polygon,.s circle{fill:currentColor}' % (resting, LOOP, ROUND),
+           '@keyframes hue{%s}' % ''.join('%d%%{color:#%02x%02x%02x}' % (100 * k // len(WARM), *WARM[k % len(WARM)]) for k in range(len(WARM) + 1))]
     body = []
     for j, ((x, y), f) in enumerate(zip(stars, flickers)):
         points = breakpoints(f)
         # one animation per star: the group's opacity and size follow the intensity, and its colour (the star's fill) the colour ramp
-        css.append('@keyframes a%d{%s}.s%d{animation-name:a%d}' % (j, ''.join(
-            f'{100 * t / LOOP:.1f}%{{opacity:{resting + (1 - resting) * i:.2f};transform:scale({0.55 + 0.45 * i:.2f});color:{colour(i)}}}'.replace('.0%', '%')
-            for t, i in points), j, j))
+        later = (x - view[0]) / view[2] * ROUND / 2                 # a star further right comes to each colour later
+        css.append('@keyframes a%d{%s}.s%d{animation-name:a%d,hue;animation-delay:-%gs,-%.2fs}' % (j, ''.join(
+            f'{100 * t / LOOP:.1f}%{{opacity:{resting + (1 - resting) * i:.2f};transform:scale({0.55 + 0.45 * i:.2f})}}'.replace('.0%', '%')
+            for t, i in points), j, j, start, ROUND - later))
         body.append(f'<g transform="translate({x} {y})"><circle r="2" fill="#2a344c"/>'
-                    f'<g class="s s{j}"><circle r="22" fill="url(#glow)"/><polygon points="{polygon(13)}"/></g></g>')
+                    f'<g class="s s{j}"><circle r="22" mask="url(#glow)"/><polygon points="{polygon(13)}"/></g></g>')
     if on_light:           # a star on the page's own background, which is light in a light colour scheme: amber, as the firefly of a light terminal
         css.append('@media (prefers-color-scheme:light){.s{filter:brightness(.62) saturate(1.8)}}')
-    css.append('@media (prefers-reduced-motion:reduce){.s{animation:none;opacity:.85;color:#b6e02a}}')
+    css.append('@media (prefers-reduced-motion:reduce){.s{animation:none;opacity:.85;color:#ff8c1a}}')
     if background:         # for a page whose own background is not the night of the sidebar (the README on GitHub): the night, in a rounded rectangle
         body.insert(0, f'<rect x="{view[0]}" y="{view[1]}" width="{view[2]}" height="{view[3]}" rx="14" fill="#0b1220"/>')
     shown = display_width or view[2]
     return (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{view[0]} {view[1]} {view[2]} {view[3]}" width="{shown}" height="{round(view[3] * shown / view[2])}" role="img" aria-label="{label}">'
-            '<defs><radialGradient id="glow"><stop offset="0" stop-color="#e8ff6a" stop-opacity=".9"/>'
-            '<stop offset=".4" stop-color="#b6f23c" stop-opacity=".35"/><stop offset="1" stop-color="#7ed321" stop-opacity="0"/></radialGradient></defs>'
+            '<defs><radialGradient id="fade"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".4" stop-color="#fff" stop-opacity=".35"/>'
+            '<stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>'
+            '<mask id="glow" maskContentUnits="userSpaceOnUse" maskUnits="userSpaceOnUse" x="-22" y="-22" width="44" height="44"><circle r="22" fill="url(#fade)"/></mask></defs>'
             f'<style>{"".join(css)}</style>{"".join(body)}</svg>')
 
 
