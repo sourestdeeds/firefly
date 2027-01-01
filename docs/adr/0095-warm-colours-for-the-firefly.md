@@ -1,6 +1,6 @@
 # 0095: The firefly and its status line cycle through white, yellow, orange and red
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2027-01-01
 
 ## Feature
@@ -25,6 +25,11 @@ As above, on a terminal which shows colour.
 
 ## Verification
 Tests of the colour function and of the line; the preview.
+
+## Results (2027-01-01)
+1. **Met.** The owner approved a preview of both ("Yes that's fine, looks good").
+2. **Met,** by `tests/test_console_colour.py`: the words are as before, a colour moves one place to the right in each 1/6 s and returns after 8 s.
+3. **Met.** The console tests, with those in a real terminal, passed once its reading of the raw output left out the colour codes, which now stand between the letters; the Linux checks run the quick tests.
 
 ## What would make this wrong
 A terminal with few colours shows the gradient in steps.
