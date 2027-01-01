@@ -21,3 +21,9 @@ transitfit/output_handler.py. Tests: tests/test_joint_ephemeris.py.
 which gives the same answer and costs about a quarter as much. The line is that of SPEARNET pull request 12.
 
 Changed: transitfit/_likelihood.py. Tests: tests/test_flat_model_check.py.
+
+## 2027-01-01: the error of a/AU, and weighted medians
+
+`full_output.csv` gave the median as the error of a/AU, and its medians and percentiles ignored the weights of the nested samples. SPEARNET pull request 16.
+
+Changed: transitfit/_utils.py, transitfit/output_handler.py. Tests: tests/test_regressions.py.

@@ -1,6 +1,6 @@
 # 0093: The error of a/AU and weighted medians in TransitFit's full output
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2027-01-01
 
 ## Feature
@@ -23,6 +23,11 @@ The commit of pull request 16 is taken as it is, into the fork's `master`, and `
 
 ## Verification
 By the criteria.
+
+## Results (2027-01-01)
+1. **Met.** 35 tests pass.
+2. **Not met as written, and the criterion was wrong:** the error of a/AU includes that of the star's radius, so its relative error is not that of a/R\* (2.7 times it here). In a small fit of WASP-43 b, `full_output.csv` gives 0.01404 +- 0.00076 AU, the same as `Complete_results.csv`, which was right before.
+3. **Met** by reading the change: the lines changed write only to the a/AU error and the median and percentiles of `full_output.csv`. Firefly reads its `Best` and `Error` of a/R\*, inclination and Rp/R\*.
 
 ## What would make this wrong
 A place where TransitFit uses these medians to compute something else. The search found none outside the table.
