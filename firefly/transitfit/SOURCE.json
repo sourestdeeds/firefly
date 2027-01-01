@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourestdeeds/TransitFit-firefly",
- "commit": "e2386c71df258e6fcd6596e0260bc1bdb2231800",
+ "commit": "141d40cdbdc85871ef1439454faf2f50d769520f",
  "original": "https://github.com/SPEARNET/TransitFit",
  "authors": "Joshua Hayes and collaborators",
  "files": {
@@ -22,12 +22,12 @@
   "find_ttv_priors.py": "5bd846f4f899490c238ab8350bbd14137b6be7632bbdde81d70786c31dba8191",
   "inject_ttv_signal.py": "961e342827c42f9840c0853997a998e602d784734298d2751ffe5de5a463abe7",
   "io.py": "d4a1d51e06ccd3e23e9dada6e577079b53d2f9014481f5f8980b26ff1be30bcb",
-  "lightcurve.py": "6bb154c555926e073778ffee7605aaf3dbf2681a21f49fd64b74a7ad07543421",
+  "lightcurve.py": "5379734ba95d18da731b9d87fae49371d1dd0770e38a445a30abfc5601c260df",
   "new_error_analysis.py": "77a6783b2f7e28a264e69cc5da77b4c5a407567c86bbcee4408c3dd04a43fff0",
-  "output_handler.py": "c3926751df4b37aa76e97c667c00518005465e2fccd1ca086e7fca0cbd7c5343",
-  "plotting.py": "e23539bfca9f48420247ad002ee7f31ef5e9ab670d7cd7e8dc394bb9f31c2348",
-  "priorinfo.py": "0e62de9d6f8dfe8a0f7006954d08fde6b6f3dc1c0258e2b9a0a607a673cb266f",
-  "retriever.py": "ede5e7e7eb821678367667982cd1a5cc3c82fd86d243464377e3a751cab065a2",
+  "output_handler.py": "74fc21c50a241455fdc2d5233bcc47c8772193d6494bd685919f752b04975db5",
+  "plotting.py": "e01d22457ee7f15b13f67f4e2d0a6026865ace5c1cf7ac8daf88f49167b4c2e2",
+  "priorinfo.py": "f79f8ada5a05754bff0a42275e7283ffc7c674d17fdb50094ba0f8746e5d775d",
+  "retriever.py": "88f7ed2cc8cbfc3a4aae53d7afc0200be4fb0f1ba68282354302305cd66dc94c",
   "time_conversions.py": "77e7f8e6ff6718a1939a04f767a9437cc073ace1e0253090e264647e08b8c738",
   "ttv_fitting.py": "6001fcdce9a716692019c079977caed26dee0ebb1e0d3c89830f8becd5307c40"
  }

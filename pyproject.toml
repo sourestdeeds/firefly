@@ -31,6 +31,7 @@ dependencies = [
     "dace-query",
     "iraclis",
     "tabulate",
+    "psutil",
     "thefuzz",
     "python-Levenshtein",
     "natsort",

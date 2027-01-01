@@ -10,6 +10,12 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.76.0 (1 January 2027)
+
+- Fits are faster and use much less memory. In two planets timed with 8 processes, HD 3167 b took 14% less time and KELT-11 b 18% less, with about a third of the memory, and the results agree. The changes are those proposed to
+  TransitFit in SPEARNET's pull requests 11, 12 and 13: less work in each likelihood, the data given to each process once, and batches and filters sampled side by side.
+- `psutil` is now installed with Firefly, as it is used to limit the number of processes to the memory which is free.
+
 ## 0.75.2 (1 January 2027)
 
 - TransitFit's `full_output.csv` gave an error for the semi-major axis in AU which was about the size of the value itself. It is now correct, and the medians in that table take account of the weights of the samples. The values

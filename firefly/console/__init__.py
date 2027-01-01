@@ -598,8 +598,10 @@ class TransitFitOutput:
             return
         elif self.ldtk_size(line):
             return
-        elif re.match(r'TransitFit is spawning n_procs = \d+ processes', line.strip()):
-            n = re.search(r'n_procs = (\d+)', line)[1]
+        elif announced := re.match(r'TransitFit is (?:spawning n_procs = (\d+) processes|running (\d+) batches in parallel, with (\d+) cores)|'
+                                   r'Running the pre-folding retrievals for (\d+) filters in parallel, with (\d+) cores', line.strip()):
+            old, batches, each, filters, per_filter = announced.groups()
+            n = old or str(int(batches or filters) * int(each or per_filter))         # the processes which sample at once
             self.finish_ldtk()
             if self.watch is not None:
                 self.watch.expect(n)
