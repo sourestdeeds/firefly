@@ -1,12 +1,12 @@
 {
  "repository": "https://github.com/sourestdeeds/TransitFit-firefly",
- "commit": "2f38e2f49406acee4e5e5bf349b1a57805f8a965",
+ "commit": "2596357a0d708574380bdfa143a136ced777d6ae",
  "original": "https://github.com/SPEARNET/TransitFit",
  "authors": "Joshua Hayes and collaborators",
  "files": {
   "__init__.py": "05edc263d4f7ad2d3e1dfe59c8e245dac0344b5f0f3cc9b5ffdd32082d67d46b",
   "_ldtk_handler.py": "f39898fce8e3b35d5206782fb6b8ae5499e9c4462cb48bf176b61898e50a4eef",
-  "_likelihood.py": "c7e2739661954c8fbcb109e475ab3e76458cf5e2a4becd4e495fcc863866073b",
+  "_likelihood.py": "2fb7f0a2f99010b6d833fe2661b93cfaeb010de59eb767f0e7392b8ad38faa5f",
   "_limb_darkening_handler.py": "b948803436f1f7765d3925c8af5c980a367a3ff2b0ea799551564caabb806145",
   "_paramarray.py": "af30a0ab87b0146aad6fd54e339a1a377191278545b698f7decdec8d82e8317e",
   "_params.py": "0233c746297a297ad99feda9e4ba3bbd0609756ba12c19b779658916a1882c2e",

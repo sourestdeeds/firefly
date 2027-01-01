@@ -94,7 +94,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0087](0087-limb-darkening-of-tess.md) | How far to trust the model limb darkening of a TESS fit | Accepted as an option | 2026-12-30 | config, retrieval, validation/injection |
 | [0088](0088-the-run-folder.md) | The run folder is called firefly_runs | Accepted | 2026-12-31 | every writer of output |
 | [0089](0089-juliet-on-the-injected-transits.md) | juliet on the injected transits, to see whether its errors are honest | Rejected | 2026-12-31 | validation/juliet |
-| [0091](0091-a-faster-check-for-a-flat-model.md) | A faster check for a model without a transit | Proposed | 2027-01-01 | bundled TransitFit |
+| [0091](0091-a-faster-check-for-a-flat-model.md) | A faster check for a model without a transit | Accepted | 2027-01-01 | bundled TransitFit |
 
 ## References used across ADRs
 

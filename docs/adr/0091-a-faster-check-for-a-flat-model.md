@@ -1,6 +1,6 @@
 # 0091: A faster check for a model without a transit
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2027-01-01
 
 ## Feature
@@ -24,6 +24,12 @@ The same results, somewhat sooner.
 
 ## Verification
 As above. The saving depends on the number of points and curves; one planet is timed.
+
+## Results (2027-01-01)
+1. **The same answer: met by a direct comparison, not by the one written.** In one fit of WASP-43 b, each of 416,785 likelihoods was also computed by 0.75.0's code, and all were identical. The posterior of a seeded fit "to the last digit" was a poor test: two seeded
+   runs of 0.75.0 itself differ, as the sampler is not seeded, and so that part is **not met as written**.
+2. **Met.** One likelihood took 169 and 178 us, against 219 and 240 us with 0.75.0 (two runs of each, alternating, while other fits ran).
+3. **Met.** The fork's 31 tests pass, and the new one fails when the tolerance is changed; Firefly's quick tests run on Linux with the pull request.
 
 ## What would make this wrong
 A model value for which the two expressions differ. `isclose` with these tolerances is `abs(a - 1) <= 1e-7`, and both are false for NaN and infinity; criterion 1 checks it.

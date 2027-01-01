@@ -14,3 +14,10 @@ handled as before.
 
 Changed: transitfit/_utils.py (`combine_ephemeris`), transitfit/retriever.py,
 transitfit/output_handler.py. Tests: tests/test_joint_ephemeris.py.
+
+## 2027-01-01: a faster check for a model without a transit
+
+`np.isclose(model_flux, 1, atol=0, rtol=1e-7).all()` in the likelihood is replaced by the same comparison written out,
+which gives the same answer and costs about a quarter as much. The line is that of SPEARNET pull request 12.
+
+Changed: transitfit/_likelihood.py. Tests: tests/test_flat_model_check.py.

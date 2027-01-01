@@ -10,6 +10,10 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.75.1 (1 January 2027)
+
+- Fits are somewhat faster, as a check made in each likelihood of TransitFit now takes less time. The results are the same.
+
 ## 0.75.0 (31 December 2026)
 
 - **Breaking:** the folder which a run writes to is named `firefly_runs/` in place of `firefly/`, so that it is not confused with the package. The old folder is no longer
