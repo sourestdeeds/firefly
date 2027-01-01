@@ -163,7 +163,7 @@ What `PriorBuilder` and `FitConfig` do today.
    - **First step, before any ADR for the mission:** a feasibility spike on three planets (WASP-43 b and WASP-18 b from SuperWASP, HAT-P-26 b from HATNet) done by hand: fetch the files, record the time system, cadence, points per transit, scatter and the apertures, fold them on the TESS ephemeris and see whether the transit is there by eye and at what depth against the published depth; no Firefly code. If the transit is recovered, the ADR proposes `mission='wasp'` and `'hatnet'` as `Mission`s that fetch through the archive and convert times, with folded, pre-detrended fitting, and says what is and is not claimed. If it is not, the roadmap records why and stops.
 
 
-## After 0.80: a neural network as a second opinion (the owner, 2026-12-31)
+## After the announced release: a neural network as a second opinion (the owner, 2026-12-31)
 
 A network which predicts the posterior of a fit from the lightcurve and the priors (neural posterior estimation). It is not to replace the sampler.
 
