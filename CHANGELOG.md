@@ -10,6 +10,11 @@ which may require a script to be edited is marked **Breaking**.
 
 Nothing yet.
 
+## 0.79.0 (1 January 2027)
+
+- The status line looks as it did before 0.78.0 by default. The colours which go from white through yellow and orange to red are now chosen with `FIREFLY_COLOURS=warm`, and the words still flash bold with them. The stars of the banner keep
+  the new colours.
+
 ## 0.78.0 (1 January 2027)
 
 - The colours of the status line now go slowly round from white through yellow and orange to red, moving from left to right, in place of pulsing bold and dim with the firefly. The stars of the banner go through the same colours.

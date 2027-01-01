@@ -180,6 +180,7 @@ class _PinnedLine:
     def __init__(self, status):
         self.status = status
         self.light = light_background()
+        self.warm = _flicker.warm_wanted()
 
     def __rich_console__(self, console_, options):
         from rich.text import Text
@@ -188,26 +189,32 @@ class _PinnedLine:
         text = self.status.text()
         for n, one in enumerate(text if isinstance(text, list) else [text]):        # a queue has a line for each planet, with a firefly of its own
             try:
-                yield firefly_line(self.status.fly(n), time.monotonic() - self.status.began, one, self.light)
+                yield firefly_line(self.status.fly(n), time.monotonic() - self.status.began, one, self.light, self.warm)
             except Exception:                 # a fault in the drawing must never stop a fit from printing: show the text alone
                 yield Text(one, style=GLOW)
 
 
-def firefly_line(fly, seconds, text, light=False):
+def firefly_line(fly, seconds, text, light=False, warm=False):
     '''
     The pinned line at `seconds` into the run: the firefly (a glyph in one of five columns, coloured by how bright its flash is, ADR 0038)
-    and the task's `text`, whose colours go slowly round from white through yellow and orange to red, moving to the right (ADR 0095).
-    `fly` is a Flicker. Returns a rich Text.
+    and the task's `text`, dim in the dark, plain in a flash and bold at its peak. `fly` is a Flicker. With `warm` (FIREFLY_COLOURS=warm)
+    the text's colours go slowly round from white through yellow and orange to red, moving to the right, and it is never dim (ADR 0095).
+    Returns a rich Text.
     '''
     from rich.text import Text
     i, column = fly.at(seconds), fly.column(seconds)
     line = Text(no_wrap=True, overflow='ellipsis')
     line.append(' ' * column)
-    star = _flicker.flash_colour(i, column, seconds, light)
+    star = _flicker.flash_colour(i, column, seconds, light) if warm else _flicker.colour(i, light)
     line.append(_flicker.glyph(i), style=f'bold {star}' if i >= 0.6 else star)
     line.append(' ' * (_flicker.COLUMNS - column))
+    weight = _flicker.weight(i)
+    if not warm:
+        line.append(text, style=GLOW if weight == 'normal' else f'{weight} {GLOW}')
+        return line
+    bold = 'bold ' if weight == 'bold' else ''
     for at, character in enumerate(text, _flicker.COLUMNS + 1):
-        line.append(character, style=_flicker.shade(at, seconds, light))
+        line.append(character, style=bold + _flicker.shade(at, seconds, light))
     return line
 
 
