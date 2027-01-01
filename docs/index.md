@@ -143,6 +143,7 @@ hst-support-notes
 transitfit-4-review
 literature-notes-2026-12-13
 literature-review-2026-12-21
+literature-review-2027-01-01-neural
 review-2026-12-22
 radial-velocity-research
 atmosphere-research
