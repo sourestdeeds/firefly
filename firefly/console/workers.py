@@ -124,10 +124,15 @@ def quiet_executor(folder, watch, guards):
                 raise
 
         def map(self, fn, *iterables):
-            return self._waited([self.submit(fn, *args) for args in zip(*iterables)])
+            futures = [self.submit(fn, *args) for args in zip(*iterables)]      # one for each batch of a filter
+            if self._watched:
+                watch.add_batches(len(futures))
+            return self._waited(futures)
 
         def submit(self, fn, /, *args, **kwargs):
             future = super().submit(fn, *args, **kwargs)
+            if self._watched and 'batches' in kwargs:                       # one filter of several, with its batches
+                watch.add_batches(len(kwargs['batches']))
             result, procs = future.result, list((self._processes or {}).values())
 
             def reported(timeout=None):
@@ -180,7 +185,7 @@ class WorkerWatch:
         self.folder, self.target, self.pinned, self.interval = folder, target, pinned_status, interval
         self.processes = 0
         self.thread, self.stopping, self.entry = None, threading.Event(), None
-        self.done = self.total = 0
+        self.done = self.total = self.given = 0
         self.began = 0.0
         self.offsets, self.printed = {}, 0
         self.durations, self.running = [], []       # seconds of each finished batch; the states of those being sampled
@@ -196,7 +201,7 @@ class WorkerWatch:
         if not self._expected:
             return False
         self.processes, self._expected = self._expected, 0
-        self.done = self.total = self.printed = 0
+        self.done = self.total = self.printed = self.given = 0
         self.offsets = {}
         self.durations, self.running = [], []
         self.began = self.spoke = time.monotonic()
@@ -209,6 +214,14 @@ class WorkerWatch:
         self.thread = threading.Thread(target=self._run, daemon=True)
         self.thread.start()
         return True
+
+    def add_batches(self, n):
+        '''
+        `n` more batches are to be sampled, as the parent knows from what it hands out. With several filters side by side (ADR 0092) each
+        log counts its own filter only, so the total is then this sum and not what a log says.
+        '''
+        self.given += n
+        self.total = self.given
 
     def _run(self):
         while not self.stopping.wait(self.interval):
@@ -242,7 +255,8 @@ class WorkerWatch:
             for line in new.splitlines():
                 m = BATCH.search(line)
                 if m:
-                    self.total = int(m[2])
+                    if not self.given:
+                        self.total = int(m[2])
                 elif m := SAMPLED.match(line):
                     self.done += 1
                     try:

@@ -1,6 +1,6 @@
 # 0092: SPEARNET's three performance changes to TransitFit
 
-- Status: Proposed
+- Status: Accepted by the owner (2027-01-01), with criterion 3 not met as far as it had been measured
 - Date: 2027-01-01
 
 ## Feature
@@ -28,6 +28,16 @@ The same results, sooner, above all for fits with many lightcurves on several co
 
 ## Verification
 By the criteria. Timings on one machine (M1 Max, 10 cores).
+
+## Results (2027-01-01)
+1. **Met, by a direct comparison:** in one fit of WASP-43 b, each of 404,845 calls of the likelihood, the detrending and the reading of parameters was also made by 0.75.0's code, and all were identical. (A seeded fit does not repeat in either version, ADR 0091.)
+2. **Met for two of the three:** HD 3167 b and KELT-11 b agree within 0.3 errors in Rp/R\*, a/R\* and b. WASP-43 b had not run with the new code when this was decided.
+3. **Not met as far as measured.** HD 3167 b 1114 to 954 s (14%), KELT-11 b 2748 to 2257 s (18%), together 17% where 20% was asked; WASP-43 b (5839 s with 0.75.0) is still to run. Peak memory fell from 15.2 to 5.7 GB and from 16.9 to 6.1 GB.
+4. **Met, after one mend.** The 13 slow tests and the quick tests passed, and on macOS nothing is forked. A fit of two filters (Kepler-7 b, TESS and Kepler) showed no progress while its filters were sampled side by side, which no test had covered; the batches are now added up from what is handed out, and the slow tests of the terminal and the queue were run again.
+
+**The decision:** the owner takes all three, holding the speed and memory seen to be worth it (2027-01-01).
+
+Not verified: a fit of several filters with 8 processes for its values; a short fit of WASP-39 b with nine filters was stopped after 10 minutes, before it ended.
 
 ## What would make this wrong
 Memory: #11 runs more processes at once, and limits them by the memory which is free. On a smaller machine it may run fewer than tested here.

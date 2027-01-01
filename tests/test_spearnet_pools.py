@@ -66,3 +66,16 @@ def test_no_context_forks_and_a_given_initializer_still_runs(tmp_path):
         pool.close()
         pool.join()
     undo()
+
+
+def test_the_batches_of_filters_side_by_side_are_added_up(tmp_path):
+    watch = workers.WorkerWatch(str(tmp_path), types.SimpleNamespace(write=lambda *a: None), types.SimpleNamespace(running=False, stack=[]), interval=60)
+    watch.expect(4)
+    assert watch.begin()
+    watch.add_batches(3)
+    watch.add_batches(2)
+    (tmp_path / 'worker_1.log').write_text('Running batch 1 of 3\nSampler time: 2.0\nRunning batch 1 of 2\nSampler time: 3.0\n')
+    watch.poll()
+    watch.end()
+    assert (watch.done, watch.total) == (2, 5)
+

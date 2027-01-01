@@ -106,6 +106,7 @@ mutation check: break the code in a few places and confirm the tests fail.
 
 ## Scripts, drivers and workers
 
+- TransitFit makes pools (`mp.Pool`, also through `get_context`) and `ProcessPoolExecutor`s, nested for filters and batches (ADR 0092). `console/workers.hook` replaces both, in the parent and in every worker; a new way of starting processes in the fork needs the same.
 - **A user's script needs no `if __name__ == '__main__':` guard and no BLAS variables for `nprocs > 1` since 0.35 (ADR 0044): Firefly's
   pools leave out the import of the main script and set the variables for the workers.** Keep the guard in every driver and test
   of this repository all the same (a test that makes a pool of its own is not covered, and a custom detrending model defined in the
