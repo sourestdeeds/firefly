@@ -1,6 +1,6 @@
 # 0092: SPEARNET's three performance changes to TransitFit
 
-- Status: Accepted by the owner (2027-01-01), with criterion 3 not met as far as it had been measured
+- Status: Accepted (2027-01-01): all criteria met, the third once the last planet was timed, after the owner had already taken the changes
 - Date: 2027-01-01
 
 ## Feature
@@ -36,6 +36,8 @@ By the criteria. Timings on one machine (M1 Max, 10 cores).
 4. **Met, after one mend.** The 13 slow tests and the quick tests passed, and on macOS nothing is forked. A fit of two filters (Kepler-7 b, TESS and Kepler) showed no progress while its filters were sampled side by side, which no test had covered; the batches are now added up from what is handed out, and the slow tests of the terminal and the queue were run again.
 
 **The decision:** the owner takes all three, holding the speed and memory seen to be worth it (2027-01-01).
+
+**Added later the same day, with WASP-43 b:** 5839 to 4284 s (27%), peak memory 17.9 to 7.2 GB, and Rp/R\*, a/R\* and b within 0.11 errors. So criterion 2 is **met** for all three, and criterion 3 is **met**: each planet is faster, and the three together by 23% (9701 to 7495 s).
 
 Not verified: a fit of several filters with 8 processes for its values; a short fit of WASP-39 b with nine filters was stopped after 10 minutes, before it ended.
 
