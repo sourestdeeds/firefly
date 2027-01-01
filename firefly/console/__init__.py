@@ -375,7 +375,7 @@ TRANSITFIT_CHATTER = re.compile(
     r'^(Extracting results dict|Combining results dicts|Calculating best values for this run|Quicksaving (best results|full results|priors) to |'
     r'Saving (full results\.\.\.|full results to |summary results to |final results|final light curves|filter \d+ quicklooks)|Plotting (batch \d+ samples|final curves)|'
     r'Results saved|Initialising best (fit|batman) model|filter files detected|Sampler time: |Phase plot saved to |Data file saved to |'
-    r'Running dynesty on \d+ cores for this batch\.)')
+    r'Running dynesty on \d+ cores for this batch\.|Running the pre-folding retrievals for \d+ filters in parallel)')
 
 _terminals = []          # the real terminal while TransitFit runs (transitfit_output sets it): where bars are drawn
 _main = []               # the pid of the process that owns the terminal: a worker never draws
@@ -598,8 +598,8 @@ class TransitFitOutput:
             return
         elif self.ldtk_size(line):
             return
-        elif re.match(r'TransitFit is spawning n_procs = \d+ processes', line.strip()):
-            n = re.search(r'n_procs = (\d+)', line)[1]
+        elif announced := re.match(r'TransitFit is (?:spawning n_procs = (\d+) processes|running \d+ batches in parallel, with \d+ cores)', line.strip()):
+            n = announced[1] or re.search(r'running (\d+) batches', line)[1]
             self.finish_ldtk()
             if self.watch is not None:
                 self.watch.expect(n)

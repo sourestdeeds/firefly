@@ -206,7 +206,7 @@ def test_the_proxy_adds_the_initializer_keeps_the_rest_and_forwards_other_names(
     assert pool.map(abs, [-1, -2]) == [1, 2]
     own = lambda: None
     proxy.Pool(2, initializer=own, initargs=())
-    assert real.calls[1][1]['initializer'] is own                 # a caller's own initializer is kept
+    assert real.calls[1][1]['initializer'].__name__ == 'quiet_then' and real.calls[1][1]['initargs'] == ('/x/worker_logs', own, ())      # a caller's own initializer is run after ours
 
 
 def test_a_failed_batch_names_the_folder_of_the_workers_output_and_the_watch_ends(watch):

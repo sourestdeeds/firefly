@@ -16,12 +16,14 @@ parent's `spawn.get_preparation_data` leaves out the import of the user's own sc
 `if __name__ == '__main__':` is not run again in every worker), and the BLAS thread variables are set to 1 for the workers unless the
 user set them (a forked worker also limits its threads when it starts).
 """
+import concurrent.futures
 import contextlib
 import os
 import re
 import sys
 import threading
 import time
+from concurrent.futures.process import BrokenProcessPool
 
 from ..utils.slots import share_the_sampler
 from .messages import batches_text, clock
@@ -71,6 +73,99 @@ def quiet_worker(folder):
         share_the_sampler()                 # a planet of a queue asks for a core before each batch (ADR 0069)
     except Exception as e:
         print(f'This worker does not share its core ({type(e).__name__}: {e}).')
+    try:
+        from ..transitfit import retriever          # a worker can make workers of its own (ADR 0092): they are set up as it was
+        hook(retriever, folder, _Unwatched(), WorkerGuards())
+    except Exception as e:
+        print(f'The processes of this worker are not set up ({type(e).__name__}: {e}).')
+
+
+def quiet_then(folder, initializer, initargs):
+    '''`quiet_worker`, then the initializer which TransitFit gave its own pool (ADR 0092).'''
+    quiet_worker(folder)
+    initializer(*initargs)
+
+
+class _Unwatched:
+    '''The watch of a pool made inside a worker: the parent counts the batches from the log files, so there is nothing to do.'''
+    folder = None
+
+    def begin(self):
+        return False
+
+    def end(self):
+        pass
+
+
+def quiet_executor(folder, watch, guards):
+    '''
+    What TransitFit gets as `ProcessPoolExecutor` (SPEARNET pull request 11, ADR 0092): its workers are quiet, it is watched if it is the
+    pool of the batches, and a worker which is killed is reported as for a pool.
+    '''
+    class Executor(concurrent.futures.ProcessPoolExecutor):
+        def __init__(self, max_workers=None):
+            guards.enter()
+            super().__init__(max_workers=max_workers, initializer=quiet_worker, initargs=(folder,))
+            self._released, self._watched = False, watch.begin()
+
+        def _waited(self, futures):
+            procs = list((self._processes or {}).values())          # as made: a broken executor forgets them
+            try:
+                return [f.result() for f in futures]
+            except BrokenProcessPool as e:
+                for p in procs:
+                    p.join(timeout=5)
+                gone = [p for p in procs if p.exitcode not in (None, 0, -15)] or [p for p in procs if p.exitcode not in (None, 0)]
+                if gone:                                            # -15 is the executor ending the others
+                    raise WorkerDied(gone, folder) from e
+                raise
+            except Exception as e:
+                e.add_note(f'The output of each process is saved in {folder}')
+                raise
+
+        def map(self, fn, *iterables):
+            return self._waited([self.submit(fn, *args) for args in zip(*iterables)])
+
+        def submit(self, fn, /, *args, **kwargs):
+            future = super().submit(fn, *args, **kwargs)
+            result, procs = future.result, list((self._processes or {}).values())
+
+            def reported(timeout=None):
+                try:
+                    return result(timeout)
+                except BrokenProcessPool as e:
+                    for p in procs:
+                        p.join(timeout=5)
+                    gone = [p for p in procs if p.exitcode not in (None, 0, -15)]
+                    if gone:
+                        raise WorkerDied(gone, folder) from e
+                    raise
+            future.result = reported
+            return future
+
+        def shutdown(self, *args, **kwargs):
+            try:
+                super().shutdown(*args, **kwargs)
+            finally:
+                if not self._released:
+                    self._released = True
+                    guards.exit()
+                    if self._watched:
+                        watch.end()
+    return Executor
+
+
+def hook(retriever, folder, watch, guards):
+    '''Point TransitFit's `mp` and `ProcessPoolExecutor` at quiet, watched ones. Returns a function which puts them back.'''
+    real_mp, real_executor = retriever.mp, getattr(retriever, 'ProcessPoolExecutor', None)
+    if isinstance(real_mp, PoolProxy):                              # a forked worker has its parent's already
+        real_mp = real_mp._real
+    retriever.mp = PoolProxy(real_mp, folder, watch, guards)
+    retriever.ProcessPoolExecutor = quiet_executor(folder, watch, guards)
+
+    def undo():
+        retriever.mp, retriever.ProcessPoolExecutor = real_mp, real_executor
+    return undo
 
 
 class WorkerWatch:
@@ -295,9 +390,18 @@ class PoolProxy:
     def __getattr__(self, name):
         return getattr(self._real, name)
 
+    def get_context(self, method=None):
+        '''
+        This proxy, whatever start method was asked for: SPEARNET pull request 13 asks for `fork`, which is not safe on macOS and would
+        pass by the quiet, watched pools. The platform's own method is used, as before (ADR 0092).
+        '''
+        return self
+
     def Pool(self, *args, **kwargs):
         if 'initializer' not in kwargs:
             kwargs['initializer'], kwargs['initargs'] = quiet_worker, (self._folder,)
+        else:
+            kwargs['initializer'], kwargs['initargs'] = quiet_then, (self._folder, kwargs['initializer'], tuple(kwargs.get('initargs', ())))
         self._guards.enter()
         try:
             pool = self._real.Pool(*args, **kwargs)
@@ -365,13 +469,12 @@ def quiet_pools(folder, watch, keep_main=False):
     except ImportError:
         yield
         return
-    real = retriever.mp
     guards = WorkerGuards(keep_main)
     share_the_sampler()
-    retriever.mp = PoolProxy(real, folder, watch, guards)
+    undo = hook(retriever, folder, watch, guards)
     try:
         yield
     finally:
-        retriever.mp = real
+        undo()
         guards.release()                    # also if a pool was never closed
         watch.end()
