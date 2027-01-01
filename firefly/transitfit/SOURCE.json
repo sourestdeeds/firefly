@@ -1,6 +1,6 @@
 {
  "repository": "https://github.com/sourestdeeds/TransitFit-firefly",
- "commit": "2596357a0d708574380bdfa143a136ced777d6ae",
+ "commit": "e2386c71df258e6fcd6596e0260bc1bdb2231800",
  "original": "https://github.com/SPEARNET/TransitFit",
  "authors": "Joshua Hayes and collaborators",
  "files": {
@@ -11,7 +11,7 @@
   "_paramarray.py": "af30a0ab87b0146aad6fd54e339a1a377191278545b698f7decdec8d82e8317e",
   "_params.py": "0233c746297a297ad99feda9e4ba3bbd0609756ba12c19b779658916a1882c2e",
   "_pipeline.py": "b1f1217316ddf0752c93d6058de6bea52d5024e5c0021b08ede373d78ee3db16",
-  "_utils.py": "c434127e2834ab3c85c95411bf204666c95e98f3d82e78807a0b24e6abc0e4a0",
+  "_utils.py": "11dd5defc1b01690224c6cbff5db302a97608950c48e03acf3821538ee6a3b67",
   "count_params.py": "58166ae8ce3aeb80c3cf8fe02e28a487a98da0278015ebf1bf9406e531273f60",
   "de.py": "d4a542161ec6926bd49fe5916b852aa9151a4a7986f5194569e0370fd4103a8b",
   "detrender.py": "dec7e3b772bd6fb1f77afe4347475303101c7a173da6d621c7ba7164575f8776",
@@ -24,7 +24,7 @@
   "io.py": "d4a1d51e06ccd3e23e9dada6e577079b53d2f9014481f5f8980b26ff1be30bcb",
   "lightcurve.py": "6bb154c555926e073778ffee7605aaf3dbf2681a21f49fd64b74a7ad07543421",
   "new_error_analysis.py": "77a6783b2f7e28a264e69cc5da77b4c5a407567c86bbcee4408c3dd04a43fff0",
-  "output_handler.py": "849d21155ac6dfab7f8d293044c27c8b92811b6b4c011aa47c4bd6c2dc79e534",
+  "output_handler.py": "c3926751df4b37aa76e97c667c00518005465e2fccd1ca086e7fca0cbd7c5343",
   "plotting.py": "e23539bfca9f48420247ad002ee7f31ef5e9ab670d7cd7e8dc394bb9f31c2348",
   "priorinfo.py": "0e62de9d6f8dfe8a0f7006954d08fde6b6f3dc1c0258e2b9a0a607a673cb266f",
   "retriever.py": "ede5e7e7eb821678367667982cd1a5cc3c82fd86d243464377e3a751cab065a2",
