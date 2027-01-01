@@ -9,6 +9,7 @@ The generator has a random stream of its own (`random.Random`), so that drawing 
 which TransitFit's batch trimming uses while the status line is being refreshed by another thread.
 """
 import bisect
+import os
 import random
 import threading
 
@@ -23,7 +24,7 @@ DOUBLE_ODDS = 0.25          # the share of flashes that are followed by a second
 RAMP = ((0.0, (0x3f, 0x4a, 0x1c)), (0.6, (0xb6, 0xe0, 0x2a)), (1.0, (0xff, 0xf3, 0xa0)))
 RAMP_LIGHT = ((0.0, (0x8a, 0x7a, 0x40)), (0.6, (0xc9, 0x8a, 0x00)), (1.0, (0x8a, 0x4a, 0x00)))
 
-# the colours which the firefly and the status line go round (ADR 0095): white, yellow, orange, red (darker for a light terminal)
+# with FIREFLY_COLOURS=warm, the colours which the firefly and the status line go round (ADR 0095): white, yellow, orange, red (darker for a light terminal)
 WARM = ((0xff, 0xff, 0xff), (0xff, 0xd7, 0x3a), (0xff, 0x8c, 0x1a), (0xf0, 0x38, 0x2c))
 WARM_LIGHT = ((0x4a, 0x4a, 0x4a), (0x8a, 0x6d, 0x00), (0xb3, 0x52, 0x00), (0xa8, 0x14, 0x0e))
 CYCLE = 8.0                 # seconds for the colours to go round once
@@ -46,6 +47,11 @@ def colour(i, light=False):
             t = (i - a) / (b - a)
             return '#' + ''.join(f'{round(x + (y - x) * t):02x}' for x, y in zip(ca, cb))
     return '#' + ''.join(f'{x:02x}' for x in stops[-1][1])
+
+
+def warm_wanted():
+    '''True if FIREFLY_COLOURS=warm asks for the status line to go round the warm colours (ADR 0095).'''
+    return os.environ.get('FIREFLY_COLOURS', '').strip().lower() == 'warm'
 
 
 def warm(phase, light=False):

@@ -8,7 +8,7 @@ firefly.
 
 ## Colours
 
-The current progress and its firefly go slowly round from white through yellow and orange to red, moving from left to right. This is only for show, and these colours have no meaning.
+By setting `FIREFLY_COLOURS=warm`, the current progress and its firefly go slowly round from white through yellow and orange to red, moving from left to right. This is only for show, and these colours have no meaning.
 
 Each colour has a single meaning. The same information is always given in words, so nothing is lost if the colours are turned off.
 
