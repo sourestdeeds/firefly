@@ -170,7 +170,7 @@ A network which predicts the posterior of a fit from the lightcurve and the prio
 - **Trained on simulated transits put into real noise, not on Firefly's own posteriors,** which would teach it our errors, too small as they are, and are far too few.
 - **Judged on the injected planets,** by how often the truth is within 1 and 2 errors, as Firefly is. Firefly's fits of real planets are a comparison.
 - **First uses:** a starting prior, a flag on a fit which disagrees with it, and the order of a long queue. It needs no change to TransitFit.
-- **Before any of it:** a literature search, which has not been made, and then an ADR with its test, for a small trial on one-sector TESS data.
+- **The literature** is reviewed in [literature-review-2027-01-01-neural.md](literature-review-2027-01-01-neural.md). What is next is an ADR with its test, for a small trial on one-sector TESS data.
 
 ## Carried over from the 2026-12-07 plan and the earlier ones
 
