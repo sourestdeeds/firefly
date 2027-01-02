@@ -17,6 +17,7 @@ from ..prior import ephemeris_source
 from ..console import plural, say, stage, transitfit_figures, transitfit_output
 from ..console.workers import defined_in_main
 from ..prior.builder import priors
+from ..guided import guided
 from ..supersample import supersampled
 from ..utils import cache
 from ..utils.rng import seeded_random
@@ -268,7 +269,7 @@ class Retrieval(Inputs, Ephemeris, Checks, Output):
         '''
         c = self.config
         keep_main = defined_in_main(self.detrending_models()[0])
-        with seeded_random(c.seed), transitfit_figures(), transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt'), keep_main):
+        with seeded_random(c.seed), guided(c.guided_sampling), transitfit_figures(), transitfit_output(os.path.join(self.exo_folder, 'transitfit_priors.txt'), keep_main):
             run_retrieval(
                 self.data_paths,
                 self.priors_csv,

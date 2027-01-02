@@ -54,6 +54,7 @@ class FitConfig:
     maxiter: int = None
     maxcall: int = None
     dynesty_bounding: str = 'multi'
+    guided_sampling: bool = False
     normalise: bool = True
     detrend: bool = True
     detrending_limits: list = None

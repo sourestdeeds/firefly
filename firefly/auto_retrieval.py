@@ -69,6 +69,7 @@ def firefly(
         maxiter=None,
         maxcall=None,
         dynesty_bounding='multi',
+        guided_sampling=False,
         normalise=True,
         detrend=True,
         detrending_limits=None,
@@ -184,6 +185,11 @@ def firefly(
         The method used by the sampler to choose each new point. The default is 'rslice'.
     dynesty_bounding : str
         The way in which the sampler encloses the live points. The default is 'multi'.
+    guided_sampling : bool, optional
+        If True, find the peak of the posterior with an optimiser before each batch is
+        sampled, so that less time is spent on searching the priors. The posterior is
+        unchanged by this. If no peak is found, or the sampler finds a higher one twice,
+        the batch is sampled as usual. The default is False. See ADR 0096.
     cutoff : float
         A transit is discarded if there is no data within t14 * cutoff of its predicted time,
         where t14 is the duration. The default is 0.25.
