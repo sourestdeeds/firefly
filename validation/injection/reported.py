@@ -11,8 +11,8 @@ LABEL = {'k': 'Rp/R*', 'a': 'a/R*', 'b': 'b'}
 
 def medians(out):
     rows = []
-    for f in sorted(glob.glob(os.path.join(out, '[0-9]*'))):
-        zips = glob.glob(os.path.join(glob.escape(f), 'firefly', 'folded', '*.zip'))
+    for f in sorted(f for f in glob.glob(os.path.join(out, '[0-9]*')) if os.path.isdir(f)):
+        zips = glob.glob(os.path.join(glob.escape(f), 'firefly*', 'folded', '*.zip'))
         truth = json.load(open(f + '/truth.json'))
         row = dict(number=truth['number'], star=truth['star'], **{f'true_{p}': truth[p] for p in 'kab'})
         with zipfile.ZipFile(zips[0]) as z:
