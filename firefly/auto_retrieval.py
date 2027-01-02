@@ -69,6 +69,7 @@ def firefly(
         maxiter=None,
         maxcall=None,
         dynesty_bounding='multi',
+        sampler='nested',
         normalise=True,
         detrend=True,
         detrending_limits=None,
@@ -184,6 +185,12 @@ def firefly(
         The method used by the sampler to choose each new point. The default is 'rslice'.
     dynesty_bounding : str
         The way in which the sampler encloses the live points. The default is 'multi'.
+    sampler : str
+        How the posterior is sampled. The default is 'nested', which is nested sampling with
+        dynesty. With 'chains', an optimiser finds the peak of the posterior, and four Markov
+        chains then explore it until they agree, which takes less time. `nlive`, `slices` and
+        `dlogz` are then not used, unless the chains do not agree, in which case the batch is
+        sampled with 'nested'. See ADR 0097.
     cutoff : float
         A transit is discarded if there is no data within t14 * cutoff of its predicted time,
         where t14 is the duration. The default is 0.25.

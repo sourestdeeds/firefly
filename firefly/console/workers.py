@@ -76,6 +76,8 @@ def quiet_worker(folder):
     try:
         from ..transitfit import retriever          # a worker can make workers of its own (ADR 0092): they are set up as it was
         hook(retriever, folder, _Unwatched(), WorkerGuards())
+        from ..chains import install
+        install(retriever)                          # every process samples as the run asks (ADR 0097)
     except Exception as e:
         print(f'The processes of this worker are not set up ({type(e).__name__}: {e}).')
 

@@ -24,6 +24,7 @@ The following are set while a fit is running, and restored or removed afterwards
 | `OPENBLAS_NUM_THREADS`, `MKL_NUM_THREADS`, `OMP_NUM_THREADS`, `VECLIB_MAXIMUM_THREADS` | Set to 1 for each process, unless the user has already chosen a value, so that the processes do not compete with each other ([ADR 0044](../adr/0044-worker-guards.md)) |
 | `PYTHONWARNINGS` | Hides three harmless warnings from other packages in each process |
 | `TQDM_DISABLE` | Set to `1` while Firefly displays its own progress |
+| `FIREFLY_CHAINS` | Tells the processes of TransitFit that the run uses `sampler='chains'` |
 | `FIREFLY_EXPOSURES` | Passes the length of each exposure to the processes of TransitFit |
 | `FIREFLY_STATUS`, `FIREFLY_SLOTS` | Used by a [`Queue`](../guide/queue.md) to follow the progress of each planet, and to share the cores between them |
 | `FIREFLY_OUTCOME` | Used by a [`Queue`](../guide/queue.md) to find out how each fit ended |

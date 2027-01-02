@@ -9,6 +9,7 @@ may be useful to change them.
 
 | Argument | Default | Meaning |
 |---|---|---|
+| `sampler` | `'nested'` | Nested sampling, or `'chains'` for [Markov chains](#markov-chains) |
 | `nlive` | `800` | The number of live points |
 | `dynesty_sample` | `'rslice'` | The method used to draw new points. The default is random slice sampling |
 | `dynesty_bounding` | `'multi'` | The method used to bound the live points |
@@ -21,6 +22,24 @@ may be useful to change them.
 
 If `detrending_list` contains a function defined in the script itself, or `firefly()` is called from within another process, `nprocs` is
 set to 1 unless a value is given.
+
+## Markov chains
+
+Nested sampling begins with the whole of the priors, and much of a fit is spent on narrowing them down. By setting `sampler='chains'`, the
+best solution is instead found with an optimiser, and four Markov chains (random walks which visit each solution as often as it is likely)
+then explore from there. This takes less time.
+
+```python
+firefly('wasp43b', sampler='chains')
+```
+
+The chains start from different places, and stop once they agree with each other and hold enough independent samples. If they do not agree,
+or no transit is found, the batch is fitted with nested sampling instead. The settings of nested sampling in the table above are otherwise
+not used.
+
+There are two differences to be aware of. The evidence is not calculated, although Firefly does not make use of it. In addition, a second
+solution which is far from the first may not be found, for which nested sampling is the better choice. For this reason, the default remains
+nested sampling ([ADR 0097](../adr/0097-markov-chains.md)).
 
 ## Number of live points
 

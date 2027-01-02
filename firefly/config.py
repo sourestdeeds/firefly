@@ -54,6 +54,7 @@ class FitConfig:
     maxiter: int = None
     maxcall: int = None
     dynesty_bounding: str = 'multi'
+    sampler: str = 'nested'
     normalise: bool = True
     detrend: bool = True
     detrending_limits: list = None
@@ -137,6 +138,8 @@ class FitConfig:
         fraction = isinstance(self.level_bound, (int, float)) and not isinstance(self.level_bound, bool) and 0 < self.level_bound < 1
         if not (self.level_bound is None or self.level_bound is False or fraction):
             raise ValueError(f'level_bound must be None, False or a fraction in (0, 1), not {self.level_bound!r}.')
+        if self.sampler not in ('nested', 'chains'):
+            raise ValueError(f"sampler must be 'nested' or 'chains', not {self.sampler!r}.")
         if self.level_bound is None:            # held by default where that was tested: TESS, alone (ADR 0055) or with another mission (0062), a polynomial baseline with its own limits, no timing fit. From here on a fraction or False
             tested = 'tess' in self.missions and self.normalise and self.detrending_limits is None and not self.fit_ttv and all(m[0] == 'nth order' for m in self.detrending_list)
             self.level_bound = LEVEL_BOUND if tested else False
