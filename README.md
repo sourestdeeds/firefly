@@ -81,77 +81,36 @@ All dependencies are listed in `pyproject.toml`, and are installed automatically
 
 #### Usage
 
-- Targets passed are corrected for basic user input. 'wasp43b' is
+To fit every TESS lightcurve of a planet, only its name is needed. The name is corrected for basic user input, such that 'wasp43b' is
 interpreted as 'WASP-43 b'.
-- Initial checks for targets from the exoplanet archive are then taken to ascertain 
-whether the prior data extracted has entries in all columns. If there are missing
-entries for a given target, the user will be asked whether to proceed.
-- All available split curves are fitted with TransitFit, and the results
-are then zipped up and time stamped.
-- A list of targets can be fitted with a [`Queue`](https://sourestdeeds.github.io/firefly/guide/queue.html).
-
-Background tasks for feeding data to TransitFit include:
-- Set the filter path to the TESS Filter.
-- Download the EU/NASA/ORG/OEC/ExoClock exoplanet archive data when the cached copy is over 7 days old (checks the file age).
-- Download MAST lightcurve data for target TESS Sectors.
-- Split the lightcurves into separate transits or epochs.
-- Create the data paths to each separate epoch.
-- Run TransitFit.
-- Zip up and timestamp the output, then delete the working folder.
-
 
 ```python
 from firefly import firefly
 
 firefly('wasp43b')
 ```
+
+The data and priors are downloaded automatically, and the results are saved as a zip file in `firefly_runs/`. Other telescopes can be
+chosen with `mission`, either alone or together.
+
 ```python
-Target: WASP-43 b.
-
-Priors generated from the NASA Archive for WASP-43 b (TIC 36734222).
-
-+-------------+----------------+--------------+---------------+----------+
-| Parameter   | Distribution   |      Input A |       Input B |   Filter |
-|-------------+----------------+--------------+---------------+----------|
-| P           | gaussian       |   0.81347406 | 0.00081347406 |          |
-| t0          | gaussian       | 2457650.4091 |         0.007 |          |
-| a           | gaussian       |       0.0142 |       0.00284 |          |
-| inc         | gaussian       |         82.6 |         16.52 |          |
-| w           | fixed          |           90 |               |          |
-| ecc         | fixed          |            0 |               |          |
-| rp          | uniform        |  0.079641081 |    0.23892324 |        0 |
-| t14         |                |       69.552 |               |          |
-| host_T      |                |         4400 |           220 |          |
-| host_z      |                |        -0.05 |          0.17 |          |
-| host_r      |                |          0.6 |          0.03 |          |
-| host_logg   |                |         4.65 |        0.2325 |          |
-+-------------+----------------+--------------+---------------+----------+
-a = 0.0142 AU is a/R* = 5.09 for a host radius of 0.6 solar radii.
-Ephemeris from ExoClock (Kokori et al. 2025, arXiv:2511.14407): P = 0.81347406 +- 1.4e-08 d, T0 = 2457650.40909 +- 2.7e-05.
-MAST: 5 TESS light curves for WASP-43 b (TIC 36734222), 120 s cadence, SPOC, sectors 9, 35, 62, 89, 100.
-+-------------------------------------------------+----------+-----------+--------+-----------+
-| Product                                         |   TIC ID |   Cadence | HLSP   | Mission   |
-|-------------------------------------------------+----------+-----------+--------+-----------|
-| tess2019058134432-s0009-0000000036734222-0139-s | 36734222 |       120 | SPOC   | TESS      |
-| tess2021039152502-s0035-0000000036734222-0205-s | 36734222 |       120 | SPOC   | TESS      |
-| tess2023043185947-s0062-0000000036734222-0254-s | 36734222 |       120 | SPOC   | TESS      |
-| tess2025042113628-s0089-0000000036734222-0286-s | 36734222 |       120 | SPOC   | TESS      |
-| tess2026033082000-s0100-0000000036734222-0302-s | 36734222 |       120 | SPOC   | TESS      |
-+-------------------------------------------------+----------+-----------+--------+-----------+
-Quality mask 'default': removed 1 of the 80038 cadences with a flux in 5 files. The other 14472 of 94510 (15.3%) were already left empty by the pipeline of the mission (from 7.5% in sector 89 to 24.1% in sector 35).
-
-Splitting up the lightcurves into separate epochs:
-Window: 2.9 h (0.15 of the orbit) is kept on either side of each transit, rather than 7.0 h, so that the secondary eclipse and phase curve are not included.
-Cut 145 epochs from 5 files: kept 138, discarded 7 with no data within 0.25 x T14 of a predicted transit (sector 9: epochs 13, 29; sector 35: epochs 19; sector 62: epochs 30; sector 89: epochs 33; sector 100: epochs 7, 30).
-Light curves: 138 generated, all used.
-Levels: each lightcurve is divided by its median and kept within 5% of 1, with detrending limits of +-0.168 of the flux per day.
-
-NASA predicts the transit 6.0 min from ExoClock at the time of the data (0.1 sigma, after increasing the errors). ExoClock is used.
-Ephemeris priors: P sigma 1.00e-07 d (the ExoClock error increased by a factor of 2.05); t0 moved by 2875 epochs, from 2457650.4091 to 2459989.1470, to the transit closest to the data.
-Ephemeris from the data (138 of 138 curves): P = 0.81347405 +- 1.8e-08 d (archive 0.81347406), T0 = 2459963.92925 +- 2.0e-05.
-Priors on P and t0 centred on the ephemeris from the data, with widths of 1.0e-07 d and 1.0e-04 d (5 times its errors, or a minimum value).
-Transit in the data: TESS, depth 0.99 +- 0.0015 of the expected, S/N 652 from 138 curves, lasting 1.25 h.
+firefly('wasp39b', mission='jwst')
+firefly('wasp39b', mission=['tess', 'jwst'])
 ```
+
+A list of planets can be fitted with a `Queue`. Each planet can be given its own settings, which are any of the arguments of `firefly()`.
+
+```python
+from firefly import Queue
+
+q = Queue()
+q.add('wasp43b')
+q.add('hatp26b')
+q.add('wasp39b', mission='jwst')
+q.run()
+```
+
+If a queue is interrupted, running the same script again continues from where it stopped.
 
 # Documentation
 
