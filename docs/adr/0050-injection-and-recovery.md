@@ -68,6 +68,22 @@ ADR 0086 needed new injections: 96 of them, the same eight stars, other sectors 
 
 The criteria of this ADR are reported as they were read on the first set; they are not re-decided on the two together.
 
+## Addendum (2027-01-02): the errors of 0.80.0
+Version 0.80.0 holds the limb darkening of a TESS fit ten times less tightly (ADR 0090). 96 of the 192 injections, numbers 0 to 47 and 96 to 143, were fitted again with it, as before (`nlive` 400), and are set beside the fits of the same 96 by 0.69.2 (`validation/injection/errors_080.py`, `errors_080_2027-01-02.txt`). A measurement, with no criteria
+set beforehand.
+
+| 95 valid in each | 0.69.2: within 1, 2 errors | too small by | 0.80.0: within 1, 2 errors | too small by |
+|---|---|---|---|---|
+| Rp/R\* | 57.9%, 88.4% | 1.25 | **63.2%, 91.6%** | **1.08** |
+| a/R\* | 66.3%, 92.6% | 1.02 | 65.3%, 94.7% | 1.04 |
+| b | 66.3%, 95.8% | 1.05 | 66.3%, 96.8% | 1.02 |
+
+- **The errors of Rp/R\* are now too small by about 8%, not a quarter,** and the medians are no longer off centre (median z +0.05, -0.03 and +0.02).
+- **Part of this was paid for:** the errors of Rp/R\* are 1.27 times as large, and its values are 1.22 times as far from the truth in the median; those of a/R\* are nearer (0.82 times). These transits were given the limb darkening of the models, which is the case that favours holding it tightly; for real stars, which differ from the models, the
+scoreboard of ADR 0090 found Rp/R\* closer.
+- **The two sets differ as before:** 55.3% within 1 error in the first and 70.8% in the second. With the eight stars drawn again the share of both lies between 52 and 74% (95%), so that 68% is within reach, and so is no change at all: 13 fits came within 1 error and 8 left.
+- By star, 55 Cnc (36%), and KELT-11 and WASP-127 (50%) are the furthest from 68%.
+
 ## What would make this wrong
 - Eight stars, all with known planets, bright and mostly quiet: not the TESS population.
 - The same limb-darkening law is injected and fitted, so an error of the law itself does not show.
