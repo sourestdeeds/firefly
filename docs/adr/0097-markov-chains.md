@@ -13,7 +13,7 @@ long chain gave the right answer for five such batches in 4 to 12 minutes where 
 ## Design
 - **Start:** the optimiser of ADR 0096 from several points. The chains begin at different ends of what it finds, spread about.
 - **Chains:** four. Their steps follow the covariance of all four, learned in a warm-up whose samples are thrown away, and fixed after it.
-- **Stop:** when R-hat is under 1.01 for every parameter and the four together hold at least 1,000 independent samples of each. A batch which has not got there after a set number of steps is sampled by nested sampling, and the log says so. So is one for which no transit is found.
+- **Stop:** when R-hat is under 1.01 for every parameter and the four together hold at least 2,000 independent samples of each (1,000 until criterion 1 was first read, below). A batch which has not got there after a set number of steps is sampled by nested sampling, and the log says so. So is one for which no transit is found.
 - **What TransitFit gets:** equally weighted samples with their likelihoods, and the peak itself with no weight, so that its `Best` is the real one. TransitFit is not edited.
 - **What is given up:** the evidence, which Firefly does not use; and a second solution far from the first, which chains do not find if none of the starts is near it.
 
@@ -27,6 +27,10 @@ long chain gave the right answer for five such batches in 4 to 12 minutes where 
 **What follows:** all met, it is merged as an option and the owner is asked about the default. 1 not met: the design is changed before anything longer is run. 2, 3 or 4 not met: it is not merged.
 
 **Reported without a criterion:** how often a batch fell back; memory.
+
+## The first reading of criterion 1, and what was changed (2027-01-02)
+With 1,000 independent samples, two runs of each of the five batches: 29 of the 30 values were within the limits, and the error of WASP-127 b's inclination was 0.89 of the reference in one run, where 0.9 was asked. **So it was not met**, by what looks like the noise of so few samples. 2,000 are now asked for, and the criterion is
+read again on new runs with other seeds. Two other kinds of step were tried for the curved valley, differences of earlier samples and steps along one axis of the covariance; neither gave more independent samples for a step, and neither is in the code.
 
 ## What would make this wrong
 - Chains which agree with each other and have all missed the same thing. Criterion 4 is the test for it.
