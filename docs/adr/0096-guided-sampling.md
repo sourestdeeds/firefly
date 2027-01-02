@@ -1,6 +1,6 @@
 # 0096: Guided sampling: the sampler is told where the answer lies, and the answer is unchanged
 
-- Status: Proposed
+- Status: **Not to be merged as designed** (2027-01-02): stopped before the deciding runs, since repeats on fixed problems showed that its errors cannot be relied on
 - Date: 2027-01-02
 
 ## Feature
@@ -38,6 +38,26 @@ likelihood changed to match, so that their product, and so the posterior and the
 **What follows:** all met, the owner is asked whether it becomes the default. 1 to 3 and 5 met and 4 not: it stays an option which says so. 2 or 3 not met: it is not merged.
 
 **Reported without a criterion:** how often each safeguard acted; the errors of both arms on the injections, which will be the first measurement of 0.80.0's.
+
+## Results (2027-01-02)
+1. **Met:** `tests/test_guided.py`, ten tests on problems with known answers.
+2. to 4. **Not decided: the runs were stopped** after one fit (HD 3167 b guided, 391 s), for the reason below. No injection was fitted.
+5. The quick tests pass (one page of the documentation was mended for them); the slow tests were not run.
+
+**Why it was stopped.** The first batch of five fits was saved, so that every method had the same problem, and sampled by two long Markov chains each (1.6 million steps; the two agree to an R-hat of 1.002 or better). They take no shape for granted and are the reference here. 800 live points, one core, two runs of each:
+
+| Width of the error of a/R\* over the chains' | Ordinary (now) | Guided | Minutes: ordinary, guided, one chain |
+|---|---|---|---|
+| WASP-43 b | 0.98, 0.96 | 0.98, 1.00 | 13, 3, 7 |
+| KELT-11 b | 1.03, 1.03 | 0.95, 0.93 | 31, 5, 12 |
+| WASP-127 b | 0.92, 0.96 | **0.77, 0.76** | 29, 5, 11 |
+| HD 3167 b | 0.96, 1.01 | **1.38, 0.86** | 11, 6, 5 |
+| 55 Cnc e | 0.85, 0.94 | **0.62, 1.04** | 11, 6, 4 |
+
+- **The posterior is a long curved valley** in a/R\*, inclination and radius (from 25 starts for 55 Cnc e the optimiser stopped all along it, within 7 in log likelihood). A Gaussian does not cover its ends, which are then reached only through the 10% left to the prior, and are missed or given too much weight. Leaving the shape of the planet flat (as in the guided runs above) helped and did not cure it.
+- **Importance sampling from the same Gaussians, the referee of the exploration above, has the same blind spot,** so its agreement with the guided runs there is worth less than it seemed.
+- **The sampler as it is now is sound for the planet's values:** its errors are 0.85 to 1.03 of the chains', about 4% narrow in the middle, although its evidence is biased. It is not why the errors of Rp/R\* are too small (ADR 0050).
+- **The chains were the fastest way to a right answer** on all of the shallow or precise planets. Whether they replace nested sampling is the owner's decision, and would have an ADR of its own.
 
 ## What would make this wrong
 - A second peak which neither the optimiser nor the 10% of the prior finds. Criterion 4 is the test for it.
