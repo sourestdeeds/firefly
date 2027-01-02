@@ -32,6 +32,8 @@ long chain gave the right answer for five such batches in 4 to 12 minutes where 
 With 1,000 independent samples, two runs of each of the five batches: 29 of the 30 values were within the limits, and the error of WASP-127 b's inclination was 0.89 of the reference in one run, where 0.9 was asked. **So it was not met**, by what looks like the noise of so few samples. 2,000 are now asked for, and the criterion is
 read again on new runs with other seeds. Two other kinds of step were tried for the curved valley, differences of earlier samples and steps along one axis of the covariance; neither gave more independent samples for a step, and neither is in the code.
 
+**Read again with 2,000 (two new runs of each batch): met.** All 30 values are within the limits, the errors 0.94 to 1.06 of the reference and the medians within 0.09 errors. On one core, with other fits running: WASP-43 b 3 minutes, KELT-11 b 5, HD 3167 b 3 to 4, 55 Cnc e 9 to 10, WASP-127 b 12 to 18 (nested sampling: 13, 31, 11, 11 and 29, on a less busy machine).
+
 ## What would make this wrong
 - Chains which agree with each other and have all missed the same thing. Criterion 4 is the test for it.
 - The long chains used as the reference are the same kind of method. Nested sampling agrees with them to within its noise (ADR 0096), which is the independent check.
