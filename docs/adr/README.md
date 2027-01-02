@@ -100,6 +100,7 @@ rules are in `CLAUDE.md` under "Starting a new feature". To add one, copy
 | [0093](0093-semi-major-axis-error-and-weighted-medians.md) | The error of a/AU and weighted medians in TransitFit's full output | Accepted | 2027-01-01 | bundled TransitFit |
 | [0094](0094-a-shared-cache-of-downloads.md) | Downloads are shared between run folders | Accepted | 2027-01-01 | utils, prior/archive, retrieval |
 | [0095](0095-warm-colours-for-the-firefly.md) | Warm colours for the status line, as an option, and for the banner | Accepted | 2027-01-01 | console, docs banner |
+| [0096](0096-guided-sampling.md) | Guided sampling: the sampler is told where the answer lies, and the answer is unchanged | Proposed | 2027-01-02 | sampler |
 
 ## References used across ADRs
 
